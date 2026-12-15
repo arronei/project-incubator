@@ -64,3 +64,16 @@ git cl format
 Each proposal's patches live beside it in its proposal repo, for example
 `D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `YYYY-MM-DD.patch` (from `git format-patch main --stdout`)
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
+### The chrome://flags switches
+There are exactly two `chrome://flags` entries: **Enable HTML Additions** and **Enable CSS Additions**. Each one has a
+generic description and links to https://arronei.github.io/HTML-Additions/ or https://arronei.github.io/CSS-Additions/.
+A base patch per family adds them, so proposal patches never touch the flags code and stack without conflicts:
+- Base patch (one per family, published at `daily-patch/base.patch` in each proposal repo, applied first):
+  - `runtime_enabled_features.json5`: an umbrella feature `HTMLAdditions` or `CSSAdditions`, `status: "experimental"`.
+    Its base::Feature `blink::features::kHTMLAdditions` is generated automatically.
+  - `chrome/browser/about_flags.cc`: an entry with `FEATURE_VALUE_TYPE(blink::features::kHTMLAdditions)`, `kOsAll`.
+  - `chrome/browser/flag_descriptions.{h,cc}`: the name, description and link.
+  - `chrome/browser/flag-metadata.json`: owners and expiry.
+  - `tools/metrics/histograms` `LoginCustomFlags` enum, which only `about_flags_unittest` checks.
+- Each proposal patch only adds its own feature with `implied_by: ["HTMLAdditions"]` (or `CSSAdditions`).
+  `--enable-blink-features=<Feature>` still turns on that one proposal, which content_shell needs because it has no flags page.

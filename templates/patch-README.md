@@ -36,13 +36,16 @@ v8_symbol_level = 0
 
 ## Apply the patch
 
-In your Chromium `src` folder, start a branch at the revision the patch was made against, then apply it with `git am`,
-which keeps the patch's commit message and author:
+In your Chromium `src` folder, start a branch at the revision the patch was made against. Then apply two patches with
+`git am`, which keeps each patch's commit message and author. The [base patch]({{BASE_PATCH_URL}}) goes first: it adds the
+**Enable {{FAMILY}}** switch to `chrome://flags`, which every {{FAMILY}} patch shares, so you can stack several
+proposals on one build. Apply it once, then this proposal's patch:
 
 ```sh
 git fetch origin {{CHROMIUM_REVISION}}
 git checkout -b {{BRANCH}} {{CHROMIUM_REVISION}}
 gclient sync
+git am path/to/{{BASE_PATCH_FILE}}
 git am path/to/{{PATCH_FILE}}
 ```
 
@@ -63,14 +66,18 @@ To run the tests with Chromium's own runner, also build `blink_tests`.
 
 ## Turn on the feature
 
-The feature is off unless you turn on its flag:
+The feature is off until you turn it on. In your build of Chrome, open `chrome://flags`, search for
+**Enable {{FAMILY}}**, set it to Enabled, and restart. That one switch turns on every {{FAMILY}} proposal whose patch
+you applied.
+
+To turn on only this proposal, or in `content_shell`, which has no flags page, use its Blink feature from the command
+line:
 
 ```sh
 out/Default/chrome --enable-blink-features={{FLAG}}
 ```
 
-`--enable-experimental-web-platform-features` turns it on too, along with other experimental features. On Windows the
-browser is `out\Default\chrome.exe`, and on macOS it is
+On Windows the browser is `out\Default\chrome.exe`, and on macOS it is
 `out/Default/Chromium.app/Contents/MacOS/Chromium`.
 
 ## Try it
