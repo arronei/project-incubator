@@ -10,8 +10,10 @@ each proposal's directory, such as `HTML-Additions/highlight-attribute/patch/`.
 ## Quality gates
 
 Nobody reviews a patch by hand before it's published. Instead, every patch has to pass five checks on the Chromium
-revision it names, and it's published only if it passes all of them. The checks run again every day against the
-latest Chromium. Each patch's page lists its results, and the [dashboard](https://arronei.github.io/project-incubator/)
+revision it names, and it's published only if it passes all of them. A new or changed patch gets all five. After that,
+every day against the latest Chromium, it gets the works, regressions and security checks again; the memory-safety
+check reruns weekly over every patch, and performance whenever the patch changes. Between reruns, a check's last
+result stands. Each patch's page lists its results, and the [dashboard](https://arronei.github.io/project-incubator/)
 shows them for every proposal.
 
 | Check | What it checks | Passes when |

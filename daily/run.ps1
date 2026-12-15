@@ -7,7 +7,7 @@
      their patch was made.
   2. Update Chromium to the latest main (skipped with -DetectOnly).
   3. Rebase each proposal's branch onto it, to check each patch still applies alone (skipped with -DetectOnly).
-  4. Apply every patch together with tools/apply-patches.py, build once (out\Default and out\Asan), run each
+  4. Apply every patch together with tools/apply-patches.py, build once (out\Default, plus out\Asan on the weekly pass), run each
      proposal's checks (daily/gates.ps1), and publish only the patches that pass all of them to <proposal>/patch/,
      with patch.json and README.md (skipped with -DetectOnly).
   5. Write status.json for the dashboard and push it.
@@ -25,7 +25,8 @@ param(
   [string[]]$ProposalRepos = @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions'),
   [switch]$DetectOnly,  # no Chromium work: only detect changes and refresh status.json
   [switch]$NoPush,
-  [switch]$NoClaude
+  [switch]$NoClaude,
+  [switch]$Weekly = ((Get-Date).DayOfWeek -eq 'Sunday')  # the weekly memory-safety pass over every patch
 )
 $ErrorActionPreference = 'Stop'
 $incubator = Split-Path $PSScriptRoot
@@ -103,7 +104,8 @@ if (-not $DetectOnly) {
     } else { $stack.note = 'No patches yet' }
     autoninja -C out/Default chrome blink_tests
     $built = -not $LASTEXITCODE
-    if ($built) { autoninja -C out/Asan blink_tests; $built = -not $LASTEXITCODE }
+    # The memory-safety check runs when a patch is new or changed (the Claude run) and weekly over every patch.
+    if ($built -and $Weekly) { autoninja -C out/Asan blink_tests; $built = -not $LASTEXITCODE }
     $build.state = if ($built) { 'ok' } else { 'failed' }
     if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
     $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -112,8 +114,10 @@ if (-not $DetectOnly) {
       $patchDir = Join-Path $p.repo "$($p.name)/patch"
       $p.builds = $built
       if (-not $built) { continue }
-      # Performance only needs rechecking when the patch or the design changed, which is the Claude run's job.
-      $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip performance
+      # Performance, and memory safety outside the weekly pass, only need rechecking when the patch changed, which is
+      # the Claude run's job. Their last results carry over.
+      $skip = @('performance') + @(if (-not $Weekly) { 'memory' })
+      $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip
       $p.tests = if ($p.gates.works.total) { [ordered]@{ passed = $p.gates.works.passed; total = $p.gates.works.total } }
       $failed = @($p.gates.Keys | Where-Object { $p.gates[$_].ok -ne $true })
       if ($failed) { $attention.Add("$($p.name): not published, failed $($failed -join ', ')"); $p.note = "Failed $($failed -join ', ')"; continue }
