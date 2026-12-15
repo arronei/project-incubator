@@ -43,15 +43,16 @@ which keeps the patch's commit message and author:
 git fetch origin {{CHROMIUM_REVISION}}
 git checkout -b {{BRANCH}} {{CHROMIUM_REVISION}}
 gclient sync
-git am -3 path/to/{{PATCH_FILE}}
+python3 path/to/apply-patches.py path/to/{{PATCH_FILE}}
 ```
 
-The patch stands alone, and you can also stack it with other {{FAMILY}} patches made on the same day. Each one carries the
-same **Enable {{FAMILY}}** switch for `chrome://flags`, and `-3` lets git see that the switch is already there when you
-apply a second patch.
+[`apply-patches.py`](../../tools/apply-patches.py) runs `git am` for you. The patch stands alone, and you can stack it
+with other {{FAMILY}} patches made on the same day: list them all in one command, or run it again for each. Every patch
+carries the same **Enable {{FAMILY}}** switch for `chrome://flags`, and where two patches add entries to the same spot in
+one of Chromium's lists, the script keeps both. It stops only on a conflict that needs a person.
 
-The patch may also apply to a newer Chromium. If `git am` stops on a conflict, run `git am --abort` and use the
-revision above, or try `git am -3` to let git merge it.
+The patch may also apply to a newer Chromium. If the script stops on a conflict, run `git am --abort` and use the
+revision above.
 
 The patch changes these files:
 

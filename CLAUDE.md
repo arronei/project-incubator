@@ -79,6 +79,9 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   the switch's lines.
 - Stack with `git am -3`: a 3-way merge treats an identical change on both sides as clean, so the second patch's copy of
   the switch merges into nothing. Plain `git am` would fail on it.
-- Adjacent insertions still conflict, such as two proposals' features next to each other in the json5. So the daily run
-  also applies every same-day patch together with `git am -3` and reports any pair that conflicts.
+- Adjacent insertions (two proposals' entries in the same gap of a list) conflict in plain `git am -3`, and
+  `merge=union` mangles them (it dedupes shared lines like `implied_by`). `tools/apply-patches.py` applies with diff3
+  conflicts and resolves exactly the both-sides-only-inserted case by keeping ours then theirs. It stops on anything
+  else. `tools/test-apply-patches.sh` checks it on a toy repo. The daily run publishes the script to each proposal
+  repo's `tools/` and applies all same-day patches together with it, reporting anything it can't resolve.
 - `--enable-blink-features=<Feature>` still turns on one proposal, which content_shell needs because it has no flags page.
