@@ -14,6 +14,7 @@ each proposal's directory, such as `HTML-Additions/highlight-attribute/patch/`.
 | `CLAUDE.md` | Map of the Chromium tree for this work. Copy it into the Chromium `src` checkout. |
 | `config/.gclient` | The gclient config for the checkout. |
 | `config/args.gn` | GN args for `out\Default`. |
+| `templates/patch-README.md` | The README for each proposal's `patch/` folder, with placeholders the daily scripts fill in. |
 | `daily/` | Scripts that keep each patch current with upstream Chromium (coming next). |
 
 ## Set up

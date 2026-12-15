@@ -63,4 +63,4 @@ git cl format
 ## Patches
 Each proposal's patches live beside it in its proposal repo, for example
 `D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `YYYY-MM-DD.patch` (from `git format-patch main --stdout`)
-and `notes.md` (Chromium revision, spec coverage, passing tests, changes since the last patch).
+and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
