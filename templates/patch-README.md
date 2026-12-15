@@ -36,18 +36,19 @@ v8_symbol_level = 0
 
 ## Apply the patch
 
-In your Chromium `src` folder, start a branch at the revision the patch was made against. Then apply two patches with
-`git am`, which keeps each patch's commit message and author. The [base patch]({{BASE_PATCH_URL}}) goes first: it adds the
-**Enable {{FAMILY}}** switch to `chrome://flags`, which every {{FAMILY}} patch shares, so you can stack several
-proposals on one build. Apply it once, then this proposal's patch:
+In your Chromium `src` folder, start a branch at the revision the patch was made against, then apply it with `git am`,
+which keeps the patch's commit message and author:
 
 ```sh
 git fetch origin {{CHROMIUM_REVISION}}
 git checkout -b {{BRANCH}} {{CHROMIUM_REVISION}}
 gclient sync
-git am path/to/{{BASE_PATCH_FILE}}
-git am path/to/{{PATCH_FILE}}
+git am -3 path/to/{{PATCH_FILE}}
 ```
+
+The patch stands alone, and you can also stack it with other {{FAMILY}} patches made on the same day. Each one carries the
+same **Enable {{FAMILY}}** switch for `chrome://flags`, and `-3` lets git see that the switch is already there when you
+apply a second patch.
 
 The patch may also apply to a newer Chromium. If `git am` stops on a conflict, run `git am --abort` and use the
 revision above, or try `git am -3` to let git merge it.
