@@ -48,7 +48,7 @@
 </div>
 
 <table>
-  <thead><tr><th>Proposal</th><th>Applies</th><th>Builds</th><th>Tests</th><th>Last verified</th><th>Note</th></tr></thead>
+  <thead><tr><th>Proposal</th><th>Applies</th><th>Builds</th><th>Tests</th><th>Checks</th><th>Last verified</th><th>Note</th></tr></thead>
   <tbody id="proposals"></tbody>
 </table>
 
@@ -74,8 +74,11 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   $('stack').innerHTML = `${state(s.stack.state)}<br><span class="muted">${esc(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</span>`;
   $('proposals').innerHTML = s.proposals.map(p => {
     const url = `https://github.com/arronei/${p.family}-Additions/tree/main/${p.name}`;
+    const gateNames = { works: 'Works', memory: 'Memory safety', regressions: 'No regressions', performance: 'Performance', review: 'Security review' };
+    const checks = p.gates ? Object.entries(gateNames).map(([k, label]) => { const g = p.gates[k]; const ok = g && g.ok;
+      return `<span class="${ok ? 'ok' : g && g.ok === false ? 'bad' : 'muted'}" title="${esc(label + (g ? ': ' + g.detail : ': not run'))}">${ok ? '✓' : g && g.ok === false ? '✗' : '–'}</span>`; }).join(' ') : mark(null);
     const tests = p.tests ? `<span class="${p.tests.passed === p.tests.total ? 'ok' : 'bad'}">${p.tests.passed}/${p.tests.total}</span>` : mark(null);
-    return `<tr><td><span class="muted">${p.family}</span> <a href="${url}">${esc(p.name)}</a></td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${when(p.verified)}</td><td class="muted">${esc(p.note)}</td></tr>`;
+    return `<tr><td><span class="muted">${p.family}</span> <a href="${url}">${esc(p.name)}</a></td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}</td><td class="muted">${esc(p.note)}</td></tr>`;
   }).join('');
 }).catch(e => { document.getElementById('attention').innerHTML = `<li>Couldn't read status.json: ${esc(e.message)}</li>`; });
 </script>

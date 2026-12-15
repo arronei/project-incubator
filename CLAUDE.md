@@ -89,3 +89,10 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   else. `tools/test-apply-patches.sh` checks it on a toy repo. The daily run publishes the script to each proposal
   repo's `tools/` and applies all same-day patches together with it, reporting anything it can't resolve.
 - `--enable-blink-features=<Feature>` still turns on one proposal, which content_shell needs because it has no flags page.
+### Publishing is hands-off
+Arron only edits or adds specs. Nothing waits for his review: a patch is published only when it passes every check in
+`daily/gates.ps1`, which runs in `out\Default` and `out\Asan` (`config/args-asan.gn`):
+works (proposal tests + the patch's own `wpt_internal/<proposal>` tests, feature on), memory (those plus
+`regression_tests` under ASan, with leak detection), regressions (`regression_tests` web_tests folders), performance
+(`perf_benchmarks` blink_perf suites, feature on vs off in the same build, at most 3% slower), and review (the writer's
+`security_review` in patch.json). A patch that fails keeps the last published version and is flagged on the dashboard.

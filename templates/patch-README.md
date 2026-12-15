@@ -11,6 +11,12 @@ Project Incubator updates the patch every day so that it still applies to the la
 | Last verified | {{VERIFIED_DATE}}: it applied, built, and passed {{TESTS_PASSED}} of {{TESTS_TOTAL}} tests |
 | Runtime flag | `{{FLAG}}` |
 
+## Checks
+
+Project Incubator publishes a patch only when it passes all of these on the revision above:
+
+{{CHECKS}}
+
 ## What the patch implements
 
 {{SUMMARY}}
@@ -94,7 +100,7 @@ On Windows the browser is `out\Default\chrome.exe`, and on macOS it is
 Run the proposal's [tests](../tests/) against your build:
 
 ```sh
-CHROME=/path/to/chromium/src/out/Default/chrome node tools/run-tests.mjs {{PROPOSAL}}
+CHROME=/path/to/chromium/src/out/Default/chrome CHROME_ARGS=--enable-blink-features={{FLAG}} node tools/run-tests.mjs {{PROPOSAL}}
 ```
 
 To run them with Chromium's own runner, copy them into `third_party/blink/web_tests/wpt_internal/{{PROPOSAL}}/` and run:

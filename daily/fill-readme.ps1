@@ -4,7 +4,12 @@
 param([string]$PatchDir, [string]$Proposal, [string]$Family, [string]$FilesChanged)
 $meta = Get-Content "$PatchDir/patch.json" -Raw | ConvertFrom-Json
 $title = (Get-Content "$PatchDir/../README.md" -TotalCount 1) -replace '^#\s*'
+$labels = [ordered]@{ works = 'Works: the proposal''s tests and the patch''s own tests pass'; memory = 'Memory safety: no errors under AddressSanitizer'
+  regressions = 'No regressions in existing Chromium tests'; performance = 'Performance: no more than 3% slower'; review = 'Security review' }
+$checks = "| Check | Result |`n| --- | --- |`n" + (($labels.Keys | ForEach-Object {
+  $g = $meta.gates.$_; "| $($labels[$_]) | $(if ($g.ok) { 'Passed' } else { 'Not passed' }): $($g.detail) |" }) -join "`n")
 $values = @{
+  CHECKS = $checks
   TITLE = $title; PROPOSAL = $Proposal; FAMILY = "$Family Additions"; FLAG = $meta.flag
   PATCH_FILE = "$Proposal.patch"; BRANCH = "incubator/$Proposal"
   CHROMIUM_REVISION = $meta.chromium_revision; VERIFIED_DATE = ([datetime]$meta.verified).ToString('yyyy-MM-dd')

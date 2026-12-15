@@ -7,10 +7,12 @@
      their patch was made.
   2. Update Chromium to the latest main (skipped with -DetectOnly).
   3. Rebase each proposal's branch onto it, to check each patch still applies alone (skipped with -DetectOnly).
-  4. Apply every patch together with tools/apply-patches.py, build once, run each proposal's tests, and export each
-     patch with its patch.json and README.md to <proposal>/patch/ (skipped with -DetectOnly).
+  4. Apply every patch together with tools/apply-patches.py, build once (out\Default and out\Asan), run each
+     proposal's checks (daily/gates.ps1), and publish only the patches that pass all of them to <proposal>/patch/,
+     with patch.json and README.md (skipped with -DetectOnly).
   5. Write status.json for the dashboard and push it.
-  6. Start the daily Claude run (daily/claude-prompt.md) for whatever is flagged, unless -NoClaude.
+  6. Start the daily Claude run (daily/claude-prompt.md) for whatever is flagged, unless -NoClaude. It writes or
+     updates one patch and publishes it only when it passes every check.
 
   Each proposal's patch lives on a Chromium branch named incubator/<proposal>, one commit on top of main. Its
   <proposal>/patch/patch.json records the proposal commit it was made from, which is how changes are detected.
@@ -45,7 +47,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $meta = if (Test-Path "$dir/patch/patch.json") { Get-Content "$dir/patch/patch.json" -Raw | ConvertFrom-Json }
     $designCommit = git -C $repo log -1 --format=%H -- "$name/spec" "$name/tests"
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
-                     tests = $null; verified = $null; flag = $meta.flag; needs = $null; note = '' }
+                     tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; note = '' }
+    if (Test-Path "$incubator/work/$name.md") { $attention.Add("$($name): the last attempt didn't pass every check; see work/$name.md") }
     if (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
@@ -80,11 +83,16 @@ if (-not $DetectOnly) {
       Invoke-Git checkout -q main
     }
 
-    # 4. All of them together, then one build and every proposal's tests against it.
+    # 4. All of them together, built once in out\Default and out\Asan, then each proposal's checks (daily/gates.ps1).
+    # Only a patch that passes every check is published; otherwise the last published one stays and it's flagged.
     # ponytail: one build for all patches; a build break isn't pinned to one patch, so bisect by hand when it happens.
+    $staging = Join-Path $env:TEMP 'incubator-patches'; Remove-Item -Recurse $staging -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory $staging | Out-Null
+    $files = foreach ($p in $ready) {
+      $file = Join-Path $staging "$($p.name).patch"
+      git format-patch -1 --stdout "incubator/$($p.name)" | Set-Content $file -NoNewline; $file
+    }
     Invoke-Git checkout -q -B incubator/_stack main
-    $files = $ready | ForEach-Object { Join-Path $_.repo "$($_.name)/patch/$($_.name).patch" }
-    foreach ($p in $ready) { git format-patch -1 --stdout "incubator/$($p.name)" | Set-Content (Join-Path $p.repo "$($p.name)/patch/$($p.name).patch") -NoNewline }
     if ($files) {
       $out = python3 "$incubator/tools/apply-patches.py" @files 2>&1 | Out-String
       if ($LASTEXITCODE) {
@@ -93,8 +101,9 @@ if (-not $DetectOnly) {
         $attention.Add('Some patches don''t apply together: see the All patches together tile')
       } else { $stack.state = 'ok'; $stack.note = "$(@($files).Count) patches applied together" }
     } else { $stack.note = 'No patches yet' }
-    autoninja -C out/Default chrome
+    autoninja -C out/Default chrome blink_tests
     $built = -not $LASTEXITCODE
+    if ($built) { autoninja -C out/Asan blink_tests; $built = -not $LASTEXITCODE }
     $build.state = if ($built) { 'ok' } else { 'failed' }
     if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
     $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -102,16 +111,18 @@ if (-not $DetectOnly) {
     foreach ($p in $ready) {
       $patchDir = Join-Path $p.repo "$($p.name)/patch"
       $p.builds = $built
-      if ($built -and $p.family -eq 'HTML') {
-        $env:CHROME = "$Chromium\out\Default\chrome.exe"
-        $out = node "$($p.repo)/tools/run-tests.mjs" $p.name 2>&1 | Out-String
-        if ($out -match '(\d+)/(\d+) subtests passed') { $p.tests = [ordered]@{ passed = [int]$Matches[1]; total = [int]$Matches[2] } }
-        # TODO: arronei: CSS-Additions has no test runner yet, so CSS patches report no test results.
-      }
-      if ($p.tests -and $p.tests.passed -ne $p.tests.total) { $attention.Add("$($p.name): $($p.tests.passed) of $($p.tests.total) tests pass") }
+      if (-not $built) { continue }
+      # Performance only needs rechecking when the patch or the design changed, which is the Claude run's job.
+      $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip performance
+      $p.tests = if ($p.gates.works.total) { [ordered]@{ passed = $p.gates.works.passed; total = $p.gates.works.total } }
+      $failed = @($p.gates.Keys | Where-Object { $p.gates[$_].ok -ne $true })
+      if ($failed) { $attention.Add("$($p.name): not published, failed $($failed -join ', ')"); $p.note = "Failed $($failed -join ', ')"; continue }
       $p.verified = $now
+      Copy-Item (Join-Path $staging "$($p.name).patch") "$patchDir/$($p.name).patch"
       $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
-      $meta.chromium_revision = $revision; $meta.applies = $p.applies; $meta.builds = $p.builds; $meta.tests = $p.tests; $meta.verified = $now
+      $meta.chromium_revision = $revision; $meta.applies = $true; $meta.builds = $true; $meta.tests = $p.tests; $meta.verified = $now
+      if (-not $meta.gates) { $meta.gates = [ordered]@{} }   # keeps the performance result from the last full check
+      foreach ($g in $p.gates.Keys) { $meta.gates[$g] = $p.gates[$g] }
       Save-Json "$patchDir/patch.json" $meta
       $changed = (git show --stat=200 --format= "incubator/$($p.name)" | Select-Object -SkipLast 1 | ForEach-Object { "- ``$($_.Split('|')[0].Trim())``" }) -join "`n"
       & "$PSScriptRoot/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family -FilesChanged $changed
@@ -142,7 +153,7 @@ if (-not $NoPush) {
   if ($LASTEXITCODE) { Invoke-Git -C $incubator commit -q -m "Daily status $($now.Substring(0,10))"; Invoke-Git -C $incubator push -q }
 }
 
-# 6. Claude picks up what's flagged: a new patch or an update, left for review.
+# 6. Claude picks up what's flagged: writes or updates one patch, and publishes it only if it passes every check.
 if (-not $NoClaude -and ($new -or $stale)) {
   claude -p (Get-Content "$PSScriptRoot/claude-prompt.md" -Raw) --permission-mode acceptEdits
 }

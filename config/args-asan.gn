@@ -1,0 +1,8 @@
+# out\Asan: the memory-safety check in daily/gates.ps1 runs the web_tests in this build.
+is_asan = true
+is_debug = false
+dcheck_always_on = true
+is_component_build = false
+symbol_level = 1
+blink_symbol_level = 0
+v8_symbol_level = 0
