@@ -45,7 +45,7 @@ const mark = v => v == null ? '<span class="muted">–</span>' : v ? '<span clas
 const when = iso => iso ? new Date(iso).toLocaleString() : '–';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const state = s => ({ ok: '<span class="ok">✓ OK</span>', failed: '<span class="bad">✗ Failed</span>',
-  conflicts: '<span class="bad">✗ Conflicts</span>', running: '<span class="warn">● Running</span>' }[s] || `<span class="muted">${esc(s)}</span>`);
+  conflicts: '<span class="bad">✗ Conflicts</span>', running: '<span class="warn">● Running</span>', 'not-run': '<span class="muted">Not run yet</span>' }[s] || `<span class="muted">${esc(s)}</span>`);
 
 fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   const $ = id => document.getElementById(id);
