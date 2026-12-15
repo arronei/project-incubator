@@ -1,0 +1,413 @@
+{
+  "updated": "2026-12-15T20:45:00Z",
+  "chromium": {
+    "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+    "date": "2026-12-15T19:07:52Z"
+  },
+  "build": {
+    "state": "running",
+    "finished": null,
+    "note": "First full build of out\\Default, started by hand"
+  },
+  "stack": {
+    "state": "not-run",
+    "conflicts": [],
+    "note": "Runs once two or more patches exist"
+  },
+  "attention": [
+    "The daily run isn't written yet, so this page is filled in by hand.",
+    "No proposal has a patch yet."
+  ],
+  "proposals": [
+    {
+      "family": "HTML",
+      "name": "autocurrent-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "autosave-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "builtin-commands",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "chart-element",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "collector-element",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "confirm-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "enabledby-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "format-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "formatter-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "hidden-visually",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "highlight-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "iframe-poster",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "include-element",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "json-enctype",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "json-templates",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "linked-form-controls",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "matchvalue-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "note-element",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "placeholder-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "range-multiple",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "rating-input",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "relation-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "reveal-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "richtext-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "HTML",
+      "name": "scrollsync-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "date-media-queries",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "external-queries",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "image-fallback",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "image-rendering",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "native-picker-size",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "outline-radius",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "pointer-anchor",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "scroll-sync",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "selection",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "system-media-queries",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "tooltip-pseudo",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "tooltip-template",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "truncated-text-copy",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    },
+    {
+      "family": "CSS",
+      "name": "z-index",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "verified": null,
+      "note": "No patch yet"
+    }
+  ]
+}

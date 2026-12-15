@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Incubator health</title>
+<style>
+  :root { color-scheme: light dark; --ok: #1a7f37; --bad: #cf222e; --warn: #9a6700; --muted: #6e7781; --line: #d0d7de; }
+  @media (prefers-color-scheme: dark) { :root { --ok: #3fb950; --bad: #f85149; --warn: #d29922; --muted: #8b949e; --line: #30363d; } }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { margin-bottom: 0; } .muted { color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; }
+  .card h2 { font-size: .85rem; font-weight: 600; margin: 0; color: var(--muted); text-transform: uppercase; }
+  .card p { margin: .25rem 0 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  #attention { border-left: 4px solid var(--warn); padding: .25rem 1rem; }
+  #attention:empty { display: none; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+  th { font-size: .85rem; color: var(--muted); } code { font-size: .9em; }
+</style>
+</head>
+<body>
+<h1>Project Incubator health</h1>
+<p class="muted">Daily Chromium patches for <a href="https://arronei.github.io/HTML-Additions/">HTML Additions</a> and
+<a href="https://arronei.github.io/CSS-Additions/">CSS Additions</a>. <span id="updated"></span></p>
+
+<ul id="attention"></ul>
+
+<div class="cards">
+  <div class="card"><h2>Chromium</h2><p id="chromium"></p></div>
+  <div class="card"><h2>Build</h2><p id="build"></p></div>
+  <div class="card"><h2>Patches</h2><p id="patches"></p></div>
+  <div class="card"><h2>All patches together</h2><p id="stack"></p></div>
+</div>
+
+<table>
+  <thead><tr><th>Proposal</th><th>Applies</th><th>Builds</th><th>Tests</th><th>Last verified</th><th>Note</th></tr></thead>
+  <tbody id="proposals"></tbody>
+</table>
+
+<script>
+// The daily run writes status.json next to this page; this page only renders it.
+const mark = v => v == null ? '<span class="muted">–</span>' : v ? '<span class="ok">✓ yes</span>' : '<span class="bad">✗ no</span>';
+const when = iso => iso ? new Date(iso).toLocaleString() : '–';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const state = s => ({ ok: '<span class="ok">✓ OK</span>', failed: '<span class="bad">✗ Failed</span>',
+  conflicts: '<span class="bad">✗ Conflicts</span>', running: '<span class="warn">● Running</span>' }[s] || `<span class="muted">${esc(s)}</span>`);
+
+fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
+  const $ = id => document.getElementById(id);
+  const ageHours = (Date.now() - new Date(s.updated)) / 36e5;
+  $('updated').innerHTML = `Updated ${when(s.updated)}` + (ageHours > 26 ? ' <span class="bad">(stale: the daily run may have stopped)</span>' : '');
+  $('attention').innerHTML = s.attention.map(a => `<li>${esc(a)}</li>`).join('');
+  $('chromium').innerHTML = `<a href="https://chromium.googlesource.com/chromium/src/+/${esc(s.chromium.revision)}"><code>${esc(s.chromium.revision.slice(0, 10))}</code></a><br><span class="muted">${when(s.chromium.date)}</span>`;
+  $('build').innerHTML = `${state(s.build.state)}<br><span class="muted">${esc(s.build.note || when(s.build.finished))}</span>`;
+  const withPatch = s.proposals.filter(p => p.patch), passing = withPatch.filter(p => p.applies && p.builds && p.tests && p.tests.passed === p.tests.total);
+  $('patches').innerHTML = `${withPatch.length} of ${s.proposals.length} proposals<br><span class="muted">${passing.length} fully passing</span>`;
+  $('stack').innerHTML = `${state(s.stack.state)}<br><span class="muted">${esc(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</span>`;
+  $('proposals').innerHTML = s.proposals.map(p => {
+    const url = `https://github.com/arronei/${p.family}-Additions/tree/main/${p.name}`;
+    const tests = p.tests ? `<span class="${p.tests.passed === p.tests.total ? 'ok' : 'bad'}">${p.tests.passed}/${p.tests.total}</span>` : mark(null);
+    return `<tr><td><span class="muted">${p.family}</span> <a href="${url}">${esc(p.name)}</a></td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${when(p.verified)}</td><td class="muted">${esc(p.note)}</td></tr>`;
+  }).join('');
+}).catch(e => { document.getElementById('attention').innerHTML = `<li>Couldn't read status.json: ${esc(e.message)}</li>`; });
+</script>
+</body>
+</html>

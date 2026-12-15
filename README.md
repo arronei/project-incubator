@@ -15,6 +15,7 @@ each proposal's directory, such as `HTML-Additions/highlight-attribute/patch/`.
 | `config/.gclient` | The gclient config for the checkout. |
 | `config/args.gn` | GN args for `out\Default`. |
 | `templates/patch-README.md` | The README for each proposal's `patch/` folder, with placeholders the daily scripts fill in. |
+| `index.html`, `status.json` | The [health dashboard](https://arronei.github.io/project-incubator/). The daily run writes `status.json`, and the page renders it. |
 | `daily/` | Scripts that keep each patch current with upstream Chromium (coming next). |
 
 ## Set up
