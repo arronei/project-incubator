@@ -1,0 +1,18 @@
+# Writes <proposal>/patch/README.md from templates/patch-README.md and <proposal>/patch/patch.json.
+# patch.json holds: flag, summary, gaps, changes (written by whoever writes the patch), and proposal_commit,
+# chromium_revision, verified, applies, builds, tests (written by the daily run).
+param([string]$PatchDir, [string]$Proposal, [string]$Family, [string]$FilesChanged)
+$meta = Get-Content "$PatchDir/patch.json" -Raw | ConvertFrom-Json
+$title = (Get-Content "$PatchDir/../README.md" -TotalCount 1) -replace '^#\s*'
+$values = @{
+  TITLE = $title; PROPOSAL = $Proposal; FAMILY = "$Family Additions"; FLAG = $meta.flag
+  PATCH_FILE = "$Proposal.patch"; BRANCH = "incubator/$Proposal"
+  CHROMIUM_REVISION = $meta.chromium_revision; VERIFIED_DATE = ([datetime]$meta.verified).ToString('yyyy-MM-dd')
+  TESTS_PASSED = $meta.tests.passed ?? '?'; TESTS_TOTAL = $meta.tests.total ?? '?'
+  SUMMARY = $meta.summary; GAPS = $meta.gaps ?? 'Nothing known.'; CHANGES = $meta.changes ?? 'First patch.'
+  FILES_CHANGED = $FilesChanged; REPO_URL = "https://github.com/arronei/$Family-Additions"
+}
+$text = Get-Content "$PSScriptRoot/../templates/patch-README.md" -Raw
+foreach ($k in $values.Keys) { $text = $text.Replace("{{$k}}", "$($values[$k])") }
+if ($text -match '\{\{\w+\}\}') { throw "patch README for $Proposal still has $($Matches[0])" }
+[IO.File]::WriteAllText("$PatchDir/README.md", $text.Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))

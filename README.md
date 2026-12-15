@@ -16,7 +16,8 @@ each proposal's directory, such as `HTML-Additions/highlight-attribute/patch/`.
 | `config/args.gn` | GN args for `out\Default`. |
 | `templates/patch-README.md` | The README for each proposal's `patch/` folder, with placeholders the daily scripts fill in. |
 | `index.html`, `status.json` | The [health dashboard](https://arronei.github.io/project-incubator/). The daily run writes `status.json`, and the page renders it. |
-| `daily/` | Scripts that keep each patch current with upstream Chromium (coming next). |
+| `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch to its `patch/` folder, and updates the dashboard. `-DetectOnly` skips the Chromium work. |
+| `daily/claude-prompt.md` | The daily Claude run, started by `run.ps1` when a proposal needs a new or updated patch. It writes one patch and opens a pull request in the proposal repo for review. |
 
 ## Set up
 

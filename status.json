@@ -1,22 +1,21 @@
 {
-  "updated": "2026-12-15T20:45:00Z",
+  "updated": "2026-12-15T20:56:41Z",
   "chromium": {
     "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
-    "date": "2026-12-15T19:07:52Z"
+    "date": "2026-12-15T11:07:52-08:00"
   },
   "build": {
-    "state": "running",
+    "state": "not-run",
     "finished": null,
-    "note": "First full build of out\\Default, started by hand"
+    "note": "Skipped: detect-only run"
   },
   "stack": {
     "state": "not-run",
     "conflicts": [],
-    "note": "Runs once two or more patches exist"
+    "note": "Skipped: detect-only run"
   },
   "attention": [
-    "The daily run isn't written yet, so this page is filled in by hand.",
-    "No proposal has a patch yet."
+    "39 proposals need a patch"
   ],
   "proposals": [
     {
@@ -27,7 +26,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -37,7 +38,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -47,7 +50,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -57,7 +62,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -67,7 +74,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -77,7 +86,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -87,7 +98,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -97,7 +110,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -107,7 +122,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -117,7 +134,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -127,7 +146,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -137,7 +158,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -147,7 +170,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -157,7 +182,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -167,7 +194,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -177,7 +206,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -187,7 +218,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -197,7 +230,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -207,7 +242,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -217,7 +254,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -227,7 +266,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -237,7 +278,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -247,7 +290,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -257,7 +302,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "HTML",
@@ -267,7 +314,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -277,7 +326,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -287,7 +338,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -297,7 +350,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -307,7 +362,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -317,7 +374,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -327,7 +386,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -337,7 +398,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -347,7 +410,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -357,7 +422,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -367,7 +434,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -377,7 +446,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -387,7 +458,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -397,7 +470,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     },
     {
       "family": "CSS",
@@ -407,7 +482,9 @@
       "builds": null,
       "tests": null,
       "verified": null,
-      "note": "No patch yet"
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
     }
   ]
 }

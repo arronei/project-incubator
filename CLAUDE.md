@@ -61,8 +61,12 @@ git cl format
 5. Keep changes small and self-contained; don't edit unrelated tracked files.
 
 ## Patches
+Each proposal's patch is one commit on the Chromium branch `incubator/<proposal>`. `daily/run.ps1` keeps them current;
+`daily/claude-prompt.md` is the daily Claude run that writes new and updated patches.
+
 Each proposal's patches live beside it in its proposal repo, for example
-`D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `YYYY-MM-DD.patch` (from `git format-patch main --stdout`)
+`D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `<proposal>.patch` (from `git format-patch -1 --stdout incubator/<proposal>`;
+git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit, and the daily results),
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
 ### The chrome://flags switches
 There are exactly two `chrome://flags` entries: **Enable HTML Additions** and **Enable CSS Additions**. Each one has a
