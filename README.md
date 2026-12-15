@@ -7,6 +7,34 @@ so each proposal can run natively in Chromium, behind a runtime flag, and be tes
 This repository holds the settings and the daily logic. The patches live with their proposals, in a `patch/` folder in
 each proposal's directory, such as `HTML-Additions/highlight-attribute/patch/`.
 
+## Quality gates
+
+Nobody reviews a patch by hand before it's published. Instead, every patch has to pass five checks on the Chromium
+revision it names, and it's published only if it passes all of them. The checks run again every day against the
+latest Chromium. Each patch's page lists its results, and the [dashboard](https://arronei.github.io/project-incubator/)
+shows them for every proposal.
+
+| Check | What it checks | Passes when |
+| --- | --- | --- |
+| Works | The proposal's conformance tests, plus tests written from the spec for what those miss: edge cases, invalid input, changes while the page runs, and removing an element or attribute mid-operation. The extra tests ship inside the patch. | Every test passes with the feature turned on. |
+| Memory safety | The same tests, and the Chromium tests for the code the patch touches, in a build with [AddressSanitizer](https://chromium.googlesource.com/chromium/src/+/main/docs/asan.md) and leak detection. | No crash, memory error or leak. |
+| No regressions | Chromium's existing web tests for the parts of the engine the patch changes. | No test result changes from what Chromium expects. |
+| Performance | Chromium's [blink_perf](https://chromium.googlesource.com/chromium/src/+/main/docs/speed/benchmark/harnesses/blink_perf.md) benchmarks for the code the patch touches, run with the feature on and off in the same build. | No more than 3% slower with the feature on. |
+| Security review | A review of the change against Chromium's [Rule of 2](https://chromium.googlesource.com/chromium/src/+/main/docs/security/rule-of-2.md) and Blink's security guidance: bounds checks on parsed input, pointers that could dangle, integer overflow, script running during style or layout, and anything that crosses origins. | The reviewer finds no issue and isn't unsure. Doubt counts as a fail. |
+
+When a patch fails a check, the last version that passed stays published, and the dashboard flags the failure until
+a fix passes.
+
+What the checks don't cover yet:
+
+- **Fuzzing.** Random-input testing isn't part of the checks yet. The memory-safety check and the edge-case tests
+  catch some of what fuzzing would.
+- **Other platforms.** The checks run on Windows only.
+- **Noise in the performance check.** Each benchmark runs once, so a result near 3% can pass or fail by chance.
+- **Who reviews the code.** The security review is done by the same AI that wrote the patch, not by a Chromium
+  security reviewer.
+
+These patches are experiments for trying out proposals. They aren't code that's ready to ship in a browser.
 ## Layout
 
 | Path | What it is |

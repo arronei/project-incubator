@@ -13,7 +13,9 @@ Project Incubator updates the patch every day so that it still applies to the la
 
 ## Checks
 
-Project Incubator publishes a patch only when it passes all of these on the revision above:
+Project Incubator publishes a patch only when it passes all of these on the revision above. Its
+[quality gates](https://github.com/arronei/project-incubator#quality-gates) say what each check covers and what none of
+them cover yet.
 
 {{CHECKS}}
 
