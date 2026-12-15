@@ -1,0 +1,18 @@
+# Chromium build output and checkouts never belong here
+out/
+src/
+depot_tools/
+*.pdb
+*.obj
+*.ninja*
+
+# Daily run output and machine-specific settings
+logs/
+*.log
+*.local.*
+
+# Editor and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

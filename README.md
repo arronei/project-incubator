@@ -1,0 +1,24 @@
+# Project Incubator
+
+Daily Chromium patches that prototype the web platform proposals in
+[HTML Additions](https://github.com/arronei/HTML-Additions) and [CSS Additions](https://github.com/arronei/CSS-Additions),
+so each proposal can run natively in Chromium, behind a runtime flag, and be tested against its conformance tests.
+
+This repository holds the settings and the daily logic. The patches live with their proposals, in a `patch/` folder in
+each proposal's directory, such as `HTML-Additions/highlight-attribute/patch/`.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `CLAUDE.md` | Map of the Chromium tree for this work. Copy it into the Chromium `src` checkout. |
+| `config/.gclient` | The gclient config for the checkout. |
+| `config/args.gn` | GN args for `out\Default`. |
+| `daily/` | Scripts that keep each patch current with upstream Chromium (coming next). |
+
+## Set up
+
+1. Install [depot_tools](https://chromium.googlesource.com/chromium/src/+/main/docs/windows_build_instructions.md) and fetch Chromium: `fetch chromium`.
+2. Copy `config/.gclient` beside `src`, and `CLAUDE.md` into `src` (add `CLAUDE.md` to `src/.git/info/exclude`).
+3. Create the build directory and copy `config/args.gn` into it: `gn gen out\Default`, then replace `out\Default\args.gn`.
+4. Build: `autoninja -C out\Default chrome`.
