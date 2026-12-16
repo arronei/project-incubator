@@ -5,7 +5,7 @@ param([string]$PatchDir, [string]$Proposal, [string]$Family, [string]$FilesChang
 $meta = Get-Content "$PatchDir/patch.json" -Raw | ConvertFrom-Json
 $title = (Get-Content "$PatchDir/../README.md" -TotalCount 1) -replace '^#\s*'
 $labels = [ordered]@{ works = 'Works: the proposal''s tests and the patch''s own tests pass'; memory = 'Memory safety: no errors under AddressSanitizer'
-  regressions = 'No regressions in existing Chromium tests'; performance = 'Performance: no more than 3% slower'; review = 'Security review' }
+  regressions = 'No regressions in existing Chromium tests'; performance = 'Performance: no more than 10% slower (coarse screen)'; review = 'Security review' }
 $checks = "| Check | Result |`n| --- | --- |`n" + (($labels.Keys | ForEach-Object {
   $g = $meta.gates.$_; "| $($labels[$_]) | $(if ($g.ok) { 'Passed' } else { 'Not passed' }): $($g.detail) |" }) -join "`n")
 $values = @{

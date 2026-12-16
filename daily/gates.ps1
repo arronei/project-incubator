@@ -8,8 +8,9 @@
   memory       The same web_tests under AddressSanitizer: no crash, use-after-free, overflow or leak.
   regressions  The web_tests folders the patch lists in patch.json "regression_tests" show no new failures,
                with the feature turned on.
-  performance  The blink_perf suites in patch.json "perf_benchmarks" are no more than 3% slower with the feature
-               on than off, in the same build.
+  performance  A coarse screen: the blink_perf suites in patch.json "perf_benchmarks", run with the feature on and
+               off in the same build, alternating,  rounds. A suite fails when its median results are more
+               than $PerfThreshold slower overall.
   review       patch.json "security_review" says ok: the writer's review against Chromium's security guidelines.
 
   Returns an ordered table: gate -> @{ ok = $true|$false|$null; detail = '...'; minutes = <how long it took> }. $null means the gate couldn't run.
@@ -18,7 +19,9 @@ param(
   [Parameter(Mandatory)][string]$Proposal,
   [Parameter(Mandatory)][string]$Repo,        # the proposal repo, e.g. D:\GitHub\HTML-Additions
   [string]$Chromium = 'D:\src\Chromium\src',
-  [string[]]$Skip = @()                        # e.g. 'performance' on the daily refresh of an unchanged patch
+  [string[]]$Skip = @(),                       # e.g. 'performance' on the daily refresh of an unchanged patch
+  [int]$PerfRounds = 3,
+  [double]$PerfThreshold = 0.10                # 10% on a PC that's also in use; tighten on a dedicated perf machine
 )
 $meta = Get-Content "$Repo/$Proposal/patch/patch.json" -Raw | ConvertFrom-Json
 $feature = "--additional-driver-flag=--enable-blink-features=$($meta.flag)"
@@ -55,25 +58,42 @@ try {
   }
   Gate performance {
     if (-not $meta.perf_benchmarks) { return @{ ok = $false; detail = 'patch.json lists no perf_benchmarks' } }
-    # ponytail: 3% on a single run is noisy; repeat runs or use pinpoint-style stats if it flaps.
-    function Bench($suite, [bool]$on) {
-      $dir = Join-Path $env:TEMP "incubator-perf-$Proposal-$suite-$on"; Remove-Item -Recurse $dir -ErrorAction SilentlyContinue
+    # A coarse screen, not a benchmark: it runs on a PC that's also in use. Off and on runs alternate for
+    # $PerfRounds rounds, each story's result is the median across rounds, and a suite fails only when its
+    # geometric mean is more than $PerfThreshold slower with the feature on. A dedicated perf machine can tighten both.
+    function Bench($suite, [bool]$on, [int]$round) {
+      $dir = Join-Path $env:TEMP "incubator-perf-$Proposal-$suite-$on-$round"; Remove-Item -Recurse $dir -ErrorAction SilentlyContinue
       $extra = if ($on) { @("--extra-browser-args=--enable-blink-features=$($meta.flag)") } else { @() }
       vpython3 tools/perf/run_benchmark $suite --browser=exact --browser-executable=out\Default\chrome.exe `
         --output-format=csv --output-dir=$dir @extra | Out-Null
       Import-Csv (Get-ChildItem $dir -Filter *.csv -Recurse | Select-Object -First 1).FullName
     }
-    $worst = 0; $lines = foreach ($suite in $meta.perf_benchmarks) {
-      $off = Bench $suite $false; $on = Bench $suite $true
-      foreach ($row in $on) {
-        $base = $off | Where-Object { $_.name -eq $row.name -and $_.stories -eq $row.stories } | Select-Object -First 1
-        if (-not $base -or -not [double]$base.avg) { continue }
-        $change = ([double]$row.avg - [double]$base.avg) / [double]$base.avg
-        if ($row.unit -match '/s|score') { $change = -$change }   # higher is better for rates and scores
-        if ($change -gt $worst) { $worst = $change; "$suite $($row.stories): $([math]::Round($change * 100, 1))% slower" }
+    function Median($values) { $v = @($values | Sort-Object); if ($v.Count % 2) { $v[[int][math]::Floor($v.Count / 2)] } else { ($v[$v.Count / 2 - 1] + $v[$v.Count / 2]) / 2 } }
+    $failed = @(); $lines = foreach ($suite in $meta.perf_benchmarks) {
+      $runs = @{}   # "name|story" -> @{ unit; off = @(); on = @() }
+      for ($round = 1; $round -le $PerfRounds; $round++) {
+        foreach ($on in $false, $true) {
+          foreach ($row in Bench $suite $on $round) {
+            if (-not [double]$row.avg) { continue }
+            $key = "$($row.name)|$($row.stories)"
+            if (-not $runs[$key]) { $runs[$key] = @{ unit = $row.unit; off = @(); on = @() } }
+            $runs[$key][$(if ($on) { 'on' } else { 'off' })] += [double]$row.avg
+          }
+        }
       }
+      $ratios = foreach ($key in $runs.Keys) {
+        $r = $runs[$key]; if (-not $r.off -or -not $r.on) { continue }
+        $ratio = (Median $r.on) / (Median $r.off)
+        if ($r.unit -match '/s|score') { $ratio = 1 / $ratio }   # higher is better for rates and scores
+        [pscustomobject]@{ story = $key.Split('|')[1]; ratio = $ratio }
+      }
+      if (-not $ratios) { continue }
+      $geomean = [math]::Exp((($ratios | ForEach-Object { [math]::Log($_.ratio) }) | Measure-Object -Sum).Sum / @($ratios).Count)
+      $worst = $ratios | Sort-Object ratio -Descending | Select-Object -First 1
+      if ($geomean - 1 -gt $PerfThreshold) { $failed += $suite }
+      "$suite $([math]::Round(($geomean - 1) * 100, 1))% overall (slowest story $($worst.story) $([math]::Round(($worst.ratio - 1) * 100, 1))%)"
     }
-    @{ ok = ($worst -le 0.03); detail = if ($lines) { @($lines)[-1] } else { 'No slowdown' } }
+    @{ ok = (-not $failed); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%." }
   }
   Gate review {
     $r = $meta.security_review

@@ -94,7 +94,7 @@ Arron only edits or adds specs. Nothing waits for his review: a patch is publish
 `daily/gates.ps1`, which runs in `out\Default` and `out\Asan` (`config/args-asan.gn`):
 works (proposal tests + the patch's own `wpt_internal/<proposal>` tests, feature on), memory (those plus
 `regression_tests` under ASan, with leak detection), regressions (`regression_tests` web_tests folders), performance
-(`perf_benchmarks` blink_perf suites, feature on vs off in the same build, at most 3% slower), and review (the writer's
+(`perf_benchmarks` blink_perf suites, feature on vs off in the same build, alternating, medians of 3 rounds, suite geomean at most 10% slower: a coarse screen because it runs on Arron's in-use PC), and review (the writer's
 `security_review` in patch.json). A patch that fails keeps the last published version and is flagged on the dashboard.
 Memory (ASan) runs for every new or changed patch (Claude run) and weekly (Sundays, `run.ps1 -Weekly`) over all
 patches; the daily refresh of unchanged patches skips it and builds only out\Default. Performance reruns only when a

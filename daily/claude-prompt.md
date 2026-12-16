@@ -36,7 +36,7 @@ For that proposal:
      style, new IPC, and anything that crosses origins. Say `ok: false` if you're unsure, and say why.
 5. Build `out\Default` (`chrome blink_tests`) and `out\Asan` (`blink_tests`), then run
    `D:\src\project-incubator\daily\gates.ps1 -Proposal <proposal> -Repo <proposal repo>`. It checks that the feature
-   works, has no memory errors under AddressSanitizer, breaks no existing tests, isn't more than 3% slower, and has
+   works, has no memory errors under AddressSanitizer, breaks no existing tests, isn't more than 10% slower in a coarse performance screen, and has
    a passing security review. Fix what fails and run it again. Don't weaken a test or a check to get a pass.
 6. When every check passes: save the results in `patch.json` under `gates`, with `chromium_revision`, `verified`,
    `applies`, `builds` and `tests`. Export the patch to `<proposal>/patch/<proposal>.patch` with
