@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-16T16:34:21Z",
+  "updated": "2026-12-16T19:47:41Z",
   "chromium": {
-    "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
-    "date": "2026-12-15T11:07:52-08:00"
+    "revision": "61a560101de54269f45d8524b14320b98ca350be",
+    "date": "2026-12-16T09:58:05-08:00"
   },
   "build": {
     "state": "not-run",
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "39 proposals need a patch"
+    "40 proposals need a patch"
   ],
   "proposals": [
     {
@@ -101,6 +101,20 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "confirm-attribute/spec/"
+    },
+    {
+      "family": "HTML",
+      "name": "diff",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "diff/"
     },
     {
       "family": "HTML",
@@ -276,15 +290,41 @@
     {
       "family": "HTML",
       "name": "matchvalue-attribute",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "patch": "matchvalue-attribute.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 43,
+        "total": 43
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "43/43 proposal tests; web_tests: All 5 tests ran as expected.",
+          "minutes": 2.2
+        },
+        "memory": {
+          "ok": null,
+          "detail": "The AddressSanitizer build and tests are running now."
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "260 tests ran as expected; 3 others fail on this PC without any patch.",
+          "minutes": 5.4
+        },
+        "performance": {
+          "ok": null,
+          "detail": "Runs after the memory check."
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parsing: the attribute value is an ID looked up through the existing element-reference machinery (GetElementAttribute, IdTargetObserver), and values are compared with String equality. The only new state is a lazily created, garbage-collected set of weak references from a matched control to its matching controls; entries can go stale, which only costs an extra validity check. Notifications are not reentrant across controls: a value change asks each matching control to recheck validity, and a validity check never changes a value, so cycles terminate. matchvalue is registered as an element-reflection attribute, which a DCHECK enforced. No IPC, cross-origin access or script during style or layout. The validation message is a fixed string."
+        }
+      },
+      "verified": "2026-12-16T19:47:00.8101839Z",
+      "flag": "MatchValueAttribute",
+      "needs": null,
+      "note": "",
       "spec": "matchvalue-attribute/spec/"
     },
     {
@@ -412,6 +452,20 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "date-media-queries/spec/"
+    },
+    {
+      "family": "CSS",
+      "name": "diff",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "diff/"
     },
     {
       "family": "CSS",
