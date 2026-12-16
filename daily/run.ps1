@@ -176,14 +176,19 @@ if (-not $DetectOnly) {
       $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip
       $p.tests = if ($p.gates.works.total) { [ordered]@{ passed = $p.gates.works.passed; total = $p.gates.works.total } }
       $failed = @($p.gates.Keys | Where-Object { $p.gates[$_].ok -ne $true })
-      if ($failed) { $attention.Add("$($p.name): not published, failed $($failed -join ', ')"); $p.note = "Failed $($failed -join ', ')"; continue }
+      if ($failed) { $attention.Add("$($p.name): not published, failed $($failed -join ', ')"); $p.note = "Failed $($failed -join ', ')"
+        # The results page shows why, above the results of the version that stays published.
+        if (Test-Path "$patchDir/patch.json") {
+          & "$PSScriptRoot/save-results.ps1" -PatchDir $patchDir -Gates $p.gates -Revision $revision -Ran $now -Attempt
+          if (Test-Path "$patchDir/README.md") { & "$PSScriptRoot/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family } }
+        continue }
       $p.verified = $now
       Copy-Item (Join-Path $staging "$($p.name).patch") "$patchDir/$($p.name).patch"
       $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
       $meta.chromium_revision = $revision; $meta.applies = $true; $meta.builds = $true; $meta.tests = $p.tests; $meta.verified = $now
-      if (-not $meta.gates) { $meta.gates = [ordered]@{} }   # keeps the performance result from the last full check
-      foreach ($g in $p.gates.Keys) { $meta.gates[$g] = $p.gates[$g] }
       Save-Json "$patchDir/patch.json" $meta
+      # Keeps the performance and memory results from the last full check; results.json holds every test behind them.
+      & "$PSScriptRoot/save-results.ps1" -PatchDir $patchDir -Gates $p.gates -Revision $revision -Ran $now
       & "$PSScriptRoot/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
     }
     Invoke-Git checkout -q main

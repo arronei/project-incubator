@@ -11,8 +11,10 @@ $meta = Get-Content "$PatchDir/patch.json" -Raw | ConvertFrom-Json
 $title = (Get-Content "$PatchDir/../README.md" -TotalCount 1) -replace '^#\s*'
 $labels = [ordered]@{ works = 'Works: the proposal''s tests and the patch''s own tests pass'; memory = 'Memory safety: no errors under AddressSanitizer'
   regressions = 'No regressions in existing Chromium tests'; performance = 'Performance: no more than 10% slower (coarse screen)'; review = 'Security review' }
-$checks = "| Check | Result |`n| --- | --- |`n" + (($labels.Keys | ForEach-Object {
-  $g = $meta.gates.$_; "| $($labels[$_]) | $(if ($null -eq $g.ok) { 'Pending' } elseif ($g.ok) { 'Passed' } else { 'Not passed' }): $($g.detail) |" }) -join "`n")
+$anchors = [ordered]@{ works = 'works'; memory = 'memory-safety'; regressions = 'regressions'; performance = 'performance'; review = 'security-review' }
+function Verdict($g) { if ($null -eq $g.ok) { 'Pending' } elseif ($g.ok) { 'Passed' } else { 'Not passed' } }
+$checks = "| Check | Result | |`n| --- | --- | --- |`n" + (($labels.Keys | ForEach-Object {
+  $g = $meta.gates.$_; "| $($labels[$_]) | $(Verdict $g): $($g.detail) | [Details](RESULTS.md#$($anchors[$_])) |" }) -join "`n")
 $values = @{
   CHECKS = $checks
   TITLE = $title; PROPOSAL = $Proposal; FAMILY = "$Family Additions"; FLAG = $meta.flag
@@ -27,5 +29,63 @@ $text = Get-Content "$PSScriptRoot/../templates/patch-README.md" -Raw
 foreach ($k in $values.Keys) { $text = $text.Replace("{{$k}}", "$($values[$k])") }
 if ($text -match '\{\{\w+\}\}') { throw "patch README for $Proposal still has $($Matches[0])" }
 [IO.File]::WriteAllText("$PatchDir/README.md", $text.Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
+# RESULTS.md: every test and check behind the Checks table, from results.json (daily/save-results.ps1), with why each
+# one that didn't pass or didn't run didn't, and an excerpt of its log.
+$results = if (Test-Path "$PatchDir/results.json") { Get-Content "$PatchDir/results.json" -Raw | ConvertFrom-Json }
+$headings = [ordered]@{ works = 'Works'; memory = 'Memory safety'; regressions = 'Regressions'; performance = 'Performance'; review = 'Security review' }
+$explain = [ordered]@{
+  works = "The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in ``wpt_internal/$Proposal``."
+  memory = "The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test."
+  regressions = "Chromium's existing web_tests in the folders patch.json lists, with the feature on. Only a test that fails with the patch and not without it counts."
+  performance = "Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed; it runs on a PC that's also in use, so single stories are noisy."
+  review = "The patch writer's review against Chromium's security guidelines." }
+$why = [ordered]@{ 'failed' = 'Failed with the patch, and not known to fail without it.'; 'known failure' = 'Fails on this PC without any patch, so it doesn''t count against the patch.'
+  'expected failure' = 'Chromium already expects this test to fail, with or without the patch.'; 'skipped' = 'Not run.'
+  'flaky' = 'Failed, then passed when rerun.'; 'slower' = 'More than 10% slower with the feature on.' }
+$order = [Collections.Generic.List[string]]@('failed', 'slower', 'flaky', 'known failure', 'expected failure', 'skipped', 'passed')   # worst first
+function Short($rev) { if ($rev) { "[``$($rev.Substring(0, 10))``](https://chromium.googlesource.com/chromium/src/+/$rev)" } else { 'an unrecorded revision' } }
+function Section($g, $level) {
+  $items = @($g.items)
+  $out = @()
+  if ($g.ran) { $out += "Ran $(([datetime]$g.ran).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC on Chromium $(Short $g.chromium_revision)$(if ($g.minutes) { ", in $($g.minutes) minutes" })." }
+  if ($items) {
+    $counts = $items | Group-Object status | Sort-Object { $order.IndexOf($_.Name) } -Descending |
+      ForEach-Object { "$($_.Count) $($_.Name -replace 'failure$', $(if ($_.Count -gt 1) { 'failures' } else { 'failure' }))" }
+    $out += "
+$($items.Count) $(if ($items[0].test -match '^blink_perf') { 'stories' } elseif ($items.Count -eq 1) { 'test' } else { 'tests' }): $($counts -join ', ')."
+    $other = @($items | Where-Object status -ne 'passed' | Sort-Object { $order.IndexOf($_.status) })
+    if ($other) {
+      $out += "`n$level Didn't pass or didn't run`n"
+      foreach ($i in $other) {
+        $out += "- ``$($i.test)``: **$($i.status)**$(if ($i.actual -and $i.status -ne 'skipped') { " ($($i.actual))" }). $(if ($i.reason) { $i.reason } else { $why[$i.status] })"
+        if ($i.log) { $out += "  <details><summary>Log excerpt</summary>`n`n  ``````text`n$(($i.log -split "`n" | ForEach-Object { "  $_" }) -join "`n")`n  ```````n  </details>" }
+      }
+    }
+    $passed = @($items | Where-Object status -eq 'passed')
+    if ($passed) {
+      $out += "`n<details><summary>$($passed.Count) passed</summary>`n"
+      $out += ($passed | ForEach-Object { "- ``$($_.test)``$(if ($_.actual -and $_.actual -notmatch '^PASS') { " ($($_.actual))" })" }) -join "`n"
+      $out += "`n</details>"
+    }
+  } elseif ($null -ne $g.ok) { $out += 'No per-test record: this check ran before the results page existed, or has no tests.' }
+  $out -join "`n"
+}
+$page = @("# $title patch: test results", '',
+  "Every test and check behind the [patch page](README.md)'s Checks table. For anything that didn't pass or didn't run, it says why when that's known, with an excerpt of the test's log.", '')
+if ($results.attempt) {
+  $a = $results.attempt
+  $page += "## Latest attempt, not published", ''
+  $page += "The daily run on $(([datetime]$a.ran).ToUniversalTime().ToString('yyyy-MM-dd')) rebuilt this patch on Chromium $(Short $a.chromium_revision), and it didn't pass every check, so the patch below stays the published one.", ''
+  foreach ($k in $headings.Keys) { if ($a.gates.$k) { $page += "### $($headings[$k]): $(Verdict $a.gates.$k)", '', $a.gates.$k.detail, '', (Section $a.gates.$k '####'), '' } }
+  $page += "## Published patch", ''
+}
+foreach ($k in $headings.Keys) {
+  $g = $results.gates.$k ?? $meta.gates.$k
+  $page += "## $($headings[$k])", '', "**$(Verdict $g)**$(if ($g.detail) { ": $($g.detail)" })", '', $explain[$k], ''
+  if ($null -eq $g.ok) { $page += 'This check is still running, or hasn''t run yet for this version of the patch.', '' }
+  elseif ($k -ne 'review') { $page += (Section ($results.gates.$k ?? $g) '###'), '' }
+}
+$page += "Config: [known failures on this PC](https://github.com/arronei/project-incubator/blob/main/config/known-failures.txt) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)"
+[IO.File]::WriteAllText("$PatchDir/RESULTS.md", (($page -join "`n") -replace "`r`n", "`n" -replace "`n{3,}", "`n`n") + "`n", [Text.UTF8Encoding]::new($false))
 # The repo's front page lists every published patch; refresh it now that this one changed.
 & "$PSScriptRoot/fill-patch-index.ps1" -Repo (Join-Path $PatchDir ../..) -Family $Family

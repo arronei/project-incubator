@@ -38,13 +38,15 @@ For that proposal:
    `D:\src\project-incubator\daily\gates.ps1 -Proposal <proposal> -Repo <proposal repo>`. It checks that the feature
    works, has no memory errors under AddressSanitizer, breaks no existing tests, isn't more than 10% slower in a coarse performance screen, and has
    a passing security review. Fix what fails and run it again. Don't weaken a test or a check to get a pass.
-6. When every check passes: save the results in `patch.json` under `gates`, with `chromium_revision`, `verified`,
-   `applies`, `builds` and `tests`. Export the patch to `<proposal>/patch/<proposal>.patch` with
+6. When every check passes: save the results with `daily/save-results.ps1 -PatchDir <proposal>/patch -Gates <gates.ps1's
+   output> -Revision <chromium revision>`, which writes `gates` in `patch.json` and every test behind them in `results.json`.
+   Then set `chromium_revision`, `verified`, `applies`, `builds` and `tests` in `patch.json`. Export the patch to `<proposal>/patch/<proposal>.patch` with
    `git format-patch -1 --output=<file> incubator/<proposal>` (not a PowerShell pipe, which drops the line breaks), write its README with
    `D:\src\project-incubator\daily\fill-readme.ps1`, check it stacks with every other patch using
    `python3 D:\src\project-incubator\tools\apply-patches.py` on a throwaway branch, then commit the `patch/` folder
    and the repo's `README.md` (fill-readme.ps1 refreshes its patch list) to the proposal repo's `main` and push.
-7. If you can't get every check to pass, publish nothing. Write what you tried, what fails and what you'd try next
+7. If you can't get every check to pass, publish nothing. If the proposal already has a published patch, record the failed run with
+   `save-results.ps1 ... -Attempt` and rerun `fill-readme.ps1`, so its results page says what failed and why. Write what you tried, what fails and what you'd try next
    to `D:\src\project-incubator\work\<proposal>.md`, commit and push it. The next run picks up from there; read that
    file first if it exists.
 

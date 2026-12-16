@@ -13,7 +13,7 @@
                than $PerfThreshold slower overall.
   review       patch.json "security_review" says ok: the writer's review against Chromium's security guidelines.
 
-  Returns an ordered table: gate -> @{ ok = $true|$false|$null; detail = '...'; minutes = <how long it took> }. $null means the gate couldn't run.
+  Returns an ordered table: gate -> @{ ok = $true|$false|$null; detail = '...'; minutes = <how long it took>; items = every test or story }. $null means the gate couldn't run.
 #>
 param(
   [Parameter(Mandatory)][string]$Proposal,
@@ -40,26 +40,16 @@ function WebTests($target, [string[]]$paths) {
   # a worker per core every ASan content_shell crashes at startup, so they run 8 at a time.
   $sandbox = if ($target -eq 'Asan' -and $IsWindows) { @('--additional-driver-flag=--no-sandbox', '--child-processes=8') } else { @() }
   $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection $feature @sandbox @paths 2>&1 | Out-String
+  $exit = $LASTEXITCODE
   $summary = ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
-  if ($LASTEXITCODE -eq 0) { return @{ ok = $true; detail = "$summary".Trim() } }
+  # Every test, with why it didn't pass or didn't run, for the patch's results page (daily/web-test-items.ps1).
   # Tests that also fail on this machine without any patch (config/known-failures.txt) don't count against a patch.
-  $known = @(Get-Content "$PSScriptRoot/../config/known-failures.txt" -ErrorAction SilentlyContinue |
-    Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object { $_.Trim() })
-  $json = Get-Content "out/$target/layout-test-results/full_results.json" -Raw
-  $results = $json.Substring($json.IndexOf('{'), $json.LastIndexOf('}') - $json.IndexOf('{') + 1) | ConvertFrom-Json
-  $failed = [System.Collections.Generic.List[string]]::new()
-  function Walk($node, $path) {
-    foreach ($p in $node.PSObject.Properties) {
-      if ($p.Value.PSObject.Properties.Name -contains 'actual') {
-        if ($p.Value.is_unexpected -and $p.Value.actual -notmatch '^(PASS|SKIP)( PASS| SKIP)*$') { $failed.Add("$path$($p.Name)") }
-      } else { Walk $p.Value "$path$($p.Name)/" }
-    }
-  }
-  Walk $results.tests ''
-  $new = @($failed | Where-Object { $_ -notin $known })
-  $detail = "$summary".Trim() + $(if ($failed.Count -gt $new.Count) { " $($failed.Count - $new.Count) of them fail on this PC without any patch." } else { '' })
-  if ($new) { $detail += ' New failures: ' + ($new -join ', ') }
-  @{ ok = (-not $new); detail = $detail }
+  $items = @(& "$PSScriptRoot/web-test-items.ps1" -Dir "out/$target/layout-test-results" -Chromium $Chromium)
+  $known = @($items | Where-Object status -eq 'known failure')
+  $new = @($items | Where-Object status -eq 'failed')
+  $detail = "$summary".Trim() + $(if ($known) { " $($known.Count) of them fail on this PC without any patch." } else { '' })
+  if ($new) { $detail += ' New failures: ' + ($new.test -join ', ') }
+  @{ ok = ($exit -eq 0 -or -not $new); detail = $detail; items = $items }
 }
 
 Push-Location $Chromium
@@ -69,9 +59,20 @@ try {
     $out = node "$Repo/tools/run-tests.mjs" $Proposal 2>&1 | Out-String
     if ($out -notmatch '(\d+)/(\d+) subtests passed') { throw 'no test results' }
     $passed = [int]$Matches[1]; $total = [int]$Matches[2]
+    # run-tests.mjs prints "ok|FAIL  <file>  <passed>/<total>", then the failing subtests and their messages, indented.
+    $items = [Collections.Generic.List[object]]::new()
+    foreach ($line in $out -split "`r?`n") {
+      if ($line -match '^(ok|FAIL)\s+(\S+)\s+(\d+)/(\d+)') {
+        $items.Add([ordered]@{ test = $Matches[2]; status = $(if ($Matches[1] -eq 'ok') { 'passed' } else { 'failed' })
+                               actual = "$($Matches[3])/$($Matches[4]) subtests"; reason = $null; log = $null })
+      } elseif ($line -match '^\s{8}' -and $items.Count -and $items[-1].status -ne 'passed') {
+        $items[-1].log = (@($items[-1].log, $line.Trim()) | Where-Object { $_ }) -join "`n"
+      }
+    }
+    foreach ($i in $items) { if ($i.status -eq 'failed') { $i.reason = 'Subtests failed in Chrome with only this feature on.' } }
     $own = WebTests Default $own
     @{ ok = ($total -gt 0 -and $passed -eq $total -and $own.ok); detail = "$passed/$total proposal tests; web_tests: $($own.detail)"
-       passed = $passed; total = $total }
+       passed = $passed; total = $total; items = @($items) + @($own.items) }
   }
   Gate memory { WebTests Asan (@($own) + @($meta.regression_tests)) }
   Gate regressions {
@@ -98,6 +99,7 @@ try {
         }
       }
     }    function Median($values) { $v = @($values | Sort-Object); if ($v.Count % 2) { $v[[int][math]::Floor($v.Count / 2)] } else { ($v[$v.Count / 2 - 1] + $v[$v.Count / 2]) / 2 } }
+    $perfItems = [Collections.Generic.List[object]]::new()
     $failed = @(); $lines = foreach ($suite in $meta.perf_benchmarks) {
       $runs = @{}   # "name|story" -> @{ unit; off = @(); on = @() }
       for ($round = 1; $round -le $PerfRounds; $round++) {
@@ -115,6 +117,9 @@ try {
         $ratio = (Median $r.on) / (Median $r.off)
         if ($r.unit -match '/s|score') { $ratio = 1 / $ratio }   # higher is better for rates and scores
         [pscustomobject]@{ story = $key.Split('|')[1]; ratio = $ratio }
+        $perfItems.Add([ordered]@{ test = "$suite/$($key.Split('|')[1]) ($($key.Split('|')[0]))"
+          status = $(if ($ratio - 1 -gt $PerfThreshold) { 'slower' } else { 'passed' })
+          actual = "$([math]::Round(($ratio - 1) * 100, 1))%"; reason = $null; log = $null })
       }
       if (-not $ratios) { continue }
       $geomean = [math]::Exp((($ratios | ForEach-Object { [math]::Log($_.ratio) }) | Measure-Object -Sum).Sum / @($ratios).Count)
@@ -122,7 +127,7 @@ try {
       if ($geomean - 1 -gt $PerfThreshold) { $failed += $suite }
       "$suite $([math]::Round(($geomean - 1) * 100, 1))% overall (slowest story $($worst.story) $([math]::Round(($worst.ratio - 1) * 100, 1))%)"
     }
-    @{ ok = (-not $failed); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%." }
+    @{ ok = (-not $failed); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%."; items = @($perfItems) }
   }
   Gate review {
     $r = $meta.security_review
