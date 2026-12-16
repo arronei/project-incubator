@@ -3,7 +3,7 @@
 # An index page is any README.md with a table whose header starts "| Proposal | What it adds |" and whose last column
 # before Patch is Details: the front page, and umbrella pages such as system-media-queries/README.md.
 # Those tables get a Patch column (added if missing) that reads Info (the patch's page) · Diff (the side-by-side diff on
-# the repo's GitHub Pages site) · Download, empty for a proposal without a patch, and the "What it adds" cell ends with
+# the repo's GitHub Pages site) · Results (its test results page) · Download, empty for a proposal without a patch, and the "What it adds" cell ends with
 # when the patch was last verified. Running it again replaces what it wrote before, so it is safe to run every day.
 param([string]$Repo, [string]$Family)
 $site = "https://arronei.github.io/$Family-Additions"
@@ -12,7 +12,7 @@ $root = (Resolve-Path $Repo).Path
 
 # What earlier runs wrote, so it can be replaced: the patch cell, the verified note, and the links older runs put in
 # the Details cell.
-$cell = "\[Info\]\([^)]*\) $dot \[Diff\]\([^)]*\) $dot <a href=""[^""]*"" download>Download</a>"
+$cell = "\[Info\]\([^)]*\) $dot \[Diff\]\([^)]*\)(?:(?: $dot |<br>)\[Results\]\([^)]*\))? $dot <a href=""[^""]*"" download>Download</a>"
 $oldLinks = " $dot \[Patch\]\([^)]*/patch/\) $dot \[View diff\]\([^)]*\) $dot <a href=""[^""]*"" download>Download patch</a>"
 $oldVerified = ' Chromium patch last verified [^|]*?\.(?= \|)'
 
@@ -22,7 +22,7 @@ Get-ChildItem $root -Filter patch.json -Recurse -Depth 3 | Where-Object { $_.Dir
   $dir = $_.Directory.Parent
   $file = "$($dir.Name).patch"
   if (Test-Path (Join-Path $_.DirectoryName $file)) {
-    $patches[[IO.Path]::GetRelativePath($root, $dir.FullName).Replace('\', '/')] = @{ file = $file; meta = Get-Content $_.FullName -Raw | ConvertFrom-Json }
+    $patches[[IO.Path]::GetRelativePath($root, $dir.FullName).Replace('\', '/')] = @{ file = $file; results = Test-Path (Join-Path $_.DirectoryName 'RESULTS.md'); meta = Get-Content $_.FullName -Raw | ConvertFrom-Json }
   }
 }
 $listed = @{}
@@ -71,7 +71,9 @@ Get-ChildItem $root -Filter README.md -Recurse -Depth 2 | ForEach-Object {
         if (-not $what.EndsWith('.')) { $what += '.' }   # Some cells, such as a list of media features, end without one.
         $what += " Chromium patch last verified $(([datetime]$p.meta.verified).ToString('yyyy-MM-dd'))$tests."
       }
-      $patchCell = "[Info]($here/patch/) $dot [Diff]($site/diff/?patch=$proposal) $dot <a href=""$here/patch/$($p.file)"" download>Download</a>"
+      # Two links to a line: Info · Diff, then Results · Download.
+      $results = if ($p.results) { "<br>[Results]($here/patch/RESULTS.md)" } else { '' }
+      $patchCell = "[Info]($here/patch/) $dot [Diff]($site/diff/?patch=$proposal)$results $dot <a href=""$here/patch/$($p.file)"" download>Download</a>"
     }
     $lines[$i] = (@($what) + $middle + @($details, $patchCell) -join ' | ') + ' |'
   }
