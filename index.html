@@ -69,7 +69,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   $('updated').innerHTML = `Updated ${when(s.updated)}` + (ageHours > 26 ? ' <span class="bad">(stale: the daily run may have stopped)</span>' : '');
   $('attention').innerHTML = s.attention.map(a => `<li>${esc(a)}</li>`).join('');
   $('chromium').innerHTML = `<a href="https://chromium.googlesource.com/chromium/src/+/${esc(s.chromium.revision)}"><code>${esc(s.chromium.revision.slice(0, 10))}</code></a><br><span class="muted">${when(s.chromium.date)}</span>`;
-  $('build').innerHTML = `${state(s.build.state)}<br><span class="muted">${esc(s.build.note || when(s.build.finished))}</span>`;
+  $('build').innerHTML = `${state(s.build.state)}<br><span class="muted">${esc(s.build.note || when(s.build.finished))}${s.build.minutes != null ? `, took ${s.build.minutes} min` : ''}</span>`;
   const withPatch = s.proposals.filter(p => p.patch), passing = withPatch.filter(p => p.applies && p.builds && p.tests && p.tests.passed === p.tests.total);
   $('patches').innerHTML = `${withPatch.length} of ${s.proposals.length} proposals<br><span class="muted">${passing.length} fully passing</span>`;
   $('stack').innerHTML = `${state(s.stack.state)}<br><span class="muted">${esc(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</span>`;
@@ -77,7 +77,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
     const url = `https://github.com/arronei/${p.family}-Additions/tree/main/${p.name}`;
     const gateNames = { works: 'Works', memory: 'Memory safety', regressions: 'No regressions', performance: 'Performance', review: 'Security review' };
     const checks = p.gates ? Object.entries(gateNames).map(([k, label]) => { const g = p.gates[k]; const ok = g && g.ok;
-      return `<span class="${ok ? 'ok' : g && g.ok === false ? 'bad' : 'muted'}" title="${esc(label + (g ? ': ' + g.detail : ': not run'))}">${ok ? '✓' : g && g.ok === false ? '✗' : '–'}</span>`; }).join(' ') : mark(null);
+      return `<span class="${ok ? 'ok' : g && g.ok === false ? 'bad' : 'muted'}" title="${esc(label + (g ? ': ' + g.detail + (g.minutes != null ? ` (${g.minutes} min)` : '') : ': not run'))}">${ok ? '✓' : g && g.ok === false ? '✗' : '–'}</span>`; }).join(' ') : mark(null);
     const tests = p.tests ? `<span class="${p.tests.passed === p.tests.total ? 'ok' : 'bad'}">${p.tests.passed}/${p.tests.total}</span>` : mark(null);
     return `<tr><td><span class="muted">${p.family}</span> <a href="${url}">${esc(p.name)}</a></td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}</td><td class="muted">${esc(p.note)}</td></tr>`;
   }).join('');

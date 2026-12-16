@@ -12,7 +12,7 @@
                on than off, in the same build.
   review       patch.json "security_review" says ok: the writer's review against Chromium's security guidelines.
 
-  Returns an ordered table: gate -> @{ ok = $true|$false|$null; detail = '...' }. $null means the gate couldn't run.
+  Returns an ordered table: gate -> @{ ok = $true|$false|$null; detail = '...'; minutes = <how long it took> }. $null means the gate couldn't run.
 #>
 param(
   [Parameter(Mandatory)][string]$Proposal,
@@ -26,7 +26,9 @@ $own = "wpt_internal/$Proposal"
 $result = [ordered]@{}
 function Gate($name, [scriptblock]$check) {
   if ($name -in $Skip) { return }
+  $clock = [Diagnostics.Stopwatch]::StartNew()
   try { $result[$name] = & $check } catch { $result[$name] = @{ ok = $null; detail = "Couldn't run: $_" } }
+  $result[$name].minutes = [math]::Round($clock.Elapsed.TotalMinutes, 1)
 }
 function WebTests($target, [string[]]$paths) {
   # run_web_tests exits with the number of unexpected results, crashes and leaks included.

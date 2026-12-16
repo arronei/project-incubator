@@ -102,6 +102,7 @@ if (-not $DetectOnly) {
         $attention.Add('Some patches don''t apply together: see the All patches together tile')
       } else { $stack.state = 'ok'; $stack.note = "$(@($files).Count) patches applied together" }
     } else { $stack.note = 'No patches yet' }
+    $buildClock = [Diagnostics.Stopwatch]::StartNew()
     autoninja -C out/Default chrome blink_tests
     $built = -not $LASTEXITCODE
     # The memory-safety check runs when a patch is new or changed (the Claude run) and weekly over every patch.
@@ -109,6 +110,7 @@ if (-not $DetectOnly) {
     $build.state = if ($built) { 'ok' } else { 'failed' }
     if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
     $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $build.minutes = [math]::Round($buildClock.Elapsed.TotalMinutes)
 
     foreach ($p in $ready) {
       $patchDir = Join-Path $p.repo "$($p.name)/patch"
