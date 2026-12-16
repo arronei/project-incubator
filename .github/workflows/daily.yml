@@ -1,0 +1,143 @@
+# The daily run. Where it runs is a switch, the BUILDER repository variable:
+#   cloud  the GCP Spot VM (60 vCPU, resized to 180 for big builds and the Sunday ASan pass)
+#   local  the Windows PC, through a self-hosted runner labelled local-pc
+#   off    nothing runs (also when BUILDER isn't set)
+# Flip it any time:  gh variable set BUILDER --body local --repo arronei/project-incubator
+# A monthly cap (MONTHLY_CAP, USD) sends cloud runs to CAP_FALLBACK (local, or off) once this month's estimated
+# spend reaches it. See cloud/README.md.
+#
+# Only a schedule and a manual run start it, never a pull request, so code from a fork can't reach either runner.
+name: Daily run
+on:
+  schedule:
+    - cron: '0 8 * * *'   # 08:00 UTC
+  workflow_dispatch:
+    inputs:
+      builder:
+        description: 'cloud, local or off (blank: the BUILDER variable)'
+        default: ''
+      size:
+        description: 'Cloud VM size to start at: 60 or 180 (blank: 180 on Sundays, else 60)'
+        default: ''
+      weekly:
+        description: 'Run the weekly memory-safety pass'
+        type: boolean
+        default: false
+
+concurrency:
+  group: daily-run
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+
+env:
+  GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+  GCP_ZONE: ${{ vars.GCP_ZONE || 'us-central1-a' }}
+  VM_NAME: ${{ vars.VM_NAME || 'chromium-builder' }}
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    outputs:
+      builder: ${{ steps.pick.outputs.builder }}
+      size: ${{ steps.pick.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILDER: ${{ inputs.builder || vars.BUILDER || 'off' }}
+          MONTHLY_CAP: ${{ vars.MONTHLY_CAP || '90' }}
+          CAP_FALLBACK: ${{ vars.CAP_FALLBACK || 'local' }}
+          FORCE_SIZE: ${{ inputs.size }}
+        run: cloud/route.sh
+
+  # The Windows PC: today's pipeline, unchanged.
+  local:
+    needs: route
+    if: needs.route.outputs.builder == 'local'
+    runs-on: [self-hosted, local-pc]
+    timeout-minutes: 720
+    steps:
+      - shell: pwsh
+        run: |
+          git -C D:\src\project-incubator pull -q --ff-only
+          $weekly = '${{ inputs.weekly }}' -eq 'true' -or (Get-Date).DayOfWeek -eq 'Sunday'
+          & D:\src\project-incubator\daily\run.ps1 -Weekly:$weekly
+
+  wake:
+    needs: route
+    if: needs.route.outputs.builder == 'cloud'
+    runs-on: ubuntu-latest
+    outputs:
+      size: ${{ steps.start.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - id: start
+        run: cloud/vm.sh start ${{ needs.route.outputs.size }}
+
+  plan:
+    name: plan (${{ needs.wake.outputs.size }})
+    needs: wake
+    runs-on: [self-hosted, chromium-builder]
+    timeout-minutes: 60
+    outputs:
+      size: ${{ steps.count.outputs.size }}
+    steps:
+      - run: git -C "$HOME/GitHub/project-incubator" pull -q --ff-only
+      - id: count
+        run: ~/GitHub/project-incubator/cloud/plan.sh
+
+  resize:
+    needs: [wake, plan]
+    if: needs.plan.outputs.size != needs.wake.outputs.size
+    runs-on: ubuntu-latest
+    outputs:
+      size: ${{ steps.start.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - id: start
+        run: cloud/vm.sh resize ${{ needs.plan.outputs.size }}
+
+  build:
+    name: build (${{ needs.resize.outputs.size || needs.wake.outputs.size }})
+    needs: [wake, plan, resize]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.resize.result != 'failure' }}
+    runs-on: [self-hosted, chromium-builder]
+    timeout-minutes: 420
+    steps:
+      - shell: bash
+        run: |
+          source ~/.incubator.env
+          args=()
+          if [[ '${{ inputs.weekly }}' == true || $(date -u +%u) == 7 ]]; then args+=(-Weekly); else args+=('-Weekly:$false'); fi
+          pwsh -File "$INCUBATOR_HOME/daily/run.ps1" "${args[@]}"
+      - if: always()
+        run: sudo shutdown -h +1
+
+  # Leave the VM stopped and at 60, whatever happened.
+  stop:
+    needs: [wake, plan, resize, build]
+    if: ${{ always() && needs.wake.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: cloud/vm.sh reset

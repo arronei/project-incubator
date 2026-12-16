@@ -21,8 +21,9 @@
   pwsh daily/run.ps1 -DetectOnly -NoPush
 #>
 param(
-  [string]$Chromium = 'D:\src\Chromium\src',
-  [string[]]$ProposalRepos = @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions'),
+  # Defaults are the Windows PC; the cloud VM sets INCUBATOR_CHROMIUM and INCUBATOR_REPOS (cloud/setup-vm.sh).
+  [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
+  [string[]]$ProposalRepos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions') }),
   [switch]$DetectOnly,  # no Chromium work: only detect changes and refresh status.json
   [switch]$NoPush,
   [switch]$NoClaude,
@@ -61,6 +62,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
   }
 }
 
+# The last run's results: a day with nothing new to build reuses them.
+$previous = if (Test-Path "$incubator/status.json") { Get-Content "$incubator/status.json" -Raw | ConvertFrom-Json }
 $build = [ordered]@{ state = 'not-run'; finished = $null; note = 'Skipped: detect-only run' }
 $stack = [ordered]@{ state = 'not-run'; conflicts = @(); note = 'Skipped: detect-only run' }
 $revision = git -C $Chromium rev-parse origin/main
@@ -86,32 +89,72 @@ if (-not $DetectOnly) {
 
     # 4. All of them together, built once in out\Default and out\Asan, then each proposal's checks (daily/gates.ps1).
     # Only a patch that passes every check is published; otherwise the last published one stays and it's flagged.
-    # ponytail: one build for all patches; a build break isn't pinned to one patch, so bisect by hand when it happens.
-    $staging = Join-Path $env:TEMP 'incubator-patches'; Remove-Item -Recurse $staging -ErrorAction SilentlyContinue
+    $staging = Join-Path ([IO.Path]::GetTempPath()) 'incubator-patches'; Remove-Item -Recurse $staging -ErrorAction SilentlyContinue
     New-Item -ItemType Directory $staging | Out-Null
-    $files = foreach ($p in $ready) {
-      $file = Join-Path $staging "$($p.name).patch"
+    foreach ($p in $ready) {
       # --output, not a PowerShell pipe: piping drops the line breaks.
-      git format-patch -1 --output=$file "incubator/$($p.name)" | Out-Null; $file
+      git format-patch -1 "--output=$(Join-Path $staging "$($p.name).patch")" "incubator/$($p.name)" | Out-Null
     }
-    Invoke-Git checkout -q -B incubator/_stack main
-    if ($files) {
-      $out = python3 "$incubator/tools/apply-patches.py" @files 2>&1 | Out-String
-      if ($LASTEXITCODE) {
-        git am --abort 2>$null
-        $stack.state = 'conflicts'; $stack.conflicts = @($out -split "`n" | Where-Object { $_ -match 'conflict' })
-        $attention.Add('Some patches don''t apply together: see the All patches together tile')
-      } else { $stack.state = 'ok'; $stack.note = "$(@($files).Count) patches applied together" }
-    } else { $stack.note = 'No patches yet' }
-    $buildClock = [Diagnostics.Stopwatch]::StartNew()
-    autoninja -C out/Default chrome blink_tests
-    $built = -not $LASTEXITCODE
-    # The memory-safety check runs when a patch is new or changed (the Claude run) and weekly over every patch.
-    if ($built -and $Weekly) { autoninja -C out/Asan blink_tests; $built = -not $LASTEXITCODE }
-    $build.state = if ($built) { 'ok' } else { 'failed' }
-    if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
-    $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-    $build.minutes = [math]::Round($buildClock.Elapsed.TotalMinutes)
+
+    # A no-op day: no upstream change under third_party/blink or in any file a patch touches, the same patches as the
+    # last build, and not the weekly pass. Nothing to build; the last results stand.
+    $touched = @('third_party/blink') + @($ready | ForEach-Object { git diff --name-only main "incubator/$($_.name)" }) | Sort-Object -Unique
+    $diffs = foreach ($p in $ready) { $p.name; (git diff -U0 main "incubator/$($p.name)") -notmatch '^(@@|index )' }
+    $fingerprint = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($diffs -join "`n"))))
+    $quiet = (-not $Weekly) -and $previous.build.revision -and $previous.build.state -in 'ok', 'skipped' -and $previous.build.patches -eq $fingerprint
+    if ($quiet) { git diff --quiet $previous.build.revision HEAD -- @touched; $quiet = $LASTEXITCODE -eq 0 }
+    if ($quiet) {
+      $build = [ordered]@{ state = 'skipped'; finished = $previous.build.finished; revision = $previous.build.revision; patches = $fingerprint
+                           note = "Nothing to build: no Blink or patched-file changes since Chromium $($previous.build.revision.Substring(0,10))" }
+      $stack = $previous.stack
+      foreach ($a in $previous.attention | Where-Object { $_ -match ': not published|doesn''t build' }) { $attention.Add($a) }
+      foreach ($p in $ready) { $p.note = ($previous.proposals | Where-Object name -eq $p.name).note ?? '' }
+      $ready = @()
+    }
+
+    function Build-Stack($list) {
+      # Apply $list together on a fresh branch off main and build out\Default. Returns whether it built.
+      Invoke-Git checkout -q -B incubator/_stack main | Out-Null
+      $files = foreach ($p in $list) { Join-Path $staging "$($p.name).patch" }
+      if ($files) {
+        $out = python3 "$incubator/tools/apply-patches.py" @files 2>&1 | Out-String
+        if ($LASTEXITCODE) {
+          git am --abort 2>$null | Out-Null
+          $stack.state = 'conflicts'; $stack.conflicts = @($out -split "`n" | Where-Object { $_ -match 'conflict' })
+          $attention.Add('Some patches don''t apply together: see the All patches together tile')
+        } else { $stack.state = 'ok'; $stack.conflicts = @(); $stack.note = "$(@($files).Count) patches applied together" }
+      } else { $stack.note = 'No patches yet' }
+      autoninja -C out/Default chrome blink_tests | Out-Host   # Out-Host: keep build output out of the return value
+      -not $LASTEXITCODE
+    }
+
+    if (-not $quiet) {
+      $buildClock = [Diagnostics.Stopwatch]::StartNew()
+      $built = Build-Stack $ready
+      if (-not $built -and @($ready).Count -gt 1) {
+        # Find the patches that break the build: build each alone on the latest Chromium, then rebuild without them.
+        $broken = @(foreach ($p in $ready) {
+          Invoke-Git checkout -q "incubator/$($p.name)" | Out-Null
+          autoninja -C out/Default chrome blink_tests | Out-Host
+          if ($LASTEXITCODE) {
+            $p.builds = $false; $p.note = 'Doesn''t build'
+            $attention.Add("$($p.name): doesn't build on Chromium $($revision.Substring(0,10)); not published")
+            $p.name
+          }
+        })
+        if ($broken -and $broken.Count -lt @($ready).Count) {
+          $ready = @($ready | Where-Object name -notin $broken)
+          $built = Build-Stack $ready
+        } else { Invoke-Git checkout -q incubator/_stack }
+      }
+      # The memory-safety check runs when a patch is new or changed (the Claude run) and weekly over every patch.
+      if ($built -and $Weekly) { autoninja -C out/Asan blink_tests; $built = -not $LASTEXITCODE }
+      $build.state = if ($built) { 'ok' } else { 'failed' }
+      if ($built) { $build.revision = $revision; $build.patches = $fingerprint }
+      if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
+      $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+      $build.minutes = [math]::Round($buildClock.Elapsed.TotalMinutes)
+    }
 
     foreach ($p in $ready) {
       $patchDir = Join-Path $p.repo "$($p.name)/patch"
@@ -162,5 +205,8 @@ if (-not $NoPush) {
 
 # 6. Claude picks up what's flagged: writes or updates one patch, and publishes it only if it passes every check.
 if (-not $NoClaude -and ($new -or $stale)) {
-  claude -p (Get-Content "$PSScriptRoot/claude-prompt.md" -Raw) --permission-mode acceptEdits
+  # The prompt names the Windows paths; on another machine, point them at this one's.
+  $prompt = (Get-Content "$PSScriptRoot/claude-prompt.md" -Raw).Replace('D:\src\project-incubator', $incubator).Replace('D:\src\Chromium\src', $Chromium)
+  foreach ($repo in $ProposalRepos) { $prompt = $prompt.Replace("D:\GitHub\$(Split-Path $repo -Leaf)", $repo) }
+  claude -p $prompt --permission-mode acceptEdits
 }

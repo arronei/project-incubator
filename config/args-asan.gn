@@ -6,3 +6,6 @@ is_component_build = false
 symbol_level = 1
 blink_symbol_level = 0
 v8_symbol_level = 0
+# Already off in non-official builds; pinned so they stay off.
+chrome_pgo_phase = 0
+use_thin_lto = false

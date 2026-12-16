@@ -18,7 +18,7 @@
 param(
   [Parameter(Mandatory)][string]$Proposal,
   [Parameter(Mandatory)][string]$Repo,        # the proposal repo, e.g. D:\GitHub\HTML-Additions
-  [string]$Chromium = 'D:\src\Chromium\src',
+  [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
   [string[]]$Skip = @(),                       # e.g. 'performance' on the daily refresh of an unchanged patch
   [int]$PerfRounds = 3,
   [double]$PerfThreshold = 0.10                # 10% on a PC that's also in use; tighten on a dedicated perf machine
@@ -27,6 +27,7 @@ $meta = Get-Content "$Repo/$Proposal/patch/patch.json" -Raw | ConvertFrom-Json
 $feature = "--additional-driver-flag=--enable-blink-features=$($meta.flag)"
 $own = "wpt_internal/$Proposal"
 $result = [ordered]@{}
+$chrome = Join-Path $Chromium 'out' 'Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
 function Gate($name, [scriptblock]$check) {
   if ($name -in $Skip) { return }
   $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -37,7 +38,7 @@ function WebTests($target, [string[]]$paths) {
   # run_web_tests exits with the number of unexpected results, crashes and leaks included.
   # ASan builds on Windows fail to start sandboxed child processes (ICU won't load), so they run unsandboxed, and with
   # a worker per core every ASan content_shell crashes at startup, so they run 8 at a time.
-  $sandbox = if ($target -eq 'Asan') { @('--additional-driver-flag=--no-sandbox', '--child-processes=8') } else { @() }
+  $sandbox = if ($target -eq 'Asan' -and $IsWindows) { @('--additional-driver-flag=--no-sandbox', '--child-processes=8') } else { @() }
   $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection $feature @sandbox @paths 2>&1 | Out-String
   $summary = ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
   @{ ok = ($LASTEXITCODE -eq 0); detail = "$summary".Trim() }
@@ -46,7 +47,7 @@ function WebTests($target, [string[]]$paths) {
 Push-Location $Chromium
 try {
   Gate works {
-    $env:CHROME = "$Chromium\out\Default\chrome.exe"; $env:CHROME_ARGS = "--enable-blink-features=$($meta.flag)"
+    $env:CHROME = $chrome; $env:CHROME_ARGS = "--enable-blink-features=$($meta.flag)"
     $out = node "$Repo/tools/run-tests.mjs" $Proposal 2>&1 | Out-String
     if ($out -notmatch '(\d+)/(\d+) subtests passed') { throw 'no test results' }
     $passed = [int]$Matches[1]; $total = [int]$Matches[2]
@@ -65,10 +66,10 @@ try {
     # $PerfRounds rounds, each story's result is the median across rounds, and a suite fails only when its
     # geometric mean is more than $PerfThreshold slower with the feature on. A dedicated perf machine can tighten both.
     function Bench($suite, [bool]$on, [int]$round) {
-      $dir = Join-Path $env:TEMP "incubator-perf-$Proposal-$suite-$on-$round"; Remove-Item -Recurse $dir -ErrorAction SilentlyContinue
+      $dir = Join-Path ([IO.Path]::GetTempPath()) "incubator-perf-$Proposal-$suite-$on-$round"; Remove-Item -Recurse $dir -ErrorAction SilentlyContinue
       # Headless: telemetry can't find a foreground tab when nobody's desktop is showing the window.
       $browserArgs = '--headless=new' + $(if ($on) { " --enable-blink-features=$($meta.flag)" } else { '' })
-      vpython3 tools/perf/run_benchmark $suite --browser=exact --browser-executable=out\Default\chrome.exe `
+      vpython3 tools/perf/run_benchmark $suite --browser=exact --browser-executable=$chrome `
         "--extra-browser-args=$browserArgs" --output-dir=$dir | Out-Null
       # Each story writes artifacts/<run>/<story>/measurements.json: { measurements: { name: { unit, samples } } }.
       foreach ($file in Get-ChildItem $dir -Recurse -Filter measurements.json) {

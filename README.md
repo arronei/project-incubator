@@ -31,7 +31,7 @@ What the checks don't cover yet:
 
 - **Fuzzing.** Random-input testing isn't part of the checks yet. The memory-safety check and the edge-case tests
   catch some of what fuzzing would.
-- **Other platforms.** The checks run on Windows only.
+- **Other platforms.** The checks run on one platform at a time: the Windows PC or a Linux cloud VM (see [`cloud/`](cloud/README.md)).
 - **Precise performance.** The checks run on a PC that's also used for other work, so the performance check only catches large slowdowns, over 10%. Smaller ones need a dedicated performance machine.
 - **Who reviews the code.** The security review is done by the same AI that wrote the patch, not by a Chromium
   security reviewer.
@@ -50,6 +50,8 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch that passes every check to its `patch/` folder, and updates the dashboard. `-DetectOnly` skips the Chromium work. |
 | `daily/gates.ps1` | The checks a patch must pass before it's published: it works, it has no memory errors under AddressSanitizer, it breaks no existing tests, it's no more than 10% slower in a coarse performance screen, and it passed a security review. |
 | `daily/claude-prompt.md` | The daily Claude run, started by `run.ps1` when a proposal needs a new or updated patch. It writes one patch and publishes it only when it passes every check, with no review step. Notes on an attempt that didn't pass go in `work/`. |
+| `cloud/` | Running the daily run on a Google Cloud Spot VM instead of the PC, with a switch back to the PC and a monthly spend cap. See [`cloud/README.md`](cloud/README.md). |
+| `.github/workflows/daily.yml` | Starts the daily run each morning, on the VM or the PC. |
 
 ## Set up
 
