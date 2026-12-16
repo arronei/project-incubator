@@ -191,7 +191,9 @@ if (-not $DetectOnly) {
     foreach ($repo in $ProposalRepos) {
       git -C $repo add '*/patch/*' README.md
       git -C $repo diff --cached --quiet
-      if ($LASTEXITCODE -and -not $NoPush) { Invoke-Git -C $repo commit -q -m "Daily patches for Chromium $($revision.Substring(0,10))"; Invoke-Git -C $repo push -q }
+      if ($LASTEXITCODE -and -not $NoPush) { Invoke-Git -C $repo commit -q -m "Daily patches for Chromium $($revision.Substring(0,10))"
+        # The run takes hours, and the repo may have moved on meanwhile (spec edits, other pushes).
+        Invoke-Git -C $repo pull -q --rebase --autostash; Invoke-Git -C $repo push -q }
     }
   } finally { Pop-Location }
 }
@@ -210,7 +212,10 @@ Save-Json "$incubator/status.json" ([ordered]@{
 if (-not $NoPush) {
   git -C $incubator add status.json
   git -C $incubator diff --cached --quiet
-  if ($LASTEXITCODE) { Invoke-Git -C $incubator commit -q -m "Daily status $($now.Substring(0,10))"; Invoke-Git -C $incubator push -q }
+  if ($LASTEXITCODE) { Invoke-Git -C $incubator commit -q -m "Daily status $($now.Substring(0,10))"
+    # Pick up changes pushed from elsewhere (scripts, pages) so the push is never rejected. If both sides changed
+    # status.json, this run's copy wins: -X theirs is the commit being replayed during a rebase.
+    Invoke-Git -C $incubator pull -q --rebase --autostash -X theirs; Invoke-Git -C $incubator push -q }
 }
 
 # 6. Claude picks up what's flagged: writes or updates one patch, and publishes it only if it passes every check.
