@@ -16,6 +16,7 @@ $values = @{
   TESTS_PASSED = $meta.tests.passed ?? '?'; TESTS_TOTAL = $meta.tests.total ?? '?'
   SUMMARY = $meta.summary; GAPS = $meta.gaps ?? 'Nothing known.'; CHANGES = $meta.changes ?? 'First patch.'
   FILES_CHANGED = $FilesChanged; REPO_URL = "https://github.com/arronei/$Family-Additions"
+  DIFF_URL = "https://arronei.github.io/$Family-Additions/diff/?patch=$Proposal"
 }
 $text = Get-Content "$PSScriptRoot/../templates/patch-README.md" -Raw
 foreach ($k in $values.Keys) { $text = $text.Replace("{{$k}}", "$($values[$k])") }

@@ -7,6 +7,7 @@ Project Incubator updates the patch every day so that it still applies to the la
 | | |
 | --- | --- |
 | Patch | [`{{PATCH_FILE}}`]({{PATCH_FILE}}) |
+| View the changes | [Side-by-side diff]({{DIFF_URL}}), with the changed files listed on the left |
 | Chromium revision | [`{{CHROMIUM_REVISION}}`](https://chromium.googlesource.com/chromium/src/+/{{CHROMIUM_REVISION}}) |
 | Last verified | {{VERIFIED_DATE}}: it applied, built, and passed {{TESTS_PASSED}} of {{TESTS_TOTAL}} tests |
 | Runtime flag | `{{FLAG}}` |
