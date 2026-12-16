@@ -10,7 +10,7 @@
   4. Apply every patch together with tools/apply-patches.py, build once (out\Default, plus out\Asan on the weekly pass), run each
      proposal's checks (daily/gates.ps1), and publish only the patches that pass all of them to <proposal>/patch/,
      with patch.json and README.md (skipped with -DetectOnly).
-  5. Write status.json for the dashboard and push it.
+  5. Copy the all-patches build to -TryDir (D:\ChromiumTry), to run by hand. Write status.json for the dashboard and push it.
   6. Start the daily Claude run (daily/claude-prompt.md) for whatever is flagged, unless -NoClaude. It writes or
      updates one patch and publishes it only when it passes every check.
 
@@ -27,6 +27,7 @@ param(
   [switch]$DetectOnly,  # no Chromium work: only detect changes and refresh status.json
   [switch]$NoPush,
   [switch]$NoClaude,
+  [string]$TryDir = 'D:\ChromiumTry',  # gets a copy of the all-patches build; '' to skip
   [switch]$Weekly = ((Get-Date).DayOfWeek -eq 'Sunday')  # the weekly memory-safety pass over every patch
 )
 $ErrorActionPreference = 'Stop'
@@ -152,6 +153,13 @@ if (-not $DetectOnly) {
       $build.state = if ($built) { 'ok' } else { 'failed' }
       if ($built) { $build.revision = $revision; $build.patches = $fingerprint }
       if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
+    if ($built -and $TryDir) {
+      # A copy of today's all-patches build to run by hand, so trying it never blocks the next build.
+      robocopy "$Chromium\out\Default" $TryDir chrome.exe chrome_proxy.exe *.dll *.pak *.dat *.bin *.json `
+        /E /PURGE /XD obj gen /NFL /NDL /NJH /NJS /NP | Out-Null
+      # robocopy exit codes 0-7 mean success; 8 and up mean some files couldn't be copied.
+      if ($LASTEXITCODE -ge 8) { $attention.Add("Couldn't refresh $TryDir. Close the Chromium running from it") }
+    }
       $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
       $build.minutes = [math]::Round($buildClock.Elapsed.TotalMinutes)
     }

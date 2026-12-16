@@ -7,6 +7,17 @@ so each proposal can run natively in Chromium, behind a runtime flag, and be tes
 This repository holds the settings and the daily logic. The patches live with their proposals, in a `patch/` folder in
 each proposal's directory, such as `HTML-Additions/highlight-attribute/patch/`.
 
+## Try today's build
+
+Each daily run copies its build, with every patch that applied, to `D:\ChromiumTry`. Run it with a throwaway profile,
+then open `chrome://flags` and turn on **Enable HTML Additions** or **Enable CSS Additions**:
+
+```powershell
+D:\ChromiumTry\chrome.exe --user-data-dir=$env:TEMP\chromium-try
+```
+
+Close it before the next daily run, which replaces the copy. If it's still open, the dashboard says so, and the copy
+stays as it was.
 ## Quality gates
 
 Nobody reviews a patch by hand before it's published. Instead, every patch has to pass five checks on the Chromium
