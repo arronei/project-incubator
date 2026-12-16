@@ -40,7 +40,7 @@ For that proposal:
    a passing security review. Fix what fails and run it again. Don't weaken a test or a check to get a pass.
 6. When every check passes: save the results in `patch.json` under `gates`, with `chromium_revision`, `verified`,
    `applies`, `builds` and `tests`. Export the patch to `<proposal>/patch/<proposal>.patch` with
-   `git format-patch -1 --stdout incubator/<proposal>`, write its README with
+   `git format-patch -1 --output=<file> incubator/<proposal>` (not a PowerShell pipe, which drops the line breaks), write its README with
    `D:\src\project-incubator\daily\fill-readme.ps1`, check it stacks with every other patch using
    `python3 D:\src\project-incubator\tools\apply-patches.py` on a throwaway branch, then commit the `patch/` folder
    to the proposal repo's `main` and push.

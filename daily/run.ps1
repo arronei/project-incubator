@@ -91,7 +91,8 @@ if (-not $DetectOnly) {
     New-Item -ItemType Directory $staging | Out-Null
     $files = foreach ($p in $ready) {
       $file = Join-Path $staging "$($p.name).patch"
-      git format-patch -1 --stdout "incubator/$($p.name)" | Set-Content $file -NoNewline; $file
+      # --output, not a PowerShell pipe: piping drops the line breaks.
+      git format-patch -1 --output=$file "incubator/$($p.name)" | Out-Null; $file
     }
     Invoke-Git checkout -q -B incubator/_stack main
     if ($files) {

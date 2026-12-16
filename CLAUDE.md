@@ -65,7 +65,7 @@ Each proposal's patch is one commit on the Chromium branch `incubator/<proposal>
 `daily/claude-prompt.md` is the daily Claude run that writes new and updated patches.
 
 Each proposal's patches live beside it in its proposal repo, for example
-`D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `<proposal>.patch` (from `git format-patch -1 --stdout incubator/<proposal>`;
+`D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `<proposal>.patch` (from `git format-patch -1 --output=<file> incubator/<proposal>`;
 git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit, and the daily results),
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
 ### The chrome://flags switches
