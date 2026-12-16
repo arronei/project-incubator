@@ -41,7 +41,25 @@ function WebTests($target, [string[]]$paths) {
   $sandbox = if ($target -eq 'Asan' -and $IsWindows) { @('--additional-driver-flag=--no-sandbox', '--child-processes=8') } else { @() }
   $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection $feature @sandbox @paths 2>&1 | Out-String
   $summary = ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
-  @{ ok = ($LASTEXITCODE -eq 0); detail = "$summary".Trim() }
+  if ($LASTEXITCODE -eq 0) { return @{ ok = $true; detail = "$summary".Trim() } }
+  # Tests that also fail on this machine without any patch (config/known-failures.txt) don't count against a patch.
+  $known = @(Get-Content "$PSScriptRoot/../config/known-failures.txt" -ErrorAction SilentlyContinue |
+    Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object { $_.Trim() })
+  $json = Get-Content "out/$target/layout-test-results/full_results.json" -Raw
+  $results = $json.Substring($json.IndexOf('{'), $json.LastIndexOf('}') - $json.IndexOf('{') + 1) | ConvertFrom-Json
+  $failed = [System.Collections.Generic.List[string]]::new()
+  function Walk($node, $path) {
+    foreach ($p in $node.PSObject.Properties) {
+      if ($p.Value.PSObject.Properties.Name -contains 'actual') {
+        if ($p.Value.is_unexpected -and $p.Value.actual -notmatch '^(PASS|SKIP)( PASS| SKIP)*$') { $failed.Add("$path$($p.Name)") }
+      } else { Walk $p.Value "$path$($p.Name)/" }
+    }
+  }
+  Walk $results.tests ''
+  $new = @($failed | Where-Object { $_ -notin $known })
+  $detail = "$summary".Trim() + $(if ($failed.Count -gt $new.Count) { " $($failed.Count - $new.Count) of them fail on this PC without any patch." } else { '' })
+  if ($new) { $detail += ' New failures: ' + ($new -join ', ') }
+  @{ ok = (-not $new); detail = $detail }
 }
 
 Push-Location $Chromium
