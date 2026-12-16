@@ -70,8 +70,8 @@ git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, pro
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
 Each proposal repo has one `diff/index.html` (identical in both repos) that shows any patch side by side with a file list:
 `https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. The patch README links to it (`{{DIFF_URL}}`).
-`fill-readme.ps1` also runs `fill-patch-index.ps1`, which adds Patch, View diff and Download patch links to the proposal's row
-in the proposal repo's `README.md` table ("Read and try" cell) and ends its "What it adds" cell with the last verified date.
+`fill-readme.ps1` also runs `fill-patch-index.ps1`, which fills the Patch column (Info · Diff · Download) of the proposal's row
+in the proposal repo's `README.md` table and ends its "What it adds" cell with the last verified date.
 The dashboard has the same links.
 Demos load their polyfill through `resources/demo-polyfill.js` (identical in both proposal repos), which shows a native/polyfill
 badge and skips the polyfill with `?polyfill=off`; give a new demo its `data-native` check, the same one its polyfill makes.

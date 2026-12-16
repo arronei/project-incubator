@@ -82,7 +82,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
       return `<span class="${ok ? 'ok' : g && g.ok === false ? 'bad' : 'muted'}" title="${esc(label + (g ? ': ' + g.detail + (g.minutes != null ? ` (${g.minutes} min)` : '') : ': not run'))}">${ok ? '✓' : g && g.ok === false ? '✗' : '–'}</span>`; }).join(' ') : mark(null);
     // The patch lives on the proposal repo's Pages site, the same origin as this page, so download saves the file.
     const site = `https://arronei.github.io/${p.family}-Additions/${p.name}`, diffUrl = `https://arronei.github.io/${p.family}-Additions/diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`;
-    const patch = p.patch ? `<a href="${esc(`${site}/patch/`)}">Info</a> · <a href="${esc(diffUrl)}">View diff</a> · <a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a>` : mark(null);
+    const patch = p.patch ? `<a href="${esc(`${site}/patch/`)}">Info</a> · <a href="${esc(diffUrl)}">Diff</a> · <a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a>` : mark(null);
     const tests = p.tests ? `<span class="${p.tests.passed === p.tests.total ? 'ok' : 'bad'}">${p.tests.passed}/${p.tests.total}</span>` : mark(null);
     return `<tr><td><span class="muted">${p.family}</span> <a href="${url}">${esc(p.name)}</a></td><td>${patch}</td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}</td><td class="muted">${esc(p.note)}</td></tr>`;
   }).join('');
