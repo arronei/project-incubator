@@ -70,6 +70,8 @@ git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, pro
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
 Each proposal repo has one `diff/index.html` (identical in both repos) that shows any patch side by side with a file list:
 `https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. The patch README links to it (`{{DIFF_URL}}`).
+`fill-readme.ps1` also runs `fill-patch-index.ps1`, which rewrites the list of patches (View diff and Download links) in the
+proposal repo's `README.md` between `<!-- patch-index:start -->` and `<!-- patch-index:end -->`. The dashboard has the same links.
 ### The chrome://flags switches
 There are exactly two `chrome://flags` entries: **Enable HTML Additions** and **Enable CSS Additions**. Each one has a
 generic description and links to https://arronei.github.io/HTML-Additions/ or https://arronei.github.io/CSS-Additions/.

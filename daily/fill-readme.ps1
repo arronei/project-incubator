@@ -22,3 +22,5 @@ $text = Get-Content "$PSScriptRoot/../templates/patch-README.md" -Raw
 foreach ($k in $values.Keys) { $text = $text.Replace("{{$k}}", "$($values[$k])") }
 if ($text -match '\{\{\w+\}\}') { throw "patch README for $Proposal still has $($Matches[0])" }
 [IO.File]::WriteAllText("$PatchDir/README.md", $text.Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
+# The repo's front page lists every published patch; refresh it now that this one changed.
+& "$PSScriptRoot/fill-patch-index.ps1" -Repo (Join-Path $PatchDir ../..) -Family $Family

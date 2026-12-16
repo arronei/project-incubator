@@ -187,7 +187,7 @@ if (-not $DetectOnly) {
     }
     Invoke-Git checkout -q main
     foreach ($repo in $ProposalRepos) {
-      git -C $repo add '*/patch/*'
+      git -C $repo add '*/patch/*' README.md
       git -C $repo diff --cached --quiet
       if ($LASTEXITCODE -and -not $NoPush) { Invoke-Git -C $repo commit -q -m "Daily patches for Chromium $($revision.Substring(0,10))"; Invoke-Git -C $repo push -q }
     }

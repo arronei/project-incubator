@@ -43,9 +43,10 @@ For that proposal:
    `git format-patch -1 --output=<file> incubator/<proposal>` (not a PowerShell pipe, which drops the line breaks), write its README with
    `D:\src\project-incubator\daily\fill-readme.ps1`, check it stacks with every other patch using
    `python3 D:\src\project-incubator\tools\apply-patches.py` on a throwaway branch, then commit the `patch/` folder
-   to the proposal repo's `main` and push.
+   and the repo's `README.md` (fill-readme.ps1 refreshes its patch list) to the proposal repo's `main` and push.
 7. If you can't get every check to pass, publish nothing. Write what you tried, what fails and what you'd try next
    to `D:\src\project-incubator\work\<proposal>.md`, commit and push it. The next run picks up from there; read that
    file first if it exists.
 
-Never push Chromium branches anywhere, and never change files outside the proposal's own folder in the proposal repos.
+Never push Chromium branches anywhere, and never change files outside the proposal's own folder in the proposal repos,
+except the patch list that fill-readme.ps1 writes into the repo's `README.md`.
