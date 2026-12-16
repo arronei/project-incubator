@@ -24,5 +24,6 @@ $readme = Join-Path $root 'README.md'
 $text = [IO.File]::ReadAllText($readme)
 $pattern = '(?s)(<!-- patch-index:start -->).*?(<!-- patch-index:end -->)'
 if ($text -notmatch $pattern) { Write-Warning "$readme has no patch-index markers; its patch list wasn't updated"; return }
-$text = [regex]::Replace($text, $pattern, { param($m) "$($m.Groups[1].Value)`n$table`n$($m.Groups[2].Value)" })
+# Blank lines around the table: without them kramdown (GitHub Pages) treats it as part of the comment's paragraph.
+$text = [regex]::Replace($text, $pattern, { param($m) "$($m.Groups[1].Value)`n`n$table`n`n$($m.Groups[2].Value)" })
 [IO.File]::WriteAllText($readme, $text.Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
