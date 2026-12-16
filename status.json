@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T21:02:45Z",
+  "updated": "2026-12-16T16:34:21Z",
   "chromium": {
     "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
     "date": "2026-12-15T11:07:52-08:00"
@@ -138,15 +138,46 @@
     {
       "family": "HTML",
       "name": "hidden-visually",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch"
+      "patch": "hidden-visually.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 16,
+        "total": 16
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "16/16 proposal tests; web_tests: All 6 tests ran as expected.",
+          "minutes": 2.2,
+          "passed": 16,
+          "total": 16
+        },
+        "memory": {
+          "ok": true,
+          "detail": "All 177 tests ran as expected (176 passed, 1 didn't).",
+          "minutes": 1.9
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "All 171 tests ran as expected (170 passed, 1 didn't).",
+          "minutes": 2.0
+        },
+        "performance": {
+          "detail": "blink_perf.css -0.3% overall (slowest story MixinInvalidationOneShadow_html_1 8.3%); blink_perf.dom 0.1% overall (slowest story deep_tree_clonenode_html_1 2%). Medians of 3 rounds on a shared PC; fails above 10%.",
+          "ok": true,
+          "minutes": 128.8
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parsing beyond ASCII case-insensitive comparison against two fixed keywords, and the IDL setter stores a lowercased copy of one of them. No new allocations, IPC or cross-origin behavior. The rendering change is a user agent CSS rule using existing properties and selectors plus one new internal pseudo-class, :-internal-popover-invoker-open, which only parses in UA style sheets and reads the existing garbage-collected invoker/popover links through Element::GetOpenPopoverTarget(); SetPopoverInvoker invalidates the old and new invoker with PseudoStateChanged, adding no new stored pointers. No script runs during style or layout. Setting hidden to a visually keyword no longer blurs the element, which matches the spec: it stays rendered and focusable.",
+          "minutes": 0
+        }
+      },
+      "verified": "2026-12-16T16:33:33Z",
+      "flag": "HiddenVisually",
+      "needs": null,
+      "note": ""
     },
     {
       "family": "HTML",
@@ -502,6 +533,19 @@
     {
       "family": "CSS",
       "name": "truncated-text-copy",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch"
+    },
+    {
+      "family": "CSS",
+      "name": "visibility-visually-hidden",
       "patch": null,
       "applies": null,
       "builds": null,
