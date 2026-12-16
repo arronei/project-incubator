@@ -35,7 +35,10 @@ function Gate($name, [scriptblock]$check) {
 }
 function WebTests($target, [string[]]$paths) {
   # run_web_tests exits with the number of unexpected results, crashes and leaks included.
-  $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection $feature @paths 2>&1 | Out-String
+  # ASan builds on Windows fail to start sandboxed child processes (ICU won't load), so they run unsandboxed, and with
+  # a worker per core every ASan content_shell crashes at startup, so they run 8 at a time.
+  $sandbox = if ($target -eq 'Asan') { @('--additional-driver-flag=--no-sandbox', '--child-processes=8') } else { @() }
+  $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection $feature @sandbox @paths 2>&1 | Out-String
   $summary = ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
   @{ ok = ($LASTEXITCODE -eq 0); detail = "$summary".Trim() }
 }
@@ -63,12 +66,19 @@ try {
     # geometric mean is more than $PerfThreshold slower with the feature on. A dedicated perf machine can tighten both.
     function Bench($suite, [bool]$on, [int]$round) {
       $dir = Join-Path $env:TEMP "incubator-perf-$Proposal-$suite-$on-$round"; Remove-Item -Recurse $dir -ErrorAction SilentlyContinue
-      $extra = if ($on) { @("--extra-browser-args=--enable-blink-features=$($meta.flag)") } else { @() }
+      # Headless: telemetry can't find a foreground tab when nobody's desktop is showing the window.
+      $browserArgs = '--headless=new' + $(if ($on) { " --enable-blink-features=$($meta.flag)" } else { '' })
       vpython3 tools/perf/run_benchmark $suite --browser=exact --browser-executable=out\Default\chrome.exe `
-        --output-format=csv --output-dir=$dir @extra | Out-Null
-      Import-Csv (Get-ChildItem $dir -Filter *.csv -Recurse | Select-Object -First 1).FullName
-    }
-    function Median($values) { $v = @($values | Sort-Object); if ($v.Count % 2) { $v[[int][math]::Floor($v.Count / 2)] } else { ($v[$v.Count / 2 - 1] + $v[$v.Count / 2]) / 2 } }
+        "--extra-browser-args=$browserArgs" --output-dir=$dir | Out-Null
+      # Each story writes artifacts/<run>/<story>/measurements.json: { measurements: { name: { unit, samples } } }.
+      foreach ($file in Get-ChildItem $dir -Recurse -Filter measurements.json) {
+        $story = $file.Directory.Name
+        foreach ($m in (Get-Content $file.FullName -Raw | ConvertFrom-Json).measurements.PSObject.Properties) {
+          [pscustomobject]@{ name = $m.Name; stories = $story; unit = $m.Value.unit
+                             avg = ($m.Value.samples | Measure-Object -Average).Average }
+        }
+      }
+    }    function Median($values) { $v = @($values | Sort-Object); if ($v.Count % 2) { $v[[int][math]::Floor($v.Count / 2)] } else { ($v[$v.Count / 2 - 1] + $v[$v.Count / 2]) / 2 } }
     $failed = @(); $lines = foreach ($suite in $meta.perf_benchmarks) {
       $runs = @{}   # "name|story" -> @{ unit; off = @(); on = @() }
       for ($round = 1; $round -le $PerfRounds; $round++) {
