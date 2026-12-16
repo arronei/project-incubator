@@ -184,8 +184,7 @@ if (-not $DetectOnly) {
       if (-not $meta.gates) { $meta.gates = [ordered]@{} }   # keeps the performance result from the last full check
       foreach ($g in $p.gates.Keys) { $meta.gates[$g] = $p.gates[$g] }
       Save-Json "$patchDir/patch.json" $meta
-      $changed = (git show --stat=200 --format= "incubator/$($p.name)" | Select-Object -SkipLast 1 | ForEach-Object { "- ``$($_.Split('|')[0].Trim())``" }) -join "`n"
-      & "$PSScriptRoot/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family -FilesChanged $changed
+      & "$PSScriptRoot/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
     }
     Invoke-Git checkout -q main
     foreach ($repo in $ProposalRepos) {
