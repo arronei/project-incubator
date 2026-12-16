@@ -51,6 +51,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $designCommit = git -C $repo log -1 --format=%H -- "$name/spec" "$name/tests"
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
                      tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; note = '' }
+    # Where the dashboard links the proposal's name: its spec on GitHub Pages, or the proposal's own page if it has none there.
+    $p.spec = if (Test-Path "$dir/spec/index.html") { "$name/spec/" } else { "$name/" }
     if (Test-Path "$incubator/work/$name.md") { $attention.Add("$($name): the last attempt didn't pass every check; see work/$name.md") }
     if (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {

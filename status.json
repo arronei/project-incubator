@@ -29,7 +29,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "autocurrent-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -42,7 +43,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "autosave-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -55,7 +57,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "builtin-commands/spec/"
     },
     {
       "family": "HTML",
@@ -68,7 +71,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "chart-element/spec/"
     },
     {
       "family": "HTML",
@@ -81,7 +85,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "collector-element/spec/"
     },
     {
       "family": "HTML",
@@ -94,7 +99,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "confirm-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -107,7 +113,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "enabledby-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -120,7 +127,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "format-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -133,7 +141,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "formatter-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -177,7 +186,8 @@
       "verified": "2026-12-16T16:33:33Z",
       "flag": "HiddenVisually",
       "needs": null,
-      "note": ""
+      "note": "",
+      "spec": "hidden-visually/spec/"
     },
     {
       "family": "HTML",
@@ -190,7 +200,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "highlight-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -203,7 +214,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "iframe-poster/spec/"
     },
     {
       "family": "HTML",
@@ -216,7 +228,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "include-element/spec/"
     },
     {
       "family": "HTML",
@@ -229,7 +242,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "json-enctype/spec/"
     },
     {
       "family": "HTML",
@@ -242,7 +256,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "json-templates/spec/"
     },
     {
       "family": "HTML",
@@ -255,7 +270,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "linked-form-controls/spec/"
     },
     {
       "family": "HTML",
@@ -268,7 +284,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "matchvalue-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -281,7 +298,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "note-element/spec/"
     },
     {
       "family": "HTML",
@@ -294,7 +312,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "placeholder-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -307,7 +326,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "range-multiple/spec/"
     },
     {
       "family": "HTML",
@@ -320,7 +340,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "rating-input/spec/"
     },
     {
       "family": "HTML",
@@ -333,7 +354,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "relation-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -346,7 +368,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "reveal-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -359,7 +382,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "richtext-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -372,7 +396,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "scrollsync-attribute/spec/"
     },
     {
       "family": "CSS",
@@ -385,7 +410,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "date-media-queries/spec/"
     },
     {
       "family": "CSS",
@@ -398,7 +424,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "external-queries/spec/"
     },
     {
       "family": "CSS",
@@ -411,7 +438,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "image-fallback/spec/"
     },
     {
       "family": "CSS",
@@ -424,7 +452,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "image-rendering/spec/"
     },
     {
       "family": "CSS",
@@ -437,7 +466,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "native-picker-size/spec/"
     },
     {
       "family": "CSS",
@@ -450,7 +480,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "outline-radius/spec/"
     },
     {
       "family": "CSS",
@@ -463,7 +494,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "pointer-anchor/spec/"
     },
     {
       "family": "CSS",
@@ -476,7 +508,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "scroll-sync/spec/"
     },
     {
       "family": "CSS",
@@ -489,7 +522,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "selection/spec/"
     },
     {
       "family": "CSS",
@@ -502,7 +536,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "system-media-queries/"
     },
     {
       "family": "CSS",
@@ -515,7 +550,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "tooltip-pseudo/spec/"
     },
     {
       "family": "CSS",
@@ -528,7 +564,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "tooltip-template/spec/"
     },
     {
       "family": "CSS",
@@ -541,7 +578,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "truncated-text-copy/spec/"
     },
     {
       "family": "CSS",
@@ -554,7 +592,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "visibility-visually-hidden/spec/"
     },
     {
       "family": "CSS",
@@ -567,7 +606,8 @@
       "verified": null,
       "flag": null,
       "needs": "patch",
-      "note": "Needs a patch"
+      "note": "Needs a patch",
+      "spec": "z-index/spec/"
     }
   ]
 }
