@@ -73,6 +73,8 @@ Each proposal repo has one `diff/index.html` (identical in both repos) that show
 `fill-readme.ps1` also runs `fill-patch-index.ps1`, which adds Patch, View diff and Download patch links to the proposal's row
 in the proposal repo's `README.md` table ("Read and try" cell) and ends its "What it adds" cell with the last verified date.
 The dashboard has the same links.
+Demos load their polyfill through `resources/demo-polyfill.js` (identical in both proposal repos), which shows a native/polyfill
+badge and skips the polyfill with `?polyfill=off`; give a new demo its `data-native` check, the same one its polyfill makes.
 ### The chrome://flags switches
 There are exactly two `chrome://flags` entries: **Enable HTML Additions** and **Enable CSS Additions**. Each one has a
 generic description and links to https://arronei.github.io/HTML-Additions/ or https://arronei.github.io/CSS-Additions/.
