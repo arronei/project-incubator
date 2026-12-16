@@ -14,7 +14,7 @@ $root = (Resolve-Path $Repo).Path
 # the Details cell.
 $cell = "\[Info\]\([^)]*\) $dot \[Diff\]\([^)]*\)(?:(?: $dot |<br>)\[Results\]\([^)]*\))? $dot <a href=""[^""]*"" download>Download</a>"
 $oldLinks = " $dot \[Patch\]\([^)]*/patch/\) $dot \[View diff\]\([^)]*\) $dot <a href=""[^""]*"" download>Download patch</a>"
-$oldVerified = ' Chromium patch last verified [^|]*?\.(?= \|)'
+$oldVerified = '(?: |<br><br>)Chromium patch last verified [^|]*?\.(?= \|)'
 
 # Every published patch, by proposal path (nested ones too, such as system-media-queries/network).
 $patches = @{}
@@ -68,8 +68,8 @@ Get-ChildItem $root -Filter README.md -Recurse -Depth 2 | ForEach-Object {
       $here = $link.Groups[1].Value
       if ($p.meta.verified) {
         $tests = if ($p.meta.tests) { ": $($p.meta.tests.passed) of $($p.meta.tests.total) tests pass" } else { '' }
-        if (-not $what.EndsWith('.')) { $what += '.' }   # Some cells, such as a list of media features, end without one.
-        $what += " Chromium patch last verified $(([datetime]$p.meta.verified).ToString('yyyy-MM-dd'))$tests."
+        # On a line of its own, so it stands apart from the description.
+        $what += "<br><br>Chromium patch last verified $(([datetime]$p.meta.verified).ToString('yyyy-MM-dd'))$tests."
       }
       # Two links to a line: Info · Diff, then Results · Download.
       $results = if ($p.results) { "<br>[Results]($here/patch/RESULTS.md)" } else { '' }
