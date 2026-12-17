@@ -1,0 +1,27 @@
+# Publishes a patch as soon as it's written, before any build or test: exports incubator/<proposal> to
+# <proposal>/patch/<proposal>.patch, writes its README (marked "Not built or tested yet" until patch.json has
+# verified), and refreshes the repo's index. patch.json must already exist (written by the patch writer).
+# Commits and pushes the proposal repo unless -NoPush.
+param([Parameter(Mandatory)][string[]]$Proposal, [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
+      [string[]]$Repos = @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions'), [switch]$NoPush)
+$ErrorActionPreference = 'Stop'
+$touched = @{}
+foreach ($p in $Proposal) {
+  $repo = $Repos | Where-Object { Test-Path (Join-Path $_ "$p/patch/patch.json") } | Select-Object -First 1
+  if (-not $repo) { throw "$p has no patch/patch.json in $($Repos -join ' or ')" }
+  $family = (Split-Path $repo -Leaf) -replace '-Additions$'
+  $dir = Join-Path $repo "$p/patch"
+  # --output, not a PowerShell pipe: piping drops the line breaks.
+  git -C $Chromium format-patch -1 "--output=$dir/$p.patch" "incubator/$p" | Out-Null
+  if ($LASTEXITCODE) { throw "couldn't export incubator/$p" }
+  & "$PSScriptRoot/fill-readme.ps1" -PatchDir $dir -Proposal $p -Family $family
+  $touched[$repo] += @($p)
+}
+foreach ($repo in $touched.Keys) {
+  git -C $repo add README.md $($touched[$repo] | ForEach-Object { "$_/patch" })
+  git -C $repo diff --cached --quiet
+  if ($LASTEXITCODE -and -not $NoPush) {
+    git -C $repo commit -q -m "Publish Chromium patches, not built or tested yet: $($touched[$repo] -join ', ')"
+    git -C $repo pull -q --rebase --autostash; git -C $repo push -q
+  }
+}
