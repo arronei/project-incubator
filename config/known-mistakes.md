@@ -12,9 +12,11 @@ break here, with the fix, the day it happens.
 | A new CSS property missing from the exhaustive switch in `css_property_equality.cc` | Add a `case CSSPropertyID::kFoo:` comparing its fields | outline-radius, 2026-12-17 |
 | A keyword in both `keywords` and `runtime_enabled_keywords` of a property | Put a runtime-gated keyword only in `runtime_enabled_keywords` | visibility-visually-hidden, 2026-12-16 |
 | An attribute reflected as an element reference that isn't in `IsElementReflectionAttribute` (a DCHECK at runtime) | Add it in `core/dom/element.cc` | matchvalue-attribute, 2026-12-16 |
+| A shared class's DCHECK that limits its values (for example `ToggleEvent` allowing only `open`/`closed`) when the patch passes new ones | Grep the constructor you call for DCHECKs and widen them behind the feature | reveal-attribute, 2026-12-17 |
 
 Generic checks that catch most of these:
 - Every identifier you call exists with that exact signature at the base commit: open the header.
 - Every `switch` over an enum or `CSSPropertyID` you extended: grep for a neighbouring value and add your case.
 - Every generated name (`CSSPropertyID::k…`, `CSSValueID::k…`, `html_names::k…Attr`, `keywords::k…`,
   `event_type_names::k…`) has its json5 entry in the patch.
+

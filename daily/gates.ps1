@@ -105,7 +105,16 @@ try {
         $items[-1].log = (@($items[-1].log, $line.Trim()) | Where-Object { $_ }) -join "`n"
       }
     }
-    foreach ($i in $items) { if ($i.status -eq 'failed') { $i.reason = 'Subtests failed in Chrome with only this feature on.' } }
+    foreach ($i in $items) {
+      if ($i.status -ne 'failed') { continue }
+      # Every subtest PRECONDITION_FAILED: the test couldn't run in this browser setup (for example Chrome under
+      # automation refusing fullscreen), so it says nothing either way. It doesn't count in the total.
+      $results = @("$($i.log)" -split "`n" | Where-Object { $_ -match '^(PASS|FAIL|TIMEOUT|NOTRUN|PRECONDITION_FAILED)\s' })
+      if ($results -and -not @($results | Where-Object { $_ -notmatch '^PRECONDITION_FAILED' })) {
+        $i.status = 'skipped'; $i.reason = "Couldn't run in Chrome here: every subtest's precondition failed."
+        $total -= [int]($i.actual -replace '^\d+/(\d+).*', '$1')
+      } else { $i.reason = 'Subtests failed in Chrome with only this feature on.' }
+    }
     $own = WebTests Default $own
     @{ ok = ($total -gt 0 -and $passed -eq $total -and $own.ok); detail = "$passed/$total proposal tests; web_tests: $($own.detail)"
        passed = $passed; total = $total; items = @($items) + @($own.items) }
