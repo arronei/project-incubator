@@ -59,12 +59,12 @@ function WebTests($target, [string[]]$paths) {
   $new = @($items | Where-Object status -eq 'failed')
   # The patch's own tests (wpt_internal/<proposal>) fail with the feature off by design, so they're never excused.
   $others = @($new | Where-Object { $_.test -notlike "wpt_internal/$Proposal/*" })
-  if ($others -and $target -eq 'Default') {
+  if ($others) {
     # Rerun just those tests with the feature off, in the same build: a test that fails either way isn't caused by
     # the feature (screenshot tests whose baselines don't match this PC, other patches in a combined build).
     $offDir = "out/$target/feature-off"   # run_web_tests writes into <dir>/layout-test-results
     Remove-Item -Recurse -Force "$offDir/layout-test-results" -ErrorAction SilentlyContinue
-    vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results "--results-directory=$offDir" `
+    vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection @sandbox "--results-directory=$offDir" `
       @($others | ForEach-Object test) 2>&1 | Out-Null
     $off = @{}
     foreach ($i in @(& "$PSScriptRoot/web-test-items.ps1" -Dir "$offDir/layout-test-results" -Chromium $Chromium)) { $off[$i.test] = $i.status }
