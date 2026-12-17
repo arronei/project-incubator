@@ -55,11 +55,11 @@ function WebTests($target, [string[]]$paths) {
   if ($others -and $target -eq 'Default') {
     # Rerun just those tests with the feature off, in the same build: a test that fails either way isn't caused by
     # the feature (screenshot tests whose baselines don't match this PC, other patches in a combined build).
-    $offDir = "out/$target/layout-test-results-feature-off"
+    $offDir = "out/$target/feature-off"   # run_web_tests writes into <dir>/layout-test-results
     vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results "--results-directory=$offDir" `
       @($others | ForEach-Object test) 2>&1 | Out-Null
     $off = @{}
-    foreach ($i in @(& "$PSScriptRoot/web-test-items.ps1" -Dir $offDir -Chromium $Chromium)) { $off[$i.test] = $i.status }
+    foreach ($i in @(& "$PSScriptRoot/web-test-items.ps1" -Dir "$offDir/layout-test-results" -Chromium $Chromium)) { $off[$i.test] = $i.status }
     foreach ($i in $others) {
       if ($off[$i.test] -in 'failed', 'known failure') {
         $i.status = 'known failure'; $i.reason = 'Also fails with the feature turned off in this build, so the feature didn''t cause it.'
