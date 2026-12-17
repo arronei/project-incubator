@@ -63,6 +63,7 @@ function WebTests($target, [string[]]$paths) {
     # Rerun just those tests with the feature off, in the same build: a test that fails either way isn't caused by
     # the feature (screenshot tests whose baselines don't match this PC, other patches in a combined build).
     $offDir = "out/$target/feature-off"   # run_web_tests writes into <dir>/layout-test-results
+    Remove-Item -Recurse -Force "$offDir/layout-test-results" -ErrorAction SilentlyContinue
     vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results "--results-directory=$offDir" `
       @($others | ForEach-Object test) 2>&1 | Out-Null
     $off = @{}
