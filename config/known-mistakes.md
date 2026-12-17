@@ -26,6 +26,7 @@ break here, with the fix, the day it happens.
 | Assuming the `style_adjuster.cc` ElementType switch has a `default` | It is exhaustive: add `case ElementType::kHTMLYourElement:` to the list of plain types | include-element, 2026-12-17 |
 | Overriding a virtual (e.g. `HTMLTemplateElement::InsertedInto`) that another patch may also add | Stacked patches collide; put a short call in an existing override where one exists | json-templates + tooltip-template, 2026-12-17 |
 | Calling a core method from `modules/` that isn't exported (links in a static build, fails in the component build) | Add `CORE_EXPORT` to the method (or class) in core | note-element, 2026-12-17 |
+| A media feature query (e.g. `@media (forced-colors: active)`) in a UA stylesheet (crashes every renderer at startup: UA sheets have no media values) | Use the media type `@media ua-forced-colors` | rating-input, 2026-12-17 |
 
 Generic checks that catch most of these:
 - Every identifier you call exists with that exact signature at the base commit: open the header.
