@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T01:40:18Z",
+  "updated": "2026-12-17T07:16:51Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,21 +15,44 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "28 proposals need a patch"
+    "27 proposals need a patch",
+    "builtin-commands: spec or tests changed since its patch was made",
+    "outline-radius: spec or tests changed since its patch was made"
   ],
   "proposals": [
     {
       "family": "HTML",
       "name": "autocurrent-attribute",
       "patch": "autocurrent-attribute.patch",
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": {},
-      "verified": null,
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 33,
+        "total": 33
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "33/33 proposal tests; web_tests: All 5 tests ran as expected.",
+          "minutes": 2.2,
+          "passed": 33,
+          "total": 33
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "153 tests ran as expected (152 passed, 1 didn't), 2 didn't: 1 of them also fail without the feature.",
+          "minutes": 10.6
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parser: URLs are resolved with the existing Document::CompleteURL and compared as KURL serializations and path strings using WTF String methods, with no raw indexing. The only new state is a GarbageCollected Supplement<Document> holding a traced HeapHashSet<Member<HTMLAnchorElementBase>>, and the microtask is bound with WrapWeakPersistent, so no dangling pointers. The update runs in a microtask, never during style or layout; it collects links into a HeapVector before setting or removing aria-current, so attribute changes can't disturb the traversal, and a re-entrancy flag keeps its own changes from counting as author changes. It only reads the document's own URL and writes aria-current on its own elements: no IPC, no fetching, nothing cross-origin, and iframes are compared with their own document's URL. All hooks are behind RuntimeEnabledFeatures::AutocurrentAttributeEnabled().",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-17T07:07:45Z",
       "flag": "AutocurrentAttribute",
       "needs": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "spec": "autocurrent-attribute/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -57,8 +80,8 @@
       "gates": {},
       "verified": null,
       "flag": "BuiltinCommands",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "builtin-commands/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -108,16 +131,38 @@
     {
       "family": "HTML",
       "name": "enabledby-attribute",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "enabledby-attribute/spec/"
+      "patch": "enabledby-attribute.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 29,
+        "total": 29
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "29/29 proposal tests; web_tests: All 5 tests ran as expected.",
+          "minutes": 2.4,
+          "passed": 29,
+          "total": 29
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "324 tests ran as expected (321 passed, 3 didn't), 1 didn't: 1 of them also fail without the feature.",
+          "minutes": 2.7
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new IPC, parsing of untrusted bytes, or cross-origin data. The attribute value is only used as an ID lookup in the element's own tree scope (Element::GetElementAttribute). The registry is a Document supplement holding Member<> references to connected elements, removed in RemovedFrom; the IdTargetObserver holds a Member<Document> and is unregistered when the entry goes; the scheduled microtask binds a WeakPersistent. Recursion in the dormancy algorithm is bounded by the cycle path (each element appears at most once on it), so depth is bounded by the number of elements with the attribute. Recompute is reentrancy-guarded, runs no script (restyle and disabled-state invalidation only, inside an EventDispatchForbiddenScope), and is deferred to a microtask when script is forbidden or the lifecycle doesn't allow tree mutations. Focus moves only from the existing focus-clearing timer task, where script may run.",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-17T07:16:34Z",
+      "flag": "EnabledbyAttribute",
+      "needs": null,
+      "note": "",
+      "spec": "enabledby-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -137,14 +182,35 @@
       "family": "HTML",
       "name": "formatter-attribute",
       "patch": "formatter-attribute.patch",
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": {},
-      "verified": null,
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 49,
+        "total": 49
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "49/49 proposal tests; web_tests: All 4 tests ran as expected.",
+          "minutes": 2.2,
+          "passed": 49,
+          "total": 49
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "285 tests ran as expected (282 passed, 3 didn't), 23 didn't: 23 of them also fail without the feature.",
+          "minutes": 5.8
+        },
+        "review": {
+          "ok": true,
+          "detail": "The template is parsed in C++ from an author-controlled attribute. The parser is a bounded index loop over WTF::String code units (every read is checked against length; String::operator[] is bounds-checked), builds the output with StringBuilder, and never evaluates anything. The output length is about the template length plus the value length times the number of placeholders, so it is limited by attribute size: no integer overflow in practice, and StringBuilder checks its own capacity. No script runs while the entry list is built (the formdata event fires afterwards, as before), no new IPC, nothing cross-origin. Only the submitted string changes, and the page could already set that string with script.",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-17T07:07:44Z",
       "flag": "FormatterAttribute",
       "needs": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "spec": "formatter-attribute/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -381,14 +447,35 @@
       "family": "HTML",
       "name": "relation-attribute",
       "patch": "relation-attribute.patch",
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": {},
-      "verified": null,
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 38,
+        "total": 38
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "38/38 proposal tests; web_tests: All 4 tests ran as expected.",
+          "minutes": 2.2,
+          "passed": 38,
+          "total": 38
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "252 tests ran as expected (251 passed, 1 didn't), 3 didn't: 3 of them fail on this PC without any patch.",
+          "minutes": 5.4
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parsing beyond an ASCII case-insensitive keyword compare, no IPC, nothing cross-origin: groups never cross a tree or shadow root. Group members are held in a stack HeapVector of Members while iterating, so removals can't dangle. No script runs while checkboxes are updated: SetChecked is called with kDispatchNoEvent and the only events are the clicked checkbox's own input/change, fired after propagation. A static guard stops the updates from re-entering. Updates also run from InsertedInto/RemovedFrom and form-owner changes, as radio groups already do, and only change checkedness, indeterminate and pseudo-class state. The cost is the O(n) tree walk per change noted in gaps (a performance issue, not memory safety).",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-17T05:31:15Z",
       "flag": "RelationAttribute",
       "needs": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "spec": "relation-attribute/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -467,14 +554,35 @@
       "family": "CSS",
       "name": "image-fallback",
       "patch": "image-fallback.patch",
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": {},
-      "verified": null,
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 2,
+        "total": 2
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "web_tests (the proposal's tests and the patch's own): All 2 tests ran as expected.",
+          "minutes": 0.2,
+          "passed": 2,
+          "total": 2
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "362 tests ran as expected (356 passed, 6 didn't), 12 didn't: 11 of them also fail without the feature.",
+          "minutes": 4.0
+        },
+        "review": {
+          "ok": true,
+          "detail": ":broken reads the img's existing layout disposition, which the image loader already sets after the error, so it reveals nothing the error event doesn't (same for cross-origin no-cors images). PseudoStateChanged is called from SetLayoutDisposition, which already runs outside style recalc (it DCHECKs that). ::fallback reuses the existing UA-shadow pseudo-element matching (MatchesUAShadowElement) and the existing alt text shadow tree; no new GC objects or members, no new parsing of untrusted input beyond two selector names, no IPC, no script during style or layout. The style adjustment only clamps position, float and display.",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-17T07:07:43Z",
       "flag": "ImageFallback",
       "needs": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "spec": "image-fallback/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -496,14 +604,35 @@
       "family": "CSS",
       "name": "native-picker-size",
       "patch": "native-picker-size.patch",
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": {},
-      "verified": null,
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 3,
+        "total": 3
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "web_tests (the proposal's tests and the patch's own): All 3 tests ran as expected.",
+          "minutes": 0.2,
+          "passed": 3,
+          "total": 3
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "273 tests ran as expected (253 passed, 20 didn't), 21 didn't: 20 of them also fail without the feature.",
+          "minutes": 10.8
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new IPC, no cross-origin data, no new parsing of untrusted bytes in C++: the selector parser takes one more fixed identifier through the existing token stream. The new UA shadow element is owned by the shadow tree like the select's other UA elements, and InternalPopupMenu only reads it while writing the popup document (no stored raw pointers). Style is resolved synchronously in WriteDocument, which already runs with a clean layout tree; no script runs during it. The resolved sizes are doubles clamped to at least 0 and written as numbers into the popup's own script, and list_picker.js clamps the window to the available screen area (adjustWindowRect), so a page can't make the picker cover more than a long option already can. The popup page is the existing trusted chooser page.",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-17T07:07:44Z",
       "flag": "NativePickerSize",
       "needs": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "spec": "native-picker-size/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -511,14 +640,35 @@
       "family": "CSS",
       "name": "outline-radius",
       "patch": "outline-radius.patch",
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": {},
-      "verified": null,
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 8,
+        "total": 8
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "web_tests (the proposal's tests and the patch's own): All 8 tests ran as expected.",
+          "minutes": 0.3,
+          "passed": 8,
+          "total": 8
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "270 tests ran as expected (265 passed, 5 didn't), 22 didn't: 22 of them also fail without the feature.",
+          "minutes": 4.6
+        },
+        "review": {
+          "ok": true,
+          "detail": "Parsing reuses ConsumeRadii (bounded to four values per list, non-negative lengths), and ApplyValue only reads lists the parser built, with CHECKs on their length. Painting computes float radii, constrains them with FloatRoundedRect::ConstrainRadii, and only grows them by non-negative outline outsets; gfx::Rect clamps an inner edge that a negative offset collapses to zero size. No new GC objects held across calls, no script during style or paint, no IPC, nothing cross-origin. The ink-overflow rect is unchanged, so the outline can't paint outside the area it already invalidates.",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-17T07:16:34Z",
       "flag": "OutlineRadius",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "outline-radius/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
