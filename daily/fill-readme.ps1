@@ -89,6 +89,15 @@ foreach ($k in $headings.Keys) {
   if ($null -eq $g.ok) { $page += 'This check is still running, or hasn''t run yet for this version of the patch.', '' }
   elseif ($k -ne 'review') { $page += (Section ($results.gates.$k ?? $g) '###'), '' }
 }
+if ($meta.test_changes) {
+  # Every change to a copied proposal test or to the patch's own tests after they failed, with why and the spec text
+  # that says the old test was wrong. Reviewed independently before the patch is rebuilt.
+  $page += '## Changes to tests', '', 'After a test failed, these tests were changed instead of the code. Each says why, and quotes the spec where the old test disagreed with it.', ''
+  foreach ($c in $meta.test_changes) {
+    $page += "- ``$($c.file)``: $($c.change) $($c.why)$(if ($c.spec) { " Spec: $($c.spec)" })"
+  }
+  $page += ''
+}
 $page += "Config: [known failures on this PC](https://github.com/arronei/project-incubator/blob/main/config/known-failures.txt) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)"
 [IO.File]::WriteAllText("$PatchDir/RESULTS.md", (($page -join "`n") -replace "`r`n", "`n" -replace "`n{3,}", "`n`n") + "`n", [Text.UTF8Encoding]::new($false))
 # The repo's front page lists every published patch; refresh it now that this one changed.

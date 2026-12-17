@@ -53,6 +53,11 @@ right by reading. Read carefully, model on existing Blink code, and keep the pat
    ```
    One commit only: amend (`git commit --amend`) if you change anything after.
 
+- **Changing a test after it fails** is allowed only when the test, not the code, is wrong: a harness or setup bug, an
+  environment difference, or a test that disagrees with the spec. Never change an assertion or an expected value to
+  match the code. Record every such change in patch.json `test_changes` (`file`, `change`, `why`, `spec`: the spec text
+  that shows the old test was wrong, or null for a harness bug). The results page lists them, and the independent
+  reviewer checks each one against the spec before the patch is rebuilt. If the test is right, fix the code.
 ## Self-review before you finish (there's no compiler, so be the compiler)
 - First go through `D:\src\project-incubator\config\known-mistakes.md`: every mistake there broke a past build.
 - Every identifier you use exists with that exact signature: open the header and check. Every include is present.
