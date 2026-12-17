@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T16:43:43Z",
+  "updated": "2026-12-17T17:28:02Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "17 proposals need a patch"
+    "13 proposals need a patch"
   ],
   "proposals": [
     {
@@ -293,16 +293,17 @@
     {
       "family": "HTML",
       "name": "highlight-attribute",
-      "patch": null,
+      "patch": "highlight-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "highlight-attribute/spec/"
+      "flag": "HighlightAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "highlight-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -365,16 +366,17 @@
     {
       "family": "HTML",
       "name": "linked-form-controls",
-      "patch": null,
+      "patch": "linked-form-controls.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "linked-form-controls/spec/"
+      "flag": "LinkedFormControls",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "linked-form-controls/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -451,30 +453,32 @@
     {
       "family": "HTML",
       "name": "range-multiple",
-      "patch": null,
+      "patch": "range-multiple.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "range-multiple/spec/"
+      "flag": "RangeMultiple",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "range-multiple/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
       "name": "rating-input",
-      "patch": null,
+      "patch": "rating-input.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "rating-input/spec/"
+      "flag": "RatingInput",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "rating-input/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
