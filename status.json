@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T08:14:20Z",
+  "updated": "2026-12-17T08:20:30Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "20 proposals need a patch"
+    "17 proposals need a patch"
   ],
   "proposals": [
     {
@@ -426,16 +426,17 @@
     {
       "family": "HTML",
       "name": "placeholder-attribute",
-      "patch": null,
+      "patch": "placeholder-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "placeholder-attribute/spec/"
+      "flag": "PlaceholderAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "placeholder-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -757,16 +758,17 @@
     {
       "family": "CSS",
       "name": "system-media-queries",
-      "patch": null,
+      "patch": "system-media-queries.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "system-media-queries/"
+      "flag": "SystemMediaQueries",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "system-media-queries/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
@@ -850,16 +852,17 @@
     {
       "family": "CSS",
       "name": "z-index",
-      "patch": null,
+      "patch": "z-index.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "z-index/spec/"
+      "flag": "RelativeZIndex",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "z-index/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     }
   ]
 }
