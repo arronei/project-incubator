@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T07:43:39Z",
+  "updated": "2026-12-17T08:14:20Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "27 proposals need a patch"
+    "20 proposals need a patch"
   ],
   "proposals": [
     {
@@ -186,16 +186,17 @@
     {
       "family": "HTML",
       "name": "format-attribute",
-      "patch": null,
+      "patch": "format-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "format-attribute/spec/"
+      "flag": "FormatAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "format-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -296,16 +297,17 @@
     {
       "family": "HTML",
       "name": "iframe-poster",
-      "patch": null,
+      "patch": "iframe-poster.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "iframe-poster/spec/"
+      "flag": "IframePoster",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "iframe-poster/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -324,16 +326,17 @@
     {
       "family": "HTML",
       "name": "json-enctype",
-      "patch": null,
+      "patch": "json-enctype.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "json-enctype/spec/"
+      "flag": "JsonEnctype",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "json-enctype/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -542,8 +545,8 @@
       "spec": "scrollsync-attribute/spec/"
     },
     {
-      "family": "CSS",
-      "name": "date-media-queries",
+      "family": "HTML",
+      "name": "tabs-element",
       "patch": null,
       "applies": null,
       "builds": null,
@@ -553,7 +556,22 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
-      "spec": "date-media-queries/spec/"
+      "spec": "tabs-element/spec/"
+    },
+    {
+      "family": "CSS",
+      "name": "date-media-queries",
+      "patch": "date-media-queries.patch",
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": {},
+      "verified": null,
+      "flag": "DateMediaQueries",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "date-media-queries/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
@@ -608,16 +626,17 @@
     {
       "family": "CSS",
       "name": "image-rendering",
-      "patch": null,
+      "patch": "image-rendering.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "image-rendering/spec/"
+      "flag": "ImageRenderingFilters",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "image-rendering/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
@@ -694,16 +713,17 @@
     {
       "family": "CSS",
       "name": "pointer-anchor",
-      "patch": null,
+      "patch": "pointer-anchor.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "pointer-anchor/spec/"
+      "flag": "PointerAnchor",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "pointer-anchor/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
@@ -722,16 +742,17 @@
     {
       "family": "CSS",
       "name": "selection",
-      "patch": null,
+      "patch": "selection.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "selection/spec/"
+      "flag": "SelectionProperty",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "selection/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
@@ -778,16 +799,17 @@
     {
       "family": "CSS",
       "name": "truncated-text-copy",
-      "patch": null,
+      "patch": "truncated-text-copy.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "truncated-text-copy/spec/"
+      "flag": "TruncatedTextCopy",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "truncated-text-copy/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
