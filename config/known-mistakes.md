@@ -7,7 +7,7 @@ break here, with the fix, the day it happens.
 | --- | --- | --- |
 | A struct member that's a native reference, such as `const AtomicString& keyword;` (the `chromium-rawref` clang plugin rejects it) | Store the value (`const AtomicString keyword;`) or use `raw_ref<T>` | builtin-commands, 2026-12-17 |
 | A new event handler IDL attribute (`attribute EventHandler onfoo;`) with no C++ accessor | Add `DEFINE_ATTRIBUTE_EVENT_LISTENER(foo, kFoo)` in `core/dom/events/event_target.h` (or the class that owns it), plus `foo` in `event_type_names.json5` | confirm-attribute, 2026-12-17 |
-| `String::Substring()`, which doesn't exist in WTF | `String::substr(pos, len)`, `Left()`, `Right()` | formatter-attribute, 2026-12-17 |
+| `String::Substring()`, which doesn't exist in WTF | `String::substr(pos, len)` (WTF `String` has no `Left()` or `Right()` either: use `substr(0, n)`) | formatter-attribute, 2026-12-17 |
 | A CSS property with custom storage (no `field_template`) and no `stored_on_extra_field` | List its fields from `computed_style_extra_fields.json5` in `stored_on_extra_field` | outline-radius, 2026-12-17 |
 | A new CSS property missing from the exhaustive switch in `css_property_equality.cc` | Add a `case CSSPropertyID::kFoo:` comparing its fields | outline-radius, 2026-12-17 |
 | A keyword in both `keywords` and `runtime_enabled_keywords` of a property | Put a runtime-gated keyword only in `runtime_enabled_keywords` | visibility-visually-hidden, 2026-12-16 |
