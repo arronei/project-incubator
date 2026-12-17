@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T07:16:51Z",
+  "updated": "2026-12-17T07:17:15Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,9 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "27 proposals need a patch",
-    "builtin-commands: spec or tests changed since its patch was made",
-    "outline-radius: spec or tests changed since its patch was made"
+    "27 proposals need a patch"
   ],
   "proposals": [
     {
@@ -80,8 +78,8 @@
       "gates": {},
       "verified": null,
       "flag": "BuiltinCommands",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "builtin-commands/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -667,8 +665,8 @@
       },
       "verified": "2026-12-17T07:16:34Z",
       "flag": "OutlineRadius",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "outline-radius/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
