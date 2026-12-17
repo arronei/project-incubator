@@ -20,3 +20,4 @@ Generic checks that catch most of these:
 - Every generated name (`CSSPropertyID::k…`, `CSSValueID::k…`, `html_names::k…Attr`, `keywords::k…`,
   `event_type_names::k…`) has its json5 entry in the patch.
 
+| A C array indexed with a variable in Blink (`-Wunsafe-buffer-usage` is on for third_party/blink, and warnings are errors) | Use `std::array` / `std::to_array` and `.at()`/`[]` on it | date-media-queries, 2026-12-17 |
