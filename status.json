@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T17:41:41Z",
+  "updated": "2026-12-17T17:45:34Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "7 proposals need a patch"
+    "6 proposals need a patch"
   ],
   "proposals": [
     {
@@ -607,16 +607,17 @@
     {
       "family": "CSS",
       "name": "external-queries",
-      "patch": null,
+      "patch": "external-queries.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "external-queries/spec/"
+      "flag": "ExternalQueries",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "external-queries/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
