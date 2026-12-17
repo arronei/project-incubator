@@ -165,7 +165,7 @@ if (-not $DetectOnly) {
       if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
     if ($built -and $TryDir) {
       # A copy of today's all-patches build to run by hand, so trying it never blocks the next build.
-      robocopy "$Chromium\out\Default" $TryDir chrome.exe chrome_proxy.exe *.dll *.pak *.dat *.bin *.json `
+      robocopy "$Chromium\out\Default" $TryDir chrome.exe chrome_proxy.exe *.manifest *.dll *.pak *.dat *.bin *.json `
         /E /PURGE /XD obj gen /NFL /NDL /NJH /NJS /NP | Out-Null
       # robocopy exit codes 0-7 mean success; 8 and up mean some files couldn't be copied.
       if ($LASTEXITCODE -ge 8) { $attention.Add("Couldn't refresh $TryDir. Close the Chromium running from it") }
