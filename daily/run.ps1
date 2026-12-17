@@ -132,6 +132,9 @@ if (-not $DetectOnly) {
           $attention.Add('Some patches don''t apply together: see the All patches together tile')
         } else { $stack.state = 'ok'; $stack.conflicts = @(); $stack.note = "$(@($files).Count) patches applied together" }
       } else { $stack.note = 'No patches yet' }
+      # Compile just the changed C++ files first: a compile error shows in minutes, not after the full build.
+      & "$PSScriptRoot/quick-compile.ps1" | Out-Host
+      if ($LASTEXITCODE) { return $false }
       autoninja -C out/Default chrome blink_tests | Out-Host   # Out-Host: keep build output out of the return value
       -not $LASTEXITCODE
     }

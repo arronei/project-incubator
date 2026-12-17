@@ -38,7 +38,12 @@ For that proposal:
      guidance. Check: untrusted input parsed in C++ without bounds checks, raw pointers that can dangle (use
      `Member<>` and `WeakMember<>` for garbage-collected objects), integer overflow, script running during layout or
      style, new IPC, and anything that crosses origins. Say `ok: false` if you're unsure, and say why.
-5. Build `out\Default` (`chrome blink_tests`), then run
+5. Before any build: check your diff against `D:\src\project-incubator\config\known-mistakes.md`, then have an
+   independent reviewer (a subagent that didn't write the patch, given only the diff, the spec and that list) check
+   every identifier, signature, include, generated name and exhaustive switch against the headers at the base commit.
+   Fix what it finds. Then run `D:\src\project-incubator\daily\quick-compile.ps1` in `src` to compile just the changed
+   files; fix every error before the full build. Add any new kind of compile error to known-mistakes.md.
+   Build `out\Default` (`chrome blink_tests`), then run
    `D:\src\project-incubator\daily\gates.ps1 -Proposal <proposal> -Repo <proposal repo> -Skip memory,performance`. It
    checks that the feature works, breaks no existing tests and has a passing security review. Fix what fails and run
    it again. Don't weaken a test or a check to get a pass.
