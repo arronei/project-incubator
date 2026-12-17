@@ -14,7 +14,7 @@ $labels = [ordered]@{ works = 'Works: the proposal''s tests and the patch''s own
 $anchors = [ordered]@{ works = 'works'; memory = 'memory-safety'; regressions = 'regressions'; performance = 'performance'; review = 'security-review' }
 function Verdict($g) { if ($null -eq $g.ok) { 'Pending' } elseif ($g.ok) { 'Passed' } else { 'Not passed' } }
 $checks = "| Check | Result | |`n| --- | --- | --- |`n" + (($labels.Keys | ForEach-Object {
-  $g = $meta.gates.$_; "| $($labels[$_]) | $(Verdict $g): $($g.detail) | [Details](RESULTS.md#$($anchors[$_])) |" }) -join "`n")
+  $g = $meta.gates.$_; "| $($labels[$_]) | $(Verdict $g): $($g.detail ?? 'not run yet') | [Details](RESULTS.md#$($anchors[$_])) |" }) -join "`n")
 # A patch is published as soon as it's written (written, no verified), then built and tested.
 $status = if ($meta.verified) {
   "Verified $(([datetime]$meta.verified).ToString('yyyy-MM-dd')): it applied, built, and passed $($meta.tests.passed ?? '?') of $($meta.tests.total ?? '?') tests"
@@ -45,8 +45,8 @@ $explain = [ordered]@{
   review = "The patch writer's review against Chromium's security guidelines." }
 $why = [ordered]@{ 'failed' = 'Failed with the patch, and not known to fail without it.'; 'known failure' = 'Fails on this PC without any patch, so it doesn''t count against the patch.'
   'expected failure' = 'Chromium already expects this test to fail, with or without the patch.'; 'skipped' = 'Not run.'
-  'flaky' = 'Failed, then passed when rerun.'; 'slower' = 'More than 10% slower with the feature on.' }
-$order = [Collections.Generic.List[string]]@('failed', 'slower', 'flaky', 'known failure', 'expected failure', 'skipped', 'passed')   # worst first
+  'flaky' = 'Failed, then passed when rerun.'; 'unexpected pass' = 'Passes, though Chromium expects it to fail.'; 'slower' = 'More than 10% slower with the feature on.' }
+$order = [Collections.Generic.List[string]]@('failed', 'slower', 'flaky', 'known failure', 'expected failure', 'unexpected pass', 'skipped', 'passed')   # worst first
 function Short($rev) { if ($rev) { "[``$($rev.Substring(0, 10))``](https://chromium.googlesource.com/chromium/src/+/$rev)" } else { 'an unrecorded revision' } }
 function Section($g, $level) {
   $items = @($g.items)

@@ -1,5 +1,5 @@
 # Lists every test in one run_web_tests results folder (layout-test-results), for a patch's results page.
-# Each item: test, status (passed, failed, known failure, expected failure, skipped, flaky), expected, actual, reason, log.
+# Each item: test, status (passed, unexpected pass, failed, known failure, expected failure, skipped, flaky), expected, actual, reason, log.
 # reason says why a test didn't pass or didn't run when we know; log is an excerpt of what the test printed.
 param([Parameter(Mandatory)][string]$Dir, [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'))
 $known = @{}   # config/known-failures.txt: one test per line; the comment above a group of tests is its reason.
@@ -36,6 +36,7 @@ function Walk($node, $path) {
     if ($p.Value.PSObject.Properties.Name -notcontains 'actual') { Walk $p.Value "$test/"; continue }
     $r = $p.Value; $runs = @($r.actual -split ' ')
     $status = if ($runs -notcontains 'PASS' -and $runs -contains 'SKIP') { 'skipped' }
+      elseif ($r.is_unexpected -and -not ($runs | Where-Object { $_ -ne 'PASS' })) { 'unexpected pass' }
       elseif ($r.is_flaky -or ($r.is_unexpected -and $runs -contains 'PASS')) { 'flaky' }
       elseif (-not $r.is_unexpected) { if ($runs -contains 'PASS') { 'passed' } else { 'expected failure' } }
       elseif ($known[$test]) { 'known failure' } else { 'failed' }
@@ -47,6 +48,7 @@ function Walk($node, $path) {
         elseif ($hit) { "Chromium's $($hit.file) skips it$(if ($hit.comment) { ": $($hit.comment)" }) (``$($hit.line)``)" }
         else { "Chromium's test expectations skip it on this platform." } }
       'expected failure' { "Chromium's test expectations already expect it to fail: $($r.expected)." }
+      'unexpected pass' { "Passes with the patch; Chromium's test expectations say it fails ($($r.expected))." }
       'flaky' { "Passed on a retry: $($r.actual)." }
       'failed' { if ($runs -contains 'TIMEOUT') { 'Timed out.' } elseif ($runs -contains 'CRASH') { 'Crashed.' } else { 'Failed.' } }
     }

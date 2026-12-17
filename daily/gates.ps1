@@ -55,6 +55,15 @@ function WebTests($target, [string[]]$paths) {
 Push-Location $Chromium
 try {
   Gate works {
+    if (-not (Test-Path "$Repo/tools/run-tests.mjs")) {
+      # CSS-Additions has no Chrome test runner: its tests are WPT reftests and testharness pages that the patch
+      # copies into wpt_internal/<proposal>, so the web tests are the proposal's tests.
+      $own = WebTests Default $own
+      $ran = @($own.items | Where-Object { $_.status -ne 'skipped' })
+      $ok = @($ran | Where-Object { $_.status -in 'passed', 'expected failure' })
+      return @{ ok = ($ran.Count -gt 0 -and $own.ok); detail = "web_tests (the proposal's tests and the patch's own): $($own.detail)"
+                passed = $ok.Count; total = $ran.Count; items = $own.items }
+    }
     $env:CHROME = $chrome; $env:CHROME_ARGS = "--enable-blink-features=$($meta.flag)"
     $out = node "$Repo/tools/run-tests.mjs" $Proposal 2>&1 | Out-String
     if ($out -notmatch '(\d+)/(\d+) subtests passed') { throw 'no test results' }
