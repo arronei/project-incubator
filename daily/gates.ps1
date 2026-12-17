@@ -47,7 +47,25 @@ function WebTests($target, [string[]]$paths) {
   $items = @(& "$PSScriptRoot/web-test-items.ps1" -Dir "out/$target/layout-test-results" -Chromium $Chromium)
   $known = @($items | Where-Object status -eq 'known failure')
   $new = @($items | Where-Object status -eq 'failed')
-  $detail = "$summary".Trim() + $(if ($known) { " $($known.Count) of them fail on this PC without any patch." } else { '' })
+  # The patch's own tests (wpt_internal/<proposal>) fail with the feature off by design, so they're never excused.
+  $others = @($new | Where-Object { $_.test -notlike "wpt_internal/$Proposal/*" })
+  if ($others -and $target -eq 'Default') {
+    # Rerun just those tests with the feature off, in the same build: a test that fails either way isn't caused by
+    # the feature (screenshot tests whose baselines don't match this PC, other patches in a combined build).
+    $offDir = "out/$target/layout-test-results-feature-off"
+    vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results "--results-directory=$offDir" `
+      @($others | ForEach-Object test) 2>&1 | Out-Null
+    $off = @{}
+    foreach ($i in @(& "$PSScriptRoot/web-test-items.ps1" -Dir $offDir -Chromium $Chromium)) { $off[$i.test] = $i.status }
+    foreach ($i in $others) {
+      if ($off[$i.test] -in 'failed', 'known failure') {
+        $i.status = 'known failure'; $i.reason = 'Also fails with the feature turned off in this build, so the feature didn''t cause it.'
+      }
+    }
+    $new = @($items | Where-Object status -eq 'failed')
+    $known = @($items | Where-Object status -eq 'known failure')
+  }
+  $detail = "$summary".Trim() + $(if ($known) { " $($known.Count) of them also fail without the feature." } else { '' })
   if ($new) { $detail += ' New failures: ' + ($new.test -join ', ') }
   @{ ok = ($exit -eq 0 -or -not $new); detail = $detail; items = $items }
 }
@@ -66,6 +84,12 @@ try {
     }
     $env:CHROME = $chrome; $env:CHROME_ARGS = "--enable-blink-features=$($meta.flag)"
     $out = node "$Repo/tools/run-tests.mjs" $Proposal 2>&1 | Out-String
+    if ($out -match 'Target crashed') {
+      $own = WebTests Default $own
+      return @{ ok = $false; detail = "The page crashed while running the proposal's tests. web_tests: $($own.detail)"; passed = 0; total = 0
+                items = @([ordered]@{ test = "$Proposal/tests"; status = 'failed'; actual = 'CRASH'; reason = 'The renderer crashed.'
+                                      log = ($out -split "`n" | Where-Object { $_ -match 'crash|Error' } | Select-Object -First 10) -join "`n" }) + @($own.items) }
+    }
     if ($out -notmatch '(\d+)/(\d+) subtests passed') { throw 'no test results' }
     $passed = [int]$Matches[1]; $total = [int]$Matches[2]
     # run-tests.mjs prints "ok|FAIL  <file>  <passed>/<total>", then the failing subtests and their messages, indented.
