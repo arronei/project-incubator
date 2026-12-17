@@ -42,7 +42,14 @@ function WebTests($target, [string[]]$paths) {
   # ASan builds on Windows fail to start sandboxed child processes (ICU won't load), so they run unsandboxed, and with
   # a worker per core every ASan content_shell crashes at startup, so they run 8 at a time.
   $sandbox = if ($target -eq 'Asan' -and $IsWindows) { @('--additional-driver-flag=--no-sandbox', '--child-processes=8') } else { @() }
-  $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection @feature @sandbox @paths 2>&1 | Out-String
+  # Never read an earlier run's results: clear them, and wait for any other web test run (they share server ports).
+  Remove-Item -Recurse -Force "out/$target/layout-test-results" -ErrorAction SilentlyContinue
+  do {
+    $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection @feature @sandbox @paths 2>&1 | Out-String
+    $busy = $out -match 'holding the OS lock'
+    if ($busy) { Start-Sleep 60 }
+  } while ($busy)
+  if (-not (Test-Path "out/$target/layout-test-results/full_results.json")) { throw "run_web_tests didn't run: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
   $exit = $LASTEXITCODE
   $summary = ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
   # Every test, with why it didn't pass or didn't run, for the patch's results page (daily/web-test-items.ps1).
