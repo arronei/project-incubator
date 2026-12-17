@@ -49,7 +49,7 @@
 </div>
 
 <table>
-  <thead><tr><th>Proposal</th><th>Patch</th><th>Applies</th><th>Builds</th><th>Tests</th><th>Checks</th><th>Last verified</th><th>Note</th></tr></thead>
+  <thead><tr><th>Proposal</th><th>Patch</th><th>Applies</th><th>Builds</th><th>Tests</th><th>Checks</th><th>Last verified on</th><th>Note</th></tr></thead>
   <tbody id="proposals"></tbody>
 </table>
 
@@ -84,7 +84,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
     const site = `https://arronei.github.io/${p.family}-Additions/${p.name}`, diffUrl = `https://arronei.github.io/${p.family}-Additions/diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`;
     const patch = p.patch ? `<a href="${esc(`${site}/patch/`)}">Info</a> · <a href="${esc(diffUrl)}">Diff</a><br><a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a> · <a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a>` : mark(null);
     const tests = p.tests ? `<span class="${p.tests.passed === p.tests.total ? 'ok' : 'bad'}">${p.tests.passed}/${p.tests.total}</span>` : mark(null);
-    return `<tr><td><span class="muted">${p.family}</span> <a href="${url}">${esc(p.name)}</a></td><td>${patch}</td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}</td><td class="muted">${esc(p.note)}</td></tr>`;
+    return `<tr><td><span class="muted">${p.family}</span> <a href="${url}">${esc(p.name)}</a></td><td>${patch}</td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}${p.revision ? `<br><a class="muted" href="https://chromium.googlesource.com/chromium/src/+/${esc(p.revision)}"><code>${esc(p.revision.slice(0, 10))}</code></a>` : ''}</td><td class="muted">${esc(p.note)}</td></tr>`;
   }).join('');
 }).catch(e => { document.getElementById('attention').innerHTML = `<li>Couldn't read status.json: ${esc(e.message)}</li>`; });
 </script>

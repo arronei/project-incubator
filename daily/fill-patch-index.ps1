@@ -68,8 +68,11 @@ Get-ChildItem $root -Filter README.md -Recurse -Depth 2 | ForEach-Object {
       $here = $link.Groups[1].Value
       if ($p.meta.verified) {
         $tests = if ($p.meta.tests) { ": $($p.meta.tests.passed) of $($p.meta.tests.total) tests pass" } else { '' }
-        # On a line of its own, so it stands apart from the description.
-        $what += "<br><br>Chromium patch last verified $(([datetime]$p.meta.verified).ToString('yyyy-MM-dd'))$tests."
+        # On a line of its own, so it stands apart from the description. The Chromium commit the patch was built on:
+        # patches can sit on different commits when a day's run takes long.
+        $rev = $p.meta.chromium_revision
+        $on = if ($rev) { " on Chromium [``$($rev.Substring(0, 10))``](https://chromium.googlesource.com/chromium/src/+/$rev)" } else { '' }
+        $what += "<br><br>Chromium patch last verified $(([datetime]$p.meta.verified).ToString('yyyy-MM-dd'))$on$tests."
       }
       # Two links to a line: Info · Diff, then Results · Download.
       $results = if ($p.results) { "<br>[Results]($here/patch/RESULTS.md)" } else { '' }

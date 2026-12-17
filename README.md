@@ -20,11 +20,12 @@ Close it before the next daily run, which replaces the copy. If it's still open,
 stays as it was.
 ## Quality gates
 
-Nobody reviews a patch by hand before it's published. Instead, every patch has to pass five checks on the Chromium
-revision it names, and it's published only if it passes all of them. A new or changed patch gets all five. After that,
+Nobody reviews a patch by hand before it's published. Instead, every patch runs five checks on the Chromium revision
+it names. It's published as soon as it builds and its own tests pass (Works), so people can try it right away. The
+other four results show as Pending on its page until they finish, which can take hours. A new or changed patch gets all five. After that,
 every day against the latest Chromium, it gets the works, regressions and security checks again; the memory-safety
 check reruns weekly over every patch, and performance whenever the patch changes. Between reruns, a check's last
-result stands. Each patch's page lists its results, and the [dashboard](https://arronei.github.io/project-incubator/)
+result stands. Each patch's page lists its results and links a results page with every test behind them, and the [dashboard](https://arronei.github.io/project-incubator/)
 shows them for every proposal.
 
 | Check | What it checks | Passes when |
@@ -35,8 +36,9 @@ shows them for every proposal.
 | Performance | A coarse screen with Chromium's [blink_perf](https://chromium.googlesource.com/chromium/src/+/main/docs/speed/benchmark/harnesses/blink_perf.md) benchmarks for the code the patch touches. Runs with the feature on and off alternate in the same build, three rounds, and each result is the median. | Each suite is no more than 10% slower overall with the feature on. |
 | Security review | A review of the change against Chromium's [Rule of 2](https://chromium.googlesource.com/chromium/src/+/main/docs/security/rule-of-2.md) and Blink's security guidance: bounds checks on parsed input, pointers that could dangle, integer overflow, script running during style or layout, and anything that crosses origins. | The reviewer finds no issue and isn't unsure. Doubt counts as a fail. |
 
-When a patch fails a check, the last version that passed stays published, and the dashboard flags the failure until
-a fix passes.
+When a patch's own tests fail, it isn't published: the last version that passed stays, and its results page explains
+the failed attempt. When one of the other checks fails, the patch stays published, and its page and the dashboard flag
+the failure until a fix passes.
 
 What the checks don't cover yet:
 
@@ -58,9 +60,9 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `config/args-asan.gn` | GN args for `out\Asan`, the AddressSanitizer build the memory-safety check uses. |
 | `templates/patch-README.md` | The README for each proposal's `patch/` folder, with placeholders the daily scripts fill in. |
 | `index.html`, `status.json` | The [health dashboard](https://arronei.github.io/project-incubator/). The daily run writes `status.json`, and the page renders it. |
-| `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch that passes every check to its `patch/` folder, and updates the dashboard. `-DetectOnly` skips the Chromium work. |
-| `daily/gates.ps1` | The checks a patch must pass before it's published: it works, it has no memory errors under AddressSanitizer, it breaks no existing tests, it's no more than 10% slower in a coarse performance screen, and it passed a security review. |
-| `daily/claude-prompt.md` | The daily Claude run, started by `run.ps1` when a proposal needs a new or updated patch. It writes one patch and publishes it only when it passes every check, with no review step. Notes on an attempt that didn't pass go in `work/`. |
+| `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch whose own tests pass to its `patch/` folder, and updates the dashboard. `-DetectOnly` skips the Chromium work. |
+| `daily/gates.ps1` | The five checks: it works, it has no memory errors under AddressSanitizer, it breaks no existing tests, it's no more than 10% slower in a coarse performance screen, and it passed a security review. |
+| `daily/claude-prompt.md` | The daily Claude run, started by `run.ps1` when a proposal needs a new or updated patch. It writes patches in [`config/order.txt`](config/order.txt) order, smallest first, and publishes each once it builds and its own tests pass, with no review step. Notes on an attempt that didn't pass go in `work/`. |
 | `cloud/` | Running the daily run on a Google Cloud Spot VM instead of the PC, with a switch back to the PC and a monthly spend cap. See [`cloud/README.md`](cloud/README.md). |
 | `.github/workflows/daily.yml` | Starts the daily run each morning, on the VM or the PC. |
 

@@ -1,0 +1,41 @@
+# The order the daily Claude run writes first patches in, smallest first (Arron approved 2026-12-16).
+# Updates to existing patches always come first. A proposal not listed here comes after these, in README order.
+# HTML proposals are in HTML-Additions, CSS ones in CSS-Additions; system-media-queries/<feature> are nested.
+visibility-visually-hidden
+outline-radius
+image-fallback
+native-picker-size
+enabledby-attribute
+relation-attribute
+formatter-attribute
+confirm-attribute
+reveal-attribute
+autocurrent-attribute
+builtin-commands
+format-attribute
+json-enctype
+iframe-poster
+placeholder-attribute
+image-rendering
+truncated-text-copy
+pointer-anchor
+selection
+z-index
+date-media-queries
+system-media-queries
+linked-form-controls
+collector-element
+rating-input
+range-multiple
+autosave-attribute
+include-element
+note-element
+json-templates
+tooltip-pseudo
+tooltip-template
+scrollsync-attribute
+scroll-sync
+highlight-attribute
+chart-element
+richtext-attribute
+external-queries

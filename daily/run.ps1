@@ -8,11 +8,11 @@
   2. Update Chromium to the latest main (skipped with -DetectOnly).
   3. Rebase each proposal's branch onto it, to check each patch still applies alone (skipped with -DetectOnly).
   4. Apply every patch together with tools/apply-patches.py, build once (out\Default, plus out\Asan on the weekly pass), run each
-     proposal's checks (daily/gates.ps1), and publish only the patches that pass all of them to <proposal>/patch/,
-     with patch.json and README.md (skipped with -DetectOnly).
+     proposal's checks (daily/gates.ps1), and publish each patch whose own tests pass (works) to <proposal>/patch/,
+     with patch.json and README.md; a later check that fails is flagged, not held back (skipped with -DetectOnly).
   5. Copy the all-patches build to -TryDir (D:\ChromiumTry), to run by hand. Write status.json for the dashboard and push it.
   6. Start the daily Claude run (daily/claude-prompt.md) for whatever is flagged, unless -NoClaude. It writes or
-     updates one patch and publishes it only when it passes every check.
+     updates patches in config/order.txt order and publishes each once it builds and its own tests pass.
 
   Each proposal's patch lives on a Chromium branch named incubator/<proposal>, one commit on top of main. Its
   <proposal>/patch/patch.json records the proposal commit it was made from, which is how changes are detected.
@@ -57,7 +57,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
     if (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
-      $p.verified = $meta.verified
+      $p.verified = $meta.verified; $p.revision = $meta.chromium_revision
       # proposal_commit is the last commit to the spec or tests when the patch was last written.
       if ($designCommit -and $meta.proposal_commit -ne $designCommit) { $p.needs = 'update'; $p.note = 'Spec or tests changed since the patch was made' }
     }
@@ -91,7 +91,7 @@ if (-not $DetectOnly) {
     }
 
     # 4. All of them together, built once in out\Default and out\Asan, then each proposal's checks (daily/gates.ps1).
-    # Only a patch that passes every check is published; otherwise the last published one stays and it's flagged.
+    # A patch whose own tests fail isn't published: the last published one stays and it's flagged.
     $staging = Join-Path ([IO.Path]::GetTempPath()) 'incubator-patches'; Remove-Item -Recurse $staging -ErrorAction SilentlyContinue
     New-Item -ItemType Directory $staging | Out-Null
     foreach ($p in $ready) {
@@ -104,7 +104,11 @@ if (-not $DetectOnly) {
     $touched = @('third_party/blink') + @($ready | ForEach-Object { git diff --name-only main "incubator/$($_.name)" }) | Sort-Object -Unique
     $diffs = foreach ($p in $ready) { $p.name; (git diff -U0 main "incubator/$($p.name)") -notmatch '^(@@|index )' }
     $fingerprint = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($diffs -join "`n"))))
-    $quiet = (-not $Weekly) -and $previous.build.revision -and $previous.build.state -in 'ok', 'skipped' -and $previous.build.patches -eq $fingerprint
+    # A check still Pending (published early, the slow checks never finished) gets run today.
+    function Test-Pending($p, $gate) { $g = $p.gates.$gate; -not $g -or $null -eq $g.ok }
+    $pendingMemory = @($ready | Where-Object { Test-Pending $_ 'memory' }).Count -gt 0
+    $pendingPerf = @($ready | Where-Object { Test-Pending $_ 'performance' }).Count -gt 0
+    $quiet = (-not $Weekly) -and (-not $pendingMemory) -and (-not $pendingPerf) -and $previous.build.revision -and $previous.build.state -in 'ok', 'skipped' -and $previous.build.patches -eq $fingerprint
     if ($quiet) { git diff --quiet $previous.build.revision HEAD -- @touched; $quiet = $LASTEXITCODE -eq 0 }
     if ($quiet) {
       $build = [ordered]@{ state = 'skipped'; finished = $previous.build.finished; revision = $previous.build.revision; patches = $fingerprint
@@ -151,7 +155,7 @@ if (-not $DetectOnly) {
         } else { Invoke-Git checkout -q incubator/_stack }
       }
       # The memory-safety check runs when a patch is new or changed (the Claude run) and weekly over every patch.
-      if ($built -and $Weekly) { autoninja -C out/Asan blink_tests; $built = -not $LASTEXITCODE }
+      if ($built -and ($Weekly -or $pendingMemory)) { autoninja -C out/Asan blink_tests -j 16; $built = -not $LASTEXITCODE }   # -j 16: ASan runs out of memory at full parallelism
       $build.state = if ($built) { 'ok' } else { 'failed' }
       if ($built) { $build.revision = $revision; $build.patches = $fingerprint }
       if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
@@ -172,17 +176,22 @@ if (-not $DetectOnly) {
       if (-not $built) { continue }
       # Performance, and memory safety outside the weekly pass, only need rechecking when the patch changed, which is
       # the Claude run's job. Their last results carry over.
-      $skip = @('performance') + @(if (-not $Weekly) { 'memory' })
+      $skip = @(if (-not (Test-Pending $p 'performance')) { 'performance' }) + @(if (-not $Weekly -and -not (Test-Pending $p 'memory')) { 'memory' })
       $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip
       $p.tests = if ($p.gates.works.total) { [ordered]@{ passed = $p.gates.works.passed; total = $p.gates.works.total } }
-      $failed = @($p.gates.Keys | Where-Object { $p.gates[$_].ok -ne $true })
-      if ($failed) { $attention.Add("$($p.name): not published, failed $($failed -join ', ')"); $p.note = "Failed $($failed -join ', ')"
+      # Publish early: a patch goes out once it builds and its own tests pass (works). A later check that fails is
+      # flagged on its page and the dashboard; it doesn't hold the patch back.
+      $failed = @($p.gates.Keys | Where-Object { $p.gates[$_].ok -eq $false })
+      if ($failed -and $p.gates.works.ok) {
+        $attention.Add("$($p.name): published, but failed $($failed -join ', '); see its results page"); $p.note = "Failed $($failed -join ', ')" }
+      if (-not $p.gates.works.ok) { $failed = @('works') + @($failed | Where-Object { $_ -ne 'works' })
+        $attention.Add("$($p.name): not published, failed $($failed -join ', ')"); $p.note = "Failed $($failed -join ', ')"
         # The results page shows why, above the results of the version that stays published.
         if (Test-Path "$patchDir/patch.json") {
           & "$PSScriptRoot/save-results.ps1" -PatchDir $patchDir -Gates $p.gates -Revision $revision -Ran $now -Attempt
           if (Test-Path "$patchDir/README.md") { & "$PSScriptRoot/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family } }
         continue }
-      $p.verified = $now
+      $p.verified = $now; $p.revision = $revision
       Copy-Item (Join-Path $staging "$($p.name).patch") "$patchDir/$($p.name).patch"
       $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
       $meta.chromium_revision = $revision; $meta.applies = $true; $meta.builds = $true; $meta.tests = $p.tests; $meta.verified = $now
