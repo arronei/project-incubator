@@ -25,6 +25,7 @@ break here, with the fix, the day it happens.
 | `ReflectOnly=("a","b")` keywords missing from `core/html/keywords.json5` | Add each value to the html keywords list (bindings use `keywords::kA`) | tabs-element, 2026-12-17 |
 | Assuming the `style_adjuster.cc` ElementType switch has a `default` | It is exhaustive: add `case ElementType::kHTMLYourElement:` to the list of plain types | include-element, 2026-12-17 |
 | Overriding a virtual (e.g. `HTMLTemplateElement::InsertedInto`) that another patch may also add | Stacked patches collide; put a short call in an existing override where one exists | json-templates + tooltip-template, 2026-12-17 |
+| Calling a core method from `modules/` that isn't exported (links in a static build, fails in the component build) | Add `CORE_EXPORT` to the method (or class) in core | note-element, 2026-12-17 |
 
 Generic checks that catch most of these:
 - Every identifier you call exists with that exact signature at the base commit: open the header.
