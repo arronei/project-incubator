@@ -24,3 +24,12 @@ verdict on each test change.
 Run the json5 code generators (`third_party/blink/renderer/build/scripts/make_computed_style_base.py`, `make_css_property_*`, etc.) on the patch's json5 files from the read-only scripts in `D:\src\chromium\src`, writing output only to your scratchpad. They catch codegen breaks in seconds.
 
 Also list existing test baselines (`-expected.txt`) the patch's new behaviour will change: content_shell runs experimental features, so new keywords or APIs flip existing `[FAIL]` lines.
+
+## Look at it differently from the writer
+The writer reasoned from the spec down to the code. Work the other way, from the code the compiler sees:
+- Assume the patch has at least three build breaks and hunt for them; past patches averaged one or two each.
+- Go through every added line in the diff, not the files the writer pointed you to. For each identifier the patch uses
+  but doesn't define, show the grep at the base commit that finds its exact declaration and signature. No grep, no pass.
+- Read each new header as a file that has to compile on its own: includes, forward declarations, Oilpan macros.
+- Ask what the stricter Blink build flags reject (`-Wshadow`, `-Wunsafe-buffer-usage`, unused variables or private
+  fields, missing `override`, implicit conversions, the Blink style plugins), not only what C++ allows.
