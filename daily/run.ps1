@@ -32,7 +32,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $incubator = Split-Path $PSScriptRoot
-$notProposals = '_layouts', 'daily-patch', 'process', 'resources', 'tools', 'support'
+$notProposals = '_layouts', 'daily-patch', 'diff', 'process', 'resources', 'tools', 'support'   # diff: the side-by-side patch viewer
 $attention = [System.Collections.Generic.List[string]]::new()
 $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
