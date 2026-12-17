@@ -19,6 +19,7 @@ break here, with the fix, the day it happens.
 | `strcmp`, `strlen` and other libc string calls in Blink (also unsafe-buffer errors) | Compare with `std::string_view(a) == b` | date- and system-media-queries, 2026-12-17 |
 | ICU i18n headers that pull in `unicode/displayoptions.h` (it trips `-Wshadow`, an error in Blink) | Wrap the ICU includes in `#pragma clang diagnostic push` / `ignored "-Wshadow"` / `pop` | format-attribute, 2026-12-17 |
 | `LayoutObject::StyleRef()` (LayoutObject only has `Style()`, which returns a reference) | `layout_object->Style()` | selection, 2026-12-17 |
+| `@supports blink-feature(Feature)` in html.css for a feature that only `implied_by` turns on (it reads the flag directly and ignores `implied_by`, so chrome://flags users get no UA styles) | `@supports blink-feature(Feature) or blink-feature(HTMLAdditions)` | chart-element review, 2026-12-17 |
 
 Generic checks that catch most of these:
 - Every identifier you call exists with that exact signature at the base commit: open the header.
