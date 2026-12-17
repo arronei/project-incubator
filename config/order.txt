@@ -30,6 +30,7 @@ range-multiple
 autosave-attribute
 include-element
 note-element
+tabs-element
 json-templates
 tooltip-pseudo
 tooltip-template
