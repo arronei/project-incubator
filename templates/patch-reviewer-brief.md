@@ -20,3 +20,7 @@ never build, run tests, or modify `D:\src\chromium\src`):
 Fix clear compile errors directly in the worktree and amend (`git commit --amend --no-edit`). Report judgment calls;
 don't change them. Report: the commit hash after your fixes, each problem (file:line, what, fixed or not), and your
 verdict on each test change.
+
+Run the json5 code generators (`third_party/blink/renderer/build/scripts/make_computed_style_base.py`, `make_css_property_*`, etc.) on the patch's json5 files from the read-only scripts in `D:\src\chromium\src`, writing output only to your scratchpad. They catch codegen breaks in seconds.
+
+Also list existing test baselines (`-expected.txt`) the patch's new behaviour will change: content_shell runs experimental features, so new keywords or APIs flip existing `[FAIL]` lines.

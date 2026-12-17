@@ -14,6 +14,7 @@ break here, with the fix, the day it happens.
 | An attribute reflected as an element reference that isn't in `IsElementReflectionAttribute` (a DCHECK at runtime) | Add it in `core/dom/element.cc` | matchvalue-attribute, 2026-12-16 |
 | A shared class's DCHECK that limits its values (for example `ToggleEvent` allowing only `open`/`closed`) when the patch passes new ones | Grep the constructor you call for DCHECKs and widen them behind the feature | reveal-attribute, 2026-12-17 |
 | A C array indexed with a variable in Blink (`-Wunsafe-buffer-usage` is on for third_party/blink, and warnings are errors) | Use `std::array` / `std::to_array` and `.at()`/`[]` on it | date-media-queries, 2026-12-17 |
+| A `primitive` extra field whose type isn't in make_computed_style_base.py's `ALIGNMENT_ORDER` (for example `CSSValueID`) with no `field_size` | Give it a `field_size` (as `TouchAction` and `PseudoId` do) | image-rendering, 2026-12-17 |
 
 Generic checks that catch most of these:
 - Every identifier you call exists with that exact signature at the base commit: open the header.
