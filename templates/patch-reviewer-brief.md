@@ -25,11 +25,15 @@ Run the json5 code generators (`third_party/blink/renderer/build/scripts/make_co
 
 Also list existing test baselines (`-expected.txt`) the patch's new behaviour will change: content_shell runs experimental features, so new keywords or APIs flip existing `[FAIL]` lines.
 
-## Look at it differently from the writer
-The writer reasoned from the spec down to the code. Work the other way, from the code the compiler sees:
-- Assume the patch has at least three build breaks and hunt for them; past patches averaged one or two each.
-- Go through every added line in the diff, not the files the writer pointed you to. For each identifier the patch uses
-  but doesn't define, show the grep at the base commit that finds its exact declaration and signature. No grep, no pass.
-- Read each new header as a file that has to compile on its own: includes, forward declarations, Oilpan macros.
-- Ask what the stricter Blink build flags reject (`-Wshadow`, `-Wunsafe-buffer-usage`, unused variables or private
-  fields, missing `override`, implicit conversions, the Blink style plugins), not only what C++ allows.
+## Review it the way a senior Blink owner would
+Read the patch as an experienced owner of the code it touches would before approving it: someone who knows how this
+part of Blink is meant to be used, and why. Report only what you actually find; "no problems" is a valid result.
+- Does it fit how this area already works, or does it fight the design (wrong layer, wrong lifecycle phase, state kept
+  in the wrong object, a special case where an existing mechanism already does the job)?
+- Would an owner recognise each API call as the normal way to do this, with the signature and contract it really has at
+  the base commit? Check the declaration rather than trusting memory.
+- Does it build under Blink's own rules (its warnings-as-errors, style plugins, Oilpan and unsafe-buffer checks), not
+  only under general C++?
+- What would they worry about: lifetimes, re-entrancy, performance on large pages, behaviour with the feature off,
+  security and privacy, and how it combines with the other patches that stack on it.
+- Is it the smallest clear change that does what the spec says, or is there code an owner would ask to remove?
