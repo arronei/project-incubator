@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T17:47:23Z",
+  "updated": "2026-12-17T17:49:26Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -356,16 +356,17 @@
     {
       "family": "HTML",
       "name": "json-templates",
-      "patch": null,
+      "patch": "json-templates.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "json-templates/spec/"
+      "flag": "JsonTemplates",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "json-templates/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -589,6 +590,20 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "tabs-element/spec/"
+    },
+    {
+      "family": "HTML",
+      "name": "tree-element",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "tree-element/spec/"
     },
     {
       "family": "CSS",
