@@ -4,15 +4,17 @@
 Usage, from Chromium's src folder:  python3 add-switch.py HTML|CSS [--feature Name --comment "..." --url URL]
 
 Every patch of a family carries this switch, byte for byte the same, so patches stack (see CLAUDE.md). It edits
-about_flags.cc, flag_descriptions.h, flag-metadata.json and runtime_enabled_features.json5, then runs
-generate_flag_enums.py for enums.xml and restores its LF line endings. Running it twice changes nothing.
+about_flags.cc, flag_descriptions.h, flag-metadata.json and runtime_enabled_features.json5, and enums.xml (the entries
+generate_flag_enums.py would add). Running it twice changes nothing.
 
 With --feature, it also adds the proposal's own runtime feature, implied by the family's umbrella feature, in
 alphabetical order, as its own hunk.
 """
 import argparse
+import ctypes
+import hashlib
 import re
-import subprocess
+import struct
 import sys
 
 FAMILIES = {
@@ -93,12 +95,28 @@ def switch(family):
            f'    // {url}\n'
            f'    {{\n      name: "{family}Additions",\n      status: "experimental",\n    }},\n',
            done=f'name: "{family}Additions",')
-    enums = 'tools/metrics/histograms/enums.xml'
-    if f'label="{family}Additions:enabled"' not in read(enums):
-        subprocess.run(['vpython3', 'tools/metrics/histograms/generate_flag_enums.py', '--feature',
-                        f'{family}Additions'], check=True, shell=sys.platform == 'win32')
-        write(enums, read(enums).replace('\r\n', '\n'))
+    add_enums(f'{family}Additions')
 
+
+def add_enums(feature):
+    """The LoginCustomFlags entries generate_flag_enums.py would add, without needing the rest of the tree: the value
+    is the low 32 bits of the MD5-based HashName in //tools/metrics/common/codegen_shared.py, as a signed int, and the
+    entries are kept in numeric order."""
+    path = 'tools/metrics/histograms/enums.xml'
+    text = read(path)
+    start = text.index('<enum name="LoginCustomFlags">')
+    end = text.index('</enum>', start)
+    for suffix in ('disabled', 'enabled'):
+        label = f'{feature}:{suffix}'
+        if f'label="{label}"' in text:
+            continue
+        value = ctypes.c_int32(struct.unpack('>Q', hashlib.md5(label.encode()).digest()[:8])[0]).value
+        at = next((m.start() for m in re.finditer(r'^  <int value="(-?\d+)"', text[start:end], re.M)
+                   if int(m.group(1)) > value), None)
+        at = start + at if at is not None else end
+        text = text[:at] + f'  <int value="{value}" label="{label}"/>\n' + text[at:]
+        end = text.index('</enum>', start)
+    write(path, text)
 
 def feature(family, name, comment, url):
     text = read(FEATURES)
