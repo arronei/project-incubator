@@ -1,0 +1,40 @@
+# Publishes check results for patches built and tested outside the daily run (a Claude batch): saves each gates.ps1
+# result (a JSON file per proposal: <ResultsDir>/<proposal>.json, plus any <proposal>.<gate>.json with later
+# checks), marks the patch verified when its own tests pass, re-exports the patch, rewrites its pages, and commits.
+param([Parameter(Mandatory)][string[]]$Proposal, [string]$ResultsDir = 'D:\src\batch-results',
+      [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'), [string]$Revision,
+      [string[]]$Repos = @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions'), [switch]$NoPush)
+$ErrorActionPreference = 'Stop'
+if (-not $Revision) { $Revision = git -C $Chromium rev-parse main }
+$touched = @{}
+foreach ($p in $Proposal) {
+  $repo = $Repos | Where-Object { Test-Path (Join-Path $_ "$p/patch/patch.json") } | Select-Object -First 1
+  $family = (Split-Path $repo -Leaf) -replace '-Additions$'
+  $dir = Join-Path $repo "$p/patch"
+  # Later files win: <p>.json, then <p>.<anything>.json in name order.
+  $gates = [ordered]@{}
+  foreach ($f in @(Get-Item "$ResultsDir/$p.json" -ErrorAction SilentlyContinue) + @(Get-ChildItem "$ResultsDir/$p.*.json" | Sort-Object Name)) {
+    $g = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($k in $g.Keys) { if ($null -ne $g[$k].ok -or -not $gates[$k]) { $gates[$k] = $g[$k] } }
+  }
+  if (-not $gates.Count) { Write-Warning "$p has no results"; continue }
+  & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $Revision
+  $meta = Get-Content "$dir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
+  $meta.chromium_revision = $Revision; $meta.applies = $true; $meta.builds = $true
+  if ($gates.works.ok) {
+    $meta.verified = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total }
+  }
+  [IO.File]::WriteAllText("$dir/patch.json", (($meta | ConvertTo-Json -Depth 6) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+  git -C $Chromium format-patch -1 "--output=$dir/$p.patch" "incubator/$p" | Out-Null
+  & "$PSScriptRoot/fill-readme.ps1" -PatchDir $dir -Proposal $p -Family $family
+  $touched[$repo] += @($p)
+}
+foreach ($repo in $touched.Keys) {
+  git -C $repo add README.md $($touched[$repo] | ForEach-Object { "$_/patch" })
+  git -C $repo diff --cached --quiet
+  if ($LASTEXITCODE -and -not $NoPush) {
+    git -C $repo commit -q -m "Chromium patch results: $($touched[$repo] -join ', ')"
+    git -C $repo pull -q --rebase --autostash; git -C $repo push -q
+  }
+}
