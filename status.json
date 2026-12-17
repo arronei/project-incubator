@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T22:37:13Z",
+  "updated": "2026-12-17T00:16:27Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -201,7 +201,8 @@
       "flag": "HiddenVisually",
       "needs": null,
       "note": "",
-      "spec": "hidden-visually/spec/"
+      "spec": "hidden-visually/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -327,7 +328,8 @@
       "flag": "MatchValueAttribute",
       "needs": null,
       "note": "",
-      "spec": "matchvalue-attribute/spec/"
+      "spec": "matchvalue-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
