@@ -38,3 +38,6 @@ foreach ($repo in $touched.Keys) {
     git -C $repo pull -q --rebase --autostash; git -C $repo push -q
   }
 }
+
+# Keep the dashboard in step with what was just published.
+& "$PSScriptRoot/run.ps1" -DetectOnly -NoClaude | Out-Null
