@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T17:28:02Z",
+  "updated": "2026-12-17T17:41:41Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "13 proposals need a patch"
+    "7 proposals need a patch"
   ],
   "proposals": [
     {
@@ -57,16 +57,17 @@
     {
       "family": "HTML",
       "name": "autosave-attribute",
-      "patch": null,
+      "patch": "autosave-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "autosave-attribute/spec/"
+      "flag": "AutosaveAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "autosave-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -117,30 +118,32 @@
     {
       "family": "HTML",
       "name": "chart-element",
-      "patch": null,
+      "patch": "chart-element.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "chart-element/spec/"
+      "flag": "ChartElement",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "chart-element/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
       "name": "collector-element",
-      "patch": null,
+      "patch": "collector-element.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "collector-element/spec/"
+      "flag": "CollectorElement",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "collector-element/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -424,16 +427,17 @@
     {
       "family": "HTML",
       "name": "note-element",
-      "patch": null,
+      "patch": "note-element.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "note-element/spec/"
+      "flag": "NoteElement",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "note-element/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -544,30 +548,32 @@
     {
       "family": "HTML",
       "name": "richtext-attribute",
-      "patch": null,
+      "patch": "richtext-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "richtext-attribute/spec/"
+      "flag": "RichTextAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "richtext-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
       "name": "scrollsync-attribute",
-      "patch": null,
+      "patch": "scrollsync-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "scrollsync-attribute/spec/"
+      "flag": "ScrollsyncAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "scrollsync-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
