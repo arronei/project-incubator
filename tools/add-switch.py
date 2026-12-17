@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Add a family's chrome://flags switch (Enable HTML Additions or Enable CSS Additions) to a Chromium checkout.
+
+Usage, from Chromium's src folder:  python3 add-switch.py HTML|CSS [--feature Name --comment "..." --url URL]
+
+Every patch of a family carries this switch, byte for byte the same, so patches stack (see CLAUDE.md). It edits
+about_flags.cc, flag_descriptions.h, flag-metadata.json and runtime_enabled_features.json5, then runs
+generate_flag_enums.py for enums.xml and restores its LF line endings. Running it twice changes nothing.
+
+With --feature, it also adds the proposal's own runtime feature, implied by the family's umbrella feature, in
+alphabetical order, as its own hunk.
+"""
+import argparse
+import re
+import subprocess
+import sys
+
+FAMILIES = {
+    'HTML': dict(
+        what='new HTML "\n    "elements and attributes being explored by Project Incubator.',
+        about_anchor='    {"enable-experimental-web-platform-features",\n',
+        about_after=True,
+        desc_anchor='inline constexpr char kExperimentalWebPlatformFeaturesDescription[] =\n'
+                    '    "Enables experimental Web Platform features that are in development.";\n\n',
+        umbrella_before='    // Extra steps in HTML Agency Adoption algorithm to remove elements from the\n'),
+    'CSS': dict(
+        what='new CSS "\n    "properties, values, selectors and at-rules being explored by Project "\n    "Incubator.',
+        about_anchor='    {"enable-experimental-web-platform-features",\n',
+        about_after=False,
+        desc_anchor='inline constexpr char kExperimentalWebPlatformFeaturesName[] =',
+        umbrella_before='    {\n      // Ship in M152, should be removed in M154.\n'
+                        '      // https://drafts.csswg.org/css-color-5/#relative-alpha\n'),
+}
+FEATURES = 'third_party/blink/renderer/platform/runtime_enabled_features.json5'
+
+
+def read(path):
+    return open(path, encoding='utf-8', newline='').read()
+
+
+def write(path, text):
+    open(path, 'w', encoding='utf-8', newline='').write(text)
+
+
+def insert(path, anchor, block, after=False, done=None):
+    text = read(path)
+    if (done or block) in text:
+        return
+    if text.count(anchor) != 1:
+        sys.exit(f'{path}: expected one "{anchor.strip()[:60]}", found {text.count(anchor)}')
+    at = text.index(anchor) + (len(anchor) if after else 0)
+    write(path, text[:at] + block + text[at:])
+
+
+def switch(family):
+    f = FAMILIES[family]
+    lower, url = family.lower(), f'https://arronei.github.io/{family}-Additions/'
+    # The HTML switch's text was written first; the CSS one follows its words.
+    if family == 'HTML':
+        desc = (f'inline constexpr char k{family}AdditionsName[] = "Enable {family} Additions";\n'
+                f'inline constexpr char k{family}AdditionsDescription[] =\n'
+                f'    "Turns on the {family} Additions proposals patched into this build: {f["what"]} See "\n'
+                f'    "{url}";\n\n')
+    else:
+        desc = (f'inline constexpr char k{family}AdditionsName[] = "Enable {family} Additions";\n'
+                f'inline constexpr char k{family}AdditionsDescription[] =\n'
+                f'    "Turns on the {family} Additions proposals patched into this build: {f["what"]} See {url}";\n\n')
+    entry = (f'    {{"enable-{lower}-additions", flag_descriptions::k{family}AdditionsName,\n'
+             f'     flag_descriptions::k{family}AdditionsDescription, kOsAll,\n'
+             f'     FEATURE_VALUE_TYPE(blink::features::k{family}Additions)}},\n')
+    insert('chrome/browser/about_flags.cc', f['about_anchor'], entry, after=False)
+    if f['about_after']:
+        # The HTML entry goes after the experimental-web-platform-features entry: move it past that entry's lines.
+        text = read('chrome/browser/about_flags.cc')
+        if text.count(entry + f['about_anchor']) == 1:
+            start = text.index(entry + f['about_anchor']) + len(entry)
+            end = text.index('},\n', start) + 3
+            text = text[:start - len(entry)] + text[start:end] + entry + text[end:]
+            write('chrome/browser/about_flags.cc', text)
+    insert('chrome/browser/flag_descriptions.h', f['desc_anchor'], desc, after=f['about_after'])
+    meta = read('chrome/browser/flag-metadata.json')
+    name = f'enable-{lower}-additions'
+    after = next(n for n in re.findall(r'^    "name": "([^"]+)",', meta, re.M) if n > name)
+    insert('chrome/browser/flag-metadata.json', f'  {{\n    "name": "{after}",',
+           f'  {{\n    "name": "{name}",\n'
+           '    "owners": [ "//third_party/blink/renderer/OWNERS" ],\n'
+           f'    // Project Incubator: turns on the {family} Additions proposals patched into\n'
+           '    // this build. Never upstreamed, so it doesn\'t expire.\n'
+           '    "expiry_milestone": -1\n  },\n', done=f'"name": "{name}"')
+    insert(FEATURES, f['umbrella_before'],
+           f'    // Project Incubator: the Enable {family} Additions switch in chrome://flags.\n'
+           f'    // Turns on every {family} Additions proposal patched into this build.\n'
+           f'    // {url}\n'
+           f'    {{\n      name: "{family}Additions",\n      status: "experimental",\n    }},\n',
+           done=f'name: "{family}Additions",')
+    enums = 'tools/metrics/histograms/enums.xml'
+    if f'label="{family}Additions:enabled"' not in read(enums):
+        subprocess.run(['vpython3', 'tools/metrics/histograms/generate_flag_enums.py', '--feature',
+                        f'{family}Additions'], check=True, shell=sys.platform == 'win32')
+        write(enums, read(enums).replace('\r\n', '\n'))
+
+
+def feature(family, name, comment, url):
+    text = read(FEATURES)
+    if f'name: "{name}",' in text:
+        return
+    block = (f'    // Project Incubator: {comment}\n    // {url}\n'
+             f'    {{\n      name: "{name}",\n      status: "experimental",\n'
+             f'      implied_by: ["{family}Additions"],\n    }},\n')
+    # Before the first entry whose name sorts after ours, at the start of that entry's block (its comments included).
+    names = [(m.start(), m.group(1)) for m in re.finditer(r'^      name: "([^"]+)",', text, re.M)]
+    at = next(pos for pos, n in names if n.lower() > name.lower() and not n.endswith('Additions'))
+    at = text.rindex('    {\n', 0, at)
+    while text.rfind('\n', 0, at - 1) != -1 and text[text.rfind('\n', 0, at - 1) + 1:at].startswith('    //'):
+        at = text.rfind('\n', 0, at - 1) + 1
+    write(FEATURES, text[:at] + block + text[at:])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('family', choices=FAMILIES)
+    parser.add_argument('--feature')
+    parser.add_argument('--comment', default='')
+    parser.add_argument('--url', default='')
+    args = parser.parse_args()
+    switch(args.family)
+    if args.feature:
+        feature(args.family, args.feature, args.comment, args.url)

@@ -18,7 +18,9 @@ For that proposal:
 2. In `D:\src\Chromium\src`, work on the branch `incubator/<proposal>`, created from `main` if new. Keep it to one
    commit on top of `main`; amend it rather than adding commits. Follow CLAUDE.md: the feature goes behind its own
    runtime feature with `implied_by` the family's umbrella feature, and the patch carries the identical
-   Enable HTML Additions or Enable CSS Additions switch code.
+   Enable HTML Additions or Enable CSS Additions switch code. Add both with
+   `python3 D:\src\project-incubator\tools\add-switch.py HTML|CSS --feature <Name> --comment "<what>." --url <proposal page>`
+   from the `src` folder; never write the switch code by hand.
 3. Put the tests in the patch too: copy the proposal's tests into `third_party/blink/web_tests/wpt_internal/<proposal>/`
    and add tests of your own for what the spec says and the proposal's tests don't cover: edge cases, invalid input,
    dynamic changes, and removing the element or attribute mid-operation. Every new code path should have a test.
