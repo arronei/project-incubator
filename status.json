@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T00:16:27Z",
+  "updated": "2026-12-17T01:40:18Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,22 +15,23 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "40 proposals need a patch"
+    "28 proposals need a patch"
   ],
   "proposals": [
     {
       "family": "HTML",
       "name": "autocurrent-attribute",
-      "patch": null,
+      "patch": "autocurrent-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "autocurrent-attribute/spec/"
+      "flag": "AutocurrentAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "autocurrent-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -49,16 +50,17 @@
     {
       "family": "HTML",
       "name": "builtin-commands",
-      "patch": null,
+      "patch": "builtin-commands.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "builtin-commands/spec/"
+      "flag": "BuiltinCommands",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "builtin-commands/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -91,30 +93,17 @@
     {
       "family": "HTML",
       "name": "confirm-attribute",
-      "patch": null,
+      "patch": "confirm-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "confirm-attribute/spec/"
-    },
-    {
-      "family": "HTML",
-      "name": "diff",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "diff/"
+      "flag": "ConfirmAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "confirm-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -147,16 +136,17 @@
     {
       "family": "HTML",
       "name": "formatter-attribute",
-      "patch": null,
+      "patch": "formatter-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "formatter-attribute/spec/"
+      "flag": "FormatterAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "formatter-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -390,30 +380,32 @@
     {
       "family": "HTML",
       "name": "relation-attribute",
-      "patch": null,
+      "patch": "relation-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "relation-attribute/spec/"
+      "flag": "RelationAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "relation-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
       "name": "reveal-attribute",
-      "patch": null,
+      "patch": "reveal-attribute.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "reveal-attribute/spec/"
+      "flag": "RevealAttribute",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "reveal-attribute/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -459,20 +451,6 @@
     },
     {
       "family": "CSS",
-      "name": "diff",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "diff/"
-    },
-    {
-      "family": "CSS",
       "name": "external-queries",
       "patch": null,
       "applies": null,
@@ -488,16 +466,17 @@
     {
       "family": "CSS",
       "name": "image-fallback",
-      "patch": null,
+      "patch": "image-fallback.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "image-fallback/spec/"
+      "flag": "ImageFallback",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "image-fallback/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
@@ -516,30 +495,32 @@
     {
       "family": "CSS",
       "name": "native-picker-size",
-      "patch": null,
+      "patch": "native-picker-size.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "native-picker-size/spec/"
+      "flag": "NativePickerSize",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "native-picker-size/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
       "name": "outline-radius",
-      "patch": null,
+      "patch": "outline-radius.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "outline-radius/spec/"
+      "flag": "OutlineRadius",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "outline-radius/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
@@ -642,16 +623,38 @@
     {
       "family": "CSS",
       "name": "visibility-visually-hidden",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "visibility-visually-hidden/spec/"
+      "patch": "visibility-visually-hidden.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 6,
+        "total": 6
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "web_tests (the proposal's tests and the patch's own): All 6 tests ran as expected.",
+          "minutes": 0.3,
+          "passed": 6,
+          "total": 6
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "612 tests ran as expected (603 passed, 9 didn't); 2 more passed that Chromium expects to fail.",
+          "minutes": 2.6
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parsing beyond one keyword in the existing keyword table, gated on the runtime feature. No new allocations, pointers, IPC or cross-origin behavior. The style adjuster reads the parent's computed visibility and may set position to absolute and visibility to visually-hidden on the style being built, the same kinds of adjustment it already makes for the top layer. Paint and hit testing already skip any box whose visibility isn't visible. Focus, accessibility, innerText and the text iterator treat the new value like visible through one helper, ComputedStyle::IsVisibleOrVisuallyHidden(). Scrollable overflow skips visually hidden boxes. No script runs during style or layout.",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-17T01:38:48Z",
+      "flag": "VisibilityVisuallyHidden",
+      "needs": null,
+      "note": "",
+      "spec": "visibility-visually-hidden/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
