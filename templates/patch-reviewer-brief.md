@@ -27,7 +27,7 @@ Also list existing test baselines (`-expected.txt`) the patch's new behaviour wi
 
 ## Review it the way a senior Blink owner would
 Read the patch as an experienced owner of the code it touches would before approving it: someone who knows how this
-part of Blink is meant to be used, and why. Report only what you actually find; "no problems" is a valid result.
+part of Blink is meant to be used, and why. Report what you actually find.
 - Does it fit how this area already works, or does it fight the design (wrong layer, wrong lifecycle phase, state kept
   in the wrong object, a special case where an existing mechanism already does the job)?
 - Would an owner recognise each API call as the normal way to do this, with the signature and contract it really has at
