@@ -24,7 +24,10 @@ param(
   [double]$PerfThreshold = 0.10                # 10% on a PC that's also in use; tighten on a dedicated perf machine
 )
 $meta = Get-Content "$Repo/$Proposal/patch/patch.json" -Raw | ConvertFrom-Json
-$feature = "--additional-driver-flag=--enable-blink-features=$($meta.flag)"
+$feature = @("--additional-driver-flag=--enable-blink-features=$($meta.flag)") +
+  # patch.json "driver_flags": extra content_shell flags, such as turning off a test-only feature that Chrome doesn't
+  # ship, so the web tests see the same platform as Chrome with only this feature on.
+  @($meta.driver_flags | Where-Object { $_ } | ForEach-Object { "--additional-driver-flag=$_" })
 $own = "wpt_internal/$Proposal"
 $result = [ordered]@{}
 $chrome = Join-Path $Chromium 'out' 'Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
@@ -39,7 +42,7 @@ function WebTests($target, [string[]]$paths) {
   # ASan builds on Windows fail to start sandboxed child processes (ICU won't load), so they run unsandboxed, and with
   # a worker per core every ASan content_shell crashes at startup, so they run 8 at a time.
   $sandbox = if ($target -eq 'Asan' -and $IsWindows) { @('--additional-driver-flag=--no-sandbox', '--child-processes=8') } else { @() }
-  $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection $feature @sandbox @paths 2>&1 | Out-String
+  $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection @feature @sandbox @paths 2>&1 | Out-String
   $exit = $LASTEXITCODE
   $summary = ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
   # Every test, with why it didn't pass or didn't run, for the patch's results page (daily/web-test-items.ps1).
