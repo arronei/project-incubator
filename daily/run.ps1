@@ -58,6 +58,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
       $p.verified = $meta.verified; $p.revision = $meta.chromium_revision
+      if (-not $meta.verified) { $p.note = 'Not built or tested yet' }
       # proposal_commit is the last commit to the spec or tests when the patch was last written.
       if ($designCommit -and $meta.proposal_commit -ne $designCommit) { $p.needs = 'update'; $p.note = 'Spec or tests changed since the patch was made' }
     }

@@ -9,12 +9,13 @@ Project Incubator updates the patch every day so that it still applies to the la
 | Patch | [`{{PATCH_FILE}}`]({{PATCH_FILE}}) · <a href="{{PATCH_FILE}}" download>Download</a> |
 | View the changes | [Side-by-side diff]({{DIFF_URL}}), with the changed files listed on the left |
 | Chromium revision | [`{{CHROMIUM_REVISION}}`](https://chromium.googlesource.com/chromium/src/+/{{CHROMIUM_REVISION}}) |
-| Last verified | {{VERIFIED_DATE}}: it applied, built, and passed {{TESTS_PASSED}} of {{TESTS_TOTAL}} tests |
+| Status | {{STATUS}} |
 | Runtime flag | `{{FLAG}}` |
 
 ## Checks
 
-Project Incubator publishes a patch only when it passes all of these on the revision above. Its
+Project Incubator publishes a patch as soon as it's written, marked as not built or tested yet, and fills in these
+results as they come in, on the revision above. Its
 [quality gates](https://github.com/arronei/project-incubator#quality-gates) say what each check covers and what none of
 them cover yet.
 

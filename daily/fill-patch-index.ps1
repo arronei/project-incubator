@@ -14,7 +14,7 @@ $root = (Resolve-Path $Repo).Path
 # the Details cell.
 $cell = "\[Info\]\([^)]*\) $dot \[Diff\]\([^)]*\)(?:(?: $dot |<br>)\[Results\]\([^)]*\))? $dot <a href=""[^""]*"" download>Download</a>"
 $oldLinks = " $dot \[Patch\]\([^)]*/patch/\) $dot \[View diff\]\([^)]*\) $dot <a href=""[^""]*"" download>Download patch</a>"
-$oldVerified = '(?: |<br><br>)Chromium patch last verified [^|]*?\.(?= \|)'
+$oldVerified = '(?: |<br><br>)Chromium patch (?:last verified|written) [^|]*?\.(?= \|)'
 
 # Every published patch, by proposal path (nested ones too, such as system-media-queries/network).
 $patches = @{}
@@ -66,6 +66,10 @@ Get-ChildItem $root -Filter README.md -Recurse -Depth 2 | ForEach-Object {
     if ($p) {
       $listed[$proposal] = $true
       $here = $link.Groups[1].Value
+      if (-not $p.meta.verified -and $p.meta.written) {
+        # Published as soon as it was written: say so until it has been built and tested.
+        $what += "<br><br>Chromium patch written $(([datetime]$p.meta.written).ToString('yyyy-MM-dd')), not built or tested yet."
+      }
       if ($p.meta.verified) {
         $tests = if ($p.meta.tests) { ": $($p.meta.tests.passed) of $($p.meta.tests.total) tests pass" } else { '' }
         # On a line of its own, so it stands apart from the description. The Chromium commit the patch was built on:

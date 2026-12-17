@@ -15,13 +15,17 @@ $anchors = [ordered]@{ works = 'works'; memory = 'memory-safety'; regressions = 
 function Verdict($g) { if ($null -eq $g.ok) { 'Pending' } elseif ($g.ok) { 'Passed' } else { 'Not passed' } }
 $checks = "| Check | Result | |`n| --- | --- | --- |`n" + (($labels.Keys | ForEach-Object {
   $g = $meta.gates.$_; "| $($labels[$_]) | $(Verdict $g): $($g.detail) | [Details](RESULTS.md#$($anchors[$_])) |" }) -join "`n")
+# A patch is published as soon as it's written (written, no verified), then built and tested.
+$status = if ($meta.verified) {
+  "Verified $(([datetime]$meta.verified).ToString('yyyy-MM-dd')): it applied, built, and passed $($meta.tests.passed ?? '?') of $($meta.tests.total ?? '?') tests"
+} elseif ($meta.builds -eq $false) { "**Doesn't build yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')); see the results page." }
+else { "**Not built or tested yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')) for the revision above. Build and test results show here as they come in." }
 $values = @{
   CHECKS = $checks
   TITLE = $title; PROPOSAL = $Proposal; FAMILY = "$Family Additions"; FLAG = $meta.flag
   PATCH_FILE = "$Proposal.patch"; BRANCH = "incubator/$Proposal"
-  CHROMIUM_REVISION = $meta.chromium_revision; VERIFIED_DATE = ([datetime]$meta.verified).ToString('yyyy-MM-dd')
-  TESTS_PASSED = $meta.tests.passed ?? '?'; TESTS_TOTAL = $meta.tests.total ?? '?'
-  SUMMARY = $meta.summary; GAPS = $meta.gaps ?? 'Nothing known.'; CHANGES = $meta.changes ?? 'First patch.'
+  CHROMIUM_REVISION = $meta.chromium_revision; STATUS = $status
+    SUMMARY = $meta.summary; GAPS = $meta.gaps ?? 'Nothing known.'; CHANGES = $meta.changes ?? 'First patch.'
   FILES_CHANGED = $FilesChanged; REPO_URL = "https://github.com/arronei/$Family-Additions"
   DIFF_URL = "https://arronei.github.io/$Family-Additions/diff/?patch=$Proposal"
 }
