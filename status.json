@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T17:49:26Z",
+  "updated": "2026-12-17T18:02:40Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "4 proposals need a patch"
+    "1 proposals need a patch"
   ],
   "proposals": [
     {
@@ -580,16 +580,17 @@
     {
       "family": "HTML",
       "name": "tabs-element",
-      "patch": null,
+      "patch": "tabs-element.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "tabs-element/spec/"
+      "flag": "TabsElement",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "tabs-element/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -821,30 +822,32 @@
     {
       "family": "CSS",
       "name": "tooltip-pseudo",
-      "patch": null,
+      "patch": "tooltip-pseudo.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "tooltip-pseudo/spec/"
+      "flag": "TooltipPseudo",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "tooltip-pseudo/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
       "name": "tooltip-template",
-      "patch": null,
+      "patch": "tooltip-template.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "tooltip-template/spec/"
+      "flag": "TooltipTemplate",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "spec": "tooltip-template/spec/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
