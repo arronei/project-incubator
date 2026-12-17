@@ -39,4 +39,4 @@ scroll-sync
 highlight-attribute
 chart-element
 richtext-attribute
-external-queries
+external-queriestabs-element
