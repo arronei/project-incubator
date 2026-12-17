@@ -1,9 +1,10 @@
 # Publishes check results for patches built and tested outside the daily run (a Claude batch): saves each gates.ps1
 # result (a JSON file per proposal: <ResultsDir>/<proposal>.json, plus any <proposal>.<gate>.json with later
 # checks), marks the patch verified when its own tests pass, re-exports the patch, rewrites its pages, and commits.
+# -BuildOnly marks patches that built (in a combined build) with no check results yet.
 param([Parameter(Mandatory)][string[]]$Proposal, [string]$ResultsDir = 'D:\src\batch-results',
       [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'), [string]$Revision,
-      [string[]]$Repos = @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions'), [switch]$NoPush)
+      [string[]]$Repos = @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions'), [switch]$NoPush, [switch]$BuildOnly)
 $ErrorActionPreference = 'Stop'
 if (-not $Revision) { $Revision = git -C $Chromium rev-parse main }
 $touched = @{}
@@ -17,8 +18,8 @@ foreach ($p in $Proposal) {
     $g = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
     foreach ($k in $g.Keys) { if ($null -ne $g[$k].ok -or -not $gates[$k]) { $gates[$k] = $g[$k] } }
   }
-  if (-not $gates.Count) { Write-Warning "$p has no results"; continue }
-  & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $Revision
+  if (-not $gates.Count -and -not $BuildOnly) { Write-Warning "$p has no results"; continue }
+  if ($gates.Count) { & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $Revision }
   $meta = Get-Content "$dir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
   $meta.chromium_revision = $Revision; $meta.applies = $true; $meta.builds = $true
   if ($gates.works.ok) {

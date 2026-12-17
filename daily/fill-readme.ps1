@@ -19,6 +19,7 @@ $checks = "| Check | Result | |`n| --- | --- | --- |`n" + (($labels.Keys | ForEa
 $status = if ($meta.verified) {
   "Verified $(([datetime]$meta.verified).ToString('yyyy-MM-dd')): it applied, built, and passed $($meta.tests.passed ?? '?') of $($meta.tests.total ?? '?') tests"
 } elseif ($meta.builds -eq $false) { "**Doesn't build yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')); see the results page." }
+elseif ($meta.builds) { "**Builds; not tested yet.** It applied and built with every other patch on the revision above. Test results show here as they come in." }
 else { "**Not built or tested yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')) for the revision above. Build and test results show here as they come in." }
 $values = @{
   CHECKS = $checks
