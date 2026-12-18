@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:15:53Z",
+  "updated": "2026-12-18T05:16:48Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -176,7 +176,7 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "32/62 proposal tests; web_tests: 2 tests ran as expected, 6 didn't: New failures: wpt_internal/chart-element/layout.html, wpt_internal/chart-element/hit-testing.html, wpt_internal/chart-element/edge-cases.html, wpt_internal/chart-element/accessibility.html, wpt_internal/chart-element/dynamic.html, wpt_internal/chart-element/keyboard.html",
+          "detail": "32/62 proposal tests; web_tests: 2 tests ran as expected, 6 didn't: New failures: wpt_internal/chart-element/dynamic.html, wpt_internal/chart-element/layout.html, wpt_internal/chart-element/hit-testing.html, wpt_internal/chart-element/keyboard.html, wpt_internal/chart-element/edge-cases.html, wpt_internal/chart-element/accessibility.html",
           "minutes": 0.8,
           "passed": 32,
           "total": 62
