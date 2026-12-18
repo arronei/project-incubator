@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T00:03:00Z",
+  "updated": "2026-12-18T00:03:36Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -110,12 +110,15 @@
       "patch": "autosave-attribute.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
+      "tests": {
+        "passed": 39,
+        "total": 39
+      },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "39/39 proposal tests; web_tests: 0 tests ran as expected, 5 didn't: New failures: wpt_internal/autosave-attribute/edge-cases.html, wpt_internal/autosave-attribute/clearing.html, wpt_internal/autosave-attribute/exclusions.html, wpt_internal/autosave-attribute/idl.html, wpt_internal/autosave-attribute/restore.html",
-          "minutes": 0.9,
+          "ok": true,
+          "detail": "39/39 proposal tests; web_tests: All 5 tests ran as expected.",
+          "minutes": 0.3,
           "passed": 39,
           "total": 39
         },
@@ -125,7 +128,7 @@
           "minutes": 0.0
         }
       },
-      "verified": null,
+      "verified": "2026-12-18T00:03:33Z",
       "flag": "AutosaveAttribute",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
