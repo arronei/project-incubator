@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:43:11Z",
+  "updated": "2026-12-18T05:43:37Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -1400,10 +1400,10 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "web_tests (the proposal's tests and the patch's own): 0 tests ran as expected, 1 didn't: New failures: wpt_internal/truncated-text-copy/edge-cases.html",
-          "minutes": 0.2,
-          "passed": 0,
-          "total": 1
+          "detail": "web_tests (the proposal's tests and the patch's own): [1/1] wpt_internal/truncated-text-copy/truncated-text-copy-selection-api.html failed unexpectedly (asserts failed) New failures: wpt_internal/truncated-text-copy/truncated-text-copy-selection-api.html",
+          "minutes": 0.3,
+          "passed": 1,
+          "total": 2
         },
         "review": {
           "ok": true,
