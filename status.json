@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T01:24:29Z",
+  "updated": "2026-12-18T01:24:57Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -1418,7 +1418,20 @@
       "applies": true,
       "builds": true,
       "tests": null,
-      "gates": {},
+      "gates": {
+        "works": {
+          "ok": false,
+          "detail": "web_tests (the proposal's tests and the patch's own): 5 tests ran as expected, 2 didn't: New failures: wpt_internal/z-index/z-index-relative-computed.html, wpt_internal/z-index/edge-cases.html",
+          "minutes": 0.3,
+          "passed": 5,
+          "total": 7
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new IPC, no new web-exposed API beyond CSS values. The resolver is stack-allocated, uses indexes into the z-order list and saturating integer math; recursion depth is bounded by the number of stacked children of one stacking context. References are only read through existing layout and paint layer pointers during the list rebuild.",
+          "minutes": 0.0
+        }
+      },
       "verified": null,
       "flag": "RelativeZIndex",
       "needs": "update",
