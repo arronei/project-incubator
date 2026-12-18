@@ -23,6 +23,8 @@ right by reading. Read carefully, model on existing Blink code, and keep the pat
   (https://source.chromium.org/chromium/chromium/src) is fine for files your sparse checkout doesn't have.
 - Shell setup for PowerShell commands: `$env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'`.
 
+Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patch them yet (Arron, 2026-12-17): leave them out of the code, skip their tests in your `wpt_internal` copy, and record each skip in `test_changes` and the level 2 parts in `gaps`.
+
 ## What the patch contains (one commit on top of main)
 1. The switch and the feature, from your worktree's root:
    `python3 D:\src\project-incubator\tools\add-switch.py HTML|CSS --feature <FeatureName> --comment "<what it is>." --url https://arronei.github.io/<Family>-Additions/<proposal>/`
