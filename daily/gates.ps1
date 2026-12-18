@@ -96,7 +96,14 @@ try {
                 passed = $ok.Count; total = $ran.Count; items = $own.items }
     }
     $env:CHROME = $chrome; $env:CHROME_ARGS = "--enable-blink-features=$($meta.flag)"
-    $out = node "$Repo/tools/run-tests.mjs" $Proposal 2>&1 | Out-String
+    # A proposal test that hangs (a page that never finishes) would stall every check after it: give up after 15 minutes.
+$job = Start-ThreadJob { node "$using:Repo/tools/run-tests.mjs" $using:Proposal 2>&1 | Out-String }
+if (Wait-Job $job -Timeout 900) { $out = Receive-Job $job } else {
+  Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*\b$([regex]::Escape($Proposal))\b" |
+    ForEach-Object { taskkill /T /F /PID $_.ProcessId | Out-Null }
+  $out = Receive-Job $job; $out += "`nTimed out after 15 minutes."
+}
+Remove-Job $job -Force
     if ($out -match 'Target crashed') {
       $own = WebTests Default $own
       return @{ ok = $false; detail = "The page crashed while running the proposal's tests. web_tests: $($own.detail)"; passed = 0; total = 0
