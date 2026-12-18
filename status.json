@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T01:23:34Z",
+  "updated": "2026-12-18T01:24:06Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -1321,7 +1321,20 @@
       "applies": true,
       "builds": true,
       "tests": null,
-      "gates": {},
+      "gates": {
+        "works": {
+          "ok": false,
+          "detail": "web_tests (the proposal's tests and the patch's own): 0 tests ran as expected, 3 didn't: New failures: wpt_internal/tooltip-template/tooltip-template-parsing.html, wpt_internal/tooltip-template/tooltip-template-white-space.html, wpt_internal/tooltip-template/edge-cases.html",
+          "minutes": 0.4,
+          "passed": 0,
+          "total": 3
+        },
+        "review": {
+          "ok": true,
+          "detail": "Parsing uses the CSS tokenizer's hash token (no manual string handling). The style adjuster does a getElementById lookup and an IsA<HTMLTemplateElement> check; no script runs during style. Template insertion/removal only marks style dirty. No IPC, no cross-origin access; the lookup stays in the element's own tree scope.",
+          "minutes": 0.0
+        }
+      },
       "verified": null,
       "flag": "TooltipTemplate",
       "needs": "update",
