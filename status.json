@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:17:59Z",
+  "updated": "2026-12-18T05:18:22Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -329,13 +329,16 @@
       "patch": "format-attribute.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
+      "tests": {
+        "passed": 50,
+        "total": 50
+      },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "46/50 proposal tests; web_tests: 6 tests ran as expected, 2 didn't: New failures: wpt_internal/format-attribute/edge-cases.html, wpt_internal/format-attribute/dates.html",
-          "minutes": 0.4,
-          "passed": 46,
+          "ok": true,
+          "detail": "50/50 proposal tests; web_tests: All 8 tests ran as expected.",
+          "minutes": 0.2,
+          "passed": 50,
           "total": 50
         },
         "review": {
@@ -344,10 +347,10 @@
           "minutes": 0.0
         }
       },
-      "verified": null,
+      "verified": "2026-12-18T05:18:19Z",
       "flag": "FormatAttribute",
       "needs": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "spec": "format-attribute/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
