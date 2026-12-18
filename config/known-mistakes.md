@@ -28,6 +28,8 @@ break here, with the fix, the day it happens.
 | Calling a core method from `modules/` that isn't exported (links in a static build, fails in the component build) | Add `CORE_EXPORT` to the method (or class) in core | note-element, 2026-12-17 |
 | A media feature query (e.g. `@media (forced-colors: active)`) in a UA stylesheet (crashes every renderer at startup: UA sheets have no media values) | Use the media type `@media ua-forced-colors` | rating-input, 2026-12-17 |
 | A rule in `html.css` whose rightmost compound has no type, id, class or attribute (e.g. `tab > :not(label)`, `:open`, `*`): it goes in the universal bucket and fails `VerifyUniversalRuleCount` in every renderer | Key the rule on a tag, or put it in a sheet that is added only when the element appears (`EnsureDefaultStyleSheetsForElement`) | tabs-element, 2026-12-17 |
+| A `HeapVector<Struct>` of a `DISALLOW_NEW` struct holding `Member`s, without vector traits (static_assert `kCanClearUnusedSlotsWithMemset`) | Add `WTF_ALLOW_CLEAR_UNUSED_SLOTS_WITH_MEM_FUNCTIONS(blink::Struct)` at global scope after the struct | scroll-sync, 2026-12-17 |
+| A file-local type named like a Blink class (e.g. `enum class Filter` in an anonymous namespace): ambiguous with `blink::Filter` | Give local types specific names | image-rendering, 2026-12-17 |
 
 Generic checks that catch most of these:
 - Every identifier you call exists with that exact signature at the base commit: open the header.
