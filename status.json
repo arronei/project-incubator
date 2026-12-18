@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:32:26Z",
+  "updated": "2026-12-18T05:32:47Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -701,13 +701,16 @@
       "patch": "placeholder-attribute.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
+      "tests": {
+        "passed": 44,
+        "total": 44
+      },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "33/44 proposal tests; web_tests: All 6 tests ran as expected.",
+          "ok": true,
+          "detail": "44/44 proposal tests; web_tests: All 6 tests ran as expected.",
           "minutes": 0.2,
-          "passed": 33,
+          "passed": 44,
           "total": 44
         },
         "review": {
@@ -716,7 +719,7 @@
           "minutes": 0.0
         }
       },
-      "verified": null,
+      "verified": "2026-12-18T05:32:44Z",
       "flag": "PlaceholderAttribute",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
