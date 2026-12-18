@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:17:10Z",
+  "updated": "2026-12-18T05:17:59Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -249,9 +249,9 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "23/34 proposal tests; web_tests: 4 tests ran as expected, 1 didn't: New failures: wpt_internal/confirm-attribute/prompt.html",
-          "minutes": 1.0,
-          "passed": 23,
+          "detail": "34/34 proposal tests; web_tests: 4 tests ran as expected, 1 didn't: New failures: wpt_internal/confirm-attribute/prompt.html",
+          "minutes": 0.7,
+          "passed": 34,
           "total": 34
         },
         "regressions": {
