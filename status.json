@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T01:17:16Z",
+  "updated": "2026-12-18T01:17:41Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -970,9 +970,25 @@
       "patch": "date-media-queries.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
-      "gates": {},
-      "verified": null,
+      "tests": {
+        "passed": 7,
+        "total": 7
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "web_tests (the proposal's tests and the patch's own): All 7 tests ran as expected.",
+          "minutes": 0.3,
+          "passed": 7,
+          "total": 7
+        },
+        "review": {
+          "ok": true,
+          "detail": "Parses author strings (date and time strings, month codes, calendar and holiday names) in C++: every read goes through a bounds-checked cursor that returns 0 past the end, digit counts are fixed, years have at most 6 digits and day counts use int64, integer tokens are clamped before conversion, and the calendar index stored in the node and the thread-local only comes from a lookup in a fixed table. Author time zone names are passed to ICU's TimeZone::createTimeZone, which validates them (unknown names give Etc/Unknown and are rejected). The once-a-second timer is a HeapTaskRunnerTimer on a GC'd object that holds the document weakly and checks Document::IsActive() before calling MediaQueryAffectingValueChanged from its own task, never during style or layout; no script runs during style. No new IPC beyond the existing favicon and theme color updates that media query changes already send, and nothing cross-origin: the clock and time zone are already exposed to the page's script.",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-18T01:17:38Z",
       "flag": "DateMediaQueries",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
