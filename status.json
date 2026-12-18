@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:32:47Z",
+  "updated": "2026-12-18T05:33:13Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -736,10 +736,10 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "61/62 proposal tests; web_tests: 5 tests ran as expected, 1 didn't: New failures: wpt_internal/range-multiple/pointer.html",
-          "minutes": 0.4,
-          "passed": 61,
-          "total": 62
+          "detail": "67/79 proposal tests; web_tests: All 6 tests ran as expected.",
+          "minutes": 0.3,
+          "passed": 67,
+          "total": 79
         },
         "review": {
           "ok": true,
