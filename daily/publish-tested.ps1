@@ -36,7 +36,7 @@ foreach ($repo in $touched.Keys) {
   git -C $repo diff --cached --quiet
   if ($LASTEXITCODE -and -not $NoPush) {
     git -C $repo commit -q -m "Chromium patch results: $($touched[$repo] -join ', ')"
-    git -C $repo pull -q --rebase --autostash; git -C $repo push -q
+    & "$PSScriptRoot/sync-repo.ps1" -Repo $repo -Proposal $touched[$repo]
   }
 }
 
