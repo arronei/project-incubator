@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T01:23:06Z",
+  "updated": "2026-12-18T01:23:34Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -1293,7 +1293,20 @@
       "applies": true,
       "builds": true,
       "tests": null,
-      "gates": {},
+      "gates": {
+        "works": {
+          "ok": false,
+          "detail": "web_tests (the proposal's tests and the patch's own): [2/2] wpt_internal/tooltip-pseudo/tooltip-computed-style.html failed unexpectedly (asserts failed) New failures: wpt_internal/tooltip-pseudo/edge-cases.html, wpt_internal/tooltip-pseudo/tooltip-computed-style.html",
+          "minutes": 0.3,
+          "passed": 1,
+          "total": 3
+        },
+        "review": {
+          "ok": true,
+          "detail": "Style-engine only. Parsing goes through the existing selector and color parsers (no new string handling in C++). No new IPC, no script during style or layout, no cross-origin data: getComputedStyle exposes only the cascaded style, not tooltip size or position. The UA sheet is a static resource. The new PseudoId and ValidPropertyFilter values stay within their bitfields (6-bit StyleType, 4-bit filter).",
+          "minutes": 0.0
+        }
+      },
       "verified": null,
       "flag": "TooltipPseudo",
       "needs": "update",
