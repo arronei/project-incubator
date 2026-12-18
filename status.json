@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T00:06:16Z",
+  "updated": "2026-12-18T00:06:48Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -331,8 +331,8 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "46/50 proposal tests; web_tests: 0 tests ran as expected, 8 didn't: New failures: wpt_internal/format-attribute/idl.html, wpt_internal/format-attribute/dates.html, wpt_internal/format-attribute/durations.html, wpt_internal/format-attribute/numbers.html, wpt_internal/format-attribute/relative.html, wpt_internal/format-attribute/rendering.html, wpt_internal/format-attribute/edge-cases.html, wpt_internal/format-attribute/locale.html",
-          "minutes": 1.3,
+          "detail": "46/50 proposal tests; web_tests: 6 tests ran as expected, 2 didn't: New failures: wpt_internal/format-attribute/edge-cases.html, wpt_internal/format-attribute/dates.html",
+          "minutes": 0.4,
           "passed": 46,
           "total": 50
         },
