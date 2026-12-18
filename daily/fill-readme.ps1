@@ -29,6 +29,8 @@ $values = @{
     SUMMARY = $meta.summary; GAPS = $meta.gaps ?? 'Nothing known.'; CHANGES = $meta.changes ?? 'First patch.'
   FILES_CHANGED = $FilesChanged; REPO_URL = "https://github.com/arronei/$Family-Additions"
   DIFF_URL = "https://arronei.github.io/$Family-Additions/diff/?patch=$Proposal"
+  # A row after "View the changes" linking the native-only demo, when the proposal has one; nothing otherwise.
+  DEMO_ROW = if (Test-Path "$PatchDir/../demo/index.html") { "`n| Native demo | [Demo](../demo/): checks the browser's own implementation, with no polyfill, and shows pass, fail, or not supported for each behavior |" } else { '' }
 }
 $text = Get-Content "$PSScriptRoot/../templates/patch-README.md" -Raw
 foreach ($k in $values.Keys) { $text = $text.Replace("{{$k}}", "$($values[$k])") }

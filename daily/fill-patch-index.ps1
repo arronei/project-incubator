@@ -3,7 +3,7 @@
 # An index page is any README.md with a table whose header starts "| Proposal | What it adds |" and whose last column
 # before Patch is Details: the front page, and umbrella pages such as system-media-queries/README.md.
 # Those tables get a Patch column (added if missing) that reads Info (the patch's page) · Diff (the side-by-side diff on
-# the repo's GitHub Pages site) · Results (its test results page) · Download, empty for a proposal without a patch, and the "What it adds" cell ends with
+# the repo's GitHub Pages site) · Demo (the native-only demo, when <proposal>/demo/index.html exists) · Results (its test results page) · Download, empty for a proposal without a patch, and the "What it adds" cell ends with
 # when the patch was last verified. Running it again replaces what it wrote before, so it is safe to run every day.
 param([string]$Repo, [string]$Family)
 $site = "https://arronei.github.io/$Family-Additions"
@@ -12,7 +12,7 @@ $root = (Resolve-Path $Repo).Path
 
 # What earlier runs wrote, so it can be replaced: the patch cell, the verified note, and the links older runs put in
 # the Details cell.
-$cell = "\[Info\]\([^)]*\) $dot \[Diff\]\([^)]*\)(?:(?: $dot |<br>)\[Results\]\([^)]*\))? $dot <a href=""[^""]*"" download>Download</a>"
+$cell = "\[Info\]\([^)]*\) $dot \[Diff\]\([^)]*\)(?: $dot \[Demo\]\([^)]*\))?(?:(?: $dot |<br>)\[Results\]\([^)]*\))? $dot <a href=""[^""]*"" download>Download</a>"
 $oldLinks = " $dot \[Patch\]\([^)]*/patch/\) $dot \[View diff\]\([^)]*\) $dot <a href=""[^""]*"" download>Download patch</a>"
 $oldVerified = '(?: |<br><br>)Chromium patch (?:last verified|written) [^|]*?\.(?= \|)'
 
@@ -78,9 +78,10 @@ Get-ChildItem $root -Filter README.md -Recurse -Depth 2 | ForEach-Object {
         $on = if ($rev) { " on Chromium [``$($rev.Substring(0, 10))``](https://chromium.googlesource.com/chromium/src/+/$rev)" } else { '' }
         $what += "<br><br>Chromium patch last verified $(([datetime]$p.meta.verified).ToString('yyyy-MM-dd'))$on$tests."
       }
-      # Two links to a line: Info · Diff, then Results · Download.
+      # Two lines: Info · Diff · Demo (the native-only demo, when the proposal has one), then Results · Download.
+      $demo = if (Test-Path (Join-Path $root "$proposal/demo/index.html")) { " $dot [Demo]($here/demo/)" } else { '' }
       $results = if ($p.results) { "<br>[Results]($here/patch/RESULTS.md)" } else { '' }
-      $patchCell = "[Info]($here/patch/) $dot [Diff]($site/diff/?patch=$proposal)$results $dot <a href=""$here/patch/$($p.file)"" download>Download</a>"
+      $patchCell = "[Info]($here/patch/) $dot [Diff]($site/diff/?patch=$proposal)$demo$results $dot <a href=""$here/patch/$($p.file)"" download>Download</a>"
     }
     $lines[$i] = (@($what) + $middle + @($details, $patchCell) -join ' | ') + ' |'
   }
