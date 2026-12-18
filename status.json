@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T02:00:27Z",
+  "updated": "2026-12-18T05:15:22Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,22 +15,16 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "2 proposals need a patch",
+    "5 proposals need a patch",
     "autocurrent-attribute: spec or tests changed since its patch was made",
     "autosave-attribute: spec or tests changed since its patch was made",
     "builtin-commands: spec or tests changed since its patch was made",
-    "chart-element: spec or tests changed since its patch was made",
-    "collector-element: spec or tests changed since its patch was made",
-    "confirm-attribute: spec or tests changed since its patch was made",
     "enabledby-attribute: spec or tests changed since its patch was made",
-    "format-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
     "hidden-visually: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
-    "iframe-poster: spec or tests changed since its patch was made",
     "include-element: spec or tests changed since its patch was made",
     "json-enctype: spec or tests changed since its patch was made",
-    "json-templates: spec or tests changed since its patch was made",
     "linked-form-controls: spec or tests changed since its patch was made",
     "matchvalue-attribute: spec or tests changed since its patch was made",
     "note-element: spec or tests changed since its patch was made",
@@ -38,22 +32,13 @@
     "range-multiple: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
     "relation-attribute: spec or tests changed since its patch was made",
-    "reveal-attribute: spec or tests changed since its patch was made",
-    "richtext-attribute: spec or tests changed since its patch was made",
     "scrollsync-attribute: spec or tests changed since its patch was made",
-    "tabs-element: spec or tests changed since its patch was made",
     "date-media-queries: spec or tests changed since its patch was made",
-    "external-queries: spec or tests changed since its patch was made",
     "image-fallback: spec or tests changed since its patch was made",
-    "image-rendering: spec or tests changed since its patch was made",
     "native-picker-size: spec or tests changed since its patch was made",
     "outline-radius: spec or tests changed since its patch was made",
     "pointer-anchor: spec or tests changed since its patch was made",
     "scroll-sync: spec or tests changed since its patch was made",
-    "selection: spec or tests changed since its patch was made",
-    "tooltip-pseudo: spec or tests changed since its patch was made",
-    "tooltip-template: spec or tests changed since its patch was made",
-    "truncated-text-copy: spec or tests changed since its patch was made",
     "visibility-visually-hidden: spec or tests changed since its patch was made",
     "z-index: spec or tests changed since its patch was made"
   ],
@@ -204,10 +189,24 @@
       },
       "verified": null,
       "flag": "ChartElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "chart-element/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+    },
+    {
+      "family": "HTML",
+      "name": "clearable-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "clearable-attribute/spec/"
     },
     {
       "family": "HTML",
@@ -232,8 +231,8 @@
       },
       "verified": null,
       "flag": "CollectorElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "collector-element/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -275,8 +274,8 @@
       },
       "verified": null,
       "flag": "ConfirmAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "confirm-attribute/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -344,8 +343,8 @@
       },
       "verified": null,
       "flag": "FormatAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "format-attribute/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -485,13 +484,13 @@
         "review": {
           "ok": true,
           "detail": "No new parsing of untrusted input in C++ beyond case-insensitive keyword compares and one fixed pseudo-element name. The held-back request is a copied ResourceRequestHead in a unique_ptr owned by the element, cleared when the frame is cleared or disconnected and when the element is removed; GC objects are reached only through existing Members. No new IPC: the activation hand-off reuses LocalFrame::NotifyUserActivation, which is only called for the first regular commit in a same-process child, within kActivationLifespan of a trusted click while the parent had transient activation, matching the spec's limits and what the parent could already do with capability delegation. No script runs during style or layout: loading happens from the click default handler or an attribute change, and the frame view is detached or reattached outside layout. While waiting the frame stays about:blank and same-origin with nothing loaded, so no cross-origin data is exposed; the accessible name only uses the src the page set.",
-          "minutes": 0.0
+          "minutes": 0
         }
       },
       "verified": null,
       "flag": "IframePoster",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "iframe-poster/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -562,18 +561,18 @@
         "works": {
           "ok": null,
           "detail": "Couldn't run: no test results",
-          "minutes": 15.0
+          "minutes": 15
         },
         "review": {
           "ok": false,
           "detail": "New network fetch from markup: the json URL is fetched with a ThreadableLoader in CORS mode with same-origin credentials, so cross-origin data needs CORS approval and is subject to CSP connect checks via the JSON request context; fetches happen without script, which is new for a template attribute. Untrusted JSON is parsed with Blink's existing JSONParser (depth-limited) in the renderer and copied into the DOM only as text or attribute values through setTextContent and SetAttributeWithoutValidation; no markup parsing. Behavior-adding inputs are filtered: attribute names starting with \"on\" (after ASCII lowercasing on HTML elements, and case-sensitively otherwise), srcdoc, values that parse as javascript: URLs, invalid attribute names, and HTML/SVG script elements. SetAttributeWithoutValidation bypasses Trusted Types checks; the excluded names cover the Trusted Types sinks for attributes known to me (event handlers, iframe srcdoc, script src), but other TT-sensitive attributes (for example embed/object URLs) are not checked, hence ok:false. Rendering runs in posted tasks and clones the JSON data before running custom element constructors, so script that changes the data mid-render can't free it under the loop; the loader and template are GC-traced, and stale loads are dropped by a generation counter. No new IPC.",
-          "minutes": 0.0
+          "minutes": 0
         }
       },
       "verified": null,
       "flag": "JsonTemplates",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "json-templates/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -678,6 +677,20 @@
     },
     {
       "family": "HTML",
+      "name": "note-presentations",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "note-presentations/spec/"
+    },
+    {
+      "family": "HTML",
       "name": "placeholder-attribute",
       "patch": "placeholder-attribute.patch",
       "applies": true,
@@ -750,7 +763,7 @@
         "review": {
           "ok": true,
           "detail": "No new IPC beyond a new value in the existing FormControlType mojom enum (handled in every switch found; autofill treats it as non-fillable). Values are parsed with the existing ParseToDecimalForNumberType and Decimal arithmetic. The shadow tree size is capped at 100 symbols so a huge max can't build a huge DOM; the double-to-size conversion is clamped before the cast. Shadow DOM is only mutated from value/attribute change paths (UpdateView), not during style or layout; no script runs during style or layout. Events (input, change) fire from user input only, inside an EventQueueScope, as for type=range. GC members (row and fill elements) are Member<> / HeapVector and traced. Nothing cross-origin.",
-          "minutes": 0.0
+          "minutes": 0
         }
       },
       "verified": null,
@@ -829,7 +842,7 @@
         "review": {
           "ok": false,
           "detail": "No parsing of untrusted input and no new IPC: the attribute is a boolean, the state is a lazily created garbage-collected RevealState (bool, TaskHandle, String) traced from HTMLInputElement, and the toggle task holds the input and event with WrapPersistent, as popovers do. Script (beforetoggle) runs only where events already fire: the blur dispatch, the reveal button's click and the field's keydown default handlers, the revealed setter, form.submit() and the visibility change before visibilitychange; never during style or layout, and paths in the middle of DOM or value changes (RemovedFrom, ParseAttribute, UpdateType, SetValue, PrepareForSubmission before frame->Client()) hide without firing beforetoggle. After script, callers only mark the event handled and return. Nothing is cross-origin. Marked not ok because the privacy rule the spec relies on, that an autofilled password can't be shown until the user edits it, depends on HTMLFormControlElement::IsAutofilled() staying set for every autofill and password manager fill path, which I couldn't verify by reading Blink alone; if some path leaves it clear, someone with brief access to the computer could reveal a saved password.",
-          "minutes": 0.0
+          "minutes": 0
         },
         "memory": {
           "ok": false,
@@ -844,8 +857,8 @@
       },
       "verified": null,
       "flag": "RevealAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "reveal-attribute/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -860,20 +873,20 @@
         "works": {
           "ok": false,
           "detail": "114/339 proposal tests; web_tests: 2 tests ran as expected, 9 didn't: New failures: wpt_internal/richtext-attribute/state.html, wpt_internal/richtext-attribute/allow.html, wpt_internal/richtext-attribute/sanitize.html, wpt_internal/richtext-attribute/length.html, wpt_internal/richtext-attribute/selection.html, wpt_internal/richtext-attribute/value.html, wpt_internal/richtext-attribute/format.html, wpt_internal/richtext-attribute/form-attributes.html, wpt_internal/richtext-attribute/editing.html",
-          "minutes": 2.0,
+          "minutes": 2,
           "passed": 114,
           "total": 339
         },
         "review": {
           "ok": true,
           "detail": "No untrusted input is parsed in C++ beyond keyword comparison and space-separated token splitting with existing SpaceSplitString. The lazily created DOMTokenList is a traced Member. No script runs during style or layout, no new IPC, nothing cross-origin. Option range checks compare uint32_t values with no arithmetic. Nothing changes when the feature is off: the IDL members are RuntimeEnabled and the only ParseAttribute branch added forwards to the base class as before.",
-          "minutes": 0.0
+          "minutes": 0
         }
       },
       "verified": null,
       "flag": "RichTextAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "richtext-attribute/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -926,13 +939,13 @@
         "review": {
           "ok": true,
           "detail": "Renderer-only DOM, style and accessibility code with no new IPC, parsing of untrusted bytes or cross-origin access. GC objects are held with Member<> and traced (the last selected tab, the pending ToggleEvent); the toggle task binds WrapPersistent(this) and is cancelled by replacing its TaskHandle, as details does. Script runs only from events dispatched outside style and layout: toggle in a posted task, change synchronously from a user click or key in a default event handler, as select does. Attribute changes made during insertion (removing a duplicate open attribute) follow details' exclusivity code. Index arithmetic in the keyboard code works on a bounds-checked HeapVector with a non-zero count. With the feature off the tags create HTMLUnknownElement and the UA styles are inside @supports blink-feature(TabsElement), so behaviour is unchanged.",
-          "minutes": 0.0
+          "minutes": 0
         }
       },
       "verified": null,
       "flag": "TabsElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "tabs-element/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -949,6 +962,20 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "tree-element/spec/"
+    },
+    {
+      "family": "HTML",
+      "name": "tree-selection",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "tree-selection/spec/"
     },
     {
       "family": "CSS",
@@ -1018,8 +1045,8 @@
       },
       "verified": null,
       "flag": "ExternalQueries",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "external-queries/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -1087,8 +1114,8 @@
       },
       "verified": null,
       "flag": "ImageRenderingFilters",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "image-rendering/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -1253,8 +1280,8 @@
       },
       "verified": null,
       "flag": "SelectionProperty",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "selection/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -1309,8 +1336,8 @@
       },
       "verified": null,
       "flag": "TooltipPseudo",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "tooltip-pseudo/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -1337,8 +1364,8 @@
       },
       "verified": null,
       "flag": "TooltipTemplate",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "tooltip-template/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
@@ -1365,8 +1392,8 @@
       },
       "verified": null,
       "flag": "TruncatedTextCopy",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "truncated-text-copy/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
