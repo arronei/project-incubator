@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:31:03Z",
+  "updated": "2026-12-18T05:31:48Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -592,10 +592,10 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "44/48 proposal tests; web_tests: 3 tests ran as expected, 3 didn't: New failures: wpt_internal/linked-form-controls/edge-cases.html, wpt_internal/linked-form-controls/paste.html, wpt_internal/linked-form-controls/typing.html",
+          "detail": "49/51 proposal tests; web_tests: 4 tests ran as expected, 2 didn't: New failures: wpt_internal/linked-form-controls/typing.html, wpt_internal/linked-form-controls/paste.https.html",
           "minutes": 0.6,
-          "passed": 44,
-          "total": 48
+          "passed": 49,
+          "total": 51
         },
         "review": {
           "ok": true,
