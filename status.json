@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:41:03Z",
+  "updated": "2026-12-18T05:41:34Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -1281,13 +1281,16 @@
       "patch": "selection.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
+      "tests": {
+        "passed": 7,
+        "total": 7
+      },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "web_tests (the proposal's tests and the patch's own): 6 tests ran as expected, 1 didn't: New failures: wpt_internal/selection/edge-cases.html",
+          "ok": true,
+          "detail": "web_tests (the proposal's tests and the patch's own): All 7 tests ran as expected.",
           "minutes": 0.4,
-          "passed": 6,
+          "passed": 7,
           "total": 7
         },
         "review": {
@@ -1296,10 +1299,10 @@
           "minutes": 0.0
         }
       },
-      "verified": null,
+      "verified": "2026-12-18T05:41:31Z",
       "flag": "SelectionProperty",
       "needs": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "spec": "selection/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
