@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:16:48Z",
+  "updated": "2026-12-18T05:17:10Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -214,13 +214,16 @@
       "patch": "collector-element.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
+      "tests": {
+        "passed": 52,
+        "total": 52
+      },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "29/52 proposal tests; web_tests: 6 tests ran as expected, 2 didn't: New failures: wpt_internal/collector-element/edge-cases.html, wpt_internal/collector-element/pseudo-classes.html",
-          "minutes": 0.3,
-          "passed": 29,
+          "ok": true,
+          "detail": "52/52 proposal tests; web_tests: All 8 tests ran as expected.",
+          "minutes": 0.2,
+          "passed": 52,
           "total": 52
         },
         "review": {
@@ -229,10 +232,10 @@
           "minutes": 0.0
         }
       },
-      "verified": null,
+      "verified": "2026-12-18T05:17:07Z",
       "flag": "CollectorElement",
       "needs": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "spec": "collector-element/spec/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
