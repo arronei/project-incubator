@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T01:10:28Z",
+  "updated": "2026-12-18T01:11:05Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -815,9 +815,11 @@
       "tests": null,
       "gates": {
         "works": {
-          "ok": null,
-          "detail": "Couldn't run: no test results",
-          "minutes": 2.0
+          "ok": false,
+          "detail": "27/35 proposal tests; web_tests: 4 tests ran as expected, 2 didn't: New failures: wpt_internal/reveal-attribute/edge-cases.html, wpt_internal/reveal-attribute/css.html",
+          "minutes": 0.4,
+          "passed": 27,
+          "total": 35
         },
         "regressions": {
           "ok": true,
