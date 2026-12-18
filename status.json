@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T01:21:36Z",
+  "updated": "2026-12-18T01:22:02Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -1209,7 +1209,20 @@
       "applies": true,
       "builds": true,
       "tests": null,
-      "gates": {},
+      "gates": {
+        "works": {
+          "ok": false,
+          "detail": "web_tests (the proposal's tests and the patch's own): 4 tests ran as expected, 1 didn't: New failures: wpt_internal/scroll-sync/scroll-sync-computed.html",
+          "minutes": 0.3,
+          "passed": 4,
+          "total": 5
+        },
+        "review": {
+          "ok": true,
+          "detail": "Parsing uses the existing css_parsing_utils consumers (idents, dashed idents, comma lists, ConsumeNameScope), no hand-written bounds-sensitive parsing. Computed and serialized lists index Vectors with modulo of a non-empty size, and the serializer bails out when list lengths differ. No IPC, nothing cross-origin: candidates are only the scrollable areas of the source's own frame. Candidates are copied into a HeapVector<Member<>> before any scroll and each is re-checked (layout box, synced element, computed style) before use. Scrolling a target enqueues scroll events but runs no script synchronously; a static AutoReset guard prevents recursion. Float math is clamped; no integer arithmetic on untrusted values.",
+          "minutes": 0.0
+        }
+      },
       "verified": null,
       "flag": "ScrollSync",
       "needs": "update",
