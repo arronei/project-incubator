@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:15:22Z",
+  "updated": "2026-12-18T05:15:53Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -113,7 +113,7 @@
           "minutes": 0.0
         }
       },
-      "verified": "2026-12-18T00:03:33Z",
+      "verified": "2026-12-18T05:15:49Z",
       "flag": "AutosaveAttribute",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
