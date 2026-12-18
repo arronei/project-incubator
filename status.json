@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:40:10Z",
+  "updated": "2026-12-18T05:40:31Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -1222,14 +1222,17 @@
       "patch": "pointer-anchor.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
+      "tests": {
+        "passed": 7,
+        "total": 7
+      },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "web_tests (the proposal's tests and the patch's own): 4 tests ran as expected, 2 didn't: New failures: wpt_internal/pointer-anchor/position-anchor-pointer-popover.html, wpt_internal/pointer-anchor/edge-cases.html",
-          "minutes": 0.6,
-          "passed": 4,
-          "total": 6
+          "ok": true,
+          "detail": "web_tests (the proposal's tests and the patch's own): All 7 tests ran as expected.",
+          "minutes": 0.2,
+          "passed": 7,
+          "total": 7
         },
         "review": {
           "ok": true,
@@ -1237,7 +1240,7 @@
           "minutes": 0.0
         }
       },
-      "verified": null,
+      "verified": "2026-12-18T05:40:28Z",
       "flag": "PointerAnchor",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
