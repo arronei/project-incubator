@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T00:05:03Z",
+  "updated": "2026-12-18T00:06:16Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -247,8 +247,8 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "23/34 proposal tests; web_tests: 0 tests ran as expected, 5 didn't: New failures: wpt_internal/confirm-attribute/submit.html, wpt_internal/confirm-attribute/prompt.html, wpt_internal/confirm-attribute/actions.html, wpt_internal/confirm-attribute/edge-cases.html, wpt_internal/confirm-attribute/idl.html",
-          "minutes": 1.4,
+          "detail": "23/34 proposal tests; web_tests: 4 tests ran as expected, 1 didn't: New failures: wpt_internal/confirm-attribute/prompt.html",
+          "minutes": 1.0,
           "passed": 23,
           "total": 34
         },
