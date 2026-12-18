@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T01:13:17Z",
+  "updated": "2026-12-18T01:13:41Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -883,9 +883,25 @@
       "patch": "scrollsync-attribute.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
-      "gates": {},
-      "verified": null,
+      "tests": {
+        "passed": 42,
+        "total": 42
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "42/42 proposal tests; web_tests: All 6 tests ran as expected.",
+          "minutes": 0.2,
+          "passed": 42,
+          "total": 42
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parsing of untrusted input beyond ASCII case-insensitive keyword compares on attribute values. No IPC, nothing cross-origin: a group is limited to one tree in one document. Targets are collected into a HeapVector<Member<Element>> before any scroll, so DOM changes can't invalidate the walk, and each target's PaintLayerScrollableArea is re-fetched and null-checked just before use. Scrolling a target enqueues scroll events but runs no script synchronously. A static guard flag (base::AutoReset) prevents recursion. Float math only (clamped), no integer overflow. The hook skips disposed scrollable areas and scrolls during layout.",
+          "minutes": 0.0
+        }
+      },
+      "verified": "2026-12-18T01:13:38Z",
       "flag": "ScrollsyncAttribute",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
