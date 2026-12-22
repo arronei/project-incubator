@@ -4,7 +4,7 @@
 # -BuildOnly marks patches that built (in a combined build) with no check results yet.
 param([Parameter(Mandatory)][string[]]$Proposal, [string]$ResultsDir = 'D:\src\batch-results',
       [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'), [string]$Revision,
-      [string[]]$Repos = @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions'), [switch]$NoPush, [switch]$BuildOnly)
+      [string[]]$Repos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions') }), [switch]$NoPush, [switch]$BuildOnly)
 $ErrorActionPreference = 'Stop'
 if (-not $Revision) { $Revision = git -C $Chromium rev-parse main }
 $touched = @{}

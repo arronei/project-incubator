@@ -3,7 +3,7 @@
 # verified), and refreshes the repo's index. patch.json must already exist (written by the patch writer).
 # Commits and pushes the proposal repo unless -NoPush.
 param([Parameter(Mandatory)][string[]]$Proposal, [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
-      [string[]]$Repos = @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions'), [switch]$NoPush)
+      [string[]]$Repos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions') }), [switch]$NoPush)
 $ErrorActionPreference = 'Stop'
 $touched = @{}
 foreach ($p in $Proposal) {
