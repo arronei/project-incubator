@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:44:02Z",
+  "updated": "2026-12-22T18:16:42Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,16 +15,20 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "5 proposals need a patch",
-    "autocurrent-attribute: spec or tests changed since its patch was made",
+    "7 proposals need a patch",
     "autosave-attribute: spec or tests changed since its patch was made",
     "builtin-commands: spec or tests changed since its patch was made",
-    "enabledby-attribute: spec or tests changed since its patch was made",
+    "chart-element: spec or tests changed since its patch was made",
+    "collector-element: spec or tests changed since its patch was made",
+    "confirm-attribute: spec or tests changed since its patch was made",
+    "format-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
     "hidden-visually: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
+    "iframe-poster: spec or tests changed since its patch was made",
     "include-element: spec or tests changed since its patch was made",
     "json-enctype: spec or tests changed since its patch was made",
+    "json-templates: spec or tests changed since its patch was made",
     "linked-form-controls: spec or tests changed since its patch was made",
     "matchvalue-attribute: spec or tests changed since its patch was made",
     "note-element: spec or tests changed since its patch was made",
@@ -32,14 +36,11 @@
     "range-multiple: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
     "relation-attribute: spec or tests changed since its patch was made",
-    "scrollsync-attribute: spec or tests changed since its patch was made",
+    "reveal-attribute: spec or tests changed since its patch was made",
+    "richtext-attribute: spec or tests changed since its patch was made",
+    "tabs-element: spec or tests changed since its patch was made",
     "date-media-queries: spec or tests changed since its patch was made",
-    "image-fallback: spec or tests changed since its patch was made",
-    "native-picker-size: spec or tests changed since its patch was made",
-    "outline-radius: spec or tests changed since its patch was made",
-    "pointer-anchor: spec or tests changed since its patch was made",
     "scroll-sync: spec or tests changed since its patch was made",
-    "visibility-visually-hidden: spec or tests changed since its patch was made",
     "z-index: spec or tests changed since its patch was made"
   ],
   "proposals": [
@@ -84,9 +85,10 @@
       },
       "verified": "2026-12-17T23:19:13Z",
       "flag": "AutocurrentAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "autocurrent-attribute/spec/",
+      "demo": "autocurrent-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -118,6 +120,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "autosave-attribute/spec/",
+      "demo": "autosave-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -164,6 +167,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "builtin-commands/spec/",
+      "demo": "builtin-commands/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -189,9 +193,10 @@
       },
       "verified": null,
       "flag": "ChartElement",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "chart-element/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -206,7 +211,8 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
-      "spec": "clearable-attribute/spec/"
+      "spec": "clearable-attribute/spec/",
+      "demo": null
     },
     {
       "family": "HTML",
@@ -234,9 +240,10 @@
       },
       "verified": "2026-12-18T05:17:07Z",
       "flag": "CollectorElement",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "collector-element/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -277,9 +284,10 @@
       },
       "verified": null,
       "flag": "ConfirmAttribute",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "confirm-attribute/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -318,9 +326,10 @@
       },
       "verified": "2026-12-17T23:19:15Z",
       "flag": "EnabledbyAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "enabledby-attribute/spec/",
+      "demo": "enabledby-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -349,9 +358,10 @@
       },
       "verified": "2026-12-18T05:18:19Z",
       "flag": "FormatAttribute",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "format-attribute/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -398,6 +408,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "formatter-attribute/spec/",
+      "demo": "formatter-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -444,6 +455,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "hidden-visually/spec/",
+      "demo": "hidden-visually/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -472,6 +484,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "highlight-attribute/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -495,9 +508,10 @@
       },
       "verified": null,
       "flag": "IframePoster",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "iframe-poster/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -526,6 +540,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "include-element/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -554,6 +569,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "json-enctype/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -577,9 +593,10 @@
       },
       "verified": null,
       "flag": "JsonTemplates",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "json-templates/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -608,6 +625,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "linked-form-controls/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -651,6 +669,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "matchvalue-attribute/spec/",
+      "demo": "matchvalue-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -679,6 +698,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "note-element/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -693,7 +713,8 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
-      "spec": "note-presentations/spec/"
+      "spec": "note-presentations/spec/",
+      "demo": null
     },
     {
       "family": "HTML",
@@ -724,6 +745,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "placeholder-attribute/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -752,6 +774,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "range-multiple/spec/",
+      "demo": "range-multiple/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -780,6 +803,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "rating-input/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -826,6 +850,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "relation-attribute/spec/",
+      "demo": "relation-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -869,9 +894,10 @@
       },
       "verified": "2026-12-18T05:34:06Z",
       "flag": "RevealAttribute",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "reveal-attribute/spec/",
+      "demo": "reveal-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -897,9 +923,10 @@
       },
       "verified": null,
       "flag": "RichTextAttribute",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "richtext-attribute/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -928,9 +955,10 @@
       },
       "verified": "2026-12-18T05:37:02Z",
       "flag": "ScrollsyncAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "scrollsync-attribute/spec/",
+      "demo": "scrollsync-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -956,10 +984,26 @@
       },
       "verified": null,
       "flag": "TabsElement",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "tabs-element/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+    },
+    {
+      "family": "HTML",
+      "name": "tabs-element-v2",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "tabs-element-v2/spec/",
+      "demo": null
     },
     {
       "family": "HTML",
@@ -973,7 +1017,8 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
-      "spec": "tree-element/spec/"
+      "spec": "tree-element/spec/",
+      "demo": null
     },
     {
       "family": "HTML",
@@ -987,7 +1032,8 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
-      "spec": "tree-selection/spec/"
+      "spec": "tree-selection/spec/",
+      "demo": null
     },
     {
       "family": "CSS",
@@ -1001,7 +1047,8 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
-      "spec": "astronomy-holiday-media-queries/spec/"
+      "spec": "astronomy-holiday-media-queries/spec/",
+      "demo": null
     },
     {
       "family": "CSS",
@@ -1032,7 +1079,23 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "date-media-queries/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+    },
+    {
+      "family": "CSS",
+      "name": "event-state",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "event-state/spec/",
+      "demo": null
     },
     {
       "family": "CSS",
@@ -1060,6 +1123,7 @@
       "needs": null,
       "note": "Not built or tested yet",
       "spec": "external-queries/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1098,9 +1162,10 @@
       },
       "verified": "2026-12-17T23:19:21Z",
       "flag": "ImageFallback",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "image-fallback/spec/",
+      "demo": "image-fallback/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1132,6 +1197,7 @@
       "needs": null,
       "note": "",
       "spec": "image-rendering/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1170,9 +1236,10 @@
       },
       "verified": "2026-12-17T23:19:22Z",
       "flag": "NativePickerSize",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "native-picker-size/spec/",
+      "demo": "native-picker-size/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1211,9 +1278,10 @@
       },
       "verified": "2026-12-17T23:19:22Z",
       "flag": "OutlineRadius",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "outline-radius/spec/",
+      "demo": "outline-radius/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1242,9 +1310,10 @@
       },
       "verified": "2026-12-18T05:40:28Z",
       "flag": "PointerAnchor",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "pointer-anchor/spec/",
+      "demo": "pointer-anchor/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1273,6 +1342,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "scroll-sync/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1304,6 +1374,7 @@
       "needs": null,
       "note": "",
       "spec": "selection/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1332,6 +1403,7 @@
       "needs": null,
       "note": "Not built or tested yet",
       "spec": "system-media-queries/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1360,6 +1432,7 @@
       "needs": null,
       "note": "Not built or tested yet",
       "spec": "tooltip-pseudo/spec/",
+      "demo": "tooltip-pseudo/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1388,6 +1461,7 @@
       "needs": null,
       "note": "Not built or tested yet",
       "spec": "tooltip-template/spec/",
+      "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1416,6 +1490,7 @@
       "needs": null,
       "note": "Not built or tested yet",
       "spec": "truncated-text-copy/spec/",
+      "demo": "truncated-text-copy/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1454,9 +1529,10 @@
       },
       "verified": "2026-12-17T01:38:48Z",
       "flag": "VisibilityVisuallyHidden",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "visibility-visually-hidden/spec/",
+      "demo": "visibility-visually-hidden/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1485,6 +1561,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "z-index/spec/",
+      "demo": "z-index/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     }
   ]
