@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T03:54:51Z",
+  "updated": "2026-12-23T04:37:04Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -16,9 +16,11 @@
   },
   "attention": [
     "9 proposals need a patch",
+    "builtin-commands: spec or tests changed since its patch was made",
     "chart-element: spec or tests changed since its patch was made",
     "collector-element: spec or tests changed since its patch was made",
     "format-attribute: spec or tests changed since its patch was made",
+    "formatter-attribute: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
     "iframe-poster: spec or tests changed since its patch was made",
     "include-element: spec or tests changed since its patch was made",
@@ -28,6 +30,7 @@
     "note-element: spec or tests changed since its patch was made",
     "placeholder-attribute: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
+    "reveal-attribute: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
     "tabs-element: spec or tests changed since its patch was made",
     "date-media-queries: spec or tests changed since its patch was made",
@@ -154,8 +157,8 @@
       },
       "verified": "2026-12-17T23:19:14Z",
       "flag": "BuiltinCommands",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "builtin-commands/spec/",
       "demo": "builtin-commands/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -395,8 +398,8 @@
       },
       "verified": "2026-12-17T23:19:16Z",
       "flag": "FormatterAttribute",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "formatter-attribute/spec/",
       "demo": "formatter-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -501,7 +504,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "iframe-poster/spec/",
-      "demo": null,
+      "demo": "iframe-poster/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -750,7 +753,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "placeholder-attribute/spec/",
-      "demo": null,
+      "demo": "placeholder-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -899,8 +902,8 @@
       },
       "verified": "2026-12-18T05:34:06Z",
       "flag": "RevealAttribute,CSSRevealedPseudoClass",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "reveal-attribute/spec/",
       "demo": "reveal-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
