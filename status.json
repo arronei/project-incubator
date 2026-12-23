@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T17:24:40Z",
+  "updated": "2026-12-23T17:36:41Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -320,7 +320,7 @@
     },
     {
       "family": "HTML",
-      "name": "error-element",
+      "name": "fielderror-element",
       "patch": null,
       "applies": null,
       "builds": null,
@@ -330,7 +330,7 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
-      "spec": "error-element/spec/",
+      "spec": "fielderror-element/spec/",
       "demo": null
     },
     {
