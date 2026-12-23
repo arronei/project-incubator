@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T02:01:22Z",
+  "updated": "2026-12-23T02:16:38Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,20 +15,16 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "8 proposals need a patch",
+    "9 proposals need a patch",
     "chart-element: spec or tests changed since its patch was made",
     "collector-element: spec or tests changed since its patch was made",
-    "enabledby-attribute: spec or tests changed since its patch was made",
     "format-attribute: spec or tests changed since its patch was made",
-    "formatter-attribute: spec or tests changed since its patch was made",
-    "hidden-visually: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
     "iframe-poster: spec or tests changed since its patch was made",
     "include-element: spec or tests changed since its patch was made",
     "json-enctype: spec or tests changed since its patch was made",
     "json-templates: spec or tests changed since its patch was made",
     "linked-form-controls: spec or tests changed since its patch was made",
-    "matchvalue-attribute: spec or tests changed since its patch was made",
     "note-element: spec or tests changed since its patch was made",
     "placeholder-attribute: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
@@ -320,8 +316,8 @@
       },
       "verified": "2026-12-17T23:19:15Z",
       "flag": "EnabledbyAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "enabledby-attribute/spec/",
       "demo": "enabledby-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -399,8 +395,8 @@
       },
       "verified": "2026-12-17T23:19:16Z",
       "flag": "FormatterAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "formatter-attribute/spec/",
       "demo": "formatter-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -446,8 +442,8 @@
       },
       "verified": "2026-12-16T16:33:33Z",
       "flag": "HiddenVisually",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "hidden-visually/spec/",
       "demo": "hidden-visually/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -675,8 +671,8 @@
       },
       "verified": "2026-12-16T19:47:00.8101839Z",
       "flag": "MatchValueAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "matchvalue-attribute/spec/",
       "demo": "matchvalue-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1250,6 +1246,21 @@
       "spec": "native-picker-size/spec/",
       "demo": "native-picker-size/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+    },
+    {
+      "family": "CSS",
+      "name": "note-presentations",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "note-presentations/spec/",
+      "demo": null
     },
     {
       "family": "CSS",
