@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T17:08:48Z",
+  "updated": "2026-12-23T17:24:33Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,13 +15,12 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "9 proposals need a patch",
+    "13 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "chart-element: spec or tests changed since its patch was made",
     "format-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
-    "include-element: spec or tests changed since its patch was made",
     "json-templates: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
@@ -321,6 +320,21 @@
     },
     {
       "family": "HTML",
+      "name": "error-element",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "error-element/spec/",
+      "demo": null
+    },
+    {
+      "family": "HTML",
       "name": "format-attribute",
       "patch": "format-attribute.patch",
       "applies": true,
@@ -348,7 +362,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "format-attribute/spec/",
-      "demo": null,
+      "demo": "format-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -524,8 +538,8 @@
       },
       "verified": null,
       "flag": "IncludeElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "include-element/spec/",
       "demo": "include-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -720,6 +734,21 @@
     },
     {
       "family": "HTML",
+      "name": "pending-forms",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "pending-forms/spec/",
+      "demo": null
+    },
+    {
+      "family": "HTML",
       "name": "placeholder-attribute",
       "patch": "placeholder-attribute.patch",
       "applies": true,
@@ -805,7 +834,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "rating-input/spec/",
-      "demo": null,
+      "demo": "rating-input/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -1005,6 +1034,36 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "tabs-element-v2/spec/",
+      "demo": null
+    },
+    {
+      "family": "HTML",
+      "name": "toasts",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "toasts/spec/",
+      "demo": null
+    },
+    {
+      "family": "HTML",
+      "name": "toggle-button",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "toggle-button/spec/",
       "demo": null
     },
     {
