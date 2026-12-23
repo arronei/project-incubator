@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T04:37:04Z",
+  "updated": "2026-12-23T05:08:34Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -22,13 +22,11 @@
     "format-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
-    "iframe-poster: spec or tests changed since its patch was made",
     "include-element: spec or tests changed since its patch was made",
     "json-enctype: spec or tests changed since its patch was made",
     "json-templates: spec or tests changed since its patch was made",
     "linked-form-controls: spec or tests changed since its patch was made",
     "note-element: spec or tests changed since its patch was made",
-    "placeholder-attribute: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
@@ -501,8 +499,8 @@
       },
       "verified": null,
       "flag": "IframePoster",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "iframe-poster/spec/",
       "demo": "iframe-poster/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -750,8 +748,8 @@
       },
       "verified": "2026-12-18T05:32:44Z",
       "flag": "PlaceholderAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "placeholder-attribute/spec/",
       "demo": "placeholder-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
