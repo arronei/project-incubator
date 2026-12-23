@@ -28,6 +28,9 @@
   table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
   th { font-size: .85rem; color: var(--muted); } code { font-size: .9em; }
   tbody tr:hover { background: light-dark(#f3f6f9, #161b22); }
+  h2.family { margin: 2rem 0 .5rem; }
+  tr.group th { font-size: .9rem; color: inherit; padding-top: 1.25rem; border-bottom: 2px solid var(--line); }
+  tbody tr.group:hover { background: none; }
 </style>
 </head>
 <body>
@@ -49,10 +52,12 @@
   <div class="card"><h2>All patches together</h2><p id="stack"></p></div>
 </div>
 
-<table>
-  <thead><tr><th>Proposal</th><th>Patch</th><th>Applies</th><th>Builds</th><th>Tests</th><th>Checks</th><th>Last verified on</th><th>Note</th></tr></thead>
-  <tbody id="proposals"></tbody>
-</table>
+<p><label>Sort by <select id="sort">
+  <option value="name">Name</option>
+  <option value="newest">Last verified, newest first</option>
+  <option value="oldest">Last verified, oldest first</option>
+</select></label></p>
+<div id="families"></div>
 
 <script>
 matchMedia("(prefers-color-scheme: dark)").onchange = e => { if (!localStorage.theme) document.documentElement.dataset.theme = e.matches ? "dark" : "light"; };
@@ -75,7 +80,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   const withPatch = s.proposals.filter(p => p.patch), passing = withPatch.filter(p => p.applies && p.builds && p.tests && p.tests.passed === p.tests.total);
   $('patches').innerHTML = `${withPatch.length} of ${s.proposals.length} proposals<br><span class="muted">${passing.length} fully passing</span>`;
   $('stack').innerHTML = `${state(s.stack.state)}<br><span class="muted">${esc(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</span>`;
-  $('proposals').innerHTML = s.proposals.map(p => {
+  const row = p => {
     // The name links the proposal's spec on its repo's GitHub Pages site (status.json's spec, written by the daily run).
     const url = `https://arronei.github.io/${p.family}-Additions/${p.spec ?? `${p.name}/spec/`}`;
     const gateNames = { works: 'Works', memory: 'Memory safety', regressions: 'No regressions', performance: 'Performance', review: 'Security review' };
@@ -85,8 +90,25 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
     const site = `https://arronei.github.io/${p.family}-Additions/${p.name}`, diffUrl = `https://arronei.github.io/${p.family}-Additions/diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`;
     const patch = p.patch ? `<a href="${esc(`${site}/patch/`)}">Info</a> · <a href="${esc(diffUrl)}">Diff</a>${p.demo ? ` · <a href="${esc(`https://arronei.github.io/${p.family}-Additions/${p.demo}`)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<br><a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a> · <a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a>` : mark(null);
     const tests = p.tests ? `<span class="${p.tests.passed === p.tests.total ? 'ok' : 'bad'}">${p.tests.passed}/${p.tests.total}</span>` : mark(null);
-    return `<tr><td><span class="muted">${p.family}</span> <a href="${url}">${esc(p.name)}</a></td><td>${patch}</td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}${p.revision ? `<br><a class="muted" href="https://chromium.googlesource.com/chromium/src/+/${esc(p.revision)}"><code>${esc(p.revision.slice(0, 10))}</code></a>` : ''}</td><td class="muted">${esc(p.note)}</td></tr>`;
-  }).join('');
+    return `<tr><td><a href="${url}">${esc(p.name)}</a></td><td>${patch}</td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}${p.revision ? `<br><a class="muted" href="https://chromium.googlesource.com/chromium/src/+/${esc(p.revision)}"><code>${esc(p.revision.slice(0, 10))}</code></a>` : ''}</td><td class="muted">${esc(p.note)}</td></tr>`;
+  };
+  // Every proposal is in stage 0 today, so groups are by verification, not stage.
+  // TODO: arronei: group by stage too once a proposal leaves stage 0 (status.json would need a stage field).
+  const groups = [['Verified', p => p.verified], ['Patch not verified yet', p => p.patch && !p.verified], ['No patch yet', p => !p.patch]];
+  const head = '<thead><tr><th>Proposal</th><th>Patch</th><th>Applies</th><th>Builds</th><th>Tests</th><th>Checks</th><th>Last verified on</th><th>Note</th></tr></thead>';
+  const render = () => {
+    const by = $('sort').value, t = p => new Date(p.verified || 0);
+    const order = (a, b) => by === 'newest' ? t(b) - t(a) || a.name.localeCompare(b.name) : by === 'oldest' ? t(a) - t(b) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name);
+    $('families').innerHTML = ['HTML', 'CSS'].map(f => {
+      const mine = s.proposals.filter(p => p.family === f);
+      const bodies = groups.map(([label, test]) => { const ps = mine.filter(test).sort(order);
+        return ps.length ? `<tbody><tr class="group"><th colspan="8" scope="colgroup">${label} (${ps.length})</th></tr>${ps.map(row).join('')}</tbody>` : ''; }).join('');
+      return `<h2 class="family">${f} Additions <span class="muted">(${mine.length})</span></h2><table>${head}${bodies}</table>`;
+    }).join('');
+  };
+  $('sort').value = new URLSearchParams(location.search).get('sort') || 'name';
+  $('sort').onchange = () => { history.replaceState(null, '', $('sort').value === 'name' ? location.pathname : `?sort=${$('sort').value}`); render(); };
+  render();
 }).catch(e => { document.getElementById('attention').innerHTML = `<li>Couldn't read status.json: ${esc(e.message)}</li>`; });
 </script>
 </body>
