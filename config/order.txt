@@ -38,6 +38,7 @@ tooltip-template
 scrollsync-attribute
 scroll-sync
 line-numbers
+tree-element
 highlight-attribute
 chart-element
 richtext-attribute
