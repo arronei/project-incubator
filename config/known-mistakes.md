@@ -37,3 +37,10 @@ Generic checks that catch most of these:
 - Every generated name (`CSSPropertyID::k…`, `CSSValueID::k…`, `html_names::k…Attr`, `keywords::k…`,
   `event_type_names::k…`) has its json5 entry in the patch.
 
+
+Stacking (found by the 2026-12-23 dry run of every patch, not by a compile):
+- A `case` you add to a switch must carry its own body, or go in the middle of an existing group, never as a bare
+  `case kX:` at the end of your insertion. apply-patches.py keeps both patches' insertions in order; another patch's
+  `case kY: return ...;` can land right after your bare case, which then silently returns kY's value.
+- Never edit a shared line (an enum's `kLast...` alias, a `a_ || b_ ||` chain, an existing `case` list): insert your
+  own new line in a gap no other patch uses. Two patches editing the same line is a conflict the script can't solve.
