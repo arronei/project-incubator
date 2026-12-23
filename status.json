@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T09:34:34Z",
+  "updated": "2026-12-23T09:52:42Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -18,7 +18,6 @@
     "9 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "chart-element: spec or tests changed since its patch was made",
-    "collector-element: spec or tests changed since its patch was made",
     "format-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
@@ -229,10 +228,10 @@
       },
       "verified": "2026-12-18T05:17:07Z",
       "flag": "CollectorElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "collector-element/spec/",
-      "demo": null,
+      "demo": "collector-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
