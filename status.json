@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T09:04:59Z",
+  "updated": "2026-12-23T09:34:28Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -24,7 +24,6 @@
     "highlight-attribute: spec or tests changed since its patch was made",
     "include-element: spec or tests changed since its patch was made",
     "json-templates: spec or tests changed since its patch was made",
-    "linked-form-controls: spec or tests changed since its patch was made",
     "note-element: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
@@ -627,8 +626,8 @@
       },
       "verified": null,
       "flag": "LinkedFormControls",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "linked-form-controls/spec/",
       "demo": "linked-form-controls/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
