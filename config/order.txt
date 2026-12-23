@@ -26,6 +26,7 @@ system-media-queries
 linked-form-controls
 collector-element
 rating-input
+clearable-attribute
 range-multiple
 autosave-attribute
 include-element
@@ -39,4 +40,4 @@ scroll-sync
 highlight-attribute
 chart-element
 richtext-attribute
-external-queriestabs-element
+external-queries
