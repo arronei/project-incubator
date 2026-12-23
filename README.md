@@ -58,6 +58,7 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `config/.gclient` | The gclient config for the checkout. |
 | `config/args.gn` | GN args for `out\Default`. |
 | `config/args-asan.gn` | GN args for `out\Asan`, the AddressSanitizer build the memory-safety check uses. |
+| `config/drafts.txt` | Specs that are still being drafted. The daily run ignores them until their line is removed. |
 | `templates/patch-README.md` | The README for each proposal's `patch/` folder, with placeholders the daily scripts fill in. |
 | `index.html`, `status.json` | The [health dashboard](https://arronei.github.io/project-incubator/). The daily run writes `status.json`, and the page renders it. |
 | `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch whose own tests pass to its `patch/` folder, and updates the dashboard. `-DetectOnly` skips the Chromium work. |

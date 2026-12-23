@@ -33,6 +33,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $incubator = Split-Path $PSScriptRoot
 $notProposals = '_layouts', 'daily-patch', 'diff', 'process', 'resources', 'tools', 'support'   # diff: the side-by-side patch viewer
+# Specs still being drafted, as <proposal repo>/<folder>: skipped entirely until their line is removed.
+$drafts = @(Get-Content "$incubator/config/drafts.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
 $attention = [System.Collections.Generic.List[string]]::new()
 $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
@@ -45,7 +47,8 @@ function Save-Json($path, $value) {
 $proposals = foreach ($repo in $ProposalRepos) {
   Invoke-Git -C $repo pull -q --ff-only
   $family = (Split-Path $repo -Leaf) -replace '-Additions$'
-  foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' }) {
+  $repoName = Split-Path $repo -Leaf
+  foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' -and "$repoName/$($_.Name)" -notin $drafts }) {
     $name = $dir.Name
     $meta = if (Test-Path "$dir/patch/patch.json") { Get-Content "$dir/patch/patch.json" -Raw | ConvertFrom-Json }
     $designCommit = git -C $repo log -1 --format=%H -- "$name/spec" "$name/tests"

@@ -8,6 +8,9 @@ yours to handle:
 - `update`: the proposal's spec or tests changed since its patch was made. Bring the patch in line with them.
 - `patch`: the proposal has no patch yet. Write the first one.
 
+Ignore the proposals in `D:\src\project-incubator\config\drafts.txt`. Their specs are still being drafted, so they aren't
+in `status.json`, and they get no patch until their line is removed.
+
 Updates come first, then new patches in the order of `D:\src\project-incubator\config\order.txt` (smallest first;
 anything not listed after it). Keep going down the list: publish each proposal before you start the next, and stop
 starting new ones 12 hours after the run began. Then run the slow checks once for everything you published (step 7).
