@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T17:43:47Z",
+  "updated": "2026-12-23T18:09:15Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "13 proposals need a patch",
+    "9 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "chart-element: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -316,21 +316,6 @@
       "spec": "enabledby-attribute/spec/",
       "demo": "enabledby-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
-    },
-    {
-      "family": "HTML",
-      "name": "fielderror-element",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "fielderror-element/spec/",
-      "demo": null
     },
     {
       "family": "HTML",
@@ -733,21 +718,6 @@
     },
     {
       "family": "HTML",
-      "name": "pending-forms",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "pending-forms/spec/",
-      "demo": null
-    },
-    {
-      "family": "HTML",
       "name": "placeholder-attribute",
       "patch": "placeholder-attribute.patch",
       "applies": true,
@@ -1033,36 +1003,6 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "tabs-element-v2/spec/",
-      "demo": null
-    },
-    {
-      "family": "HTML",
-      "name": "toasts",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "toasts/spec/",
-      "demo": null
-    },
-    {
-      "family": "HTML",
-      "name": "toggle-button",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "spec": "toggle-button/spec/",
       "demo": null
     },
     {
