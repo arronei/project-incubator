@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T20:13:48Z",
+  "updated": "2026-12-23T20:32:36Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "7 proposals need a patch",
+    "6 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "chart-element: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
@@ -1009,17 +1009,18 @@
     {
       "family": "HTML",
       "name": "tree-element",
-      "patch": null,
+      "patch": "tree-element.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "TreeElement",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "tree-element/spec/",
-      "demo": "tree-element/demo/"
+      "demo": "tree-element/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
