@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T07:37:06Z",
+  "updated": "2026-12-23T08:24:44Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -23,7 +23,6 @@
     "formatter-attribute: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
     "include-element: spec or tests changed since its patch was made",
-    "json-enctype: spec or tests changed since its patch was made",
     "json-templates: spec or tests changed since its patch was made",
     "linked-form-controls: spec or tests changed since its patch was made",
     "note-element: spec or tests changed since its patch was made",
@@ -557,10 +556,10 @@
       },
       "verified": null,
       "flag": "JsonEnctype",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "json-enctype/spec/",
-      "demo": null,
+      "demo": "json-enctype/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -631,7 +630,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "linked-form-controls/spec/",
-      "demo": null,
+      "demo": "linked-form-controls/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
