@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T15:49:55Z",
+  "updated": "2026-12-23T17:08:41Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -21,8 +21,8 @@
     "format-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
     "highlight-attribute: spec or tests changed since its patch was made",
+    "include-element: spec or tests changed since its patch was made",
     "json-templates: spec or tests changed since its patch was made",
-    "note-element: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
@@ -524,8 +524,8 @@
       },
       "verified": null,
       "flag": "IncludeElement",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "include-element/spec/",
       "demo": "include-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -697,10 +697,10 @@
       },
       "verified": null,
       "flag": "NoteElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "note-element/spec/",
-      "demo": null,
+      "demo": "note-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
