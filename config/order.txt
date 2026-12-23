@@ -37,6 +37,7 @@ tooltip-pseudo
 tooltip-template
 scrollsync-attribute
 scroll-sync
+line-numbers
 highlight-attribute
 chart-element
 richtext-attribute
