@@ -130,6 +130,10 @@ Remove-Job $job -Force
       if ($results -and -not @($results | Where-Object { $_ -notmatch '^PRECONDITION_FAILED' })) {
         $i.status = 'skipped'; $i.reason = "Couldn't run in Chrome here: every subtest's precondition failed."
         $total -= [int]($i.actual -replace '^\d+/(\d+).*', '$1')
+      } elseif ($i.test -match '\.optional\.') {
+        # WPT's .optional. tests check behaviour the spec allows but doesn't require: shown, not counted.
+        $i.status = 'optional'; $i.reason = 'Optional behaviour (.optional. test): not counted.'
+        $passed -= [int]($i.actual -replace '^(\d+)/.*', '$1'); $total -= [int]($i.actual -replace '^\d+/(\d+).*', '$1')
       } else { $i.reason = 'Subtests failed in Chrome with only this feature on.' }
     }
     $own = WebTests Default $own
