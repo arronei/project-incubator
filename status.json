@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T22:55:11Z",
+  "updated": "2026-12-23T02:01:22Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -31,7 +31,6 @@
     "matchvalue-attribute: spec or tests changed since its patch was made",
     "note-element: spec or tests changed since its patch was made",
     "placeholder-attribute: spec or tests changed since its patch was made",
-    "range-multiple: spec or tests changed since its patch was made",
     "rating-input: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
     "tabs-element: spec or tests changed since its patch was made",
@@ -781,8 +780,8 @@
       },
       "verified": null,
       "flag": "RangeMultiple",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "range-multiple/spec/",
       "demo": "range-multiple/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
