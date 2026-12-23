@@ -28,7 +28,10 @@
   table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
   th { font-size: .85rem; color: var(--muted); } code { font-size: .9em; }
   tbody tr:hover { background: light-dark(#f3f6f9, #161b22); }
-  h2.family { margin: 2rem 0 .5rem; }
+  [role=tablist] { display: flex; gap: .25rem; margin: 2rem 0 0; border-bottom: 1px solid var(--line); }
+  [role=tab] { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+  [role=tab][aria-selected=true] { color: inherit; border-color: var(--line); background: light-dark(#fff, #0d1117); }
+  .controls { margin: .75rem 0; }
   tr.group th { font-size: .9rem; color: inherit; padding-top: 1.25rem; border-bottom: 2px solid var(--line); }
   tbody tr.group:hover { background: none; }
 </style>
@@ -52,12 +55,16 @@
   <div class="card"><h2>All patches together</h2><p id="stack"></p></div>
 </div>
 
-<p><label>Sort by <select id="sort">
+<div role="tablist" aria-label="Proposal family">
+  <button role="tab" id="tab-HTML" aria-controls="families">HTML Additions</button>
+  <button role="tab" id="tab-CSS" aria-controls="families">CSS Additions</button>
+</div>
+<p class="controls"><label>Sort by <select id="sort">
   <option value="name">Name</option>
   <option value="newest">Last verified, newest first</option>
   <option value="oldest">Last verified, oldest first</option>
 </select></label></p>
-<div id="families"></div>
+<div id="families" role="tabpanel"></div>
 
 <script>
 matchMedia("(prefers-color-scheme: dark)").onchange = e => { if (!localStorage.theme) document.documentElement.dataset.theme = e.matches ? "dark" : "light"; };
@@ -99,15 +106,26 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   const render = () => {
     const by = $('sort').value, t = p => new Date(p.verified || 0);
     const order = (a, b) => by === 'newest' ? t(b) - t(a) || a.name.localeCompare(b.name) : by === 'oldest' ? t(a) - t(b) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name);
-    $('families').innerHTML = ['HTML', 'CSS'].map(f => {
-      const mine = s.proposals.filter(p => p.family === f);
-      const bodies = groups.map(([label, test]) => { const ps = mine.filter(test).sort(order);
-        return ps.length ? `<tbody><tr class="group"><th colspan="8" scope="colgroup">${label} (${ps.length})</th></tr>${ps.map(row).join('')}</tbody>` : ''; }).join('');
-      return `<h2 class="family">${f} Additions <span class="muted">(${mine.length})</span></h2><table>${head}${bodies}</table>`;
-    }).join('');
+    const f = family, mine = s.proposals.filter(p => p.family === f);
+    for (const x of ['HTML', 'CSS']) { const tab = $(`tab-${x}`), on = x === f;
+      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1;
+      tab.textContent = `${x} Additions (${s.proposals.filter(p => p.family === x).length})`; }
+    $('families').setAttribute('aria-labelledby', `tab-${f}`);
+    const bodies = groups.map(([label, test]) => { const ps = mine.filter(test).sort(order);
+      return ps.length ? `<tbody><tr class="group"><th colspan="8" scope="colgroup">${label} (${ps.length})</th></tr>${ps.map(row).join('')}</tbody>` : ''; }).join('');
+    $('families').innerHTML = `<table>${head}${bodies}</table>`;
   };
-  $('sort').value = new URLSearchParams(location.search).get('sort') || 'name';
-  $('sort').onchange = () => { history.replaceState(null, '', $('sort').value === 'name' ? location.pathname : `?sort=${$('sort').value}`); render(); };
+  const q = new URLSearchParams(location.search);
+  let family = q.get('family') === 'CSS' ? 'CSS' : 'HTML';
+  $('sort').value = q.get('sort') || 'name';
+  // The tab and sort are kept in the address so a view can be bookmarked.
+  const save = () => { const u = new URLSearchParams(); if (family !== 'HTML') u.set('family', family); if ($('sort').value !== 'name') u.set('sort', $('sort').value);
+    history.replaceState(null, '', u.size ? `?${u}` : location.pathname); render(); };
+  const pick = (x, focus) => { family = x; save(); if (focus) $(`tab-${x}`).focus(); };
+  for (const x of ['HTML', 'CSS']) $(`tab-${x}`).onclick = () => pick(x);
+  document.querySelector('[role=tablist]').onkeydown = e => { const x = { ArrowLeft: family === 'HTML' ? 'CSS' : 'HTML', ArrowRight: family === 'HTML' ? 'CSS' : 'HTML', Home: 'HTML', End: 'CSS' }[e.key];
+    if (x) { e.preventDefault(); pick(x, true); } };
+  $('sort').onchange = save;
   render();
 }).catch(e => { document.getElementById('attention').innerHTML = `<li>Couldn't read status.json: ${esc(e.message)}</li>`; });
 </script>
