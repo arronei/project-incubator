@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T19:33:03Z",
+  "updated": "2026-12-23T20:00:54Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -24,7 +24,6 @@
     "json-templates: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
-    "tabs-element: spec or tests changed since its patch was made",
     "date-media-queries: spec or tests changed since its patch was made",
     "scroll-sync: spec or tests changed since its patch was made"
   ],
@@ -470,7 +469,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "highlight-attribute/spec/",
-      "demo": null,
+      "demo": "highlight-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
@@ -985,8 +984,8 @@
       },
       "verified": null,
       "flag": "TabsElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1019,7 +1018,7 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "tree-element/spec/",
-      "demo": null
+      "demo": "tree-element/demo/"
     },
     {
       "family": "HTML",
