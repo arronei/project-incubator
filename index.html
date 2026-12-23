@@ -34,6 +34,11 @@
   .controls { margin: .75rem 0; }
   tr.group th { font-size: .9rem; color: inherit; padding-top: 1.25rem; border-bottom: 2px solid var(--line); }
   tbody tr.group:hover { background: none; }
+  th { position: relative; }
+  .tip { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .tip-text { display: none; position: absolute; top: 100%; left: 0; z-index: 5; width: 20rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: light-dark(#fff, #161b22); color: light-dark(#1f2328, #e6edf3); font-weight: normal; font-size: .85rem; line-height: 1.4; box-shadow: 0 4px 12px #0003; }
+  .tip-text.end { left: auto; right: 0; }
+  .tip:is(:hover, :focus):not([data-hide]) + .tip-text { display: block; }
 </style>
 </head>
 <body>
@@ -102,7 +107,22 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   // Every proposal is in stage 0 today, so groups are by verification, not stage.
   // TODO: arronei: group by stage too once a proposal leaves stage 0 (status.json would need a stage field).
   const groups = [['Verified', p => p.verified], ['Patch not verified yet', p => p.patch && !p.verified], ['No patch yet', p => !p.patch]];
-  const head = '<thead><tr><th>Proposal</th><th>Patch</th><th>Applies</th><th>Builds</th><th>Tests</th><th>Checks</th><th>Last verified on</th><th>Note</th></tr></thead>';
+  // Header tooltips: shown on hover, on keyboard focus, and on tap (a tap focuses the label). Escape hides them.
+  const tips = {
+    Proposal: 'The proposal, linked to its spec.',
+    Patch: 'Links for the patch: its info page, the side-by-side diff, a native demo when there is one, every test result, and the patch file. A dash means the proposal has no patch yet.',
+    Applies: '✓ yes: the patch applies cleanly to the Chromium commit under "Last verified on". ✗ no: Chromium changed under it and the patch must be updated before it can build. A dash: not tried yet, usually because the patch is new or was just updated.',
+    Builds: '✓ yes: Chromium compiled with the patch. ✗ no: the build failed, so nothing was tested and the last working patch stays published. A dash: not built yet; new and updated patches are published before the next build.',
+    Tests: 'How many of the proposal\'s tests pass with the feature turned on: the spec\'s own tests plus the patch\'s edge cases. Green when all pass, red when any fail (see Results for which). A dash: not run yet.',
+    Checks: 'Five checks, in order: works (its tests pass), memory safety (no crashes or leaks under AddressSanitizer), no regressions (existing Chromium tests still pass), performance (no more than 10% slower), and a security review. ✓ passed, ✗ failed (point at a mark for the reason), a dash: not run yet. A failed check is flagged here; the patch stays published.',
+    'Last verified on': 'When the patch last built and passed its own tests, and the Chromium commit it was checked against. A dash: never verified yet.',
+    Note: 'Anything that needs attention, such as a spec or tests that changed since the patch was made.'
+  };
+  const tipId = k => 'tip-' + k.replace(/\W+/g, '-').toLowerCase();
+  const head = `<thead><tr>${Object.entries(tips).map(([k, t], i, a) => `<th><span class="tip" tabindex="0" aria-describedby="${tipId(k)}">${k}</span><span role="tooltip" id="${tipId(k)}" class="tip-text${i >= a.length - 3 ? ' end' : ''}">${t}</span></th>`).join('')}</tr></thead>`;
+  // Escape hides any open tooltip, even under the mouse, until the pointer leaves or focus moves.
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.tip:hover, .tip:focus').forEach(t => t.dataset.hide = ''); });
+  for (const ev of ['mouseout', 'focusout']) document.addEventListener(ev, e => { if (e.target.classList?.contains('tip')) delete e.target.dataset.hide; });
   const render = () => {
     const by = $('sort').value, t = p => new Date(p.verified || 0);
     const order = (a, b) => by === 'newest' ? t(b) - t(a) || a.name.localeCompare(b.name) : by === 'oldest' ? t(a) - t(b) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name);
