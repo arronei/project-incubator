@@ -1,3 +1,5 @@
+hidden-visually
+matchvalue-attribute
 # The order the daily Claude run writes first patches in, smallest first (Arron approved 2026-12-16).
 # Updates to existing patches always come first. A proposal not listed here comes after these, in README order.
 # HTML proposals are in HTML-Additions, CSS ones in CSS-Additions; system-media-queries/<feature> are nested.
