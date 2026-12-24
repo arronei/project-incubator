@@ -60,3 +60,4 @@ grid-decoration
 toasts
 connectors
 switch-element
+link-delegation
