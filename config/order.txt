@@ -53,3 +53,4 @@ obstacles
 fielderror-element
 hit-area
 note-presentations
+tabs-element-v2
