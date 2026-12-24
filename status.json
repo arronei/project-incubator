@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T01:14:07Z",
+  "updated": "2026-12-24T01:15:46Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -22,8 +22,7 @@
     "json-templates: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
-    "scroll-sync: spec or tests changed since its patch was made",
-    "selection: spec or tests changed since its patch was made"
+    "scroll-sync: spec or tests changed since its patch was made"
   ],
   "proposals": [
     {
@@ -1433,8 +1432,8 @@
       },
       "verified": "2026-12-18T05:41:31Z",
       "flag": "SelectionProperty",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "selection/spec/",
       "demo": "selection/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
