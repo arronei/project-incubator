@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T01:10:24Z",
+  "updated": "2026-12-24T01:13:08Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -22,7 +22,6 @@
     "json-templates: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
-    "date-media-queries: spec or tests changed since its patch was made",
     "scroll-sync: spec or tests changed since its patch was made",
     "selection: spec or tests changed since its patch was made"
   ],
@@ -1124,8 +1123,8 @@
       },
       "verified": "2026-12-18T05:38:16Z",
       "flag": "DateMediaQueries",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "spec": "date-media-queries/spec/",
       "demo": "date-media-queries/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
