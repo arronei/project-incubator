@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T21:58:02Z",
+  "updated": "2026-12-24T23:49:25Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,6 +15,8 @@
     "note": "56 patches applied together"
   },
   "attention": [
+    "builtin-commands: spec or tests changed since its patch was made",
+    "pending-forms: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
     "hit-area: spec or tests changed since its patch was made"
   ],
@@ -147,8 +149,8 @@
       },
       "verified": "2026-12-17T23:19:14Z",
       "flag": "BuiltinCommands",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "builtin-commands/spec/",
       "demo": "builtin-commands/demo/",
@@ -829,8 +831,8 @@
       "gates": {},
       "verified": null,
       "flag": "PendingForms",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "pending-forms/spec/",
       "demo": "pending-forms/demo/",
@@ -1181,12 +1183,15 @@
       "name": "tabs-element",
       "patch": "tabs-element.patch",
       "applies": true,
-      "builds": null,
-      "tests": null,
+      "builds": true,
+      "tests": {
+        "passed": 184,
+        "total": 195
+      },
       "gates": {
         "works": {
-          "ok": null,
-          "detail": "Not run on this version yet: moved onto Chromium df21b948ef5 on 2026-12-24 and waiting for its own build.",
+          "ok": false,
+          "detail": "184/195 proposal tests on Chromium 82d80ef58c (one-off build on Cloud, 96 minutes, 3:45 PM Pacific 2026-12-24). Fails: accessibility.html 2/8 (the open tab isn't exposed as a tabpanel; tabs with no label get no accessible name); label.html 7/9 (a tab with no label gets no visible label in the strip, and arrow keys don't move past it properly); pseudo-elements.html 10/12 (::before is laid out ahead of the tab strip; End doesn't focus the last label in a scrolling strip); keyboard.html 33/34 (arrow keys follow CSS direction); selection.html timed out (16 checks not counted). The other 9 files pass. Memory and regressions not run on Cloud.",
           "minutes": null
         },
         "review": {
@@ -1202,8 +1207,8 @@
       "separate": true,
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
-      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d",
-      "built_on": null,
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Cloud",
       "written": "2026-12-17T17:57:08Z",
       "tested": "2026-12-18T05:37:46.7089202Z"
     },
