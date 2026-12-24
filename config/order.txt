@@ -50,3 +50,4 @@ event-state
 line-count-queries
 obstacles
 fielderror-element
+hit-area
