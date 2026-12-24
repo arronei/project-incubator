@@ -55,3 +55,9 @@ Stacking (found by the 2026-12-23 dry run of every patch, not by a compile):
 - New LayoutObject methods start with `NOT_DESTROYED();`.
 - A new external ComputedStyle type must be added to `ALIGNMENT_ORDER` in make_computed_style_base.py.
 - Give every new ComputedStyle field a `field_group` (usually `"*"`): the root group is nearly full when every patch is stacked.
+- A heap hash collection created with `MakeGarbageCollected` or held in a `Persistent` must be `GCedHeapHashSet`/`GCedHeapHashMap`: `HeapHashSet`/`HeapHashMap` are DISALLOW_NEW.
+- `To<HTMLFormControlElementWithState>(form_control)` is ambiguous: cast the argument to `Element&` first.
+- `KURL::HasOpaquePath()` is private: use `IsHierarchical()`.
+- Walking a WTF `Vector` with raw iterators trips `-Wunsafe-buffer-usage`: use `base::span`. Narrow `size_t` with `base::checked_cast`.
+- Sorted name maps (css_selector.cc pseudo maps) have few gaps: when another patch already inserts in the same gap, match the name in code outside the map instead.
+- Include the header for every type you call into (`CSSParserContext`, `LayoutText`, `Document`, `TextAffinity`): a forward declaration from elsewhere isn't enough.
