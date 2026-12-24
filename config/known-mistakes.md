@@ -46,3 +46,12 @@ Stacking (found by the 2026-12-23 dry run of every patch, not by a compile):
   `case kY: return ...;` can land right after your bare case, which then silently returns kY's value.
 - Never edit a shared line (an enum's `kLast...` alias, a `a_ || b_ ||` chain, an existing `case` list): insert your
   own new line in a gap no other patch uses. Two patches editing the same line is a conflict the script can't solve.
+
+## From the 2026-12-24 full build on new Chromium main
+- Forward-declare a type with the tag upstream uses (`struct FrameLoadRequest;`, not `class`): a mismatch is `-Wmismatched-tags`, an error on Windows.
+- Never forward-declare a type that is a `using` alias (`PhysicalOffset` is `PhysicalFixedOffset<LayoutUnit>`): include its header.
+- Inside a member function, a member function named like a type (`FormControlType()`) hides the type: spell the type in full (`mojom::blink::FormControlType`).
+- Two stacked patches must not both add the same override (`ParseAttribute` on `HTMLDataElement`): if another published patch already overrides a virtual on a shared class, use a different hook.
+- New LayoutObject methods start with `NOT_DESTROYED();`.
+- A new external ComputedStyle type must be added to `ALIGNMENT_ORDER` in make_computed_style_base.py.
+- Give every new ComputedStyle field a `field_group` (usually `"*"`): the root group is nearly full when every patch is stacked.
