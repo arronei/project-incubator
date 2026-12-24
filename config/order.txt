@@ -61,3 +61,4 @@ toasts
 connectors
 switch-element
 link-delegation
+select-multiple
