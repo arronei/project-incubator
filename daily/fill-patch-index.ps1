@@ -87,6 +87,8 @@ Get-ChildItem $root -Filter README.md -Recurse -Depth 2 | ForEach-Object {
   }
   if ($changed) { [IO.File]::WriteAllText($readme, ($lines -join "`n"), [Text.UTF8Encoding]::new($false)) }
 }
-foreach ($proposal in $patches.Keys) {
+# A repo whose index uses the newer "| Proposal | What it adds | Try it | Patch |" layout (HTML-Additions since 604b09b)
+# keeps its own Patch links; this script leaves those tables alone, so it doesn't warn there.
+foreach ($proposal in $(if ($listed.Count) { $patches.Keys })) {
   if (-not $listed[$proposal]) { Write-Warning "No index page has a table row for $proposal; its patch links weren't added" }
 }
