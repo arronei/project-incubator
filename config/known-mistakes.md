@@ -61,3 +61,5 @@ Stacking (found by the 2026-12-23 dry run of every patch, not by a compile):
 - Walking a WTF `Vector` with raw iterators trips `-Wunsafe-buffer-usage`: use `base::span`. Narrow `size_t` with `base::checked_cast`.
 - Sorted name maps (css_selector.cc pseudo maps) have few gaps: when another patch already inserts in the same gap, match the name in code outside the map instead.
 - Include the header for every type you call into (`CSSParserContext`, `LayoutText`, `Document`, `TextAffinity`): a forward declaration from elsewhere isn't enough.
+- Calling a ContainerNode collection getter (`CommandInvokers()`, `PopoverInvokers()`) needs `core/dom/node_lists_node_data.h` in that .cc, or the link fails with an undefined `EnsureCachedCollection`.
+- `base::kPiDouble`/`kPiFloat` are gone: use `std::numbers::pi`/`pi_v<float>`. `BoxPainterBase` is abstract: paint fill layers through `BoxFragmentPainter`.
