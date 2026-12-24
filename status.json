@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T06:19:29Z",
+  "updated": "2026-12-24T06:20:42Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "4 proposals need a patch",
+    "3 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1236,18 +1236,19 @@
     {
       "family": "CSS",
       "name": "hit-area",
-      "patch": null,
+      "patch": "hit-area.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "HitArea",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "hit-area/spec/",
-      "demo": "hit-area/demo/"
+      "demo": "hit-area/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
