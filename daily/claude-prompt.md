@@ -36,6 +36,12 @@ For that proposal:
      properties and code in backticks. `fill-readme.ps1` escapes stray `<tags>` and splits a dense paragraph into
      bullets, but only as a fallback.
    - `proposal_commit`: `git log -1 --format=%H -- <proposal>/spec <proposal>/tests` in the proposal repo.
+     The health page flags "Spec or tests changed" for any spec or tests commit after it, until someone compares.
+     When a spec edit only writes down what the patch already does (often a fix backported to the spec), or only
+     rewords it, compare the patch with the new text and, if it matches, move `proposal_commit` to that commit without
+     changing the patch or `written`: the flag clears and the test results stay current. If the commit also changed
+     tests, move it only after those tests have run against the patch. If the new text asks for something the patch
+     doesn't do, leave `proposal_commit` alone and update the patch.
    - `regression_tests`: the existing web_tests folders that cover the code you touched, such as
      `external/wpt/html/semantics/forms` or `fast/css`.
    - `perf_benchmarks`: the blink_perf suites that exercise the code you touched, such as `blink_perf.parser`,
