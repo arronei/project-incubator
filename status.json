@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T05:33:10Z",
+  "updated": "2026-12-24T05:35:01Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -24,7 +24,6 @@
     "range-multiple-v2: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
     "scrollsync-attribute: spec or tests changed since its patch was made",
-    "tabs-element: spec or tests changed since its patch was made",
     "scroll-sync: spec or tests changed since its patch was made"
   ],
   "proposals": [
@@ -1032,8 +1031,8 @@
       },
       "verified": null,
       "flag": "TabsElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
