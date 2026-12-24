@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T14:19:23Z",
+  "updated": "2026-12-24T14:19:38Z",
   "chromium": {
     "revision": "1cd2cacfa66e47869ac549579add041aa1cda013",
     "date": "2026-12-24T06:12:44-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "3 proposals need a patch",
+    "2 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -740,22 +740,6 @@
       "spec": "note-element/spec/",
       "demo": "note-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
-    },
-    {
-      "family": "HTML",
-      "name": "note-presentations",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "separate": false,
-      "spec": "note-presentations/spec/",
-      "demo": null
     },
     {
       "family": "HTML",
