@@ -47,3 +47,5 @@ richtext-attribute
 external-queries
 toggle-button
 event-state
+line-count-queries
+obstacles
