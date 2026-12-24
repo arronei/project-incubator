@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T17:24:49Z",
+  "updated": "2026-12-24T17:33:41Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -826,11 +826,8 @@
       "name": "range-multiple-v2",
       "patch": "range-multiple-v2.patch",
       "applies": true,
-      "builds": true,
-      "tests": {
-        "passed": 135,
-        "total": 141
-      },
+      "builds": null,
+      "tests": null,
       "gates": {},
       "verified": null,
       "flag": "RangeGroupV2",
@@ -839,7 +836,7 @@
       "separate": true,
       "spec": "range-multiple-v2/spec/",
       "demo": "range-multiple-v2/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d"
     },
     {
       "family": "HTML",
@@ -1052,15 +1049,13 @@
       "name": "tabs-element",
       "patch": "tabs-element.patch",
       "applies": true,
-      "builds": true,
+      "builds": null,
       "tests": null,
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "51/54 proposal tests; web_tests: 5 tests ran as expected, 3 didn't: New failures: wpt_internal/tabs-element/keyboard.html, wpt_internal/tabs-element/rendering.html, wpt_internal/tabs-element/accessibility.html",
-          "minutes": 0.6,
-          "passed": 51,
-          "total": 54
+          "ok": null,
+          "detail": "Not run on this version yet: moved onto Chromium df21b948ef5 on 2026-12-24 and waiting for its own build.",
+          "minutes": null
         },
         "review": {
           "ok": true,
@@ -1075,7 +1070,7 @@
       "separate": true,
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d"
     },
     {
       "family": "HTML",
