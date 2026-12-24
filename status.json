@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T01:34:16Z",
+  "updated": "2026-12-24T01:42:24Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "6 proposals need a patch",
+    "8 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1250,6 +1250,21 @@
     },
     {
       "family": "CSS",
+      "name": "line-count-queries",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "line-count-queries/spec/",
+      "demo": "line-count-queries/demo/"
+    },
+    {
+      "family": "CSS",
       "name": "native-picker-size",
       "patch": "native-picker-size.patch",
       "applies": true,
@@ -1304,6 +1319,21 @@
       "note": "Needs a patch",
       "spec": "note-presentations/spec/",
       "demo": null
+    },
+    {
+      "family": "CSS",
+      "name": "obstacles",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "obstacles/spec/",
+      "demo": "obstacles/demo/"
     },
     {
       "family": "CSS",
