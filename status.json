@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T06:12:28Z",
+  "updated": "2026-12-24T06:18:12Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "5 proposals need a patch",
+    "4 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1139,18 +1139,19 @@
     {
       "family": "CSS",
       "name": "astronomy-holiday-media-queries",
-      "patch": null,
+      "patch": "astronomy-holiday-media-queries.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "AstronomyHolidayMediaQueries",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "astronomy-holiday-media-queries/spec/",
-      "demo": "astronomy-holiday-media-queries/demo/"
+      "demo": "astronomy-holiday-media-queries/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
