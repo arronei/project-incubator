@@ -32,7 +32,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $incubator = Split-Path $PSScriptRoot
-$notProposals = '_layouts', 'daily-patch', 'diff', 'process', 'resources', 'tools', 'support'   # diff: the side-by-side patch viewer
+$notProposals = '_layouts', 'daily-patch', 'diff', 'home', 'process', 'resources', 'tools', 'support'   # home: the home page's pictures   # diff: the side-by-side patch viewer
 # Specs still being drafted, as <proposal repo>/<folder>: skipped entirely until their line is removed.
 $separateBuilds = @(Get-Content "$incubator/config/separate-builds.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
 $drafts = @(Get-Content "$incubator/config/drafts.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
