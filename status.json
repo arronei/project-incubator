@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T21:42:18Z",
+  "updated": "2026-12-24T21:42:40Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -677,6 +677,32 @@
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
       "built_on": null,
       "written": "2026-12-23T20:12:36Z",
+      "tested": null
+    },
+    {
+      "family": "HTML",
+      "name": "link-delegation",
+      "patch": "link-delegation.patch",
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": {
+        "review": {
+          "ok": true,
+          "detail": "Independent senior-owner review: security, compile, performance and stacking ok; 2 spec bugs (popover light dismiss for an area inside a popover; Shift+click and double-click treated as selection) and 4 minor issues fixed in 5a97208bc34eb.",
+          "minutes": null
+        }
+      },
+      "verified": null,
+      "flag": "LinkDelegation",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "separate": false,
+      "spec": "link-delegation/spec/",
+      "demo": "link-delegation/demo/",
+      "revision": null,
+      "built_on": null,
+      "written": "2026-12-24T21:41:29Z",
       "tested": null
     },
     {
