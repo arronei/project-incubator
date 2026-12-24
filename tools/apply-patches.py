@@ -22,10 +22,18 @@ def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True)
 
 
+def is_shared(theirs, ours):
+    """True when theirs is a run of whole lines already in ours and isn't generic (a lone brace or `break;`)."""
+    return (("\n" + ours).find("\n" + theirs) != -1 and
+            any(len(line.strip()) >= 12 for line in theirs.splitlines()))
+
+
 def resolve_insertions(path):
     with open(path, encoding="utf-8", newline="") as f:
         text = f.read()
-    merged = INSERT_CONFLICT.sub(lambda m: m.group(1) + m.group(2), text)
+    # Keep ours, then theirs, except that a block already in ours (a hunk two patches share byte for byte, such as the
+    # switch code or a shared feature) is kept once.
+    merged = INSERT_CONFLICT.sub(lambda m: m.group(1) if is_shared(m.group(2), m.group(1)) else m.group(1) + m.group(2), text)
     if MARKER.search(merged):
         return False  # a conflict that isn't two plain insertions: leave it to a person
     with open(path, "w", encoding="utf-8", newline="") as f:

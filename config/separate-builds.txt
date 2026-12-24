@@ -1,0 +1,6 @@
+# Patches that never go in the all-patches build: each gets its own build and test run instead.
+# One proposal folder per line. Delete a line to put the patch back in the shared build.
+tabs-element
+range-multiple
+# Held until its editing is finished (Arron, 2026-12-23); then it gets a build of its own.
+richtext-attribute

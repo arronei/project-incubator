@@ -128,6 +128,9 @@ if (-not $DetectOnly) {
     function Build-Stack($list) {
       # Apply $list together on a fresh branch off main and build out\Default. Returns whether it built.
       Invoke-Git checkout -q -B incubator/_stack main | Out-Null
+      # Patches in config/separate-builds.txt get builds of their own, never this shared one.
+      $separate = @(Get-Content "$incubator/config/separate-builds.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
+      $list = @($list | Where-Object name -notin $separate)
       $files = foreach ($p in $list) { Join-Path $staging "$($p.name).patch" }
       if ($files) {
         $out = python3 "$incubator/tools/apply-patches.py" @files 2>&1 | Out-String
