@@ -2,7 +2,9 @@
 # patch.json holds: flag, summary, gaps, changes (written by whoever writes the patch), and proposal_commit,
 # chromium_revision, verified, applies, builds, tests (written by the daily run).
 # The list of changed files comes from the .patch file itself; -FilesChanged is accepted for older callers and ignored.
+# summary, gaps, changes and the security review are Markdown; markdown.ps1 escapes them and breaks up a dense paragraph.
 param([string]$PatchDir, [string]$Proposal, [string]$Family, [string]$FilesChanged)
+. "$PSScriptRoot/markdown.ps1"
 $files = Select-String -Path "$PatchDir/$Proposal.patch" -Pattern '^diff --git a/(.+?) b/(.+)$' | ForEach-Object {
   $a, $b = $_.Matches[0].Groups[1].Value, $_.Matches[0].Groups[2].Value
   if ($a -eq $b) { "- ``$b``" } else { "- ``$a`` renamed to ``$b``" } }
@@ -14,7 +16,7 @@ $labels = [ordered]@{ works = 'Works: the proposal''s tests and the patch''s own
 $anchors = [ordered]@{ works = 'works'; memory = 'memory-safety'; regressions = 'regressions'; performance = 'performance'; review = 'security-review' }
 function Verdict($g) { if ($null -eq $g.ok) { 'Pending' } elseif ($g.ok) { 'Passed' } else { 'Not passed' } }
 $checks = "| Check | Result | |`n| --- | --- | --- |`n" + (($labels.Keys | ForEach-Object {
-  $g = $meta.gates.$_; "| $($labels[$_]) | $(Verdict $g): $($g.detail ?? 'not run yet') | [Details](RESULTS.md#$($anchors[$_])) |" }) -join "`n")
+  $g = $meta.gates.$_; "| $($labels[$_]) | $(Verdict $g)$(if ($_ -eq 'review' -and $g.detail) { ': the notes are in Details' } else { ": $(Cell ($g.detail ?? 'not run yet'))" }) | [Details](RESULTS.md#$($anchors[$_])) |" }) -join "`n")
 # A patch is published as soon as it's written (written, no verified), then built and tested.
 $status = if ($meta.verified) {
   "Verified $(([datetime]$meta.verified).ToString('yyyy-MM-dd')): it applied, built, and passed $($meta.tests.passed ?? '?') of $($meta.tests.total ?? '?') tests"
@@ -26,7 +28,7 @@ $values = @{
   TITLE = $title; PROPOSAL = $Proposal; FAMILY = "$Family Additions"; FLAG = $meta.flag
   PATCH_FILE = "$Proposal.patch"; BRANCH = "incubator/$Proposal"
   CHROMIUM_REVISION = $meta.chromium_revision; STATUS = $status
-    SUMMARY = $meta.summary; GAPS = $meta.gaps ?? 'Nothing known.'; CHANGES = $meta.changes ?? 'First patch.'
+    SUMMARY = Prose $meta.summary; GAPS = Prose ($meta.gaps ?? 'Nothing known.'); CHANGES = Prose ($meta.changes ?? 'First patch.')
   FILES_CHANGED = $FilesChanged; REPO_URL = "https://github.com/arronei/$Family-Additions"
   DIFF_URL = "https://arronei.github.io/$Family-Additions/diff/?patch=$Proposal"
   # A row after "View the changes" linking the native-only demo, when the proposal has one; nothing otherwise.
@@ -64,13 +66,15 @@ $($items.Count) $(if ($items[0].test -match '^blink_perf') { 'stories' } elseif 
     if ($other) {
       $out += "`n$level Didn't pass or didn't run`n"
       foreach ($i in $other) {
-        $out += "- ``$($i.test)``: **$($i.status)**$(if ($i.actual -and $i.status -ne 'skipped') { " ($($i.actual))" }). $(if ($i.reason) { $i.reason } else { $why[$i.status] })"
-        if ($i.log) { $out += "  <details><summary>Log excerpt</summary>`n`n  ``````text`n$(($i.log -split "`n" | ForEach-Object { "  $_" }) -join "`n")`n  ```````n  </details>" }
+        $out += "- ``$($i.test)``: **$($i.status)**$(if ($i.actual -and $i.status -ne 'skipped') { " ($($i.actual))" }). $(if ($i.reason) { SafeText $i.reason } else { $why[$i.status] })"
+        # HTML, not a code fence: Jekyll doesn't read Markdown inside <details>, so a fence there would show the log's tags
+        # as real elements. A blank line before <pre> makes GitHub take everything up to </pre> as is.
+        if ($i.log) { $out += "  <details><summary>Log excerpt</summary>`n`n  <pre>$((LogText $i.log) -join "`n  ")</pre>`n`n  </details>" }
       }
     }
     $passed = @($items | Where-Object status -eq 'passed')
     if ($passed) {
-      $out += "`n<details><summary>$($passed.Count) passed</summary>`n"
+      $out += "`n<details markdown=""1""><summary>$($passed.Count) passed</summary>`n"   # markdown="1": Jekyll reads the list as Markdown
       $out += ($passed | ForEach-Object { "- ``$($_.test)``$(if ($_.actual -and $_.actual -notmatch '^PASS') { " ($($_.actual))" })" }) -join "`n"
       $out += "`n</details>"
     }
@@ -83,12 +87,13 @@ if ($results.attempt) {
   $a = $results.attempt
   $page += "## Latest attempt, not published", ''
   $page += "The daily run on $(([datetime]$a.ran).ToUniversalTime().ToString('yyyy-MM-dd')) rebuilt this patch on Chromium $(Short $a.chromium_revision), and it didn't pass every check, so the patch below stays the published one.", ''
-  foreach ($k in $headings.Keys) { if ($a.gates.$k) { $page += "### $($headings[$k]): $(Verdict $a.gates.$k)", '', $a.gates.$k.detail, '', (Section $a.gates.$k '####'), '' } }
+  foreach ($k in $headings.Keys) { if ($a.gates.$k) { $page += "### $($headings[$k]): $(Verdict $a.gates.$k)", '', (Prose "$($a.gates.$k.detail)" -AllBullets), '', (Section $a.gates.$k '####'), '' } }
   $page += "## Published patch", ''
 }
 foreach ($k in $headings.Keys) {
   $g = $results.gates.$k ?? $meta.gates.$k
-  $page += "## $($headings[$k])", '', "**$(Verdict $g)**$(if ($g.detail) { ": $($g.detail)" })", '', $explain[$k], ''
+  $page += "## $($headings[$k])", '', "**$(Verdict $g)**$(if ($g.detail -and $k -ne 'review') { ": $(SafeText $g.detail)" })", '', $explain[$k], ''
+  if ($k -eq 'review' -and $g.detail) { $page += (Prose $g.detail -AllBullets), '' }
   if ($null -eq $g.ok) { $page += 'This check is still running, or hasn''t run yet for this version of the patch.', '' }
   elseif ($k -ne 'review') { $page += (Section ($results.gates.$k ?? $g) '###'), '' }
 }
@@ -97,7 +102,9 @@ if ($meta.test_changes) {
   # that says the old test was wrong. Reviewed independently before the patch is rebuilt.
   $page += '## Changes to tests', '', 'After a test failed, these tests were changed instead of the code. Each says why, and quotes the spec where the old test disagreed with it.', ''
   foreach ($c in $meta.test_changes) {
-    $page += "- ``$($c.file)``: $($c.change) $($c.why)$(if ($c.spec) { " Spec: $($c.spec)" })"
+    $page += "- ``$($c.file)``: $(SafeText $c.change)"
+    if ($c.why) { $page += "  - Why: $(SafeText $c.why)" }
+    if ($c.spec) { $page += "  - Spec: $(SafeText $c.spec)" }
   }
   $page += ''
 }

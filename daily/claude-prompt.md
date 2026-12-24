@@ -29,14 +29,18 @@ For that proposal:
    dynamic changes, and removing the element or attribute mid-operation. Every new code path should have a test.
 4. Write `<proposal>/patch/patch.json` with:
    - `flag`: the runtime feature name.
-   - `summary`: one paragraph on what the patch implements. `gaps`: what it doesn't yet, as a Markdown list.
-     `changes`: what changed since the last patch.
+   - `summary`: what the patch implements. `gaps`: what it doesn't yet, as a Markdown list. `changes`: what changed
+     since the last patch. Lay out `summary` and `changes` as Markdown (`\n` in the JSON): one sentence that sums it up,
+     then short bullets under bold topic labels, such as **API**, **Behavior**, **Styling** and **Accessibility**, or
+     **What changed** and **Tests**. One idea per bullet, never one dense paragraph. Put element names, attributes,
+     properties and code in backticks. `fill-readme.ps1` escapes stray `<tags>` and splits a dense paragraph into
+     bullets, but only as a fallback.
    - `proposal_commit`: `git log -1 --format=%H -- <proposal>/spec <proposal>/tests` in the proposal repo.
    - `regression_tests`: the existing web_tests folders that cover the code you touched, such as
      `external/wpt/html/semantics/forms` or `fast/css`.
    - `perf_benchmarks`: the blink_perf suites that exercise the code you touched, such as `blink_perf.parser`,
      `blink_perf.css`, `blink_perf.dom` or `blink_perf.layout`.
-   - `security_review`: `{ "ok": true|false, "notes": "..." }` from a review of your own diff against
+   - `security_review`: `{ "ok": true|false, "notes": "..." }`, with `notes` as a Markdown list and code in backticks, from a review of your own diff against
      https://chromium.googlesource.com/chromium/src/+/main/docs/security/rule-of-2.md and Blink's security
      guidance. Check: untrusted input parsed in C++ without bounds checks, raw pointers that can dangle (use
      `Member<>` and `WeakMember<>` for garbage-collected objects), integer overflow, script running during layout or

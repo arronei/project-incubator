@@ -72,14 +72,17 @@ Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patc
 
 ## Then write `D:\GitHub\<Family>-Additions\<proposal>\patch\patch.json` (don't commit it; Arron's main session
 publishes) with exactly these keys:
-- `flag`: FeatureName. `summary`: one paragraph on what the patch implements. `gaps`: a Markdown list of what it
-  doesn't implement yet, including anything you couldn't verify by reading. `changes`: "First patch."
+- `flag`: FeatureName. `summary`: what the patch implements, as Markdown: one sentence that sums it up, then short
+  bullets under bold topic labels, such as **API**, **Behavior**, **Styling** and **Accessibility**. One idea per bullet,
+  never one dense paragraph, with element names, attributes, properties and code in backticks. `gaps`: a Markdown list of
+  what it doesn't implement yet, including anything you couldn't verify by reading. `changes`: "First patch.", or for
+  an update the same layout as `summary`.
 - `proposal_commit`: `git -C D:\GitHub\<Family>-Additions log -1 --format=%H -- <proposal>/spec <proposal>/tests`.
 - `regression_tests`: 2 to 5 existing web_tests folders covering the code you touched (check they exist under
   `third_party/blink/web_tests/`), e.g. `external/wpt/css/css-ui`. Keep them modest: under ~600 tests in total.
 - `perf_benchmarks`: 1 or 2 of `blink_perf.css`, `blink_perf.dom`, `blink_perf.layout`, `blink_perf.parser`,
   `blink_perf.paint`, `blink_perf.events`.
-- `security_review`: `{ "ok": true|false, "notes": "..." }`: review your own diff against
+- `security_review`: `{ "ok": true|false, "notes": "..." }`, with `notes` as a Markdown list and code in backticks: review your own diff against
   https://chromium.googlesource.com/chromium/src/+/main/docs/security/rule-of-2.md: untrusted input parsed in C++
   without bounds checks, dangling pointers, integer overflow, script running during style or layout, new IPC,
   anything cross-origin. ok:false if unsure, and say why.
