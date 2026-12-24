@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# One-off build on the VM: put Chromium at one commit, apply one or more patches, build, then stop the VM.
-# Run it inside tmux, so closing the SSH window doesn't stop it:
+# One-off build on the VM: put Chromium at one commit, apply patches (or none, for a plain build), build, run a
+# proposal's tests, then stop the VM. Run it inside tmux, so closing the SSH window doesn't stop it:
 #   tmux new -s build
-#   ~/GitHub/project-incubator/cloud/build-one.sh <chromium-commit> <patch> [<patch> ...]
+#   TESTS=tabs-element ~/GitHub/project-incubator/cloud/build-one.sh <chromium-commit> [<patch> ...]
 # A patch is a file path or an https URL. The commit can be a short hash from the last 60 days of main.
+# TESTS names proposals in HTML-Additions or CSS-Additions. With patches, their tests run with the features on; with
+# no patches, they run as --baseline, which lists the tests that pass on plain Chromium and so prove nothing.
 # If Spot reclaims the VM part way, start it again and run the same command: ninja carries on where it stopped.
 # The VM shuts down 2 minutes after the build ends, pass or fail. KEEP_RUNNING=1 leaves it on.
 # TARGETS (default: chrome) picks what to build.
 set -uo pipefail
 source "$HOME/.incubator.env"
-commit=${1:?usage: $0 <chromium-commit> <patch> [<patch> ...]}
+commit=${1:?usage: $0 <chromium-commit> [<patch> ...]}
 shift
-[[ $# -gt 0 ]] || { echo "usage: $0 <chromium-commit> <patch> [<patch> ...]" >&2; exit 2; }
 targets=${TARGETS:-chrome}
 log=$HOME/build-one.log
 work=$HOME/patches
@@ -56,11 +57,32 @@ gclient sync -D --no-history --force
 
 export GIT_AUTHOR_NAME="Project Incubator" GIT_AUTHOR_EMAIL="incubator@localhost"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-python3 "$INCUBATOR_HOME/tools/apply-patches.py" "${patches[@]}"
-gclient runhooks
+if [[ ${#patches[@]} -gt 0 ]]; then
+  python3 "$INCUBATOR_HOME/tools/apply-patches.py" "${patches[@]}"
+  gclient runhooks
+else
+  echo "No patches: plain Chromium build."
+fi
 
 gn gen out/Default
 start=$(date +%s)
 autoninja -C out/Default $targets
-status=0
 echo "Built $targets in $(( ($(date +%s) - start) / 60 )) minutes."
+
+# The proposal tests, in the build just made. --no-sandbox because Ubuntu 24.04 blocks the user namespaces Chrome's
+# sandbox needs for a locally built browser. The test harness loads from wpt.live.
+test_status=0
+for proposal in ${TESTS:-}; do
+  repo=
+  for r in ${INCUBATOR_REPOS//;/ }; do
+    git -C "$r" pull -q --ff-only || true
+    [[ -d $r/$proposal/tests ]] && repo=$r
+  done
+  if [[ -z $repo ]]; then echo "No tests found for $proposal."; test_status=1; continue; fi
+  mode=(); [[ ${#patches[@]} -eq 0 ]] && mode=(--baseline)
+  echo "== Tests: $proposal ${mode[*]}"
+  (cd "$repo" && CHROME="$INCUBATOR_CHROMIUM/out/Default/chrome" \
+    CHROME_ARGS="--no-sandbox --enable-experimental-web-platform-features --enable-blink-features=HTMLAdditions,CSSAdditions" \
+    node tools/run-tests.mjs "${mode[@]}" "$proposal") || test_status=1
+done
+status=$test_status

@@ -141,12 +141,14 @@ expect the first build to take about three times as long as on the PC.
    ```
    git clone https://github.com/arronei/project-incubator ~/GitHub/project-incubator && BUILD_DIRS=Default ~/GitHub/project-incubator/cloud/setup-vm.sh
    ```
-3. Build a patch at a Chromium commit. The VM stops itself when the build ends; the log is `~/build-one.log`.
+3. Build at a Chromium commit, with patches or none, and run a proposal's tests. With no patches, the tests run as
+   a baseline (what already passes on plain Chromium). The VM stops itself when it's done; the log is
+   `~/build-one.log`.
    ```
    tmux new -s build
    ```
    ```
-   ~/GitHub/project-incubator/cloud/build-one.sh <chromium-commit> <patch-file-or-https-url>
+   TESTS=<proposal> ~/GitHub/project-incubator/cloud/build-one.sh <chromium-commit> [<patch-file-or-https-url>]
    ```
 4. To start it again later, then SSH in as in step 2:
    ```
