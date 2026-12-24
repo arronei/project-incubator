@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T23:53:31Z",
+  "updated": "2026-12-24T23:57:50Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,7 +15,6 @@
     "note": "56 patches applied together"
   },
   "attention": [
-    "1 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
@@ -457,8 +456,8 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 16,
-        "total": 16
+        "passed": 67,
+        "total": 67
       },
       "gates": {
         "works": {
@@ -496,8 +495,8 @@
       "separate": false,
       "spec": "hidden-visually/spec/",
       "demo": "hidden-visually/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
-      "built_on": null,
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Local",
       "written": null,
       "tested": "2026-12-16T04:46:13Z"
     },
@@ -821,22 +820,6 @@
       "built_on": null,
       "written": "2026-12-17T17:39:00Z",
       "tested": "2026-12-18T05:32:22.9172572Z"
-    },
-    {
-      "family": "HTML",
-      "name": "openable-attribute",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "separate": false,
-      "spec": "openable-attribute/spec/",
-      "demo": "openable-attribute/demo/"
     },
     {
       "family": "HTML",
