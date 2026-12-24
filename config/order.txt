@@ -24,6 +24,7 @@ pointer-anchor
 selection
 z-index
 date-media-queries
+astronomy-holiday-media-queries
 system-media-queries
 linked-form-controls
 collector-element
