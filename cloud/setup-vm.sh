@@ -10,7 +10,7 @@ CHROMIUM_DIR=$WORK/chromium
 GITHUB_DIR=$WORK/GitHub
 
 sudo apt-get update
-sudo apt-get install -y git python3 curl wget ca-certificates sysstat
+sudo apt-get install -y git python3 curl wget ca-certificates sysstat tmux
 # PowerShell 7 runs the daily scripts; Node.js runs the proposal test runner.
 source /etc/os-release
 wget -q "https://packages.microsoft.com/config/ubuntu/$VERSION_ID/packages-microsoft-prod.deb" -O /tmp/packages-microsoft-prod.deb
