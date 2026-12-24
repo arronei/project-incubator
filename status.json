@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T00:57:09Z",
+  "updated": "2026-12-24T01:07:12Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "9 proposals need a patch",
+    "8 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1038,17 +1038,18 @@
     {
       "family": "HTML",
       "name": "toggle-button",
-      "patch": null,
+      "patch": "toggle-button.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "ToggleButton",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "toggle-button/spec/",
-      "demo": "toggle-button/demo/"
+      "demo": "toggle-button/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
@@ -1141,7 +1142,7 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "event-state/spec/",
-      "demo": null
+      "demo": "event-state/demo/"
     },
     {
       "family": "CSS",
