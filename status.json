@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T12:46:47Z",
+  "updated": "2026-12-24T14:15:59Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -19,6 +19,7 @@
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
+    "pending-forms: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
     "range-multiple-v2: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
@@ -26,6 +27,8 @@
     "scrollsync-attribute: spec or tests changed since its patch was made",
     "tabs-element: spec or tests changed since its patch was made",
     "tabs-element-v2: spec or tests changed since its patch was made",
+    "tree-element: spec or tests changed since its patch was made",
+    "connectors: spec or tests changed since its patch was made",
     "hit-area: spec or tests changed since its patch was made"
   ],
   "proposals": [
@@ -766,8 +769,8 @@
       "gates": {},
       "verified": null,
       "flag": "PendingForms",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "pending-forms/spec/",
       "demo": "pending-forms/demo/",
@@ -1152,8 +1155,8 @@
       "gates": {},
       "verified": null,
       "flag": "TreeElement",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "tree-element/spec/",
       "demo": "tree-element/demo/",
@@ -1202,8 +1205,8 @@
       "gates": {},
       "verified": null,
       "flag": "CSSConnectors",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "connectors/spec/",
       "demo": "connectors/demo/",
