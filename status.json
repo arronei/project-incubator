@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T06:20:42Z",
+  "updated": "2026-12-24T06:26:24Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -23,8 +23,8 @@
     "range-multiple: spec or tests changed since its patch was made",
     "range-multiple-v2: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
-    "scrollsync-attribute: spec or tests changed since its patch was made",
-    "image-rendering: spec or tests changed since its patch was made"
+    "richtext-attribute: spec or tests changed since its patch was made",
+    "scrollsync-attribute: spec or tests changed since its patch was made"
   ],
   "proposals": [
     {
@@ -983,8 +983,8 @@
       },
       "verified": null,
       "flag": "RichTextAttribute",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": true,
       "spec": "richtext-attribute/spec/",
       "demo": "richtext-attribute/demo/",
@@ -1319,8 +1319,8 @@
       },
       "verified": "2026-12-18T05:40:06Z",
       "flag": "ImageRenderingFilters",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "separate": false,
       "spec": "image-rendering/spec/",
       "demo": "image-rendering/demo/",
