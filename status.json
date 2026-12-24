@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T16:05:32Z",
+  "updated": "2026-12-24T16:22:06Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -24,7 +24,6 @@
     "reveal-attribute: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
     "scrollsync-attribute: spec or tests changed since its patch was made",
-    "switch-element: spec or tests changed since its patch was made",
     "tabs-element: spec or tests changed since its patch was made",
     "tabs-element-v2: spec or tests changed since its patch was made",
     "tree-element: spec or tests changed since its patch was made",
@@ -1041,12 +1040,12 @@
       "gates": {},
       "verified": null,
       "flag": "SwitchElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "switch-element/spec/",
       "demo": "switch-element/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d"
     },
     {
       "family": "HTML",
