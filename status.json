@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T07:27:47Z",
+  "updated": "2026-12-24T10:24:38Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -25,7 +25,8 @@
     "richtext-attribute: spec or tests changed since its patch was made",
     "scrollsync-attribute: spec or tests changed since its patch was made",
     "tabs-element: spec or tests changed since its patch was made",
-    "tabs-element-v2: spec or tests changed since its patch was made"
+    "tabs-element-v2: spec or tests changed since its patch was made",
+    "external-queries: spec or tests changed since its patch was made"
   ],
   "proposals": [
     {
@@ -838,9 +839,12 @@
       "family": "HTML",
       "name": "range-multiple-v2",
       "patch": "range-multiple-v2.patch",
-      "applies": null,
-      "builds": null,
-      "tests": null,
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 135,
+        "total": 141
+      },
       "gates": {},
       "verified": null,
       "flag": "RangeGroupV2",
@@ -1243,8 +1247,8 @@
       },
       "verified": null,
       "flag": "ExternalQueries",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "external-queries/spec/",
       "demo": "external-queries/demo/",
