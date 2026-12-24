@@ -57,3 +57,4 @@ tabs-element-v2
 fit-priority
 pending-forms
 grid-decoration
+toasts
