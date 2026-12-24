@@ -9,4 +9,3 @@ CSS-Additions/line-count-queries
 HTML-Additions/fielderror-element
 HTML-Additions/pending-forms
 HTML-Additions/toasts
-HTML-Additions/toggle-button
