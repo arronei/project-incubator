@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T11:09:01Z",
+  "updated": "2026-12-24T11:54:32Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "4 proposals need a patch",
+    "5 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1110,6 +1110,22 @@
     },
     {
       "family": "HTML",
+      "name": "toasts",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "toasts/spec/",
+      "demo": "toasts/demo/"
+    },
+    {
+      "family": "HTML",
       "name": "toggle-button",
       "patch": "toggle-button.patch",
       "applies": null,
@@ -1174,6 +1190,22 @@
       "spec": "astronomy-holiday-media-queries/spec/",
       "demo": "astronomy-holiday-media-queries/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+    },
+    {
+      "family": "CSS",
+      "name": "connectors",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "connectors/spec/",
+      "demo": "connectors/demo/"
     },
     {
       "family": "CSS",
@@ -1275,18 +1307,19 @@
     {
       "family": "CSS",
       "name": "grid-decoration",
-      "patch": null,
+      "patch": "grid-decoration.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "GridDecoration",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "grid-decoration/spec/",
-      "demo": "grid-decoration/demo/"
+      "demo": "grid-decoration/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
