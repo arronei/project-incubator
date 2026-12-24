@@ -2,7 +2,9 @@
 # One-time setup on the build VM (Ubuntu 24.04), as your own user, not root. Safe to re-run.
 # Gets the tools, the Chromium checkout (a few hours), both build folders, and the repos the daily run uses.
 # Afterwards: sign in to git and Claude, and register the Actions runner (see cloud/README.md).
+# BUILD_DIRS picks the build folders; the small one-off VM only needs Default:  BUILD_DIRS=Default cloud/setup-vm.sh
 set -euo pipefail
+BUILD_DIRS=${BUILD_DIRS:-Default Asan}
 WORK=$HOME
 CHROMIUM_DIR=$WORK/chromium
 GITHUB_DIR=$WORK/GitHub
@@ -37,7 +39,7 @@ cp "$INCUBATOR/CLAUDE.md" .
 grep -qx CLAUDE.md .git/info/exclude || echo CLAUDE.md >> .git/info/exclude
 
 # The same args as the Windows build.
-for dir in Default Asan; do
+for dir in $BUILD_DIRS; do
   mkdir -p "out/$dir"
   src_args=$INCUBATOR/config/args.gn; [[ $dir == Asan ]] && src_args=$INCUBATOR/config/args-asan.gn
   cp "$src_args" "out/$dir/args.gn"
