@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T02:01:25Z",
+  "updated": "2026-12-24T02:06:35Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "7 proposals need a patch",
+    "6 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1251,17 +1251,18 @@
     {
       "family": "CSS",
       "name": "line-count-queries",
-      "patch": null,
+      "patch": "line-count-queries.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "LineCountQueries",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "line-count-queries/spec/",
-      "demo": "line-count-queries/demo/"
+      "demo": "line-count-queries/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
