@@ -1,18 +1,18 @@
 {
-  "updated": "2026-12-24T17:34:22Z",
+  "updated": "2026-12-24T17:42:17Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
   },
   "build": {
-    "state": "not-run",
+    "state": "running",
     "finished": null,
-    "note": "Skipped: detect-only run"
+    "note": "Building 56 patches together on Chromium 82d80ef58c, started 2026-12-24 15:54 UTC; compile errors in 22 patches fixed so far"
   },
   "stack": {
-    "state": "not-run",
+    "state": "ok",
     "conflicts": [],
-    "note": "Skipped: detect-only run"
+    "note": "56 patches applied together"
   },
   "attention": [
     "1 proposals need a patch",
@@ -76,7 +76,8 @@
       "separate": false,
       "spec": "autocurrent-attribute/spec/",
       "demo": "autocurrent-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -109,7 +110,8 @@
       "separate": false,
       "spec": "autosave-attribute/spec/",
       "demo": "autosave-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -157,7 +159,8 @@
       "separate": false,
       "spec": "builtin-commands/spec/",
       "demo": "builtin-commands/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -187,7 +190,8 @@
       "separate": false,
       "spec": "chart-element/spec/",
       "demo": "chart-element/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -204,7 +208,8 @@
       "separate": false,
       "spec": "clearable-attribute/spec/",
       "demo": "clearable-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -237,7 +242,8 @@
       "separate": false,
       "spec": "collector-element/spec/",
       "demo": "collector-element/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -282,7 +288,8 @@
       "separate": false,
       "spec": "confirm-attribute/spec/",
       "demo": "confirm-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -325,7 +332,8 @@
       "separate": false,
       "spec": "enabledby-attribute/spec/",
       "demo": "enabledby-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -342,7 +350,8 @@
       "separate": false,
       "spec": "fielderror-element/spec/",
       "demo": "fielderror-element/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -375,7 +384,8 @@
       "separate": false,
       "spec": "format-attribute/spec/",
       "demo": "format-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -423,7 +433,8 @@
       "separate": false,
       "spec": "formatter-attribute/spec/",
       "demo": "formatter-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -471,7 +482,8 @@
       "separate": false,
       "spec": "hidden-visually/spec/",
       "demo": "hidden-visually/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -501,7 +513,8 @@
       "separate": false,
       "spec": "highlight-attribute/spec/",
       "demo": "highlight-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -529,7 +542,8 @@
       "separate": false,
       "spec": "iframe-poster/spec/",
       "demo": "iframe-poster/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -559,7 +573,8 @@
       "separate": false,
       "spec": "include-element/spec/",
       "demo": "include-element/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -589,7 +604,8 @@
       "separate": false,
       "spec": "json-enctype/spec/",
       "demo": "json-enctype/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -617,7 +633,8 @@
       "separate": false,
       "spec": "json-templates/spec/",
       "demo": "json-templates/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -634,7 +651,8 @@
       "separate": false,
       "spec": "line-numbers/spec/",
       "demo": "line-numbers/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -664,7 +682,8 @@
       "separate": false,
       "spec": "linked-form-controls/spec/",
       "demo": "linked-form-controls/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -709,7 +728,8 @@
       "separate": false,
       "spec": "matchvalue-attribute/spec/",
       "demo": "matchvalue-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -739,7 +759,8 @@
       "separate": false,
       "spec": "note-element/spec/",
       "demo": "note-element/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -756,7 +777,8 @@
       "separate": false,
       "spec": "pending-forms/spec/",
       "demo": "pending-forms/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -789,7 +811,8 @@
       "separate": false,
       "spec": "placeholder-attribute/spec/",
       "demo": "placeholder-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -819,7 +842,8 @@
       "separate": true,
       "spec": "range-multiple/spec/",
       "demo": "range-multiple/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -836,7 +860,8 @@
       "separate": true,
       "spec": "range-multiple-v2/spec/",
       "demo": "range-multiple-v2/demo/",
-      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d"
+      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -866,7 +891,8 @@
       "separate": false,
       "spec": "rating-input/spec/",
       "demo": "rating-input/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -914,7 +940,8 @@
       "separate": false,
       "spec": "relation-attribute/spec/",
       "demo": "relation-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -962,7 +989,8 @@
       "separate": false,
       "spec": "reveal-attribute/spec/",
       "demo": "reveal-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -992,7 +1020,8 @@
       "separate": true,
       "spec": "richtext-attribute/spec/",
       "demo": "richtext-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -1025,7 +1054,8 @@
       "separate": false,
       "spec": "scrollsync-attribute/spec/",
       "demo": "scrollsync-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -1042,7 +1072,8 @@
       "separate": false,
       "spec": "switch-element/spec/",
       "demo": "switch-element/demo/",
-      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d"
+      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -1070,7 +1101,8 @@
       "separate": true,
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
-      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d"
+      "revision": "df21b948ef51927b0d777eb5c22d786389c0022d",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -1087,7 +1119,8 @@
       "separate": false,
       "spec": "tabs-element-v2/spec/",
       "demo": "tabs-element-v2/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -1104,7 +1137,8 @@
       "separate": false,
       "spec": "toasts/spec/",
       "demo": "toasts/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -1121,7 +1155,8 @@
       "separate": false,
       "spec": "toggle-button/spec/",
       "demo": "toggle-button/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -1138,7 +1173,8 @@
       "separate": false,
       "spec": "tree-element/spec/",
       "demo": "tree-element/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "HTML",
@@ -1171,7 +1207,8 @@
       "separate": false,
       "spec": "astronomy-holiday-media-queries/spec/",
       "demo": "astronomy-holiday-media-queries/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1188,7 +1225,8 @@
       "separate": false,
       "spec": "connectors/spec/",
       "demo": "connectors/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1221,7 +1259,8 @@
       "separate": false,
       "spec": "date-media-queries/spec/",
       "demo": "date-media-queries/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1238,7 +1277,8 @@
       "separate": false,
       "spec": "event-state/spec/",
       "demo": "event-state/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1268,7 +1308,8 @@
       "separate": false,
       "spec": "external-queries/spec/",
       "demo": "external-queries/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1285,7 +1326,8 @@
       "separate": false,
       "spec": "fit-priority/spec/",
       "demo": "fit-priority/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1302,7 +1344,8 @@
       "separate": false,
       "spec": "grid-decoration/spec/",
       "demo": "grid-decoration/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1319,7 +1362,8 @@
       "separate": false,
       "spec": "hit-area/spec/",
       "demo": "hit-area/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1362,7 +1406,8 @@
       "separate": false,
       "spec": "image-fallback/spec/",
       "demo": "image-fallback/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1395,7 +1440,8 @@
       "separate": false,
       "spec": "image-rendering/spec/",
       "demo": "image-rendering/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1412,7 +1458,8 @@
       "separate": false,
       "spec": "line-count-queries/spec/",
       "demo": "line-count-queries/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1455,7 +1502,8 @@
       "separate": false,
       "spec": "native-picker-size/spec/",
       "demo": "native-picker-size/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1472,7 +1520,8 @@
       "separate": false,
       "spec": "note-presentations/spec/",
       "demo": "note-presentations/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1489,7 +1538,8 @@
       "separate": false,
       "spec": "obstacles/spec/",
       "demo": "obstacles/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1532,7 +1582,8 @@
       "separate": false,
       "spec": "outline-radius/spec/",
       "demo": "outline-radius/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1565,7 +1616,8 @@
       "separate": false,
       "spec": "pointer-anchor/spec/",
       "demo": "pointer-anchor/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1595,7 +1647,8 @@
       "separate": false,
       "spec": "scroll-sync/spec/",
       "demo": "scroll-sync/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1628,7 +1681,8 @@
       "separate": false,
       "spec": "selection/spec/",
       "demo": "selection/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1658,7 +1712,8 @@
       "separate": false,
       "spec": "system-media-queries/",
       "demo": null,
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1688,7 +1743,8 @@
       "separate": false,
       "spec": "tooltip-pseudo/spec/",
       "demo": "tooltip-pseudo/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1718,7 +1774,8 @@
       "separate": false,
       "spec": "tooltip-template/spec/",
       "demo": "tooltip-template/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1748,7 +1805,8 @@
       "separate": false,
       "spec": "truncated-text-copy/spec/",
       "demo": "truncated-text-copy/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1791,7 +1849,8 @@
       "separate": false,
       "spec": "visibility-visually-hidden/spec/",
       "demo": "visibility-visually-hidden/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     },
     {
       "family": "CSS",
@@ -1821,7 +1880,8 @@
       "separate": false,
       "spec": "z-index/spec/",
       "demo": "z-index/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
+      "built_on": null
     }
   ]
 }
