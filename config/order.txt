@@ -51,3 +51,4 @@ line-count-queries
 obstacles
 fielderror-element
 hit-area
+note-presentations
