@@ -23,7 +23,38 @@ $status = if ($meta.verified) {
 } elseif ($meta.builds -eq $false) { "**Doesn't build yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')); see the results page." }
 elseif ($meta.builds) { "**Builds; not tested yet.** It applied and built with every other patch on the revision above. Test results show here as they come in." }
 else { "**Not built or tested yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')) for the revision above. Build and test results show here as they come in." }
+# Links to a proposal's folders, seen from its patch/ folder. A folder with no page of its own (polyfill/ often has no
+# README) is a 404 on GitHub Pages, so it links to GitHub's listing.
+$root = Split-Path (Resolve-Path $PatchDir)
+function Folder([string]$path) {
+  if ((Test-Path "$root/$path/index.html") -or (Test-Path "$root/$path/README.md")) { "../$path/" }
+  else { "https://github.com/arronei/$Family-Additions/tree/main/$Proposal/$path" }
+}
+$demoHelp = "turns the polyfill off,`n  so what you see comes from the patch, and the badge in the corner says whether your build implements the feature."
+if (Test-Path "$root/spec") {
+  $try = "- [Demo](../polyfill/demo.html?polyfill=off): open it in your build with the flag on. This link $demoHelp`n" +
+    "- [Spec]($(Folder 'spec')): what the feature should do.`n" +
+    "- [Polyfill]($(Folder 'polyfill')): compare your build against it in another browser."
+  $tests = "proposal's [tests]($(Folder 'tests'))"
+} else {
+  # An umbrella proposal, such as system-media-queries: the spec, tests and demos are in a folder for each part.
+  $rows = foreach ($part in Get-ChildItem $root -Directory | Where-Object { Test-Path "$($_.FullName)/spec" }) {
+    $n = $part.Name
+    $links = @(
+      if (Test-Path "$part/polyfill/demo.html") { "[Demo](../$n/polyfill/demo.html?polyfill=off)" }
+      if (Test-Path "$part/demo/index.html") { "[Native demo](../$n/demo/)" }
+      "[Spec]($(Folder "$n/spec"))"
+      if (Test-Path "$part/polyfill") { "[Polyfill]($(Folder "$n/polyfill"))" }
+      if (Test-Path "$part/tests") { "[Tests]($(Folder "$n/tests"))" })
+    "| [$((Get-Content "$part/README.md" -TotalCount 1) -replace '^#\s*')](../$n/) | $($links -join " $([char]0xB7) ") |"
+  }
+  if (-not $rows) { throw "$Proposal has no spec/ folder, and none of its subfolders has one" }
+  $try = "This patch covers several proposals, each with its own pages. Open a demo in your build with the flag on. The Demo link $($demoHelp -replace '\n\s*', ' ') The polyfill is for comparing your build with another browser.`n`n" +
+    "| Proposal | Links |`n| --- | --- |`n" + ($rows -join "`n")
+  $tests = "proposals' tests, linked in the table above,"
+}
 $values = @{
+  TRY = $try; TESTS = $tests
   CHECKS = $checks
   TITLE = $title; PROPOSAL = $Proposal; FAMILY = "$Family Additions"; FLAG = $meta.flag
   PATCH_FILE = "$Proposal.patch"; BRANCH = "incubator/$Proposal"

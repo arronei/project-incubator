@@ -94,14 +94,11 @@ On Windows the browser is `out\Default\chrome.exe`, and on macOS it is
 
 ## Try it
 
-- [Demo](../polyfill/demo.html?polyfill=off): open it in your build with the flag on. This link turns the polyfill off,
-  so what you see comes from the patch, and the badge in the corner says whether your build implements the feature.
-- [Spec](../spec/): what the feature should do.
-- [Polyfill](../polyfill/): compare your build against it in another browser.
+{{TRY}}
 
 ## Run the tests
 
-Run the proposal's [tests](../tests/) against your build:
+Run the {{TESTS}} against your build:
 
 ```sh
 CHROME=/path/to/chromium/src/out/Default/chrome CHROME_ARGS=--enable-blink-features={{FLAG}} node tools/run-tests.mjs {{PROPOSAL}}
