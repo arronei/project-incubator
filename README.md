@@ -1,4 +1,4 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="design/logo/logo-dark.svg"><img src="design/logo/logo.svg" alt="" width="48" height="48" align="center"></picture> Project Incubator
+# <picture><source media="(prefers-color-scheme: dark)" srcset="design/logo/logo-dark.svg"><img src="design/logo/logo.svg" alt="" width="64" height="64" align="absmiddle"></picture>&nbsp; Project Incubator
 
 Daily Chromium patches that prototype the web platform proposals in
 [HTML Additions](https://github.com/arronei/HTML-Additions) and [CSS Additions](https://github.com/arronei/CSS-Additions),
