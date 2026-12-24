@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T20:43:43Z",
+  "updated": "2026-12-24T20:44:11Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,7 +15,7 @@
     "note": "56 patches applied together"
   },
   "attention": [
-    "5 proposals need a patch",
+    "3 proposals need a patch",
     "autocurrent-attribute: spec or tests changed since its patch was made",
     "autosave-attribute: spec or tests changed since its patch was made",
     "builtin-commands: spec or tests changed since its patch was made",
@@ -562,22 +562,6 @@
       "demo": "highlight-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
       "built_on": null
-    },
-    {
-      "family": "HTML",
-      "name": "home",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "separate": false,
-      "spec": "home/",
-      "demo": null
     },
     {
       "family": "HTML",
@@ -1441,22 +1425,6 @@
       "demo": "hit-area/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
       "built_on": null
-    },
-    {
-      "family": "CSS",
-      "name": "home",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "separate": false,
-      "spec": "home/",
-      "demo": null
     },
     {
       "family": "CSS",
