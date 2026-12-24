@@ -46,3 +46,4 @@ chart-element
 richtext-attribute
 external-queries
 toggle-button
+event-state
