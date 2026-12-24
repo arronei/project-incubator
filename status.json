@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T01:21:30Z",
+  "updated": "2026-12-24T01:23:38Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -21,6 +21,7 @@
     "formatter-attribute: spec or tests changed since its patch was made",
     "json-templates: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
+    "range-multiple-v2: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
     "scroll-sync: spec or tests changed since its patch was made"
   ],
@@ -785,8 +786,8 @@
       "gates": {},
       "verified": null,
       "flag": "RangeGroupV2",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "range-multiple-v2/spec/",
       "demo": "range-multiple-v2/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
