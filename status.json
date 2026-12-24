@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T00:21:36Z",
+  "updated": "2026-12-24T00:44:49Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -788,7 +788,7 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "range-multiple-v2/spec/",
-      "demo": null
+      "demo": "range-multiple-v2/demo/"
     },
     {
       "family": "HTML",
