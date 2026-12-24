@@ -5,14 +5,14 @@
     "date": "2026-12-24T07:48:48-08:00"
   },
   "build": {
-    "state": "not-run",
+    "state": "running",
     "finished": null,
-    "note": "Skipped: detect-only run"
+    "note": "Building 56 patches together on Chromium 82d80ef58c, started 2026-12-24 15:49:38Z"
   },
   "stack": {
-    "state": "not-run",
+    "state": "ok",
     "conflicts": [],
-    "note": "Skipped: detect-only run"
+    "note": "56 patches applied together"
   },
   "attention": [
     "1 proposals need a patch",
