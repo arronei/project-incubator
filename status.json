@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T19:15:20Z",
+  "updated": "2026-12-24T19:44:20Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,7 +15,7 @@
     "note": "56 patches applied together"
   },
   "attention": [
-    "2 proposals need a patch",
+    "1 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -653,22 +653,6 @@
       "demo": "line-numbers/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
       "built_on": null
-    },
-    {
-      "family": "HTML",
-      "name": "link-delegation",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "separate": false,
-      "spec": "link-delegation/spec/",
-      "demo": null
     },
     {
       "family": "HTML",
