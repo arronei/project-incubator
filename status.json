@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T10:47:21Z",
+  "updated": "2026-12-24T10:48:29Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "5 proposals need a patch",
+    "4 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -759,18 +759,19 @@
     {
       "family": "HTML",
       "name": "pending-forms",
-      "patch": null,
+      "patch": "pending-forms.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "PendingForms",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "pending-forms/spec/",
-      "demo": "pending-forms/demo/"
+      "demo": "pending-forms/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
