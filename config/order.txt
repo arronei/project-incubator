@@ -45,3 +45,4 @@ highlight-attribute
 chart-element
 richtext-attribute
 external-queries
+toggle-button
