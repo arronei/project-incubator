@@ -5,14 +5,14 @@
     "date": "2026-12-24T07:08:16-08:00"
   },
   "build": {
-    "state": "not-run",
+    "state": "failed",
     "finished": null,
-    "note": "Skipped: detect-only run"
+    "note": "Patches don't apply together on Chromium df21b948ef"
   },
   "stack": {
-    "state": "not-run",
+    "state": "conflicts",
     "conflicts": [],
-    "note": "Skipped: detect-only run"
+    "note": "See the log"
   },
   "attention": [
     "2 proposals need a patch",
