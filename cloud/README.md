@@ -108,6 +108,51 @@ Arron's steps are marked **(you)**: they need your accounts. Nothing here costs 
    gcloud compute disks update chromium-builder --zone=us-central1-a --provisioned-iops=6000 --provisioned-throughput=250
    ```
 
+## Small VM for one-off builds (while quota is low)
+
+Until Google raises the CPU quota (CPUs in all regions is 12 today), the same VM runs as a **c3d-standard-8**: 8 vCPU
+and 32 GB, the largest C3D size under 12 CPUs that has enough memory to link Chrome. It builds one patch at a time by
+hand, with no daily run, so `BUILDER` stays `local`. Once the quota is approved, resize it to the 60 and set it up for
+the daily run as above; the disk and checkout carry over.
+
+| | Spot | On demand |
+| --- | --- | --- |
+| VM, per hour | about $0.09 | about $0.36 |
+| First full build (about 8 h, plus 1 h to sync) | about $0.85 | about $3.30 |
+| Later builds on the same disk (1 to 3 h) | $0.10 to $0.30 | $0.40 to $1.10 |
+| 300 GB disk, billed even while stopped | about $24 a month | same |
+
+Spot uses the standard CPU quota when no Preemptible quota has been granted. If Google refuses Spot anyway,
+`create-vm.sh` creates it on demand. Hard stops: the VM stops 20 hours after any start (`MAX_RUN`), and
+`build-one.sh` stops it 2 minutes after each build. Build times are scaled from the PC (2 h 41 min on 24 cores), so
+expect the first build to take about three times as long as on the PC.
+
+1. **(you)** In Cloud Shell, create the VM:
+   ```
+   git clone https://github.com/arronei/project-incubator && MACHINE_TYPE=c3d-standard-8 DISK_SIZE=300GB MAX_RUN=20h project-incubator/cloud/create-vm.sh project-incubator-517917
+   ```
+2. SSH in and set it up (about 2 hours, mostly the Chromium download), in tmux so a closed window doesn't stop it:
+   ```
+   gcloud compute ssh chromium-builder --zone=us-central1-a
+   ```
+   ```
+   tmux new -s setup
+   ```
+   ```
+   git clone https://github.com/arronei/project-incubator ~/GitHub/project-incubator && BUILD_DIRS=Default ~/GitHub/project-incubator/cloud/setup-vm.sh
+   ```
+3. Build a patch at a Chromium commit. The VM stops itself when the build ends; the log is `~/build-one.log`.
+   ```
+   tmux new -s build
+   ```
+   ```
+   ~/GitHub/project-incubator/cloud/build-one.sh <chromium-commit> <patch-file-or-https-url>
+   ```
+4. To start it again later, then SSH in as in step 2:
+   ```
+   gcloud compute instances start chromium-builder --zone=us-central1-a
+   ```
+
 ## Build-time savings in the pipeline
 
 - The disk keeps the checkout and both build folders, so builds are incremental.
