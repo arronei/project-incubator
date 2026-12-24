@@ -4,6 +4,5 @@ CSS-Additions/fit-priority
 CSS-Additions/hit-area
 CSS-Additions/grid-decoration
 CSS-Additions/connectors
-HTML-Additions/fielderror-element
 HTML-Additions/pending-forms
 HTML-Additions/toasts
