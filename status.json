@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T21:57:48Z",
+  "updated": "2026-12-24T21:58:02Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -1129,6 +1129,32 @@
       "built_on": null,
       "written": "2026-12-22T18:14:18Z",
       "tested": "2026-12-18T05:37:02.3263758Z"
+    },
+    {
+      "family": "HTML",
+      "name": "select-multiple",
+      "patch": "select-multiple.patch",
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": {
+        "review": {
+          "ok": true,
+          "detail": "Independent senior-owner review: correctness, security and compile ok, no blocking findings; minor fixes in 0f8148ad8e456 (flag guard, linear overflow fit, hit-test scope, stale count, disabled-check cost, security notes).",
+          "minutes": null
+        }
+      },
+      "verified": null,
+      "flag": "SelectMultiple",
+      "needs": null,
+      "note": "Not built or tested yet",
+      "separate": false,
+      "spec": "select-multiple/spec/",
+      "demo": "select-multiple/demo/",
+      "revision": null,
+      "built_on": null,
+      "written": "2026-12-24T21:54:49Z",
+      "tested": null
     },
     {
       "family": "HTML",
