@@ -83,6 +83,6 @@ for proposal in ${TESTS:-}; do
   echo "== Tests: $proposal ${mode[*]}"
   (cd "$repo" && CHROME="$INCUBATOR_CHROMIUM/out/Default/chrome" \
     CHROME_ARGS="--no-sandbox --enable-experimental-web-platform-features --enable-blink-features=HTMLAdditions,CSSAdditions" \
-    node tools/run-tests.mjs "${mode[@]}" "$proposal/") || test_status=1
+    node tools/run-tests.mjs "${mode[@]}" "${proposal%/}/") || test_status=1
 done
 status=$test_status
