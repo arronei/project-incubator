@@ -61,6 +61,7 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `config/drafts.txt` | Specs that are still being drafted. The daily run ignores them until their line is removed. |
 | `templates/patch-README.md` | The README for each proposal's `patch/` folder, with placeholders the daily scripts fill in. |
 | `index.html`, `status.json` | The [health dashboard](https://arronei.github.io/project-incubator/). The daily run writes `status.json`, and the page renders it. |
+| `design/` | The [design guide](design/README.md) and the logo files. |
 | `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch to its `patch/` folder with its results, and updates the dashboard. `-DetectOnly` skips the Chromium work. |
 | `daily/gates.ps1` | The five checks: it works, it has no memory errors under AddressSanitizer, it breaks no existing tests, it's no more than 10% slower in a coarse performance screen, and it passed a security review. |
 | `daily/claude-prompt.md` | The daily Claude run, started by `run.ps1` when a proposal needs a new or updated patch. It writes patches in [`config/order.txt`](config/order.txt) order, smallest first, and publishes each as soon as it's written, with no review step; the checks fill in after. Notes on an attempt that didn't pass go in `work/`. |

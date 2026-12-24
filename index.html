@@ -4,151 +4,337 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project Incubator health</title>
+<meta name="description" content="The state of every experimental Chromium patch for the HTML Additions and CSS Additions proposals.">
+<link rel="icon" href="design/logo/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="design/logo/favicon-32.png" sizes="32x32" type="image/png">
 <script>document.documentElement.dataset.theme = localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
 <style>
-  :root { color-scheme: light; --ok: #1a7f37; --bad: #cf222e; --warn: #9a6700; --muted: #6e7781; --line: #d0d7de; }
-  [data-theme=dark] { color-scheme: dark; --ok: #3fb950; --bad: #f85149; --warn: #d29922; --muted: #8b949e; --line: #30363d; }
-  body { background: #fff; color: #1f2328; } a { color: #0969da; }
-  [data-theme=dark] body { background: #0d1117; color: #e6edf3; } [data-theme=dark] a { color: #58a6ff; }
-  /* Same toggle as arronei.github.io/HTML-Additions; both sites share localStorage.theme. */
-  #theme-toggle { position: fixed; top: 12px; right: 12px; z-index: 10; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border: 1px solid #d0d7de; border-radius: 6px; background: #f6f8fa; color: #24292f; cursor: pointer; }
-  #theme-toggle svg { width: 18px; height: 18px; fill: currentColor; }
-  #theme-toggle .sun, [data-theme=dark] #theme-toggle .moon { display: none; }
-  [data-theme=dark] #theme-toggle .sun { display: block; }
-  [data-theme=dark] #theme-toggle { background: #21262d; border-color: #30363d; color: #e6edf3; }
-  body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem auto; padding: 0 1rem; }
-  h1 { margin-bottom: 0; } .muted { color: var(--muted); }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
-  .card { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; }
-  .card h2 { font-size: .85rem; font-weight: 600; margin: 0; color: var(--muted); text-transform: uppercase; }
-  .card p { margin: .25rem 0 0; }
-  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
-  #attention { border-left: 4px solid var(--warn); padding: .25rem 1rem; }
-  #attention:empty { display: none; }
-  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
-  th { font-size: .85rem; color: var(--muted); } code { font-size: .9em; }
-  tbody tr:hover { background: light-dark(#f3f6f9, #161b22); }
-  [role=tablist] { display: flex; gap: .25rem; margin: 2rem 0 0; border-bottom: 1px solid var(--line); }
-  [role=tab] { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
-  [role=tab][aria-selected=true] { color: inherit; border-color: var(--line); background: light-dark(#fff, #0d1117); }
-  .controls { margin: .75rem 0; }
-  tr.group th { font-size: .9rem; color: inherit; padding-top: 1.25rem; border-bottom: 2px solid var(--line); }
-  tbody tr.group:hover { background: none; }
-  th { position: relative; }
-  .tip { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
-  .tip-text { display: none; position: absolute; top: 100%; left: 0; z-index: 5; width: 20rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: light-dark(#fff, #161b22); color: light-dark(#1f2328, #e6edf3); font-weight: normal; font-size: .85rem; line-height: 1.4; box-shadow: 0 4px 12px #0003; }
-  .tip-text.end { left: auto; right: 0; }
-  .tip:is(:hover, :focus):not([data-hide]) + .tip-text { display: block; }
+  /* Colors, type and spacing come from design/README.md. */
+  :root {
+    color-scheme: light;
+    --band: #0f6e74; --page: #ffffff; --text: #141414; --soft: #55554f; --line: #c9c9c4;
+    --tab: #f1f1ed; --mark: #eef8f7; --link: #0f6e74;
+    --ok: #1a7f37; --bad: #cf222e; --warn: #9a6700;
+    --width: 1200px;
+  }
+  [data-theme=dark] {
+    color-scheme: dark;
+    --page: #161615; --text: #f3f3ef; --soft: #b9b9b2; --line: #50504a;
+    --tab: #262624; --mark: #12302f; --link: #7ad9d2;
+    --ok: #3fb950; --bad: #f85149; --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
+  header, main, footer { padding-inline: max(20px, calc(50% - var(--width) / 2)); }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  button, input, select { font: inherit; color: inherit; }
+  h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+  .soft { color: var(--soft); } .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  .ok, .bad, .warn { font-weight: 600; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  [hidden] { display: none !important; }
+
+  header { padding-block: 48px 32px; background: var(--band); color: #ffffff; --link: #ffffff; }
+  .top { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: center; }
+  .name { display: flex; align-items: center; gap: 18px; }
+  h1 { margin: 0; font-size: 48px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; font-weight: 600; line-height: 44px; }
+  #theme { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 2px solid #ffffff; border-radius: 6px; background: none; color: #ffffff; cursor: pointer; }
+  #theme svg { width: 18px; height: 18px; fill: currentColor; }
+  #theme .sun, [data-theme=dark] #theme .moon { display: none; }
+  [data-theme=dark] #theme .sun { display: block; }
+  .intro { max-width: 640px; margin: 16px 0 0; font-size: 19px; line-height: 1.45; }
+
+  main { padding-block: 0 56px; }
+  main > section { padding-top: 36px; }
+  .lead { max-width: 640px; margin: 8px 0 0; color: var(--soft); font-size: 15px; line-height: 1.45; }
+
+  #alerts { padding: 0; margin: 12px 0 0; list-style: none; }
+  #alerts li { padding: 8px 0; border-top: 1px solid var(--line); }
+
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 20px; margin: 16px 0 0; border-block: 1px solid var(--line); }
+  .facts > div { padding: 16px 0; min-width: 0; }
+  .facts dt { font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--soft); }
+  .facts dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+  .facts small { display: block; font-size: 15px; line-height: 1.45; color: var(--soft); }
+
+  /* How many patches are in each state. The buttons under it name every color. */
+  #bar { display: flex; gap: 3px; height: 14px; margin: 20px 0 12px; }
+  #bar i { min-width: 6px; border-radius: 2px; }
+  #bar .bad { background: var(--bad); } #bar .ok { background: var(--ok); } #bar .warn { background: var(--warn); } #bar .none { background: var(--line); }
+  #bar .gap { background: none; border: 2px solid var(--line); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filters button { min-height: 44px; padding: 0 14px; border: 2px solid var(--soft); border-radius: 6px; background: none; font-weight: 600; cursor: pointer; }
+  .filters button:hover { background: var(--mark); }
+  .filters button[aria-pressed=true] { border-color: var(--link); background: var(--link); color: var(--page); }
+  .filters button[aria-pressed=true] span { color: inherit; }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px 20px; align-items: end; margin: 24px 0 0; }
+  .controls label { display: block; margin-bottom: 4px; font-size: 14px; line-height: 1.3; font-weight: 600; }
+  .controls input, .controls select { height: 44px; padding: 0 12px; border: 1px solid var(--soft); border-radius: 6px; background: var(--page); }
+  .controls .find { flex: 0 1 300px; } .controls .find input { width: 100%; }
+
+  .help { margin: 20px 0 0; font-size: 15px; line-height: 1.45; }
+  .help summary { cursor: pointer; font-weight: 600; color: var(--link); width: fit-content; }
+  .help dl { display: grid; grid-template-columns: max-content minmax(0, 640px); gap: 8px 20px; margin: 12px 0 0; }
+  .help dt { font-weight: 600; } .help dd { margin: 0; color: var(--soft); }
+
+  [role=tablist] { display: flex; margin: 28px 0 0; border-bottom: 1px solid var(--line); }
+  [role=tab] { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-bottom: 0; background: var(--tab); color: var(--soft); font-size: 14px; line-height: 1.3; font-weight: 600; cursor: pointer; }
+  [role=tab] + [role=tab] { border-left: 0; }
+  [role=tab]:first-child { border-top-left-radius: 6px; } [role=tab]:last-child { border-top-right-radius: 6px; }
+  [role=tab][aria-selected=true] { background: var(--page); color: var(--text); box-shadow: inset 0 3px var(--link), 0 1px var(--page); }
+  [role=tab]:focus-visible { outline-offset: -3px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+  th, td { padding: 10px 10px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--page); font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--soft); vertical-align: bottom; }
+  .group th { padding-top: 28px; font-weight: 400; color: var(--soft); }
+  .group h3 { display: inline; margin: 0 8px 0 0; font-size: 18px; line-height: 1.3; color: var(--text); }
+  .row:hover { background: var(--mark); }
+  .row.open > * { border-bottom-color: transparent; }
+  .row th { width: 30%; font-weight: 400; }
+  .row th > a { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+  .links { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  .tag { display: block; color: var(--soft); }
+  .check { white-space: nowrap; }
+  .when { min-width: 118px; }
+  .more { min-height: 32px; padding: 0 10px; border: 1px solid var(--soft); border-radius: 6px; background: none; color: var(--link); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .detail td { padding: 0 0 20px; }
+  .detail dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; margin: 0; padding: 4px 0 0; max-width: 900px; }
+  .detail dt { font-weight: 600; } .detail dd { margin: 0; overflow-wrap: anywhere; }
+  .detail ul { margin: 4px 0 0; padding-left: 20px; }
+  #empty { padding: 28px 0; }
+
+  footer { padding-block: 32px; background: #141414; color: #ffffff; --link: #7ad9d2; font-size: 15px; line-height: 1.55; }
+  [data-theme=dark] footer { background: #0b0b0a; }
+  footer p { max-width: 640px; margin: 0; } footer a { text-decoration: underline; }
+
+  @media (max-width: 900px) {
+    .facts { grid-template-columns: 1fr 1fr; }
+    /* Each row becomes a block, and each check names itself. */
+    table, tbody, .row, .detail, .detail td, .group, .group th { display: block; width: 100%; }
+    thead { display: none; }
+    .row { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .row.open { border-bottom: 0; }
+    .row > * { padding: 0; border: 0; }
+    .row > th { width: 100%; }
+    .check::before { content: attr(data-label) " "; color: var(--soft); font-weight: 400; }
+    .when { width: 100%; } .when::before { content: "Last tested "; color: var(--soft); } .when br { display: none; }
+    .help dl, .detail dl { grid-template-columns: 1fr; gap: 0; } .help dd, .detail dd { margin-bottom: 12px; }
+  }
+  @media (max-width: 480px) {
+    header { padding-block: 32px 24px; }
+    .name { gap: 14px; } .name img { width: 48px; height: 48px; } h1 { font-size: 30px; }
+    .facts { grid-template-columns: 1fr; } .facts > div + div { padding-top: 0; }
+    .controls > * { flex: 1 1 100%; } .controls select { width: 100%; }
+    [role=tab] { flex: 1; padding: 0 8px; }
+  }
 </style>
 </head>
 <body>
-<button id="theme-toggle" type="button" aria-label="Toggle light/dark mode" title="Toggle light/dark mode">
-  <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.598 1.591a.75.75 0 0 1 .785-.175 7 7 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786z"/></svg>
-  <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 0a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 8 0zm0 13a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 8 13zM2.343 2.343a.75.75 0 0 1 1.061 0l1.06 1.061a.75.75 0 0 1-1.06 1.06l-1.061-1.06a.75.75 0 0 1 0-1.061zm9.193 9.193a.75.75 0 0 1 1.06 0l1.061 1.06a.75.75 0 0 1-1.06 1.061l-1.061-1.06a.75.75 0 0 1 0-1.061zM0 8a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5H.75A.75.75 0 0 1 0 8zm13 0a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5h-1.5A.75.75 0 0 1 13 8zM2.343 13.657a.75.75 0 0 1 0-1.061l1.06-1.06a.75.75 0 1 1 1.061 1.06l-1.06 1.061a.75.75 0 0 1-1.061 0zm9.193-9.193a.75.75 0 0 1 0-1.06l1.061-1.061a.75.75 0 1 1 1.06 1.06l-1.06 1.061a.75.75 0 0 1-1.061 0z"/></svg>
-</button>
-<h1>Project Incubator health</h1>
-<p class="muted">Daily Chromium patches for <a href="https://arronei.github.io/HTML-Additions/">HTML Additions</a> and
-<a href="https://arronei.github.io/CSS-Additions/">CSS Additions</a>. A patch is published only when it passes every
-<a href="https://github.com/arronei/project-incubator#quality-gates">quality gate</a>. <span id="updated"></span></p>
+<header>
+  <div class="top">
+    <div class="name">
+      <img src="design/logo/logo-on-teal.svg" alt="" width="64" height="64">
+      <h1>Project Incubator</h1>
+    </div>
+    <nav aria-label="Site">
+      <a href="https://arronei.github.io/HTML-Additions/">HTML Additions</a>
+      <a href="https://arronei.github.io/CSS-Additions/">CSS Additions</a>
+      <a href="https://github.com/arronei/project-incubator">GitHub</a>
+      <button id="theme" type="button" aria-label="Toggle light/dark mode" title="Toggle light/dark mode">
+        <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.598 1.591a.75.75 0 0 1 .785-.175 7 7 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786z"/></svg>
+        <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><path d="M8 0v2.5M8 13.5V16M0 8h2.5M13.5 8H16M2.3 2.3l1.8 1.8M11.9 11.9l1.8 1.8M2.3 13.7l1.8-1.8M11.9 4.1l1.8-1.8" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </nav>
+  </div>
+  <p class="intro">Early ideas for HTML and CSS, built into Chromium and tested. This page shows how every patch is doing.</p>
+</header>
 
-<ul id="attention"></ul>
+<main>
+  <section id="attention" hidden>
+    <h2>Needs attention</h2>
+    <ul id="alerts"></ul>
+  </section>
 
-<div class="cards">
-  <div class="card"><h2>Chromium <span class="muted" title="The Chromium commit of the current all-patches run on Local (Arron's Windows PC)">· Local run</span></h2><p id="chromium"></p></div>
-  <div class="card"><h2>Build <span class="muted" title="The current all-patches build on Local">· Local run</span></h2><p id="build"></p></div>
-  <div class="card"><h2>Patches</h2><p id="patches"></p></div>
-  <div class="card"><h2>All patches together <span class="muted" title="Whether every full-build patch applies together on the Local run's Chromium">· Local run</span></h2><p id="stack"></p></div>
-</div>
-<p class="muted">The Chromium, Build and All patches together boxes describe the current all-patches run on Local. Each row shows its own results, from the Chromium commit and computer in its last check, which can be older.</p>
+  <section aria-labelledby="run">
+    <h2 id="run">Current run on Local</h2>
+    <p class="lead">Every patch in the full build, applied and built together on Arron's Windows PC. <span id="updated"></span></p>
+    <dl class="facts">
+      <div><dt>Build</dt><dd id="build"></dd></div>
+      <div><dt>All patches together</dt><dd id="stack"></dd></div>
+      <div><dt>Chromium</dt><dd id="chromium"></dd></div>
+      <div><dt>Patches</dt><dd id="patches"></dd></div>
+    </dl>
+  </section>
 
-<div role="tablist" aria-label="Proposal family">
-  <button role="tab" id="tab-HTML" aria-controls="families">HTML Additions</button>
-  <button role="tab" id="tab-CSS" aria-controls="families">CSS Additions</button>
-</div>
-<p class="controls"><label>Sort by <select id="sort">
-  <option value="name">Name</option>
-  <option value="newest">Last verified, newest first</option>
-  <option value="oldest">Last verified, oldest first</option>
-</select></label></p>
-<div id="families" role="tabpanel"></div>
+  <section aria-labelledby="list">
+    <h2 id="list">Patches by proposal</h2>
+    <p class="lead">Each row shows the patch's own last check, which can be from an older Chromium commit or another computer than the run above.</p>
+    <div id="bar" aria-hidden="true"></div>
+    <div class="filters" id="filters" role="group" aria-label="Show"></div>
+    <div class="controls">
+      <div class="find"><label for="find">Find a proposal</label><input id="find" type="search" autocomplete="off"></div>
+      <div><label for="sort">Sort each group by</label><select id="sort">
+        <option value="name">Name</option>
+        <option value="newest">Last tested, newest first</option>
+        <option value="oldest">Last tested, oldest first</option>
+      </select></div>
+    </div>
+    <details class="help"><summary>What the columns mean</summary><dl id="help"></dl></details>
+    <div role="tablist" aria-label="Proposal family">
+      <button role="tab" id="tab-All" aria-controls="families"></button>
+      <button role="tab" id="tab-HTML" aria-controls="families"></button>
+      <button role="tab" id="tab-CSS" aria-controls="families"></button>
+    </div>
+    <div id="families" role="tabpanel"></div>
+  </section>
+</main>
+
+<footer><p>These patches are experiments. They come with no guarantee that they build, work correctly, or are secure. A patch is published as soon as it's written, and then runs five <a href="https://github.com/arronei/project-incubator#quality-gates">quality checks</a>. One that fails stays published and is flagged here.</p></footer>
 
 <script>
-matchMedia("(prefers-color-scheme: dark)").onchange = e => { if (!localStorage.theme) document.documentElement.dataset.theme = e.matches ? "dark" : "light"; };
-document.getElementById("theme-toggle").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = localStorage.theme = t; };
-// The daily run writes status.json next to this page; this page only renders it.
-const mark = v => v == null ? '<span class="muted">–</span>' : v ? '<span class="ok">✓ yes</span>' : '<span class="bad">✗ no</span>';
-const when = iso => iso ? new Date(iso).toLocaleString() : '–';
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const state = s => ({ ok: '<span class="ok">✓ OK</span>', failed: '<span class="bad">✗ Failed</span>',
-  conflicts: '<span class="bad">✗ Conflicts</span>', running: '<span class="warn">● Running</span>', 'not-run': '<span class="muted">Not run yet</span>',
-  skipped: '<span class="muted">Skipped: nothing changed</span>' }[s] || `<span class="muted">${esc(s)}</span>`);
+const $ = id => document.getElementById(id), root = document.documentElement;
+matchMedia('(prefers-color-scheme: dark)').onchange = e => { if (!localStorage.theme) root.dataset.theme = e.matches ? 'dark' : 'light'; };
+$('theme').onclick = () => { root.dataset.theme = localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
 
-fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
-  const $ = id => document.getElementById(id);
-  const ageHours = (Date.now() - new Date(s.updated)) / 36e5;
-  $('updated').innerHTML = `Updated ${when(s.updated)}` + (ageHours > 26 ? ' <span class="bad">(stale: the daily run may have stopped)</span>' : '');
-  $('attention').innerHTML = s.attention.map(a => `<li>${esc(a)}</li>`).join('');
-  $('chromium').innerHTML = `<a href="https://chromium.googlesource.com/chromium/src/+/${esc(s.chromium.revision)}"><code>${esc(s.chromium.revision.slice(0, 10))}</code></a><br><span class="muted">${when(s.chromium.date)}</span>`;
-  $('build').innerHTML = `${state(s.build.state)}<br><span class="muted">${esc(s.build.note || when(s.build.finished))}${s.build.minutes != null ? `, took ${s.build.minutes} min` : ''}</span>`;
-  const withPatch = s.proposals.filter(p => p.patch), passing = withPatch.filter(p => p.applies && p.builds && p.tests && p.tests.passed === p.tests.total);
-  const current = passing.filter(p => p.revision === s.chromium.revision);
-  $('stack').innerHTML = `${state(s.stack.state)}<br><span class="muted">${esc(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</span>`;
-  const row = p => {
-    // The name links the proposal's spec on its repo's GitHub Pages site (status.json's spec, written by the daily run).
-    const url = `https://arronei.github.io/${p.family}-Additions/${p.spec ?? `${p.name}/spec/`}`;
-    const gateNames = { works: 'Works', memory: 'Memory safety', regressions: 'No regressions', performance: 'Performance', review: 'Security review' };
-    const checks = p.gates ? Object.entries(gateNames).map(([k, label]) => { const g = p.gates[k]; const ok = g && g.ok;
-      return `<span class="${ok ? 'ok' : g && g.ok === false ? 'bad' : 'muted'}" title="${esc(label + (g ? ': ' + g.detail + (g.minutes != null ? ` (${g.minutes} min)` : '') : ': not run'))}">${ok ? '✓' : g && g.ok === false ? '✗' : '–'}</span>`; }).join(' ') : mark(null);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const day = iso => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+const when = iso => new Date(iso).toLocaleString(undefined, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+// Notes written by the scripts hold UTC times such as 2026-12-24 20:42:42Z: show them in the reader's time.
+const local = s => esc(s).replace(/\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d(\.\d+)?)?Z/g, t => when(t.replace(' ', 'T')));
+const commit = r => `<a href="https://chromium.googlesource.com/chromium/src/+/${esc(r)}"><code>${esc(r.slice(0, 10))}</code></a>`;
+const state = s => ({ ok: '<span class="ok">✓ OK</span>', failed: '<span class="bad">✗ Failed</span>', conflicts: '<span class="bad">✗ Conflicts</span>',
+  running: '<span class="warn">● Running</span>', 'not-run': '<span class="soft">Not run yet</span>', skipped: '<span class="soft">Skipped: nothing changed</span>' }[s] || `<span class="soft">${esc(s)}</span>`);
+
+// The seven steps, in the order they run. value: true, false, or null when there is no result.
+const steps = [
+  ['Applies', 'Applies', 'The patch applies cleanly to the Chromium commit under "Last tested". If not, Chromium changed under it, and the patch must be updated before it can build.'],
+  ['Builds', 'Builds', 'Chromium compiles with the patch.'],
+  ['works', 'Its tests', "The proposal's own tests, plus tests in the patch for edge cases, pass with the feature on. The numbers count the proposal's tests."],
+  ['memory', 'Memory', 'Memory safety: no crash, memory error or leak under AddressSanitizer.'],
+  ['regressions', 'Existing tests', "No regressions: Chromium's own tests for the code it touches still pass."],
+  ['performance', 'Speed', 'Performance: no more than 10% slower with the feature on.'],
+  ['review', 'Security', 'A security review of the change found no issue. Doubt counts as a fail.']
+];
+const result = (p, key) => key === 'Applies' ? p.applies : key === 'Builds' ? p.builds : p.gates?.[key]?.ok ?? null;
+const counts = p => {   // the proposal's own tests: from the last pass, or from the attempt that failed
+  if (p.tests) return p.tests;
+  const g = p.gates?.works, m = /^(\d+)\/(\d+) proposal tests/.exec(g?.detail ?? '');
+  return g?.total ? g : m ? { passed: +m[1], total: +m[2] } : null;
+};
+const kinds = {
+  failing: ['Failing', 'bad', 'A step failed. Details says why.'],
+  retest: ['Needs a retest', 'warn', 'The patch changed after it was tested, so these results are for its older version.'],
+  untested: ['Not tested yet', 'none', 'Published, and waiting for its first complete test run.'],
+  passing: ['Passing', 'ok', 'Its own tests pass, and nothing else has failed. Some checks may still be waiting.'],
+  nopatch: ['No patch yet', 'gap', 'Only the spec so far.']
+};
+const tested = p => p.tested ?? p.verified;
+const kind = p => !p.patch ? 'nopatch' : p.applies !== false && p.written && tested(p) && new Date(p.written) > new Date(tested(p)) ? 'retest' : steps.some(([k]) => result(p, k) === false) ? 'failing' : result(p, 'works') ? 'passing' : 'untested';
+const changed = p => p.needs === 'update';                                    // the spec or its tests changed after the patch was written
+
+fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(`the server answered ${r.status}`); return r.json(); }).then(s => {
+  const all = s.proposals, names = new Set(all.map(p => p.name));
+  // An entry such as "toasts: ..." is about one proposal and shows in its row; only the rest needs a place of its own.
+  const about = {}, general = [];
+  for (const a of s.attention) {
+    const name = a.split(': ')[0];
+    if (names.has(name)) (about[name] ??= []).push(a.slice(name.length + 2));
+    else if (!/^\d+ proposals need a patch$/.test(a)) general.push(a);
+  }
+  if ((Date.now() - new Date(s.updated)) / 36e5 > 26) general.unshift("This page is out of date: the daily run may have stopped.");
+  $('attention').hidden = !general.length;
+  $('alerts').innerHTML = general.map(a => `<li><span class="warn" aria-hidden="true">●</span> ${local(a)}</li>`).join('');
+
+  $('updated').textContent = `Updated ${when(s.updated)}.`;
+  $('build').innerHTML = `${state(s.build.state)}<small>${local(s.build.note) || (s.build.finished ? when(s.build.finished) : '')}${s.build.minutes != null ? `, took ${esc(s.build.minutes)} min` : ''}</small>`;
+  $('stack').innerHTML = `${state(s.stack.state)}<small>${local(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</small>`;
+  $('chromium').innerHTML = `${commit(s.chromium.revision)}${s.chromium.date ? `<small>${when(s.chromium.date)}</small>` : ''}`;
+  const withPatch = all.filter(p => p.patch).length;
+  $('patches').innerHTML = `<strong>${withPatch}</strong> of ${all.length} proposals<small>${all.length === withPatch ? 'Every proposal has one' : `${all.length - withPatch} without one`}</small>`;
+  $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')
+    + '<dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Last tested</dt><dd>When the results in the row are from, and on which Chromium commit and computer. Local is Arron\'s Windows PC, Remote is his Linux PC, and Cloud is a Google Cloud machine.</dd>';
+
+  const cell = (p, [key, label]) => {
+    const v = result(p, key), n = key === 'works' && counts(p);
+    const words = v === true ? 'passed' : v === false ? 'failed' : 'not run yet';
+    const body = v == null ? `<span class="soft"><span aria-hidden="true">–</span><span class="sr">${words}</span></span>`
+      : `<span class="${v ? 'ok' : 'bad'}"><span aria-hidden="true">${v ? '✓' : '✗'}</span><span class="sr">${words}</span>${n && (v || n.passed < n.total) ? ` ${n.passed}/${n.total}` : ''}</span>`;
+    return `<td role="cell" class="check" data-label="${label}">${body}</td>`;
+  };
+  const detail = p => {
+    const items = steps.slice(2).filter(([k]) => p.gates?.[k]?.detail).map(([k, label]) => {
+      const g = p.gates[k], [text, failures] = g.detail.split(/\s*New failures: /);
+      return `<dt>${label}: ${g.ok ? '<span class="ok">✓ passed</span>' : g.ok === false ? '<span class="bad">✗ failed</span>' : '<span class="soft">not run yet</span>'}</dt>
+        <dd>${local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
+    for (const a of about[p.name] ?? []) if (!a.startsWith('spec or tests changed')) items.push(`<dt>Note</dt><dd>${local(a)}</dd>`);
+    if (p.revision && !tested(p)) items.push(`<dt>Written for Chromium</dt><dd>${commit(p.revision)}</dd>`);
+    if (p.flag) items.push(`<dt>Flag</dt><dd><code>${esc(p.flag)}</code></dd>`);
+    return items.join('');
+  };
+  const row = (p, i) => {
+    const pages = `https://arronei.github.io/${p.family}-Additions/`, site = pages + p.name, k = kind(p), more = p.patch && detail(p);
     // The patch lives on the proposal repo's Pages site, the same origin as this page, so download saves the file.
-    const site = `https://arronei.github.io/${p.family}-Additions/${p.name}`, diffUrl = `https://arronei.github.io/${p.family}-Additions/diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`;
-    const patch = p.patch ? `<a href="${esc(`${site}/patch/`)}">Info</a> · <a href="${esc(diffUrl)}">Diff</a>${p.demo ? ` · <a href="${esc(`https://arronei.github.io/${p.family}-Additions/${p.demo}`)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<br><a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a> · <a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a>` : mark(null);
-    const tests = p.tests ? `<span class="${p.tests.passed === p.tests.total ? 'ok' : 'bad'}">${p.tests.passed}/${p.tests.total}</span>` : mark(null);
-    return `<tr><td><a href="${url}">${esc(p.name)}</a>${p.separate ? `<br><span class="muted" title="Built and checked on its own, never in the all-patches build">Own build</span>` : ''}</td><td>${patch}</td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}${p.revision ? `<br><a class="muted" href="https://chromium.googlesource.com/chromium/src/+/${esc(p.revision)}"><code>${esc(p.revision.slice(0, 10))}</code></a>` : ''}${p.built_on ? `<br><span class="muted">on ${esc(p.built_on)}</span>` : ''}</td><td class="muted">${esc(p.note)}</td></tr>`;
+    const links = p.patch ? `<div class="links"><a href="${esc(`${site}/patch/`)}">Info</a><a href="${esc(`${pages}diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`)}">Diff</a>${p.demo ? `<a href="${esc(pages + p.demo)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a><a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a></div>` : '';
+    const known = ['Spec or tests changed since the patch was made', 'Not built or tested yet', 'Needs a patch'];
+    const tags = [
+      changed(p) && '<span class="warn">● Spec changed since the patch was written</span>',
+      p.separate && '<span title="Built and checked on its own, never in the all-patches build">Own build</span>',
+      p.note && !known.includes(p.note) && !p.note.startsWith('Failed ') && local(p.note)
+    ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
+    return `<tr role="row" class="row"><th role="rowheader" scope="row"><a href="${esc(pages + (p.spec ?? `${p.name}/spec/`))}">${esc(p.name)}</a>${links}${tags}</th>${k === 'nopatch' ? steps.map(([, l]) => `<td role="cell" class="check" data-label="${l}"><span class="soft">–</span></td>`).join('') : steps.map(x => cell(p, x)).join('')}
+      <td role="cell" class="when">${tested(p) ? day(tested(p)) : '<span class="soft">Not yet</span>'}${p.revision && tested(p) ? `<br> <span class="soft">${commit(p.revision)}</span>` : ''}${p.built_on ? `<br> <span class="soft">on ${esc(p.built_on)}</span>` : ''}</td>
+      <td role="cell">${more ? `<button class="more" type="button" aria-expanded="false" aria-controls="d${i}" aria-label="Details for ${esc(p.name)}">Details</button>` : ''}</td></tr>`
+      + (more ? `<tr role="row" class="detail" id="d${i}" hidden><td role="cell" colspan="10"><dl>${more}</dl></td></tr>` : '');
   };
-  // Every proposal is in stage 0 today, so groups are by verification, not stage.
-  // TODO: arronei: group by stage too once a proposal leaves stage 0 (status.json would need a stage field).
-  const groups = [['Verified', p => p.verified], ['Patch not verified yet', p => p.patch && !p.verified], ['No patch yet', p => !p.patch]];
-  // Header tooltips: shown on hover, on keyboard focus, and on tap (a tap focuses the label). Escape hides them.
-  const tips = {
-    Proposal: 'The proposal, linked to its spec.',
-    Patch: 'Links for the patch: its info page, the side-by-side diff, a native demo when there is one, every test result, and the patch file. A dash means the proposal has no patch yet.',
-    Applies: '✓ yes: the patch applies cleanly to the Chromium commit under "Last verified on". ✗ no: Chromium changed under it and the patch must be updated before it can build. A dash: not tried yet, usually because the patch is new or was just updated.',
-    Builds: '✓ yes: Chromium compiled with the patch. ✗ no: the build failed, so nothing was tested and the last working patch stays published. A dash: not built yet; new and updated patches are published before the next build.',
-    Tests: 'How many of the proposal\'s tests pass with the feature turned on: the spec\'s own tests plus the patch\'s edge cases. Green when all pass, red when any fail (see Results for which). A dash: not run yet.',
-    Checks: 'Five checks, in order: works (its tests pass), memory safety (no crashes or leaks under AddressSanitizer), no regressions (existing Chromium tests still pass), performance (no more than 10% slower), and a security review. ✓ passed, ✗ failed (point at a mark for the reason), a dash: not run yet. A failed check is flagged here; the patch stays published.',
-    'Last verified on': 'When the patch last built and passed its own tests, and the Chromium commit it was checked against. A dash: never verified yet.',
-    Note: 'Anything that needs attention, such as a spec or tests that changed since the patch was made.'
-  };
-  const tipId = k => 'tip-' + k.replace(/\W+/g, '-').toLowerCase();
-  const head = `<thead><tr>${Object.entries(tips).map(([k, t], i, a) => `<th><span class="tip" tabindex="0" aria-describedby="${tipId(k)}">${k}</span><span role="tooltip" id="${tipId(k)}" class="tip-text${i >= a.length - 3 ? ' end' : ''}">${t}</span></th>`).join('')}</tr></thead>`;
-  // Escape hides any open tooltip, even under the mouse, until the pointer leaves or focus moves.
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.tip:hover, .tip:focus').forEach(t => t.dataset.hide = ''); });
-  for (const ev of ['mouseout', 'focusout']) document.addEventListener(ev, e => { if (e.target.classList?.contains('tip')) delete e.target.dataset.hide; });
+
+  const q = new URLSearchParams(location.search), families = ['All', 'HTML', 'CSS'];
+  let family = families.includes(q.get('family')) ? q.get('family') : 'All';
+  let show = kinds[q.get('show')] || q.get('show') === 'changed' ? q.get('show') : '';
+  $('sort').value = q.get('sort') || 'name'; if (!$('sort').value) $('sort').value = 'name';
+  $('find').value = q.get('find') || '';
+
   const render = () => {
-    const by = $('sort').value, t = p => new Date(p.verified || 0);
-    const order = (a, b) => by === 'newest' ? t(b) - t(a) || a.name.localeCompare(b.name) : by === 'oldest' ? t(a) - t(b) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name);
-    const f = family, mine = s.proposals.filter(p => p.family === f);
-    for (const x of ['HTML', 'CSS']) { const tab = $(`tab-${x}`), on = x === f;
-      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1;
-      tab.textContent = `${x} Additions (${s.proposals.filter(p => p.family === x).length})`; }
-    $('families').setAttribute('aria-labelledby', `tab-${f}`);
-    const bodies = groups.map(([label, test]) => { const ps = mine.filter(test).sort(order);
-      return ps.length ? `<tbody><tr class="group"><th colspan="8" scope="colgroup">${label} (${ps.length})</th></tr>${ps.map(row).join('')}</tbody>` : ''; }).join('');
-    $('families').innerHTML = `<table>${head}${bodies}</table>`;
+    const inFamily = all.filter(p => family === 'All' || p.family === family), count = f => inFamily.filter(f).length;
+    for (const f of families) { const on = f === family, tab = $(`tab-${f}`), n = f === 'All' ? all.length : all.filter(p => p.family === f).length;
+      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1; tab.textContent = `${f === 'All' ? 'All' : `${f} Additions`} (${n})`; }
+    $('families').setAttribute('aria-labelledby', `tab-${family}`);
+    const totals = Object.entries(kinds).map(([k, [label, color]]) => [k, label, color, count(p => kind(p) === k)]).filter(t => t[3]);
+    $('bar').innerHTML = totals.map(([, , color, n]) => `<i class="${color}" style="flex: ${n}"></i>`).join('');
+    const mark = { bad: '✗ ', ok: '✓ ', warn: '● ', none: '', gap: '' }, stale = count(changed);
+    const button = (value, html) => `<button type="button" value="${value}" aria-pressed="${show === value}">${html}</button>`;
+    $('filters').innerHTML = button('', `Everything ${inFamily.length}`)
+      + totals.map(([k, label, color, n]) => button(k, `<span class="${color}">${mark[color]}</span>${label} ${n}`)).join('')
+      + (stale || show === 'changed' ? button('changed', `Spec changed ${stale}`) : '');
+    const text = $('find').value.trim().toLowerCase().replace(/\s+/g, '-'), t = p => new Date(tested(p) || 0), by = $('sort').value;
+    const order = (a, b) => (by === 'newest' ? t(b) - t(a) : by === 'oldest' ? t(a) - t(b) : 0) || a.name.localeCompare(b.name);
+    const rows = inFamily.filter(p => (!show || (show === 'changed' ? changed(p) : kind(p) === show)) && p.name.toLowerCase().includes(text)).sort(order);
+    const bodies = Object.entries(kinds).map(([k, [label, , text]]) => { const ps = rows.filter(p => kind(p) === k);
+      return ps.length ? `<tbody role="rowgroup"><tr role="row" class="group"><th role="columnheader" colspan="10" scope="colgroup"><h3>${label} (${ps.length})</h3> ${text}</th></tr>${ps.map(p => row(p, all.indexOf(p))).join('')}</tbody>` : ''; }).join('');
+    $('families').innerHTML = rows.length ? `<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Proposal</th>${steps.map(([, label]) => `<th role="columnheader" scope="col">${label}</th>`).join('')}<th role="columnheader" scope="col">Last tested</th><th role="columnheader" scope="col"><span class="sr">Details</span></th></tr></thead>${bodies}</table>`
+      : '<p id="empty">No proposals match. Clear the search or choose Everything.</p>';
   };
-  const q = new URLSearchParams(location.search);
-  let family = q.get('family') === 'CSS' ? 'CSS' : 'HTML';
-  $('sort').value = q.get('sort') || 'name';
-  // The tab and sort are kept in the address so a view can be bookmarked.
-  const save = () => { const u = new URLSearchParams(); if (family !== 'HTML') u.set('family', family); if ($('sort').value !== 'name') u.set('sort', $('sort').value);
+  // The tab, filter, sort and search are kept in the address so a view can be bookmarked.
+  const save = () => { const u = new URLSearchParams();
+    if (family !== 'All') u.set('family', family); if (show) u.set('show', show); if ($('sort').value !== 'name') u.set('sort', $('sort').value); if ($('find').value.trim()) u.set('find', $('find').value.trim());
     history.replaceState(null, '', u.size ? `?${u}` : location.pathname); render(); };
-  const pick = (x, focus) => { family = x; save(); if (focus) $(`tab-${x}`).focus(); };
-  for (const x of ['HTML', 'CSS']) $(`tab-${x}`).onclick = () => pick(x);
-  document.querySelector('[role=tablist]').onkeydown = e => { const x = { ArrowLeft: family === 'HTML' ? 'CSS' : 'HTML', ArrowRight: family === 'HTML' ? 'CSS' : 'HTML', Home: 'HTML', End: 'CSS' }[e.key];
-    if (x) { e.preventDefault(); pick(x, true); } };
-  $('sort').onchange = save;
+  const pick = (f, focus) => { family = f; save(); if (focus) $(`tab-${f}`).focus(); };
+  for (const f of families) $(`tab-${f}`).onclick = () => pick(f);
+  document.querySelector('[role=tablist]').onkeydown = e => { const i = families.indexOf(family), n = families.length;
+    const f = { ArrowLeft: families[(i + n - 1) % n], ArrowRight: families[(i + 1) % n], Home: families[0], End: families[n - 1] }[e.key];
+    if (f) { e.preventDefault(); pick(f, true); } };
+  $('filters').onclick = e => { const b = e.target.closest('button'); if (!b) return; show = b.value; save(); document.querySelector(`#filters [value="${show}"]`)?.focus(); };
+  $('families').onclick = e => { const b = e.target.closest('.more'); if (!b) return;
+    const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); $(b.getAttribute('aria-controls')).hidden = !open;
+    b.textContent = open ? 'Close' : 'Details'; b.closest('tr').classList.toggle('open', open); };
+  $('sort').onchange = save; $('find').oninput = save;
   render();
-}).catch(e => { document.getElementById('attention').innerHTML = `<li>Couldn't read status.json: ${esc(e.message)}</li>`; });
+}).catch(e => { $('attention').hidden = false; $('alerts').innerHTML = `<li><span class="bad">✗</span> Couldn't read status.json: ${esc(e.message)}</li>`; });
 </script>
 </body>
 </html>

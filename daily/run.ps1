@@ -54,7 +54,11 @@ $proposals = foreach ($repo in $ProposalRepos) {
   foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' -and $_.Name -notlike '_*' -and ((Test-Path "$($_.FullName)/spec") -or (Test-Path "$($_.FullName)/patch")) -and "$repoName/$($_.Name)" -notin $drafts -and -not ((Test-Path "$($_.FullName)/README.md") -and (Select-String "$($_.FullName)/README.md" -Pattern '^\*\*Moved\.\*\*' -Quiet -ErrorAction SilentlyContinue)) }) {   # a "**Moved.**" stub points to the proposal in the other repo
     $name = $dir.Name
     $meta = if (Test-Path "$dir/patch/patch.json") { Get-Content "$dir/patch/patch.json" -Raw | ConvertFrom-Json }
-    $designCommit = git -C $repo log -1 --format=%H -- "$name/spec" "$name/tests"
+    # What changed in the spec or its tests since the patch was written. The tests' README is only a page about them, so
+    # editing it (or a link in it) doesn't make the patch out of date.
+    $designPaths = "$name/spec", "$name/tests", ":(exclude)$name/tests/README.md"
+    $designChange = if ($meta.proposal_commit) { git -C $repo log -1 --format=%H "$($meta.proposal_commit)..HEAD" -- $designPaths }
+                    else { git -C $repo log -1 --format=%H -- $designPaths }
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
                      tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; note = ''
                      separate = $name -in $separateBuilds }
@@ -68,9 +72,13 @@ $proposals = foreach ($repo in $ProposalRepos) {
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
       $p.verified = $meta.verified; $p.revision = $meta.chromium_revision; $p.built_on = $meta.built_on   # Local, Remote or Cloud
+      # When the patch last changed and when its tests last ran, so the dashboard can say that results are for an older version.
+      $results = if (Test-Path "$dir/patch/results.json") { Get-Content "$dir/patch/results.json" -Raw | ConvertFrom-Json }
+      $p.written = $meta.written; $works = $results.gates.works
+      $p.tested = if ($null -ne $works.ok -and $works.ran) { $works.ran } else { $meta.verified }   # ok is null when the tests couldn't run
       if (-not $meta.verified) { $p.note = 'Not built or tested yet' }
       # proposal_commit is the last commit to the spec or tests when the patch was last written.
-      if ($designCommit -and $meta.proposal_commit -ne $designCommit) { $p.needs = 'update'; $p.note = 'Spec or tests changed since the patch was made' }
+      if ($designChange) { $p.needs = 'update'; $p.note = 'Spec or tests changed since the patch was made' }
     }
     $p
   }
@@ -199,6 +207,7 @@ if (-not $DetectOnly) {
       # the Claude run's job. Their last results carry over.
       $skip = @(if (-not (Test-Pending $p 'performance')) { 'performance' }) + @(if (-not $Weekly -and -not (Test-Pending $p 'memory')) { 'memory' })
       $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip
+      if ($null -ne $p.gates.works.ok) { $p.tested = $now }
       $p.tests = if ($p.gates.works.total) { [ordered]@{ passed = $p.gates.works.passed; total = $p.gates.works.total } }
       # Publish early: a patch goes out once it builds and its own tests pass (works). A later check that fails is
       # flagged on its page and the dashboard; it doesn't hold the patch back.
