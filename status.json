@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T14:20:17Z",
+  "updated": "2026-12-24T14:21:17Z",
   "chromium": {
     "revision": "1cd2cacfa66e47869ac549579add041aa1cda013",
     "date": "2026-12-24T06:12:44-08:00"
@@ -27,6 +27,7 @@
     "tabs-element: spec or tests changed since its patch was made",
     "tabs-element-v2: spec or tests changed since its patch was made",
     "tree-element: spec or tests changed since its patch was made",
+    "fit-priority: spec or tests changed since its patch was made",
     "hit-area: spec or tests changed since its patch was made"
   ],
   "proposals": [
@@ -1284,8 +1285,8 @@
       "gates": {},
       "verified": null,
       "flag": "FitPriority",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "fit-priority/spec/",
       "demo": "fit-priority/demo/",
