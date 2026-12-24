@@ -36,6 +36,8 @@ $notProposals = '_layouts', 'daily-patch', 'diff', 'home', 'process', 'resources
 # Specs still being drafted, as <proposal repo>/<folder>: skipped entirely until their line is removed.
 $separateBuilds = @(Get-Content "$incubator/config/separate-builds.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
 $drafts = @(Get-Content "$incubator/config/drafts.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
+# Level 2 specs get no patch yet (Arron): listed, never flagged as needing one.
+$level2 = @(Get-Content "$incubator/config/level2.txt" -ErrorAction SilentlyContinue | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
 $attention = [System.Collections.Generic.List[string]]::new()
 $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
@@ -49,7 +51,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
   Invoke-Git -C $repo pull -q --ff-only | Out-Host   # Out-Host: an autostash message mustn't join the list
   $family = (Split-Path $repo -Leaf) -replace '-Additions$'
   $repoName = Split-Path $repo -Leaf
-  foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' -and $_.Name -notlike '_*' -and "$repoName/$($_.Name)" -notin $drafts -and -not ((Test-Path "$($_.FullName)/README.md") -and (Select-String "$($_.FullName)/README.md" -Pattern '^\*\*Moved\.\*\*' -Quiet -ErrorAction SilentlyContinue)) }) {   # a "**Moved.**" stub points to the proposal in the other repo
+  foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' -and $_.Name -notlike '_*' -and ((Test-Path "$($_.FullName)/spec") -or (Test-Path "$($_.FullName)/patch")) -and "$repoName/$($_.Name)" -notin $drafts -and -not ((Test-Path "$($_.FullName)/README.md") -and (Select-String "$($_.FullName)/README.md" -Pattern '^\*\*Moved\.\*\*' -Quiet -ErrorAction SilentlyContinue)) }) {   # a "**Moved.**" stub points to the proposal in the other repo
     $name = $dir.Name
     $meta = if (Test-Path "$dir/patch/patch.json") { Get-Content "$dir/patch/patch.json" -Raw | ConvertFrom-Json }
     $designCommit = git -C $repo log -1 --format=%H -- "$name/spec" "$name/tests"
@@ -61,7 +63,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
     # The native-only demo (no polyfill), which the dashboard links after Diff, when the proposal has one.
     $p.demo = if (Test-Path "$dir/demo/index.html") { "$name/demo/" }
     if (Test-Path "$incubator/work/$name.md") { $attention.Add("$($name): the last attempt didn't pass every check; see work/$name.md") }
-    if (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
+    if (-not $meta -and "$repoName/$($dir.Name)" -in $level2) { $p.note = 'Level 2: no patch yet' }
+    elseif (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
       $p.verified = $meta.verified; $p.revision = $meta.chromium_revision; $p.built_on = $meta.built_on   # Local, Remote or Cloud
