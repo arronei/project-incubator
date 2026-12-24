@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T01:27:55Z",
+  "updated": "2026-12-24T01:34:16Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "7 proposals need a patch",
+    "6 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1132,17 +1132,18 @@
     {
       "family": "CSS",
       "name": "event-state",
-      "patch": null,
+      "patch": "event-state.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "CSSEventState",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "event-state/spec/",
-      "demo": "event-state/demo/"
+      "demo": "event-state/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
