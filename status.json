@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T05:59:43Z",
+  "updated": "2026-12-24T06:02:39Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -23,7 +23,8 @@
     "range-multiple: spec or tests changed since its patch was made",
     "range-multiple-v2: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
-    "scrollsync-attribute: spec or tests changed since its patch was made"
+    "scrollsync-attribute: spec or tests changed since its patch was made",
+    "image-rendering: spec or tests changed since its patch was made"
   ],
   "proposals": [
     {
@@ -1148,7 +1149,7 @@
       "note": "Needs a patch",
       "separate": false,
       "spec": "astronomy-holiday-media-queries/spec/",
-      "demo": null
+      "demo": "astronomy-holiday-media-queries/demo/"
     },
     {
       "family": "CSS",
@@ -1315,11 +1316,11 @@
       },
       "verified": "2026-12-18T05:40:06Z",
       "flag": "ImageRenderingFilters",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "image-rendering/spec/",
-      "demo": null,
+      "demo": "image-rendering/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
