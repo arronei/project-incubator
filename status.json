@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T05:22:07Z",
+  "updated": "2026-12-24T05:31:26Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -23,6 +23,9 @@
     "range-multiple: spec or tests changed since its patch was made",
     "range-multiple-v2: spec or tests changed since its patch was made",
     "reveal-attribute: spec or tests changed since its patch was made",
+    "scrollsync-attribute: spec or tests changed since its patch was made",
+    "tabs-element: spec or tests changed since its patch was made",
+    "line-count-queries: spec or tests changed since its patch was made",
     "scroll-sync: spec or tests changed since its patch was made"
   ],
   "proposals": [
@@ -985,8 +988,8 @@
       },
       "verified": "2026-12-18T05:37:02Z",
       "flag": "ScrollsyncAttribute",
-      "needs": null,
-      "note": "",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "scrollsync-attribute/spec/",
       "demo": "scrollsync-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1029,8 +1032,8 @@
       },
       "verified": null,
       "flag": "TabsElement",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1048,7 +1051,7 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "tabs-element-v2/spec/",
-      "demo": null
+      "demo": "tabs-element-v2/demo/"
     },
     {
       "family": "HTML",
@@ -1273,8 +1276,8 @@
       "gates": {},
       "verified": null,
       "flag": "LineCountQueries",
-      "needs": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "spec": "line-count-queries/spec/",
       "demo": "line-count-queries/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1334,7 +1337,7 @@
       "needs": "patch",
       "note": "Needs a patch",
       "spec": "note-presentations/spec/",
-      "demo": null
+      "demo": "note-presentations/demo/"
     },
     {
       "family": "CSS",
@@ -1452,7 +1455,7 @@
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
       "spec": "scroll-sync/spec/",
-      "demo": null,
+      "demo": "scroll-sync/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
