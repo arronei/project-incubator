@@ -58,3 +58,4 @@ fit-priority
 pending-forms
 grid-decoration
 toasts
+connectors
