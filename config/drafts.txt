@@ -2,5 +2,4 @@
 # One per line, as <proposal repo>/<folder>. Delete a line when the spec is ready, and the next run picks it up.
 CSS-Additions/grid-decoration
 CSS-Additions/connectors
-HTML-Additions/pending-forms
 HTML-Additions/toasts
