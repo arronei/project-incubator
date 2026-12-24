@@ -49,7 +49,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
   Invoke-Git -C $repo pull -q --ff-only | Out-Host   # Out-Host: an autostash message mustn't join the list
   $family = (Split-Path $repo -Leaf) -replace '-Additions$'
   $repoName = Split-Path $repo -Leaf
-  foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' -and "$repoName/$($_.Name)" -notin $drafts -and -not (Select-String "$($_.FullName)/README.md" -Pattern '^\*\*Moved\.\*\*' -Quiet -ErrorAction SilentlyContinue) }) {   # a "**Moved.**" stub points to the proposal in the other repo
+  foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' -and $_.Name -notlike '_*' -and "$repoName/$($_.Name)" -notin $drafts -and -not ((Test-Path "$($_.FullName)/README.md") -and (Select-String "$($_.FullName)/README.md" -Pattern '^\*\*Moved\.\*\*' -Quiet -ErrorAction SilentlyContinue)) }) {   # a "**Moved.**" stub points to the proposal in the other repo
     $name = $dir.Name
     $meta = if (Test-Path "$dir/patch/patch.json") { Get-Content "$dir/patch/patch.json" -Raw | ConvertFrom-Json }
     $designCommit = git -C $repo log -1 --format=%H -- "$name/spec" "$name/tests"
