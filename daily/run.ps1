@@ -46,7 +46,7 @@ function Save-Json($path, $value) {
 
 # 1. Proposals and what changed since each patch was made.
 $proposals = foreach ($repo in $ProposalRepos) {
-  Invoke-Git -C $repo pull -q --ff-only
+  Invoke-Git -C $repo pull -q --ff-only | Out-Host   # Out-Host: an autostash message mustn't join the list
   $family = (Split-Path $repo -Leaf) -replace '-Additions$'
   $repoName = Split-Path $repo -Leaf
   foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' -and "$repoName/$($_.Name)" -notin $drafts }) {
