@@ -39,7 +39,9 @@ Generic checks that catch most of these:
 
 
 Stacking (found by the 2026-12-23 dry run of every patch, not by a compile):
-- A `case` you add to a switch must carry its own body, or go in the middle of an existing group, never as a bare
+- A `case` you add to a switch must carry its own body, or go BEFORE an existing label of the group (at its start or
+  in its middle), never as a bare `case kX:` right before the group's statement or at the end of your insertion. The same
+  goes for a case placed just above an existing `return`: another patch can insert into that same gap. Never as a bare
   `case kX:` at the end of your insertion. apply-patches.py keeps both patches' insertions in order; another patch's
   `case kY: return ...;` can land right after your bare case, which then silently returns kY's value.
 - Never edit a shared line (an enum's `kLast...` alias, a `a_ || b_ ||` chain, an existing `case` list): insert your
