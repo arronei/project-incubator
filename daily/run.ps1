@@ -64,7 +64,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
     if (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
-      $p.verified = $meta.verified; $p.revision = $meta.chromium_revision
+      $p.verified = $meta.verified; $p.revision = $meta.chromium_revision; $p.built_on = $meta.built_on   # Local, Remote or Cloud
       if (-not $meta.verified) { $p.note = 'Not built or tested yet' }
       # proposal_commit is the last commit to the spec or tests when the patch was last written.
       if ($designCommit -and $meta.proposal_commit -ne $designCommit) { $p.needs = 'update'; $p.note = 'Spec or tests changed since the patch was made' }
@@ -78,6 +78,10 @@ $previous = if (Test-Path "$incubator/status.json") { Get-Content "$incubator/st
 $build = [ordered]@{ state = 'not-run'; finished = $null; note = 'Skipped: detect-only run' }
 $stack = [ordered]@{ state = 'not-run'; conflicts = @(); note = 'Skipped: detect-only run' }
 $revision = git -C $Chromium rev-parse origin/main
+# A detect-only run (publish-written runs one) keeps the last build's tiles: it didn't build anything itself.
+if ($DetectOnly -and $previous.build) {
+  $build = $previous.build; $stack = $previous.stack; if ($previous.chromium.revision) { $revision = $previous.chromium.revision }
+}
 
 if (-not $DetectOnly) {
   if (Get-Process ninja, siso -ErrorAction SilentlyContinue) { throw 'A Chromium build is running. Try again when it finishes.' }

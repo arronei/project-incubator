@@ -54,11 +54,12 @@
 <ul id="attention"></ul>
 
 <div class="cards">
-  <div class="card"><h2>Chromium</h2><p id="chromium"></p></div>
-  <div class="card"><h2>Build</h2><p id="build"></p></div>
+  <div class="card"><h2>Chromium <span class="muted" title="The Chromium commit of the current all-patches run on Local (Arron's Windows PC)">· Local run</span></h2><p id="chromium"></p></div>
+  <div class="card"><h2>Build <span class="muted" title="The current all-patches build on Local">· Local run</span></h2><p id="build"></p></div>
   <div class="card"><h2>Patches</h2><p id="patches"></p></div>
-  <div class="card"><h2>All patches together</h2><p id="stack"></p></div>
+  <div class="card"><h2>All patches together <span class="muted" title="Whether every full-build patch applies together on the Local run's Chromium">· Local run</span></h2><p id="stack"></p></div>
 </div>
+<p class="muted">The Chromium, Build and All patches together boxes describe the current all-patches run on Local. Each row shows its own results, from the Chromium commit and computer in its last check, which can be older.</p>
 
 <div role="tablist" aria-label="Proposal family">
   <button role="tab" id="tab-HTML" aria-controls="families">HTML Additions</button>
@@ -90,7 +91,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
   $('chromium').innerHTML = `<a href="https://chromium.googlesource.com/chromium/src/+/${esc(s.chromium.revision)}"><code>${esc(s.chromium.revision.slice(0, 10))}</code></a><br><span class="muted">${when(s.chromium.date)}</span>`;
   $('build').innerHTML = `${state(s.build.state)}<br><span class="muted">${esc(s.build.note || when(s.build.finished))}${s.build.minutes != null ? `, took ${s.build.minutes} min` : ''}</span>`;
   const withPatch = s.proposals.filter(p => p.patch), passing = withPatch.filter(p => p.applies && p.builds && p.tests && p.tests.passed === p.tests.total);
-  $('patches').innerHTML = `${withPatch.length} of ${s.proposals.length} proposals<br><span class="muted">${passing.length} fully passing</span>`;
+  const current = passing.filter(p => p.revision === s.chromium.revision);
   $('stack').innerHTML = `${state(s.stack.state)}<br><span class="muted">${esc(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</span>`;
   const row = p => {
     // The name links the proposal's spec on its repo's GitHub Pages site (status.json's spec, written by the daily run).
@@ -102,7 +103,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => r.json()).then(s => {
     const site = `https://arronei.github.io/${p.family}-Additions/${p.name}`, diffUrl = `https://arronei.github.io/${p.family}-Additions/diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`;
     const patch = p.patch ? `<a href="${esc(`${site}/patch/`)}">Info</a> · <a href="${esc(diffUrl)}">Diff</a>${p.demo ? ` · <a href="${esc(`https://arronei.github.io/${p.family}-Additions/${p.demo}`)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<br><a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a> · <a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a>` : mark(null);
     const tests = p.tests ? `<span class="${p.tests.passed === p.tests.total ? 'ok' : 'bad'}">${p.tests.passed}/${p.tests.total}</span>` : mark(null);
-    return `<tr><td><a href="${url}">${esc(p.name)}</a>${p.separate ? `<br><span class="muted" title="Built and checked on its own, never in the all-patches build">Own build</span>` : ''}</td><td>${patch}</td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}${p.revision ? `<br><a class="muted" href="https://chromium.googlesource.com/chromium/src/+/${esc(p.revision)}"><code>${esc(p.revision.slice(0, 10))}</code></a>` : ''}</td><td class="muted">${esc(p.note)}</td></tr>`;
+    return `<tr><td><a href="${url}">${esc(p.name)}</a>${p.separate ? `<br><span class="muted" title="Built and checked on its own, never in the all-patches build">Own build</span>` : ''}</td><td>${patch}</td><td>${mark(p.applies)}</td><td>${mark(p.builds)}</td><td>${tests}</td><td>${checks}</td><td>${when(p.verified)}${p.revision ? `<br><a class="muted" href="https://chromium.googlesource.com/chromium/src/+/${esc(p.revision)}"><code>${esc(p.revision.slice(0, 10))}</code></a>` : ''}${p.built_on ? `<br><span class="muted">on ${esc(p.built_on)}</span>` : ''}</td><td class="muted">${esc(p.note)}</td></tr>`;
   };
   // Every proposal is in stage 0 today, so groups are by verification, not stage.
   // TODO: arronei: group by stage too once a proposal leaves stage 0 (status.json would need a stage field).
