@@ -4,7 +4,7 @@
 #   tmux new -s build
 #   TESTS=tabs-element ~/GitHub/project-incubator/cloud/build-one.sh <chromium-commit> [<patch> ...]
 # A patch is a file path or an https URL. The commit can be a short hash from the last 60 days of main.
-# TESTS names proposals in HTML-Additions or CSS-Additions. With patches, their tests run with the features on; with
+# TESTS names proposals in HTML-Additions or CSS-Additions (exact folder names: tabs-element does not include tabs-element-v2). With patches, their tests run with the features on; with
 # no patches, they run as --baseline, which lists the tests that pass on plain Chromium and so prove nothing.
 # If Spot reclaims the VM part way, start it again and run the same command: ninja carries on where it stopped.
 # The VM shuts down 2 minutes after the build ends, pass or fail. KEEP_RUNNING=1 leaves it on.
@@ -83,6 +83,6 @@ for proposal in ${TESTS:-}; do
   echo "== Tests: $proposal ${mode[*]}"
   (cd "$repo" && CHROME="$INCUBATOR_CHROMIUM/out/Default/chrome" \
     CHROME_ARGS="--no-sandbox --enable-experimental-web-platform-features --enable-blink-features=HTMLAdditions,CSSAdditions" \
-    node tools/run-tests.mjs "${mode[@]}" "$proposal") || test_status=1
+    node tools/run-tests.mjs "${mode[@]}" "$proposal/") || test_status=1
 done
 status=$test_status
