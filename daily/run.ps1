@@ -76,7 +76,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
       $results = if (Test-Path "$dir/patch/results.json") { Get-Content "$dir/patch/results.json" -Raw | ConvertFrom-Json }
       $p.written = $meta.written; $works = $results.gates.works
       $p.tested = if ($null -ne $works.ok -and $works.ran) { $works.ran } else { $meta.verified }   # ok is null when the tests couldn't run
-      if (-not $meta.verified) { $p.note = 'Not built or tested yet' }
+      if (-not $meta.verified) { $p.note = if ($meta.builds -and $meta.gates.works.ok -eq $false) { 'Built; some tests fail' } else { 'Not built or tested yet' } }
       # proposal_commit is the last commit to the spec or tests when the patch was last written.
       if ($designChange) { $p.needs = 'update'; $p.note = 'Spec or tests changed since the patch was made' }
     }
