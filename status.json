@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T06:02:39Z",
+  "updated": "2026-12-24T06:12:28Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -15,7 +15,7 @@
     "note": "Skipped: detect-only run"
   },
   "attention": [
-    "6 proposals need a patch",
+    "5 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1072,18 +1072,19 @@
     {
       "family": "HTML",
       "name": "tabs-element-v2",
-      "patch": null,
+      "patch": "tabs-element-v2.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "TabsElementV2",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "tabs-element-v2/spec/",
-      "demo": "tabs-element-v2/demo/"
+      "demo": "tabs-element-v2/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
