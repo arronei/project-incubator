@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T05:45:12Z",
+  "updated": "2026-12-24T05:53:01Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -1192,6 +1192,21 @@
     },
     {
       "family": "CSS",
+      "name": "hit-area",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "spec": "hit-area/spec/",
+      "demo": "hit-area/demo/"
+    },
+    {
+      "family": "CSS",
       "name": "image-fallback",
       "patch": "image-fallback.patch",
       "applies": true,
@@ -1325,17 +1340,18 @@
     {
       "family": "CSS",
       "name": "note-presentations",
-      "patch": null,
+      "patch": "note-presentations.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "NotePresentations",
+      "needs": null,
+      "note": "Not built or tested yet",
       "spec": "note-presentations/spec/",
-      "demo": "note-presentations/demo/"
+      "demo": "note-presentations/demo/",
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "CSS",
