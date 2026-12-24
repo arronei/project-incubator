@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T14:17:26Z",
+  "updated": "2026-12-24T14:18:40Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -28,7 +28,6 @@
     "tabs-element: spec or tests changed since its patch was made",
     "tabs-element-v2: spec or tests changed since its patch was made",
     "tree-element: spec or tests changed since its patch was made",
-    "connectors: spec or tests changed since its patch was made",
     "hit-area: spec or tests changed since its patch was made"
   ],
   "proposals": [
@@ -1205,8 +1204,8 @@
       "gates": {},
       "verified": null,
       "flag": "CSSConnectors",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "connectors/spec/",
       "demo": "connectors/demo/",
