@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-24T15:11:23Z",
+  "updated": "2026-12-24T15:24:52Z",
   "chromium": {
     "revision": "df21b948ef51927b0d777eb5c22d786389c0022d",
     "date": "2026-12-24T07:08:16-08:00"
   },
   "build": {
-    "state": "failed",
+    "state": "not-run",
     "finished": null,
-    "note": "Patches don't apply together on Chromium df21b948ef"
+    "note": "Skipped: detect-only run"
   },
   "stack": {
-    "state": "conflicts",
+    "state": "not-run",
     "conflicts": [],
-    "note": "See the log"
+    "note": "Skipped: detect-only run"
   },
   "attention": [
-    "2 proposals need a patch",
+    "1 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "clearable-attribute: spec or tests changed since its patch was made",
     "formatter-attribute: spec or tests changed since its patch was made",
@@ -1033,18 +1033,19 @@
     {
       "family": "HTML",
       "name": "switch-element",
-      "patch": null,
+      "patch": "switch-element.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {},
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "SwitchElement",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "switch-element/spec/",
-      "demo": null
+      "demo": null,
+      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
     },
     {
       "family": "HTML",
