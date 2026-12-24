@@ -34,6 +34,7 @@ $ErrorActionPreference = 'Stop'
 $incubator = Split-Path $PSScriptRoot
 $notProposals = '_layouts', 'daily-patch', 'diff', 'process', 'resources', 'tools', 'support'   # diff: the side-by-side patch viewer
 # Specs still being drafted, as <proposal repo>/<folder>: skipped entirely until their line is removed.
+$separateBuilds = @(Get-Content "$incubator/config/separate-builds.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
 $drafts = @(Get-Content "$incubator/config/drafts.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
 $attention = [System.Collections.Generic.List[string]]::new()
 $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -53,7 +54,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $meta = if (Test-Path "$dir/patch/patch.json") { Get-Content "$dir/patch/patch.json" -Raw | ConvertFrom-Json }
     $designCommit = git -C $repo log -1 --format=%H -- "$name/spec" "$name/tests"
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
-                     tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; note = '' }
+                     tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; note = ''
+                     separate = $name -in $separateBuilds }
     # Where the dashboard links the proposal's name: its spec on GitHub Pages, or the proposal's own page if it has none there.
     $p.spec = if (Test-Path "$dir/spec/index.html") { "$name/spec/" } else { "$name/" }
     # The native-only demo (no polyfill), which the dashboard links after Diff, when the proposal has one.
