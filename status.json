@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T05:58:26Z",
+  "updated": "2026-12-24T05:59:43Z",
   "chromium": {
     "revision": "61a560101de54269f45d8524b14320b98ca350be",
     "date": "2026-12-16T09:58:05-08:00"
@@ -69,6 +69,7 @@
       "flag": "AutocurrentAttribute",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "autocurrent-attribute/spec/",
       "demo": "autocurrent-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -101,6 +102,7 @@
       "flag": "AutosaveAttribute",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "autosave-attribute/spec/",
       "demo": "autosave-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -148,6 +150,7 @@
       "flag": "BuiltinCommands",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
+      "separate": false,
       "spec": "builtin-commands/spec/",
       "demo": "builtin-commands/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -177,6 +180,7 @@
       "flag": "ChartElement",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "chart-element/spec/",
       "demo": "chart-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -193,6 +197,7 @@
       "flag": "ClearableAttribute",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
+      "separate": false,
       "spec": "clearable-attribute/spec/",
       "demo": "clearable-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -225,6 +230,7 @@
       "flag": "CollectorElement",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "collector-element/spec/",
       "demo": "collector-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -269,6 +275,7 @@
       "flag": "ConfirmAttribute",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "confirm-attribute/spec/",
       "demo": "confirm-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -311,6 +318,7 @@
       "flag": "EnabledbyAttribute",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "enabledby-attribute/spec/",
       "demo": "enabledby-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -327,6 +335,7 @@
       "flag": "FieldErrorElement",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "fielderror-element/spec/",
       "demo": "fielderror-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -359,6 +368,7 @@
       "flag": "FormatAttribute",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "format-attribute/spec/",
       "demo": "format-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -406,6 +416,7 @@
       "flag": "FormatterAttribute",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
+      "separate": false,
       "spec": "formatter-attribute/spec/",
       "demo": "formatter-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -453,6 +464,7 @@
       "flag": "HiddenVisually,CSSRevealedPseudoClass",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "hidden-visually/spec/",
       "demo": "hidden-visually/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -482,6 +494,7 @@
       "flag": "HighlightAttribute",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "highlight-attribute/spec/",
       "demo": "highlight-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -509,6 +522,7 @@
       "flag": "IframePoster",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "iframe-poster/spec/",
       "demo": "iframe-poster/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -538,6 +552,7 @@
       "flag": "IncludeElement",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "include-element/spec/",
       "demo": "include-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -567,6 +582,7 @@
       "flag": "JsonEnctype",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "json-enctype/spec/",
       "demo": "json-enctype/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -594,6 +610,7 @@
       "flag": "JsonTemplates",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
+      "separate": false,
       "spec": "json-templates/spec/",
       "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -610,6 +627,7 @@
       "flag": "LineNumbers",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "line-numbers/spec/",
       "demo": "line-numbers/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -639,6 +657,7 @@
       "flag": "LinkedFormControls",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "linked-form-controls/spec/",
       "demo": "linked-form-controls/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -683,6 +702,7 @@
       "flag": "MatchValueAttribute",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "matchvalue-attribute/spec/",
       "demo": "matchvalue-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -712,6 +732,7 @@
       "flag": "NoteElement",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "note-element/spec/",
       "demo": "note-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -728,6 +749,7 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
+      "separate": false,
       "spec": "note-presentations/spec/",
       "demo": null
     },
@@ -759,6 +781,7 @@
       "flag": "PlaceholderAttribute",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "placeholder-attribute/spec/",
       "demo": "placeholder-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -788,6 +811,7 @@
       "flag": "RangeMultiple",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
+      "separate": true,
       "spec": "range-multiple/spec/",
       "demo": "range-multiple/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -804,6 +828,7 @@
       "flag": "RangeGroupV2",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
+      "separate": true,
       "spec": "range-multiple-v2/spec/",
       "demo": "range-multiple-v2/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -833,6 +858,7 @@
       "flag": "RatingInput,ClearableAttribute",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "rating-input/spec/",
       "demo": "rating-input/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -880,6 +906,7 @@
       "flag": "RelationAttribute",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "relation-attribute/spec/",
       "demo": "relation-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -927,6 +954,7 @@
       "flag": "RevealAttribute,CSSRevealedPseudoClass",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
+      "separate": false,
       "spec": "reveal-attribute/spec/",
       "demo": "reveal-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -956,6 +984,7 @@
       "flag": "RichTextAttribute",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": true,
       "spec": "richtext-attribute/spec/",
       "demo": "richtext-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -988,6 +1017,7 @@
       "flag": "ScrollsyncAttribute",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
+      "separate": false,
       "spec": "scrollsync-attribute/spec/",
       "demo": "scrollsync-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1004,6 +1034,7 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
+      "separate": false,
       "spec": "switch-element/spec/",
       "demo": null
     },
@@ -1032,6 +1063,7 @@
       "flag": "TabsElement",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": true,
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1048,6 +1080,7 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
+      "separate": false,
       "spec": "tabs-element-v2/spec/",
       "demo": "tabs-element-v2/demo/"
     },
@@ -1063,6 +1096,7 @@
       "flag": "ToggleButton",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "toggle-button/spec/",
       "demo": "toggle-button/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1079,6 +1113,7 @@
       "flag": "TreeElement",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "tree-element/spec/",
       "demo": "tree-element/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1095,6 +1130,7 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
+      "separate": false,
       "spec": "tree-selection/spec/",
       "demo": null
     },
@@ -1110,6 +1146,7 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
+      "separate": false,
       "spec": "astronomy-holiday-media-queries/spec/",
       "demo": null
     },
@@ -1141,6 +1178,7 @@
       "flag": "DateMediaQueries",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "date-media-queries/spec/",
       "demo": "date-media-queries/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1157,6 +1195,7 @@
       "flag": "CSSEventState",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "event-state/spec/",
       "demo": "event-state/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1186,6 +1225,7 @@
       "flag": "ExternalQueries",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "external-queries/spec/",
       "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1202,6 +1242,7 @@
       "flag": null,
       "needs": "patch",
       "note": "Needs a patch",
+      "separate": false,
       "spec": "hit-area/spec/",
       "demo": "hit-area/demo/"
     },
@@ -1243,6 +1284,7 @@
       "flag": "ImageFallback",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "image-fallback/spec/",
       "demo": "image-fallback/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1275,6 +1317,7 @@
       "flag": "ImageRenderingFilters",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "image-rendering/spec/",
       "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1291,6 +1334,7 @@
       "flag": "LineCountQueries",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "line-count-queries/spec/",
       "demo": "line-count-queries/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1333,6 +1377,7 @@
       "flag": "NativePickerSize",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "native-picker-size/spec/",
       "demo": "native-picker-size/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1349,6 +1394,7 @@
       "flag": "NotePresentations",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "note-presentations/spec/",
       "demo": "note-presentations/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1365,6 +1411,7 @@
       "flag": "PositionAvoid",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "obstacles/spec/",
       "demo": "obstacles/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1407,6 +1454,7 @@
       "flag": "OutlineRadius",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "outline-radius/spec/",
       "demo": "outline-radius/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1439,6 +1487,7 @@
       "flag": "PointerAnchor",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "pointer-anchor/spec/",
       "demo": "pointer-anchor/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1468,6 +1517,7 @@
       "flag": "ScrollSync",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "scroll-sync/spec/",
       "demo": "scroll-sync/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1500,6 +1550,7 @@
       "flag": "SelectionProperty",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "selection/spec/",
       "demo": "selection/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1529,6 +1580,7 @@
       "flag": "SystemMediaQueries",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "system-media-queries/",
       "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1558,6 +1610,7 @@
       "flag": "TooltipPseudo",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "tooltip-pseudo/spec/",
       "demo": "tooltip-pseudo/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1587,6 +1640,7 @@
       "flag": "TooltipTemplate",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "tooltip-template/spec/",
       "demo": "tooltip-template/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1616,6 +1670,7 @@
       "flag": "TruncatedTextCopy",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "truncated-text-copy/spec/",
       "demo": "truncated-text-copy/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1658,6 +1713,7 @@
       "flag": "VisibilityVisuallyHidden",
       "needs": null,
       "note": "",
+      "separate": false,
       "spec": "visibility-visually-hidden/spec/",
       "demo": "visibility-visually-hidden/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
@@ -1687,6 +1743,7 @@
       "flag": "RelativeZIndex",
       "needs": null,
       "note": "Not built or tested yet",
+      "separate": false,
       "spec": "z-index/spec/",
       "demo": "z-index/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044"
