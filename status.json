@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T23:50:10Z",
+  "updated": "2026-12-24T23:53:31Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,6 +15,7 @@
     "note": "56 patches applied together"
   },
   "attention": [
+    "1 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
@@ -820,6 +821,22 @@
       "built_on": null,
       "written": "2026-12-17T17:39:00Z",
       "tested": "2026-12-18T05:32:22.9172572Z"
+    },
+    {
+      "family": "HTML",
+      "name": "openable-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "openable-attribute/spec/",
+      "demo": "openable-attribute/demo/"
     },
     {
       "family": "HTML",
