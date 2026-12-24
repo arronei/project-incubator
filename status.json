@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T20:44:11Z",
+  "updated": "2026-12-24T21:10:04Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,7 +15,6 @@
     "note": "56 patches applied together"
   },
   "attention": [
-    "3 proposals need a patch",
     "autocurrent-attribute: spec or tests changed since its patch was made",
     "autosave-attribute: spec or tests changed since its patch was made",
     "builtin-commands: spec or tests changed since its patch was made",
@@ -1169,22 +1168,6 @@
     },
     {
       "family": "HTML",
-      "name": "tests",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "separate": false,
-      "spec": "tests/",
-      "demo": null
-    },
-    {
-      "family": "HTML",
       "name": "toasts",
       "patch": "toasts.patch",
       "applies": null,
@@ -1247,8 +1230,8 @@
       "gates": null,
       "verified": null,
       "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "needs": null,
+      "note": "Level 2: no patch yet",
       "separate": false,
       "spec": "tree-selection/spec/",
       "demo": null
@@ -1775,22 +1758,6 @@
       "demo": null,
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
       "built_on": null
-    },
-    {
-      "family": "CSS",
-      "name": "tests",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
-      "separate": false,
-      "spec": "tests/",
-      "demo": null
     },
     {
       "family": "CSS",
