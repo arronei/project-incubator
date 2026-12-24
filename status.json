@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-24T15:05:28Z",
+  "updated": "2026-12-24T15:11:18Z",
   "chromium": {
-    "revision": "1cd2cacfa66e47869ac549579add041aa1cda013",
-    "date": "2026-12-24T06:12:44-08:00"
+    "revision": "df21b948ef51927b0d777eb5c22d786389c0022d",
+    "date": "2026-12-24T07:08:16-08:00"
   },
   "build": {
     "state": "not-run",
