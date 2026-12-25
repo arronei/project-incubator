@@ -23,7 +23,7 @@
 param(
   # Defaults are the Windows PC; the cloud VM sets INCUBATOR_CHROMIUM and INCUBATOR_REPOS (cloud/setup-vm.sh).
   [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
-  [string[]]$ProposalRepos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions') }),
+  [string[]]$ProposalRepos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions', 'D:\GitHub\JavaScript-Additions') }),
   [switch]$DetectOnly,  # no Chromium work: only detect changes and refresh status.json
   [switch]$NoPush,
   [switch]$NoClaude,

@@ -1,7 +1,7 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="design/logo/logo-dark.svg"><img src="design/logo/logo.svg" alt="" width="64" height="64" align="absmiddle"></picture>&nbsp; Project Incubator
 
 Daily Chromium patches that prototype the web platform proposals in
-[HTML Additions](https://github.com/arronei/HTML-Additions) and [CSS Additions](https://github.com/arronei/CSS-Additions),
+[HTML Additions](https://github.com/arronei/HTML-Additions), [CSS Additions](https://github.com/arronei/CSS-Additions) and [JavaScript Additions](https://github.com/arronei/JavaScript-Additions),
 so each proposal can run natively in Chromium, behind a runtime flag, and be tested against its conformance tests.
 
 This repository holds the settings and the daily logic. The patches live with their proposals, in a `patch/` folder in

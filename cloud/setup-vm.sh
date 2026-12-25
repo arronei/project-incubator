@@ -24,7 +24,7 @@ sudo apt-get install -y nodejs
 export PATH="$WORK/depot_tools:$PATH"
 
 mkdir -p "$GITHUB_DIR"
-for repo in project-incubator HTML-Additions CSS-Additions; do
+for repo in project-incubator HTML-Additions CSS-Additions JavaScript-Additions; do
   [[ -d $GITHUB_DIR/$repo ]] || git clone "https://github.com/arronei/$repo.git" "$GITHUB_DIR/$repo"
 done
 INCUBATOR=$GITHUB_DIR/project-incubator
@@ -49,7 +49,7 @@ done
 cat > "$WORK/.incubator.env" <<ENV
 export PATH="$WORK/depot_tools:\$PATH"
 export INCUBATOR_CHROMIUM="$CHROMIUM_DIR/src"
-export INCUBATOR_REPOS="$GITHUB_DIR/HTML-Additions;$GITHUB_DIR/CSS-Additions"
+export INCUBATOR_REPOS="$GITHUB_DIR/HTML-Additions;$GITHUB_DIR/CSS-Additions;$GITHUB_DIR/JavaScript-Additions"
 export INCUBATOR_HOME="$INCUBATOR"
 ENV
 echo "Setup done. Next: the sign-ins and the runner in cloud/README.md."

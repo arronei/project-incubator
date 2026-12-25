@@ -81,7 +81,7 @@ The steps marked **(you)** need your own accounts. Nothing here costs money unti
    git clone https://github.com/arronei/project-incubator ~/GitHub/project-incubator && ~/GitHub/project-incubator/cloud/setup-vm.sh
    ```
 6. **(you)** On the VM, sign in to the two things the daily run uses:
-   - **GitHub push access** to project-incubator, HTML-Additions and CSS-Additions: a fine-grained token with
+   - **GitHub push access** to project-incubator, HTML-Additions, CSS-Additions and JavaScript-Additions: a fine-grained token with
      Contents read and write on those three repos only.
      ```
      git config --global credential.helper store && git config --global user.name "Project Incubator" && git config --global user.email "<your noreply address>"
