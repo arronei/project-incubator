@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T09:25:02Z",
+  "updated": "2026-12-25T09:30:02Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,6 +15,7 @@
     "note": "56 patches applied together"
   },
   "attention": [
+    "2 proposals need a patch",
     "pending-forms: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
     "range-multiple-v2: spec or tests changed since its patch was made",
@@ -306259,6 +306260,38 @@
       "built_on": "Local",
       "written": "2026-12-17T08:16:10Z",
       "tested": "2026-12-25T05:21:02.3208907Z"
+    },
+    {
+      "family": "JavaScript",
+      "name": "expiring-storage",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "expiring-storage/spec/",
+      "demo": "expiring-storage/demo/"
+    },
+    {
+      "family": "JavaScript",
+      "name": "form-objects",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "form-objects/spec/",
+      "demo": "form-objects/demo/"
     }
   ]
 }
