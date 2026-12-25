@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T02:14:54Z",
+  "updated": "2026-12-25T02:38:00Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -39213,8 +39213,8 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 184,
-        "total": 195
+        "passed": 223,
+        "total": 224
       },
       "gates": {
         "works": {
