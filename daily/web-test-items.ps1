@@ -40,11 +40,20 @@ function Walk($node, $path) {
       elseif ($r.is_flaky -or ($r.is_unexpected -and $runs -contains 'PASS')) { 'flaky' }
       elseif (-not $r.is_unexpected) { if ($runs -contains 'PASS') { 'passed' } else { 'expected failure' } }
       elseif ($known[$test]) { 'known failure' } else { 'failed' }
+    # A testharness test whose only non-passing subtests are PRECONDITION_FAILED couldn't be checked in this browser:
+    # shown as skipped (couldn't be checked), never as a pass.
+    $precond = $false
+    if ($status -eq 'failed' -and -not ($runs | Where-Object { $_ -notin 'FAIL', 'TEXT' })) {
+      $out = Join-Path $Dir (($test -replace '\.[^./]+$', '') + '-actual.txt')
+      $bad = @(if (Test-Path $out) { Get-Content $out | Where-Object { $_ -match '^\[(FAIL|TIMEOUT|NOTRUN|PRECONDITION_FAILED)\]' } })
+      if ($bad -and -not @($bad | Where-Object { $_ -notmatch '^\[PRECONDITION_FAILED\]' })) { $status = 'skipped'; $precond = $true }
+    }
     $reason = switch ($status) {
       'known failure' { $known[$test] }
       'skipped' {
         $hit = $expectations | Where-Object { $test -eq $_.path -or $test.StartsWith($_.path.TrimEnd('/') + '/') } | Select-Object -First 1
-        if ($test -match '-manual\.') { 'A manual test: it needs a person, so run_web_tests never runs it.' }
+        if ($precond) { "Couldn't be checked in Chrome here: every subtest that didn't pass had a failed precondition (PRECONDITION_FAILED)." }
+        elseif ($test -match '-manual\.') { 'A manual test: it needs a person, so run_web_tests never runs it.' }
         elseif ($hit) { "Chromium's $($hit.file) skips it$(if ($hit.comment) { ": $($hit.comment)" }) (``$($hit.line)``)" }
         else { "Chromium's test expectations skip it on this platform." } }
       'expected failure' { "Chromium's test expectations already expect it to fail: $($r.expected)." }
