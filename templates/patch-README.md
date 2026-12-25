@@ -119,3 +119,12 @@ vpython3 third_party/blink/tools/run_web_tests.py -t Default --additional-driver
 Report problems with the patch, such as a crash or a difference from the spec, in this repository's
 [issues]({{REPO_URL}}/issues) with "{{PROPOSAL}} patch" in the title. Say which patch and revision you used. Feedback on
 the design goes in the proposal's issues too, without "patch" in the title.
+
+## License and credit
+
+You can use, change and share the patch under the [BSD 3-Clause License]({{REPO_URL}}/blob/main/LICENSE), as long as you
+keep its copyright notice. Chromium's own code in it stays under
+[Chromium's license](https://chromium.googlesource.com/chromium/src/+/main/LICENSE). To credit it, you can copy this
+line:
+
+> Based on [{{TITLE}}]({{REPO_URL}}/tree/main/{{PROPOSAL}}) by Arron Eicholz

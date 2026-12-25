@@ -74,3 +74,12 @@ These patches are experiments for trying out proposals. They aren't code that's 
 2. Copy `config/.gclient` beside `src`, and `CLAUDE.md` into `src` (add `CLAUDE.md` to `src/.git/info/exclude`).
 3. Create the build directory and copy `config/args.gn` into it: `gn gen out\Default`, then replace `out\Default\args.gn`.
 4. Build: `autoninja -C out\Default chrome`.
+
+## License and credit
+
+Everything in this repository is under the [BSD 3-Clause License](LICENSE). You can use, change and share it, as long
+as you keep the copyright notice. The patches live with their proposals, under those repositories' licenses.
+
+To credit the project, you can copy this line:
+
+> Based on [Project Incubator](https://github.com/arronei/project-incubator) by Arron Eicholz
