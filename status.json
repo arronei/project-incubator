@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T07:29:01Z",
+  "updated": "2026-12-25T08:25:06Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -136420,7 +136420,7 @@
       "demo": "richtext-attribute/demo/",
       "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
       "built_on": null,
-      "written": "2026-12-23T23:14:26Z",
+      "written": "2026-12-25T08:25:02Z",
       "tested": "2026-12-18T05:36:37.4241201Z"
     },
     {
