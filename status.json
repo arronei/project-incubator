@@ -7,14 +7,15 @@
   "build": {
     "state": "running",
     "finished": null,
-    "note": "Building 60 patches together on Chromium dc3b9634bb, started 2026-12-25 09:51:22Z"
+    "note": "Building 59 patches together on Chromium dc3b9634bb, started 2026-12-25 09:51:22Z"
   },
   "stack": {
     "state": "conflicts",
     "conflicts": [
-      "toolbar-element"
+      "toolbar-element",
+      "link-delegation"
     ],
-    "note": "60 patches applied together"
+    "note": "59 patches applied together"
   },
   "attention": [
     "2 proposals need a patch",
