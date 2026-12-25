@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T01:50:25Z",
+  "updated": "2026-12-25T01:53:29Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,6 +15,7 @@
     "note": "56 patches applied together"
   },
   "attention": [
+    "3 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
@@ -366,6 +367,22 @@
       "built_on": null,
       "written": "2026-12-24T05:32:01Z",
       "tested": null
+    },
+    {
+      "family": "HTML",
+      "name": "filterable-select",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "filterable-select/spec/",
+      "demo": "filterable-select/demo/"
     },
     {
       "family": "HTML",
@@ -828,6 +845,22 @@
     },
     {
       "family": "HTML",
+      "name": "openable-attribute",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "openable-attribute/spec/",
+      "demo": "openable-attribute/demo/"
+    },
+    {
+      "family": "HTML",
       "name": "pending-forms",
       "patch": "pending-forms.patch",
       "applies": null,
@@ -1279,6 +1312,22 @@
       "built_on": null,
       "written": "2026-12-24T01:05:20Z",
       "tested": null
+    },
+    {
+      "family": "HTML",
+      "name": "toolbar-element",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "toolbar-element/spec/",
+      "demo": "toolbar-element/demo/"
     },
     {
       "family": "HTML",
