@@ -60,7 +60,7 @@ Only a schedule or a manual run starts the workflow, never a pull request, so co
 
 ## Set up (once)
 
-Arron's steps are marked **(you)**: they need your accounts. Nothing here costs money until step 4.
+The steps marked **(you)** need your own accounts. Nothing here costs money until step 4.
 
 1. **(you)** Create a Google Cloud account and a project, with billing turned on. In Billing > Budgets & alerts,
    add a $100/month budget with emails at 50%, 90% and 100%.

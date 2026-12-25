@@ -1,6 +1,6 @@
 # Writing a Project Incubator Chromium patch (no build)
 
-You write one experimental Blink patch that implements a proposal from Arron's HTML-Additions or CSS-Additions repos.
+You write one experimental Blink patch that implements a proposal from the HTML-Additions or CSS-Additions repos.
 Nobody builds it while you work: a combined build of every patch runs after all writers finish, so the code must be
 right by reading. Read carefully, model on existing Blink code, and keep the patch as small as the spec allows.
 
@@ -23,7 +23,7 @@ right by reading. Read carefully, model on existing Blink code, and keep the pat
   (https://source.chromium.org/chromium/chromium/src) is fine for files your sparse checkout doesn't have.
 - Shell setup for PowerShell commands: `$env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'`.
 
-Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patch them yet (Arron, 2026-12-17): leave them out of the code, skip their tests in your `wpt_internal` copy, and record each skip in `test_changes` and the level 2 parts in `gaps`.
+Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patch them yet (decided 2026-12-17): leave them out of the code, skip their tests in your `wpt_internal` copy, and record each skip in `test_changes` and the level 2 parts in `gaps`.
 
 ## What the patch contains (one commit on top of main)
 1. The switch and the feature, from your worktree's root:
@@ -45,7 +45,7 @@ Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patc
    proposal's tests don't: invalid values, dynamic changes (set, change, remove the attribute/property), removing the
    element mid-operation, nesting, and anything the spec calls out. Every new code path should have a test.
    Tests run in content_shell with only `--enable-blink-features=<FeatureName>`; testdriver works there.
-4. Line endings LF. Then commit with Arron's identity (already configured; don't change git config), message:
+4. Line endings LF. Then commit with the configured identity (already set up; don't change git config), message:
    ```
    [Project Incubator] <short title>
 
@@ -70,7 +70,7 @@ Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patc
 - Switch statements over enums you extended still compile (add the case or a default).
 - Re-read your whole diff (`git show`) once, top to bottom, as a reviewer would.
 
-## Then write `D:\GitHub\<Family>-Additions\<proposal>\patch\patch.json` (don't commit it; Arron's main session
+## Then write `D:\GitHub\<Family>-Additions\<proposal>\patch\patch.json` (don't commit it; the main session
 publishes) with exactly these keys:
 - `flag`: FeatureName. `summary`: what the patch implements, as Markdown: one sentence that sums it up, then short
   bullets under bold topic labels, such as **API**, **Behavior**, **Styling** and **Accessibility**. One idea per bullet,

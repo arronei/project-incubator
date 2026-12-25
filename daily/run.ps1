@@ -36,7 +36,7 @@ $notProposals = '_layouts', 'daily-patch', 'diff', 'home', 'process', 'resources
 # Specs still being drafted, as <proposal repo>/<folder>: skipped entirely until their line is removed.
 $separateBuilds = @(Get-Content "$incubator/config/separate-builds.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
 $drafts = @(Get-Content "$incubator/config/drafts.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
-# Level 2 specs get no patch yet (Arron): listed, never flagged as needing one.
+# Level 2 specs get no patch yet: listed, never flagged as needing one.
 $level2 = @(Get-Content "$incubator/config/level2.txt" -ErrorAction SilentlyContinue | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
 $attention = [System.Collections.Generic.List[string]]::new()
 $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
