@@ -65,3 +65,5 @@ link-delegation
 select-multiple
 openable-attribute
 toolbar-element
+form-objects
+expiring-storage
