@@ -30,6 +30,7 @@ linked-form-controls
 collector-element
 rating-input
 clearable-attribute
+filterable-select
 range-multiple
 autosave-attribute
 include-element
