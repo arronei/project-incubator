@@ -1,0 +1,295 @@
+# Faster test pass: the same checks as daily/gates.ps1 (works, memory, regressions, review), but every patch's web tests
+# run in one run_web_tests call per build (out\Default, out\Asan), each patch in its own virtual test suite with only its
+# flag on (what gates.ps1 passes as --additional-driver-flag). Failing tests outside a patch's own folder are rerun with
+# the feature off, again in one call per build. Results are split back per patch and published as run-full2.ps1 does.
+# -NoPublish writes each patch's gates to $OutRoot\<name>.json instead (for comparing with an earlier run).
+param([Parameter(Mandatory)][string[]]$Names, [int]$AsanJobs = 8, [switch]$NoPublish, [string]$OutRoot = 'D:\src\.tmp\fast',
+      [string]$Total = '56', [int]$Offset = 0)
+$ErrorActionPreference = 'Stop'
+$Names = @($Names | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+# Patches whose replacement is already on next-build are skipped (D:\src\.tmp\skip-tests.txt): the next build tests them.
+$skip = @(Get-Content D:\src\.tmp\skip-tests.txt -ErrorAction SilentlyContinue | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' })
+if ($skip) { $skipped = @($Names | Where-Object { $_ -in $skip }); if ($skipped) { "=== skipped (replacement on next-build): $($skipped -join ', ')" }; $Names = @($Names | Where-Object { $_ -notin $skip }) }
+$env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'; $env:VPYTHON_VIRTUALENV_ROOT='D:\src\.vpython-root'
+$env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\pub\JavaScript-Additions'
+$inc = 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
+$vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
+New-Item -ItemType Directory -Force $OutRoot | Out-Null
+$list = foreach ($n in $Names) {
+  foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') {
+    $d = "D:\src\pub\$r\$n\patch"
+    # INCUBATOR_NEXT (run-full3.ps1 -NextBuild) lists patches on the repo's next-build branch (checked out in
+    # D:\src\.tmp\nb-<repo>) is built instead of main's copy. Its draft patch.json, if any, is D:\src\.tmp\<name>.patch.json.
+    $cand = if ($n -in (($env:INCUBATOR_NEXT ?? '') -split ',') -and (Test-Path "D:\src\.tmp\nb-$r\$n\patch\$n.patch")) { "D:\src\.tmp\nb-$r\$n\patch\$n.patch" }
+    $draft = if ($cand -and (Test-Path "D:\src\.tmp\$n.patch.json")) { "D:\src\.tmp\$n.patch.json" }
+    if ((Test-Path "$d\patch.json") -or $draft) {
+      $m = Get-Content $(if ($draft) { $draft } else { "$d\patch.json" }) -Raw | ConvertFrom-Json
+      [pscustomobject]@{ name = $n; repo = "D:\src\pub\$r"; family = $r -replace '-Additions$'; dir = $d; meta = $m
+                         prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @($m.regression_tests | Where-Object { $_ }); cand = $cand; draft = $draft }
+      break
+    }
+  }
+}
+"=== fast pass: $(@($list).Count) patches $(Get-Date -Format s)"
+if (-not $list) { throw 'no patches found' }
+$original = [IO.File]::ReadAllText($vts)
+# run_web_tests turns on every experimental feature, so each proposal in the build has to be named to turn it off.
+$name = $null
+$allOff = @(foreach ($line in [IO.File]::ReadAllLines("$src\third_party\blink\renderer\platform\runtime_enabled_features.json5")) {
+  if ($line -match '^\s*(?:\{\s*)?name:\s*"(\w+)"') { $name = $Matches[1]; if ($name -match '^(HTML|CSS|JavaScript)Additions$') { $name } }
+  if ($line -match 'implied_by:.*"(HTML|CSS|JavaScript)Additions"') { $name }
+}) | Select-Object -Unique
+if (@($allOff).Count -lt 2) { throw 'no proposal features found in runtime_enabled_features.json5' }
+"=== $(@($allOff).Count) proposal features to turn off in comparisons"
+
+function Set-Suites($suites) {
+  # Append to the checkout's VirtualTestSuites (restored in finally); text insert keeps the original bytes.
+  $body = ($suites | ForEach-Object { $_ | ConvertTo-Json -Depth 5 }) -join ",`n"
+  $i = $original.LastIndexOf(']')
+  [IO.File]::WriteAllText($vts, $original.Substring(0, $i).TrimEnd() + ",`n" + $body + "`n]`n", [Text.UTF8Encoding]::new($false))
+}
+function Suite($prefix, $bases, $flags) {
+  [ordered]@{ prefix = $prefix; platforms = @('Linux', 'Mac', 'Win'); bases = @($bases); args = @($flags); expires = 'never'; owners = @('incubator@example.com') }
+}
+function Run-WebTests($target, $dir, [string[]]$prefixes, [switch]$OneRetry) {
+  $extra = if ($target -eq 'Asan') { @('--additional-driver-flag=--no-sandbox', "--child-processes=$AsanJobs") } else { @() }
+  # Follow-up runs only classify tests that already failed: one retry tells a flake.
+  if ($OneRetry) { $extra += '--num-retries=1' }
+  Remove-Item -Recurse -Force "$dir/layout-test-results" -ErrorAction SilentlyContinue
+  do {
+    $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection @extra `
+      "--results-directory=$dir" @($prefixes | ForEach-Object { "virtual/$_" }) 2>&1 | Out-String
+    $busy = $out -match 'holding the OS lock'
+    if ($busy) { Start-Sleep 60 }
+  } while ($busy)
+  if (-not (Test-Path "$dir/layout-test-results/full_results.json")) { throw "run_web_tests didn't run: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
+  ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
+}
+function Split-Results($dir, $prefix, $dest) {
+  # One patch's slice of a combined run, with the virtual prefix taken off, so web-test-items.ps1 and
+  # known-failures.txt see the same test names as a run of that patch alone.
+  $res = "$dir/layout-test-results"
+  $json = Get-Content "$res/full_results.json" -Raw
+  $all = $json.Substring($json.IndexOf('{'), $json.LastIndexOf('}') - $json.IndexOf('{') + 1) | ConvertFrom-Json
+  $node = $all.tests.virtual.$prefix
+  Remove-Item -Recurse -Force $dest -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $dest | Out-Null
+  if (Test-Path "$res/virtual/$prefix") { Copy-Item "$res/virtual/$prefix/*" $dest -Recurse -Force }
+  [IO.File]::WriteAllText("$dest/full_results.json", (@{ tests = $(if ($node) { $node } else { @{} }) } | ConvertTo-Json -Depth 100 -Compress))
+  @(& "$inc/daily/web-test-items.ps1" -Dir $dest -Chromium $src)
+}
+function Gate-Result($items, $p, [switch]$NoExcuseOwn) {
+  $new = @($items | Where-Object status -eq 'failed'); $known = @($items | Where-Object status -eq 'known failure')
+  $ran = @($items | Where-Object { $_.status -ne 'skipped' })
+  $unexp = @($items | Where-Object { $_.status -in 'failed', 'known failure', 'unexpected pass' })
+  $summary = if (-not $unexp) { "All $($ran.Count) tests ran as expected." } else { "$($ran.Count - $unexp.Count) tests ran as expected, $($unexp.Count) didn't:" }
+  $detail = $summary + $(if ($known) { " $($known.Count) of them also fail without the feature." } else { '' })
+  if ($new) { $detail += ' New failures: ' + ($new.test -join ', ') }
+  @{ ok = (-not $new); detail = $detail; items = $items }
+}
+function Proposal-Tests($p) {
+  # gates.ps1's works check: the proposal's own tests in Chrome with only this feature on (HTML-Additions only).
+  $chrome = Join-Path $src 'out\Default\chrome.exe'
+  $env:CHROME = $chrome; $drv = @($p.meta.driver_flags | Where-Object { $_ })
+  $feat = @($p.meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
+  $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
+  $repo = $p.repo; $name = $p.name
+  $job = Start-ThreadJob { node "$using:repo/tools/run-tests.mjs" $using:name 2>&1 | Out-String }
+  if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
+    Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*\b$([regex]::Escape($name))\b" |
+      ForEach-Object { taskkill /T /F /PID $_.ProcessId | Out-Null }
+    $out = Receive-Job $job; $out += "`nTimed out after 20 minutes."
+  }
+  Remove-Job $job -Force
+  if ($out -match 'Target crashed') { return @{ crashed = $true; log = ($out -split "`n" | Where-Object { $_ -match 'crash|Error' } | Select-Object -First 10) -join "`n" } }
+  if ($out -notmatch '(\d+)/(\d+) subtests passed') { return @{ error = 'no test results' } }
+  $passed = [int]$Matches[1]; $total = [int]$Matches[2]
+  $items = [Collections.Generic.List[object]]::new()
+  foreach ($line in $out -split "`r?`n") {
+    if ($line -match '^(ok|FAIL)\s+(\S+)\s+(\d+)/(\d+)') {
+      $items.Add([ordered]@{ test = $Matches[2]; status = $(if ($Matches[1] -eq 'ok') { 'passed' } else { 'failed' })
+                             actual = "$($Matches[3])/$($Matches[4]) subtests"; reason = $null; log = $null })
+    } elseif ($line -match '^\s{8}' -and $items.Count -and $items[-1].status -ne 'passed') {
+      $items[-1].log = (@($items[-1].log, $line.Trim()) | Where-Object { $_ }) -join "`n"
+    }
+  }
+  foreach ($i in $items) {
+    if ($i.status -ne 'failed') { continue }
+    $results = @("$($i.log)" -split "`n" | Where-Object { $_ -match '^(PASS|FAIL|TIMEOUT|NOTRUN|PRECONDITION_FAILED)\s' })
+    if ($results -and -not @($results | Where-Object { $_ -notmatch '^PRECONDITION_FAILED' })) {
+      # Only the failing subtests are logged, so this can be a test whose other subtests passed: drop just the
+      # ones that couldn't run from the total (dropping the whole test let passed exceed total).
+      $sp = [int]($i.actual -replace '^(\d+)/.*', '$1'); $st = [int]($i.actual -replace '^\d+/(\d+).*', '$1')
+      $total -= $st - $sp
+      if ($sp) { $i.status = 'passed'; $i.reason = "$($st - $sp) subtests couldn't run in Chrome here (precondition failed); not counted." }
+      else { $i.status = 'skipped'; $i.reason = "Couldn't run in Chrome here: every subtest's precondition failed." }
+    } elseif ($i.test -match '\.optional\.') {
+      $i.status = 'optional'; $i.reason = 'Optional behaviour (.optional. test): not counted.'
+      $passed -= [int]($i.actual -replace '^(\d+)/.*', '$1'); $total -= [int]($i.actual -replace '^\d+/(\d+).*', '$1')
+    } else { $i.reason = 'Subtests failed in Chrome with only this feature on.' }
+  }
+  @{ passed = $passed; total = $total; items = @($items) }
+}
+
+Push-Location $src
+$clock = [Diagnostics.Stopwatch]::StartNew()
+try {
+  # 1. Proposal tests in Chrome, one patch at a time (each starts its own browser).
+  $prop = @{}
+  foreach ($p in $list) { if (Test-Path "$($p.repo)/tools/run-tests.mjs") { "proposal tests $($p.name) $(Get-Date -Format s)"; $prop[$p.name] = Proposal-Tests $p } }
+  $tProp = $clock.Elapsed.TotalMinutes
+  # 2. Every patch's own and regression folders, feature on, one call per build.
+  $suites = foreach ($p in $list) {
+    $flags = @("--enable-blink-features=$($p.meta.flag)") + @($p.meta.driver_flags | Where-Object { $_ })
+    Suite $p.prefix (@($p.own) + $p.regs) $flags
+  }
+  Set-Suites $suites
+  $items = @{}   # "<target>|<name>" -> items
+  $mins = @{}
+  foreach ($target in 'Default', 'Asan') {
+    $t0 = $clock.Elapsed.TotalMinutes
+    "=== $target on $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot\$target-on" @($list.prefix)
+    foreach ($p in $list) { $items["$target|$($p.name)"] = Split-Results "$OutRoot\$target-on" $p.prefix "$OutRoot\$target-on-split\$($p.name)" }
+    # 3. Feature-off reruns of tests outside a patch's own folder that failed (gates.ps1: "Also fails with the feature turned off").
+    $off = foreach ($p in $list) {
+      $others = @($items["$target|$($p.name)"] | Where-Object { $_.status -eq 'failed' -and $_.test -notlike "$($p.own)/*" })
+      if ($others) {
+        # content_shell keeps only the last --disable-blink-features, so a patch's own one is merged in, on both sides.
+        $drvOff = @($p.meta.driver_flags | Where-Object { $_ -like '--disable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
+        Suite "inc-off-$($p.name)" @($others.test) @("--disable-blink-features=$((@($p.meta.flag) + $allOff + $drvOff | Select-Object -Unique) -join ',')")
+        # Every other proposal off and only this one on: tells this patch's failures from another patch's in the combined build.
+        $drv = @($p.meta.driver_flags | Where-Object { $_ })
+        $feat = @($p.meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
+        Suite "inc-own-$($p.name)" @($others.test) (@("--disable-blink-features=$((@($allOff | Where-Object { $_ -notin $feat }) + $drvOff | Select-Object -Unique) -join ',')", "--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notmatch '^--(enable|disable)-blink-features=' }))
+      }
+      # Tests that only timed out in the big run are run again on their own, feature on: a full machine slows ASan
+      # enough to time out tests that pass when run with fewer others (seen in the comparison on 2026-12-24).
+      $slow = @($items["$target|$($p.name)"] | Where-Object { $_.status -in 'failed', 'expected failure' -and -not (@("$($_.actual)" -split ' ') | Where-Object { $_ -ne 'TIMEOUT' }) })
+      if ($slow) { Suite "inc-re-$($p.name)" @($slow.test) (@("--enable-blink-features=$($p.meta.flag)") + @($p.meta.driver_flags | Where-Object { $_ })) }
+    }
+    if ($off) {
+      Set-Suites (@($suites) + @($off))
+      "=== $target off $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot\$target-off" @($off.prefix) | Out-Null
+      foreach ($p in $list) {
+        if ("inc-re-$($p.name)" -in $off.prefix) {
+          $re = @{}; foreach ($i in (Split-Results "$OutRoot\$target-off" "inc-re-$($p.name)" "$OutRoot\$target-re-split\$($p.name)")) { $re[$i.test] = $i }
+          foreach ($i in $items["$target|$($p.name)"]) {
+            $r = $re[$i.test]
+            if ($r -and $i.status -in 'failed', 'expected failure' -and $r.status -in 'passed', 'expected failure', 'flaky') {
+              $i.status = $r.status; $i.expected = $r.expected; $i.actual = "$($i.actual) (alone: $($r.actual))"; $i.log = $r.log
+              $i.reason = $(if ($r.status -eq 'expected failure') { $r.reason } else { "Timed out in the run of every patch together; passed when run again with fewer tests at once." })
+            }
+          }
+        }
+        if ("inc-off-$($p.name)" -notin $off.prefix) { continue }
+        $o = @{}; foreach ($i in (Split-Results "$OutRoot\$target-off" "inc-off-$($p.name)" "$OutRoot\$target-off-split\$($p.name)")) { $o[$i.test] = $i.status }
+        $own = @{}; foreach ($i in (Split-Results "$OutRoot\$target-off" "inc-own-$($p.name)" "$OutRoot\$target-own-split\$($p.name)")) { $own[$i.test] = $i.status }
+        foreach ($i in $items["$target|$($p.name)"]) {
+          if ($i.status -ne 'failed' -or $i.test -like "$($p.own)/*") { continue }
+          if ($o[$i.test] -in 'failed', 'known failure') {
+            $i.status = 'known failure'; $i.reason = 'Also fails with every proposal feature turned off in this build, so no proposal caused it.'
+          } elseif ($o[$i.test] -eq 'flaky') {
+            $i.reason = 'Failed once and passed once with every proposal feature turned off (flaky there), so it is not excused: it still counts against this patch.'
+          } elseif ($own[$i.test] -in 'passed', 'expected failure', 'flaky') {
+            $i.status = 'known failure'; $i.reason = 'Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.'
+          }
+        }
+      }
+      Set-Suites $suites
+    }
+    $mins[$target] = [math]::Round($clock.Elapsed.TotalMinutes - $t0, 1)
+  }
+  "=== timing: proposal tests $([math]::Round($tProp,1)) min, Default $($mins.Default) min, Asan $($mins.Asan) min"
+
+  # 4. Each patch's gates, in gates.ps1's shape.
+  $all = [ordered]@{}
+  foreach ($p in $list) {
+    $g = [ordered]@{}
+    $def = @($items["Default|$($p.name)"])
+    $ownItems = @($def | Where-Object { $_.test -like "$($p.own)/*" })
+    $regItems = @($def | Where-Object { $_.test -notlike "$($p.own)/*" })
+    $own = Gate-Result $ownItems $p
+    if (-not (Test-Path "$($p.repo)/tools/run-tests.mjs")) {
+      $ran = @($own.items | Where-Object { $_.status -ne 'skipped' }); $ok = @($ran | Where-Object { $_.status -in 'passed', 'expected failure' })
+      $g.works = @{ ok = ($ran.Count -gt 0 -and $own.ok); detail = "web_tests (the proposal's tests and the patch's own): $($own.detail)"; passed = $ok.Count; total = $ran.Count; items = $own.items }
+    } else {
+      $r = $prop[$p.name]
+      if ($r.crashed) {
+        $g.works = @{ ok = $false; detail = "The page crashed while running the proposal's tests. web_tests: $($own.detail)"; passed = 0; total = 0
+                      items = @([ordered]@{ test = "$($p.name)/tests"; status = 'failed'; actual = 'CRASH'; reason = 'The renderer crashed.'; log = $r.log }) + @($own.items) }
+      } elseif ($r.error) { $g.works = @{ ok = $null; detail = "Couldn't run: $($r.error)" } }
+      else { $g.works = @{ ok = ($r.total -gt 0 -and $r.passed -eq $r.total -and $own.ok); detail = "$($r.passed)/$($r.total) proposal tests; web_tests: $($own.detail)"; passed = $r.passed; total = $r.total; items = @($r.items) + @($own.items) } }
+    }
+    $g.memory = Gate-Result @($items["Asan|$($p.name)"]) $p
+    $g.regressions = if (-not $p.regs) { @{ ok = $false; detail = 'patch.json lists no regression_tests' } } else { Gate-Result $regItems $p }
+    $rv = $p.meta.security_review
+    $g.review = @{ ok = [bool]$rv.ok; detail = if ($rv) { $rv.notes } else { 'No security review recorded' } }
+    $all[$p.name] = $g
+    [IO.File]::WriteAllText("$OutRoot\$($p.name).json", ($g | ConvertTo-Json -Depth 8))
+  }
+} finally {
+  [IO.File]::WriteAllText($vts, $original, [Text.UTF8Encoding]::new($false))
+  Pop-Location
+}
+if ($NoPublish) { "=== done (not published) $(Get-Date -Format s)"; return }
+
+# 5. Publish each patch's results as run-full2.ps1 does.
+function Set-Health($note) {
+  Push-Location $inc
+  try {
+    & "$inc\daily\run.ps1" -DetectOnly -NoClaude *> $null
+    $f = "$inc\status.json"; $s = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
+    $s.build = [ordered]@{ state = 'running'; finished = $null; note = $note }
+    [IO.File]::WriteAllText($f, (($s | ConvertTo-Json -Depth 12) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+    git add status.json; git commit -q -m "Full build: $note" 2>$null; git pull -q --rebase --autostash
+    if ($LASTEXITCODE) { git checkout -q --theirs status.json; git add status.json; $env:GIT_EDITOR = 'true'; git rebase --continue 2>$null; if ($LASTEXITCODE) { git rebase --abort 2>$null } }
+    git push -q
+  } finally { Pop-Location }
+}
+$rev = git -C $src rev-parse "HEAD~$Total"; $short = $rev.Substring(0, 10)
+$k = $Offset
+foreach ($p in $list) {
+  $k++; $gates = $all[$p.name]; $patchDir = $p.dir
+  try {
+    for ($try = 1; $try -le 3; $try++) {
+      git -C $p.repo pull -q --rebase --autostash
+      if ($LASTEXITCODE) { git -C $p.repo rebase --abort 2>$null; git -C $p.repo fetch -q origin main; git -C $p.repo reset -q --hard origin/main }
+      git -C $inc pull -q --rebase --autostash
+      if ($LASTEXITCODE) { git -C $inc rebase --abort 2>$null }
+      if ($p.cand) {
+        # A next-build patch is published together with its results only once it built and its own tests pass;
+        # otherwise main keeps its published patch and gets only the failed attempt (or nothing, if it has none).
+        if ($gates.works.ok) {
+          New-Item -ItemType Directory -Force $patchDir | Out-Null
+          Copy-Item $p.cand "$patchDir/$($p.name).patch" -Force
+          $base = if (Test-Path "$patchDir/patch.json") { Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
+          if ($p.draft) {
+            $dm = Get-Content $p.draft -Raw | ConvertFrom-Json -AsHashtable
+            foreach ($key in 'flag', 'summary', 'gaps', 'changes', 'proposal_commit', 'regression_tests', 'perf_benchmarks', 'security_review', 'test_changes', 'written', 'driver_flags') { if ($dm.Contains($key)) { $base[$key] = $dm[$key] } }
+          }
+          [IO.File]::WriteAllText("$patchDir/patch.json", (($base | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+        } elseif (-not (Test-Path "$patchDir/patch.json")) {
+          ($gates | ConvertTo-Json -Depth 8) | Set-Content "$OutRoot\$($p.name)-unpublished.json"
+          "not published: $($p.name) has no published patch and its own tests didn't pass"; break
+        }
+      }
+      $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
+      $now = (Get-Date).ToUniversalTime().ToString('o')
+      $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local'
+      if ($gates.works.total) { $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total } }
+      if ($gates.works.ok) { $meta.verified = $now }
+      [IO.File]::WriteAllText("$patchDir/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+      & "$inc\daily\save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:(-not $gates.works.ok)
+      & "$inc\daily\fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
+      $gates.Keys | % { "{0,-12} {1,-6} {2}" -f $_, $gates[$_].ok, ("$($gates[$_].detail)" -replace '\s+',' ').Substring(0, [Math]::Min(200, "$($gates[$_].detail)".Length)) }
+      git -C $p.repo add "$($p.name)/patch/*" README.md
+      git -C $p.repo commit -q -m "Full build and checks: $($p.name)" -- "$($p.name)/patch" README.md
+      git -C $p.repo pull -q --rebase --autostash
+      if ($LASTEXITCODE) { "pull conflict for $($p.name), try $try"; git -C $p.repo rebase --abort 2>$null; git -C $p.repo fetch -q origin main; git -C $p.repo reset -q --hard origin/main; continue }
+      git -C $p.repo push -q
+      if (-not $LASTEXITCODE) { break }
+    }
+  } catch { "FAILED $($p.name): $_" }
+  "=== published [$k/$Total] $($p.name) $(Get-Date -Format s)"
+}
+Set-Health "Built on Chromium $short; checks done for $k of $Total patches"
+"=== done $(Get-Date -Format s)"
