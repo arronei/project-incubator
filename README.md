@@ -44,7 +44,7 @@ What the checks don't cover yet:
 
 - **Fuzzing.** Random-input testing isn't part of the checks yet. The memory-safety check and the edge-case tests
   catch some of what fuzzing would.
-- **Other platforms.** The checks run on one platform at a time: Windows for the full build, and Linux for some patches on their own (see [`cloud/`](cloud/README.md)). macOS, Android and ChromeOS are not checked.
+- **Other platforms.** The checks run on Windows and Linux (see [`cloud/`](cloud/README.md)), not on macOS, Android or ChromeOS.
 - **Precise performance.** The checks run on a PC that's also used for other work, so the performance check only catches large slowdowns, over 10%. Smaller ones need a dedicated performance machine.
 - **Who reviews the code.** The security review is done by the same AI that wrote the patch, not by a Chromium
   security reviewer.
