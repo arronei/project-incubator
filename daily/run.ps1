@@ -79,6 +79,14 @@ $proposals = foreach ($repo in $ProposalRepos) {
       $p.written = $meta.written; $works = $results.gates.works
       $p.tested = if ($null -ne $works.ok -and $works.ran) { $works.ran } else { $meta.verified }   # ok is null when the tests couldn't run
       if (-not $meta.verified) { $p.note = if ($meta.builds -and $meta.gates.works.ok -eq $false) { 'Built; some tests fail' } else { 'Not built or tested yet' } }
+      # A later run that didn't pass every check (results.json attempt) is what the page shows: its gates, date and
+      # revision. The published patch stays; failures are only flagged.
+      $a = $results.attempt
+      if ($a.ran -and (-not $p.tested -or [datetime]$a.ran -gt [datetime]$p.tested)) {
+        $p.gates = $a.gates; $p.tested = $a.ran; $p.revision = $a.chromium_revision
+        $failed = @($a.gates.PSObject.Properties | Where-Object { $_.Value.ok -eq $false } | ForEach-Object Name)
+        if ($failed) { $p.note = "Failed $($failed -join ', ') on the latest run" }
+      }
       # proposal_commit is the last commit to the spec or tests when the patch was last written.
       if ($designChange) { $p.needs = 'update'; $p.note = 'Spec or tests changed since the patch was made' }
     }

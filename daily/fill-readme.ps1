@@ -10,15 +10,23 @@ $files = Select-String -Path "$PatchDir/$Proposal.patch" -Pattern '^diff --git a
   if ($a -eq $b) { "- ``$b``" } else { "- ``$a`` renamed to ``$b``" } }
 $FilesChanged = $files -join "`n"
 $meta = Get-Content "$PatchDir/patch.json" -Raw | ConvertFrom-Json
+# A later run that didn't pass every check (results.json attempt) is what the Checks table and status show; the
+# published patch stays, and the results page keeps the last full results below it.
+$res = if (Test-Path "$PatchDir/results.json") { Get-Content "$PatchDir/results.json" -Raw | ConvertFrom-Json }
+$attempt = if ($res.attempt.ran -and (-not $meta.verified -or [datetime]$res.attempt.ran -gt [datetime]$meta.verified)) { $res.attempt }
+$shown = if ($attempt) { $attempt.gates } else { $meta.gates }
 $title = (Get-Content "$PatchDir/../README.md" -TotalCount 1) -replace '^#\s*'
 $labels = [ordered]@{ works = 'Works: the proposal''s tests and the patch''s own tests pass'; memory = 'Memory safety: no errors under AddressSanitizer'
   regressions = 'No regressions in existing Chromium tests'; performance = 'Performance: no more than 10% slower (coarse screen)'; review = 'Security review' }
 $anchors = [ordered]@{ works = 'works'; memory = 'memory-safety'; regressions = 'regressions'; performance = 'performance'; review = 'security-review' }
 function Verdict($g) { if ($null -eq $g.ok) { 'Pending' } elseif ($g.ok) { 'Passed' } else { 'Not passed' } }
 $checks = "| Check | Result | |`n| --- | --- | --- |`n" + (($labels.Keys | ForEach-Object {
-  $g = $meta.gates.$_; "| $($labels[$_]) | $(Verdict $g)$(if ($_ -eq 'review' -and $g.detail) { ': the notes are in Details' } else { ": $(Cell ($g.detail ?? 'not run yet'))" }) | [Details](RESULTS.md#$($anchors[$_])) |" }) -join "`n")
+  $g = $shown.$_; "| $($labels[$_]) | $(Verdict $g)$(if ($_ -eq 'review' -and $g.detail) { ': the notes are in Details' } else { ": $(Cell ($g.detail ?? 'not run yet'))" }) | [Details](RESULTS.md#$($anchors[$_])) |" }) -join "`n")
 # A patch is published as soon as it's written (written, no verified), then built and tested.
-$status = if ($meta.verified) {
+$status = if ($attempt) {
+  $failed = @($attempt.gates.PSObject.Properties | Where-Object { $_.Value.ok -eq $false } | ForEach-Object Name)
+  "**Latest run $(([datetime]$attempt.ran).ToUniversalTime().ToString('yyyy-MM-dd')) on Chromium $($attempt.chromium_revision.Substring(0, 10)):** $(if ($failed) { "didn't pass $($failed -join ', ')" } else { 'passed' }); see the results page.$(if ($meta.verified) { " Last verified $(([datetime]$meta.verified).ToString('yyyy-MM-dd'))." })"
+} elseif ($meta.verified) {
   "Verified $(([datetime]$meta.verified).ToString('yyyy-MM-dd')): it applied, built, and passed $($meta.tests.passed ?? '?') of $($meta.tests.total ?? '?') tests"
 } elseif ($meta.builds -eq $false) { "**Doesn't build yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')); see the results page." }
 elseif ($meta.builds) { "**Builds; not tested yet.** It applied and built with every other patch on the revision above. Test results show here as they come in." }
