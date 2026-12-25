@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T21:16:31Z",
+  "updated": "2026-12-25T23:51:42Z",
   "chromium": {
     "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
     "date": "2026-12-25T01:34:22-08:00"
@@ -19,11 +19,13 @@
     "autosave-attribute: spec or tests changed since its patch was made",
     "builtin-commands: spec or tests changed since its patch was made",
     "chart-element: spec or tests changed since its patch was made",
+    "clearable-attribute: spec or tests changed since its patch was made",
     "enabledby-attribute: spec or tests changed since its patch was made",
     "fielderror-element: spec or tests changed since its patch was made",
     "format-attribute: spec or tests changed since its patch was made",
     "hidden-visually: spec or tests changed since its patch was made",
     "json-enctype: spec or tests changed since its patch was made",
+    "line-numbers: spec or tests changed since its patch was made",
     "note-element: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
@@ -31,6 +33,7 @@
     "reveal-attribute: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
     "event-state: spec or tests changed since its patch was made",
+    "grid-decoration: spec or tests changed since its patch was made",
     "hit-area: spec or tests changed since its patch was made",
     "native-picker-size: spec or tests changed since its patch was made",
     "note-presentations: spec or tests changed since its patch was made",
@@ -23438,8 +23441,8 @@
       },
       "verified": null,
       "flag": "ClearableAttribute",
-      "needs": null,
-      "note": "Failed works, memory on the latest run",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "clearable-attribute/spec/",
       "demo": "clearable-attribute/demo/",
@@ -97123,8 +97126,8 @@
       },
       "verified": null,
       "flag": "LineNumbers",
-      "needs": null,
-      "note": "Failed memory on the latest run",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "line-numbers/spec/",
       "demo": "line-numbers/demo/",
@@ -146378,30 +146381,30 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 1538,
-        "total": 1541
+        "passed": 1652,
+        "total": 1652
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "1,538/1,541 proposal tests in one run on Chromium 82d80ef58c (one-off build, 2026-12-25, built and tested together with the range-multiple-v2 patch, not alone). The other 3 are in drag.html, which needs more than the runner's 60 seconds; unchanged but with a longer time limit it passes 13 of 13. The patch's own web tests: 42 of 48 files pass. One failure is the range-multiple-v2 styling.html gap (an input's box after an input is added or shown); the other five hit the web test shell's input limits and pass in the real browser. Memory (ASan) and performance not run on this build.",
+          "detail": "All 1,652 proposal tests pass on Chromium 82d80ef58c (one-off build, 2026-12-25, built and tested together with the range-multiple-v2 patch, not alone). drag.html needs more than the runner's 60 seconds; with a longer time limit it passes 13 of 13. Memory (ASan), performance and C++ unit tests were not run on this build.",
           "minutes": null,
-          "ran": "2026-12-25T17:30:00Z"
+          "ran": "2026-12-25T22:30:00Z"
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "Chromium's editing and form tests: 3,828 of 3,849 ran as expected. The other 21 give the same results with the feature turned off in the same build; that build isn't plain Chromium, so a comparison without the patch is still being made. One-off build, 2026-12-25.",
+          "minutes": null,
+          "ran": "2026-12-25T22:30:00Z"
         },
         "review": {
           "ok": true,
           "detail": "Independent review, security included: ready.",
           "minutes": null,
-          "ran": "2026-12-25T17:30:00Z"
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "Existing Chromium tests: 140 of 140 ran as expected. With the features off, 30 of 32; the two are the webexposed listing tests. One-off build, 2026-12-25.",
-          "minutes": null,
-          "ran": "2026-12-25T17:30:00Z"
+          "ran": "2026-12-25T22:30:00Z"
         }
       },
-      "verified": "2026-12-25T17:30:00Z",
+      "verified": "2026-12-25T22:30:00Z",
       "flag": "RichTextAttribute",
       "needs": "update",
       "note": "Spec or tests changed since the patch was made",
@@ -146411,7 +146414,7 @@
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Remote",
       "written": "2026-12-25T17:25:00Z",
-      "tested": "2026-12-25T17:30:00Z"
+      "tested": "2026-12-25T22:30:00Z"
     },
     {
       "family": "HTML",
@@ -256931,8 +256934,8 @@
       },
       "verified": null,
       "flag": "GridDecoration",
-      "needs": null,
-      "note": "Failed memory on the latest run",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "grid-decoration/spec/",
       "demo": "grid-decoration/demo/",
