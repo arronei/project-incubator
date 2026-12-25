@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:06:28Z",
+  "updated": "2026-12-25T17:16:58Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -23,7 +23,6 @@
     "json-enctype: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
-    "range-multiple-v2: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
     "hit-area: spec or tests changed since its patch was made",
     "pointer-anchor: spec or tests changed since its patch was made",
@@ -104534,40 +104533,40 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 156,
-        "total": 157
+        "passed": 160,
+        "total": 161
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "156/157 proposal tests on Chromium 82d80ef58c (one-off build, 2026-12-25). The one failure is the known gap: an input's box isn't updated after an input is added or shown. The patch's own web tests: 10 of 11 files pass (2 skipped); the failing file has the same gap. Memory (ASan) and performance not run on this build.",
+          "detail": "160/161 proposal tests on Chromium 82d80ef58c (one-off build, 2026-12-25, built together with the richtext-attribute patch). The one failure is the known gap: an input's box isn't updated after an input is added or shown. The patch's own web tests pass except styling.html, for the same gap. Memory (ASan) and performance not run on this build.",
           "minutes": null,
-          "ran": "2026-12-25T14:00:00Z"
+          "ran": "2026-12-25T17:00:00Z"
         },
         "regressions": {
           "ok": false,
-          "detail": "Existing Chromium tests: 87 passed, 25 skipped, 2 failed because of the patch: rangegroup-disabled-state and rangegroup-lifecycle. Both look like wrong tests and are waiting for review. Two webexposed listing tests also fail with the flags off. One-off build, 2026-12-25.",
+          "detail": "Existing Chromium tests: 87 ran as expected, 4 didn't. Two are webexposed listing tests that also fail with the features off. Two are rangegroup tests that drag across an input's box: \"Disabling a dragged range updates aggregate disabledness before dispatching change\" (rangegroup-disabled-state.tentative.html) and \"Same-owner atomic moves cancel range dragging without firing a change event\" (rangegroup-lifecycle.tentative.html). They take the input's box for the whole track; the spec now makes it the thumb only, so they fail with this patch. The tests are left unchanged. One-off build, 2026-12-25.",
           "minutes": null,
-          "ran": "2026-12-25T14:00:00Z"
+          "ran": "2026-12-25T17:00:00Z"
         },
         "review": {
           "ok": true,
-          "detail": "Independent review, security included: ready. Open low-risk notes: a drag can outlast its end if the page takes mouse capture and cancels pointermove; a pen lifted outside the group can leave its drag on; the lostpointercapture test in review-fixes.html can't fail, so it proves nothing.",
+          "detail": "Second independent review, security included: ready.",
           "minutes": null,
-          "ran": "2026-12-25T14:00:00Z"
+          "ran": "2026-12-25T17:00:00Z"
         }
       },
-      "verified": "2026-12-25T14:00:00Z",
+      "verified": "2026-12-25T17:00:00Z",
       "flag": "RangeGroupV2",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "separate": true,
       "spec": "range-multiple-v2/spec/",
       "demo": "range-multiple-v2/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Remote",
-      "written": "2026-12-25T14:30:00Z",
-      "tested": "2026-12-25T14:00:00Z"
+      "written": "2026-12-25T16:55:00Z",
+      "tested": "2026-12-25T17:00:00Z"
     },
     {
       "family": "HTML",
