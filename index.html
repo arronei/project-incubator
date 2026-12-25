@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project Incubator health</title>
-<meta name="description" content="The state of every experimental Chromium patch for the HTML Additions and CSS Additions proposals.">
+<meta name="description" content="The state of every experimental Chromium patch for the HTML Additions, CSS Additions and JavaScript Additions proposals.">
 <link rel="icon" href="design/logo/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="design/logo/favicon-32.png" sizes="32x32" type="image/png">
 <script>document.documentElement.dataset.theme = localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
@@ -133,6 +133,7 @@
     .facts { grid-template-columns: 1fr; } .facts > div + div { padding-top: 0; }
     .controls > * { flex: 1 1 100%; } .controls select { width: 100%; }
     [role=tab] { flex: 1; padding: 0 8px; }
+    [role=tab] .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
 </style>
 </head>
@@ -146,6 +147,7 @@
     <nav aria-label="Site">
       <a href="https://arronei.github.io/HTML-Additions/">HTML Additions</a>
       <a href="https://arronei.github.io/CSS-Additions/">CSS Additions</a>
+      <a href="https://arronei.github.io/JavaScript-Additions/">JavaScript Additions</a>
       <a href="https://github.com/arronei/project-incubator">GitHub</a>
       <button id="theme" type="button" aria-label="Toggle light/dark mode" title="Toggle light/dark mode">
         <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.598 1.591a.75.75 0 0 1 .785-.175 7 7 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786z"/></svg>
@@ -153,7 +155,7 @@
       </button>
     </nav>
   </div>
-  <p class="intro">Early ideas for HTML and CSS, built into Chromium and tested. This page shows how every patch is doing.</p>
+  <p class="intro">Early ideas for HTML, CSS and JavaScript, built into Chromium and tested. This page shows how every patch is doing.</p>
 </header>
 
 <main>
@@ -191,6 +193,7 @@
       <button role="tab" id="tab-All" aria-controls="families"></button>
       <button role="tab" id="tab-HTML" aria-controls="families"></button>
       <button role="tab" id="tab-CSS" aria-controls="families"></button>
+      <button role="tab" id="tab-JavaScript" aria-controls="families"></button>
     </div>
     <div id="families" role="tabpanel"></div>
   </section>
@@ -294,7 +297,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
       + (more ? `<tr role="row" class="detail" id="d${i}" hidden><td role="cell" colspan="10"><dl>${more}</dl></td></tr>` : '');
   };
 
-  const q = new URLSearchParams(location.search), families = ['All', 'HTML', 'CSS'];
+  const q = new URLSearchParams(location.search), families = ['All', 'HTML', 'CSS', 'JavaScript'];
   let family = families.includes(q.get('family')) ? q.get('family') : 'All';
   let show = kinds[q.get('show')] || q.get('show') === 'changed' ? q.get('show') : '';
   $('sort').value = q.get('sort') || 'name'; if (!$('sort').value) $('sort').value = 'name';
@@ -303,7 +306,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   const render = () => {
     const inFamily = all.filter(p => family === 'All' || p.family === family), count = f => inFamily.filter(f).length;
     for (const f of families) { const on = f === family, tab = $(`tab-${f}`), n = f === 'All' ? all.length : all.filter(p => p.family === f).length;
-      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1; tab.textContent = `${f === 'All' ? 'All' : `${f} Additions`} (${n})`; }
+      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1; tab.innerHTML = `${f}${f === 'All' ? '' : '<span class="long"> Additions</span>'} (${n})`; }
     $('families').setAttribute('aria-labelledby', `tab-${family}`);
     const totals = Object.entries(kinds).map(([k, [label, color]]) => [k, label, color, count(p => kind(p) === k)]).filter(t => t[3]);
     $('bar').innerHTML = totals.map(([, , color, n]) => `<i class="${color}" style="flex: ${n}"></i>`).join('');

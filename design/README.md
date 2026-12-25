@@ -2,7 +2,7 @@
 
 <img src="logo/logo.svg" alt="Project Incubator logo" width="160" height="160">
 
-Project Incubator turns early ideas for HTML and CSS into Chromium patches, then builds and tests them. Its look is calm and warm: a teal frame, one amber light, plain words and clear results.
+Project Incubator turns early ideas for HTML, CSS and JavaScript into Chromium patches, then builds and tests them. Its look is calm and warm: a teal frame, one amber light, plain words and clear results.
 
 ## Logo
 
@@ -29,7 +29,7 @@ Project Incubator turns early ideas for HTML and CSS into Chromium patches, then
 
 | Name | Light | Dark | Used for |
 | --- | --- | --- | --- |
-| `band` | `#0f6e74` | `#0f6e74` | Incubator teal. The header band and the logo frame on light pages. The same in both themes, as on the HTML and CSS sites. |
+| `band` | `#0f6e74` | `#0f6e74` | Incubator teal. The header band and the logo frame on light pages. The same in both themes, as on the HTML, CSS and JavaScript sites. |
 | `on-band` | `#ffffff` | `#ffffff` | Text, links, icons and button borders on band. |
 | `frame` | `#0f6e74` | `#1e8c92` | The logo frame. Lighter on dark pages so the logo stands off page. |
 | `amber` | `#f5a21b` | `#ffb93b` | The warm light in the logo, and small solid accents next to it. Never text, never a status. |
@@ -47,13 +47,14 @@ Project Incubator turns early ideas for HTML and CSS into Chromium patches, then
 | `footer` | `#141414` | `#0b0b0a` | Footer background, with on-band text. |
 | `html-blue` | `#1572b6` | `#1572b6` | HTML Additions. Its header band and logo tile, and nothing on this site except its own logo. |
 | `css-purple` | `#663399` | `#663399` | CSS Additions. Its header band and logo tile, and nothing on this site except its own logo. |
+| `js-yellow` | `#efcb2e` | `#efcb2e` | JavaScript Additions. Its logo tile and home page header, and nothing on this site except its own logo. |
 | `additions-gold` | `#ffb81c` | `#ffb81c` | The plus in the HTML and CSS Additions logos, and nothing else. Do not use it in place of amber. |
 
 - `band` is the color people should remember. Use it for the header and the logo, and as `link` on light pages.
 - `amber` is the warm light. Keep it to the logo and one small solid accent near it. It is too light to read as text on `page`, and it is not a warning color.
 - Set text in `text` and secondary text in `soft`, on `page`.
 - `ok`, `bad` and `warn` are for results only, and always come with a mark or a word.
-- `html-blue`, `css-purple` and `additions-gold` belong to the HTML Additions and CSS Additions sites. Here they appear only inside those sites' logos.
+- `html-blue`, `css-purple`, `js-yellow` and `additions-gold` belong to the HTML Additions, CSS Additions and JavaScript Additions sites. Here they appear only inside those sites' logos.
 
 ## Type
 
@@ -149,11 +150,11 @@ How many patches are in each state, as a bar and as buttons that filter the tabl
 
 ### Tabs
 
-Switches the table between all proposals, HTML and CSS.
+Switches the table between all proposals, HTML, CSS and JavaScript.
 
 - The chosen tab has the page background and a 3px `link` bar on top.
 - Tabs are buttons with the `tab` role. The arrow keys move between them.
-- Don't color the tabs blue and purple.
+- Don't color the tabs blue, purple or yellow.
 
 ### Patch table
 
@@ -165,9 +166,9 @@ Every proposal, one per row, grouped by the state of its patch.
 - Details opens the reasons under the row: what each check found, and every test that failed.
 - Under 900px, each row becomes a block and every mark gets its check's name. Don't shrink the text.
 
-## With the HTML and CSS sites
+## With the HTML, CSS and JavaScript sites
 
 - The three headers share one layout: a 64px logo, the name in `title`, links on the right, then a short introduction. Only the band color and the logo differ.
-- Teal is for Project Incubator, blue for HTML Additions and purple for CSS Additions. Don't mix them.
-- On the HTML and CSS sites, Project Incubator appears as a text link or as its logo at 32px or larger beside its name. It never replaces the site's own logo.
-- The HTML and CSS logos have their own guides: [HTML Additions](https://github.com/arronei/HTML-Additions/blob/main/home/logo/README.md) and [CSS Additions](https://github.com/arronei/CSS-Additions/blob/main/home/logo/README.md). Follow those for anything about those two marks.
+- Teal is for Project Incubator, blue for HTML Additions, purple for CSS Additions and yellow for JavaScript Additions. Don't mix them.
+- On the HTML, CSS and JavaScript sites, Project Incubator appears as a text link or as its logo at 32px or larger beside its name. It never replaces the site's own logo.
+- The HTML, CSS and JavaScript logos have their own guides: [HTML Additions](https://github.com/arronei/HTML-Additions/blob/main/home/logo/README.md), [CSS Additions](https://github.com/arronei/CSS-Additions/blob/main/home/logo/README.md) and [JavaScript Additions](https://github.com/arronei/JavaScript-Additions/blob/main/home/logo/README.md). Follow those for anything about those three marks.
