@@ -68,3 +68,5 @@ Stacking (found by the 2026-12-23 dry run of every patch, not by a compile):
 - `CSSProperty::Flags` live in a 44-bit field (`flags_`; 42 bits upstream, widened by the patches that need it, in a byte-identical hunk). A flag above the field's width is silently dropped from every property. Take the next free bit (43 is `kValidForTooltip`) and widen the field in the same shared hunk if needed.
 
 - **Blink APIs that changed at the 2026-12-25 sync.** `DEFINE_STATIC_LOCAL` and `std_lib_extras.h` are gone: use `static base::NoDestructor<T>` (`base/no_destructor.h`), including `base::NoDestructor<Persistent<T>>` for GC'd singletons. `NodeEventContext::GetNode()` now returns `Node&`, not `Node*`. toolbar-element and link-delegation were dropped from the full build for these.
+
+- **New members on HTMLInputElement.** Its constructor static_asserts that `input_type_` sits 8 bytes after `size_`: `size_` plus one full 32-bit word of bit-fields. Adding any member or bit-field between `size_` and `input_type_` breaks the build; put new members at the end of the class.
