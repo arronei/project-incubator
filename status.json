@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T02:10:53Z",
+  "updated": "2026-12-25T02:14:54Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,7 +15,7 @@
     "note": "56 patches applied together"
   },
   "attention": [
-    "2 proposals need a patch",
+    "1 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
@@ -47146,18 +47146,28 @@
     {
       "family": "HTML",
       "name": "toolbar-element",
-      "patch": null,
+      "patch": "toolbar-element.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {
+        "review": {
+          "ok": true,
+          "detail": "Independent review (three passes): ok after fixes. Every hook is gated on ToolbarElement and bails out early when no toolbar is connected; the tag is runtimeEnabled. Fixed in review: a Range collapsed into a ShadowRoot is mapped to its host before flat-tree calls; the mouse hook no longer returns kHandledSystem (drag, autoscroll and capture keep working; only selection start is suppressed); Esc checks close watchers only with the flag on; the label hook needs a trusted event; a focused toolbar disabled through its fieldset blurs; FindFocusgroupOwner checks for a toolbar inside its loop (a null-parent crash before); the weak toolbar registry is copied into a pre-sized vector. Disabled-state work runs inside EventDispatchForbiddenScope and only queues custom element reactions, as fieldset does. The new focus_controller hooks always advance, so they can't loop.",
+          "minutes": null
+        }
+      },
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "ToolbarElement",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "toolbar-element/spec/",
-      "demo": "toolbar-element/demo/"
+      "demo": "toolbar-element/demo/",
+      "revision": "82d80ef58c564",
+      "built_on": null,
+      "written": "2026-12-25T02:14:50Z",
+      "tested": null
     },
     {
       "family": "HTML",
