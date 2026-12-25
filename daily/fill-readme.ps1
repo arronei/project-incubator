@@ -13,7 +13,7 @@ $meta = Get-Content "$PatchDir/patch.json" -Raw | ConvertFrom-Json
 # A later run that didn't pass every check (results.json attempt) is what the Checks table and status show; the
 # published patch stays, and the results page keeps the last full results below it.
 $res = if (Test-Path "$PatchDir/results.json") { Get-Content "$PatchDir/results.json" -Raw | ConvertFrom-Json }
-$attempt = if ($res.attempt.ran -and (-not $meta.verified -or [datetime]$res.attempt.ran -gt [datetime]$meta.verified)) { $res.attempt }
+$attempt = if ($res.attempt.ran -and (-not $meta.verified -or [datetime]$res.attempt.ran -gt [datetime]$meta.verified) -and (-not $meta.written -or [datetime]$res.attempt.ran -gt [datetime]$meta.written)) { $res.attempt }
 $shown = if ($attempt) { $attempt.gates } else { $meta.gates }
 $title = (Get-Content "$PatchDir/../README.md" -TotalCount 1) -replace '^#\s*'
 $labels = [ordered]@{ works = 'Works: the proposal''s tests and the patch''s own tests pass'; memory = 'Memory safety: no errors under AddressSanitizer'

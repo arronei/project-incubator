@@ -82,7 +82,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
       # A later run that didn't pass every check (results.json attempt) is what the page shows: its gates, date and
       # revision. The published patch stays; failures are only flagged.
       $a = $results.attempt
-      if ($a.ran -and (-not $p.tested -or [datetime]$a.ran -gt [datetime]$p.tested)) {
+      # An attempt older than the patch's written date was for an earlier version, so it doesn't count.
+      if ($a.ran -and (-not $p.tested -or [datetime]$a.ran -gt [datetime]$p.tested) -and (-not $meta.written -or [datetime]$a.ran -gt [datetime]$meta.written)) {
         $p.gates = $a.gates; $p.tested = $a.ran; $p.revision = $a.chromium_revision
         $failed = @($a.gates.PSObject.Properties | Where-Object { $_.Value.ok -eq $false } | ForEach-Object Name)
         if ($failed) { $p.note = "Failed $($failed -join ', ') on the latest run" }
