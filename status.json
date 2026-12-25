@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T00:37:12Z",
+  "updated": "2026-12-25T00:41:29Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -18,7 +18,6 @@
     "builtin-commands: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "richtext-attribute: spec or tests changed since its patch was made",
-    "tabs-element: spec or tests changed since its patch was made",
     "tabs-element-v2: spec or tests changed since its patch was made",
     "hit-area: spec or tests changed since its patch was made"
   ],
@@ -1198,20 +1197,20 @@
         },
         "review": {
           "ok": true,
-          "detail": "Independent review of the sixth patch: ok. The provided label's DOM text update runs from HTMLTabsElement::ChildrenChanged outside forbidden scopes (the innerHTML fast path doesn't handle tab or tabs); the inline style change in RemovedFrom only marks style dirty; the provided label's box is reparented under ::tab-list like a real label and detached first; HandleAttributeChanged only queues a deferred AX update and is guarded by isConnected; name computation is loop-guarded. moveBefore fix: MoveNode runs RemovedFrom and InsertedInto during the atomic move, and Node::moveBefore always calls MovedFrom afterwards, so no recalc is lost; the check uses IsNodeBeingAtomicallyMoved so nested non-atomic mutations still recalc.",
+          "detail": "Independent review of the seventh patch (two passes): ok. The focus hook in Element::SetFocused runs only for a tab's provided label, can't recurse, and clears :focus on blur; FindFocusableElementWithTabs always moves forward or back, so it can't loop; HandleKeydown and SelectTabForUser re-check that the label and tab are still in place after focus and click dispatch; find-in-page reveal reuses the kTab branch that re-checks state after beforematch; AX updates are deferred. HandleLocalEvents runs at every node in the event path, canceled or not, so a canceled keydown can't leave a Space press; the press is tied to the label it started on and cleared when focus leaves. Minor notes fixed: Shift+Tab to a focusable tabs element, outline style only on change, tabIndex 0 for the strip stop, IsTabDisabled in AX, repeated keys ignored, provided label AX refresh.",
           "minutes": null
         }
       },
       "verified": null,
       "flag": "TabsElement",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "Built; some tests fail",
       "separate": true,
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Cloud",
-      "written": "2026-12-25T00:07:00Z",
+      "written": "2026-12-25T00:41:25Z",
       "tested": "2026-12-18T05:37:46.7089202Z"
     },
     {
