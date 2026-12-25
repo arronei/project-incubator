@@ -1,0 +1,26 @@
+diff --git a/ui/platform_window/win/win_window.cc b/ui/platform_window/win/win_window.cc
+index 2f876bfc48b19..fc1b9d04624ba 100644
+--- a/ui/platform_window/win/win_window.cc
++++ b/ui/platform_window/win/win_window.cc
+@@ -11,6 +11,7 @@
+ #include <string>
+ 
+ #include "base/check_op.h"
++#include "base/command_line.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/notimplemented.h"
+ #include "base/notreached.h"
+@@ -202,6 +203,13 @@ void WinWindow::SetCursor(scoped_refptr<PlatformCursor> platform_cursor) {
+ }
+ 
+ void WinWindow::MoveCursorTo(const gfx::Point& location) {
++  // Project Incubator, local test machine only (not part of any patch): web
++  // tests in content_shell move the cursor to (0, 0) for every test, which
++  // takes the real mouse away from the person using the PC. Aura still records
++  // the position, which is all the tests read.
++  if (base::CommandLine::ForCurrentProcess()->HasSwitch("run-web-tests")) {
++    return;
++  }
+   ::SetCursorPos(location.x(), location.y());
+ }
+ 
