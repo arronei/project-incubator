@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T00:07:04Z",
+  "updated": "2026-12-25T00:11:18Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -749,8 +749,8 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 43,
-        "total": 43
+        "passed": 117,
+        "total": 119
       },
       "gates": {
         "works": {
@@ -785,8 +785,8 @@
       "separate": false,
       "spec": "matchvalue-attribute/spec/",
       "demo": "matchvalue-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
-      "built_on": null,
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Local",
       "written": null,
       "tested": "2026-12-16T19:25:14Z"
     },
