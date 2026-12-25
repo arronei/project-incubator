@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T09:34:57Z",
+  "updated": "2026-12-25T09:41:57Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -115250,7 +115250,7 @@
         },
         "memory": {
           "ok": false,
-          "detail": "410 tests ran as expected (408 passed, 2 didn't), 22 didn't: 19 of them also fail without the feature. New failures: wpt_internal/reveal-attribute/edge-cases.html, wpt_internal/reveal-attribute/hiding.html, wpt_internal/reveal-attribute/css.html",
+          "detail": "410 tests ran as expected (408 passed, 2 didn't), 22 didn't: 19 of them also fail without the feature. New failures: wpt_internal/reveal-attribute/edge-cases.html, wpt_internal/reveal-attribute/hiding.html, wpt_internal/reveal-attribute/css.html Rechecked 2026-12-25: 1 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": 7.6,
           "ran": "2026-12-25T01:38:33.0515512Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -118505,10 +118505,10 @@
             },
             {
               "test": "fast/forms/text/input-appearance-preventDefault.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007EDC021075E0 URL: about:blank?reset-web-test"
             },
             {
@@ -118778,8 +118778,8 @@
           ]
         },
         "regressions": {
-          "ok": true,
-          "detail": "402 tests ran as expected (401 passed, 1 didn't), 19 didn't: 19 of them also fail without the feature.",
+          "ok": false,
+          "detail": "402 tests ran as expected (401 passed, 1 didn't), 19 didn't: 19 of them also fail without the feature. Rechecked 2026-12-25: 1 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": 5.6,
           "ran": "2026-12-25T01:38:33.0515512Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -121034,10 +121034,10 @@
             },
             {
               "test": "fast/forms/text/input-appearance-preventDefault.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 000046D40210B878 URL: about:blank?reset-web-test"
             },
             {
@@ -122198,7 +122198,7 @@
       "verified": "2026-12-18T05:34:06Z",
       "flag": "RevealAttribute,CSSRevealedPseudoClass",
       "needs": null,
-      "note": "Failed works, memory, review on the latest run",
+      "note": "Failed works, memory, regressions, review on the latest run",
       "separate": false,
       "spec": "reveal-attribute/spec/",
       "demo": "reveal-attribute/demo/",
@@ -188094,7 +188094,7 @@
         },
         "memory": {
           "ok": false,
-          "detail": "369 tests ran as expected (360 passed, 9 didn't), 22 didn't: 12 of them also fail without the feature. New failures: wpt_internal/image-fallback/fallback-properties.html, wpt_internal/image-fallback/fallback-accessibility.html, wpt_internal/image-fallback/fallback-order.html, wpt_internal/image-fallback/fallback-out-of-scope.html, wpt_internal/image-fallback/fallback-box.html, wpt_internal/image-fallback/fallback-sized-clip.html, wpt_internal/image-fallback/fallback-alt-empty.html, wpt_internal/image-fallback/fallback-content.html, wpt_internal/image-fallback/fallback-replaces-default.html, wpt_internal/image-fallback/fallback-box-model.html",
+          "detail": "369 tests ran as expected (360 passed, 9 didn't), 22 didn't: 12 of them also fail without the feature. New failures: wpt_internal/image-fallback/fallback-properties.html, wpt_internal/image-fallback/fallback-accessibility.html, wpt_internal/image-fallback/fallback-order.html, wpt_internal/image-fallback/fallback-out-of-scope.html, wpt_internal/image-fallback/fallback-box.html, wpt_internal/image-fallback/fallback-sized-clip.html, wpt_internal/image-fallback/fallback-alt-empty.html, wpt_internal/image-fallback/fallback-content.html, wpt_internal/image-fallback/fallback-replaces-default.html, wpt_internal/image-fallback/fallback-box-model.html Rechecked 2026-12-25: 1 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": 6.2,
           "ran": "2026-12-25T00:37:09.0648604Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -188157,10 +188157,10 @@
             },
             {
               "test": "external/wpt/html/semantics/embedded-content/the-img-element/current-pixel-density/error.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] <img id=\"ref\" src=\"404\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404 0.5x\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404 2x\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404 100w\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404 100w\" sizes=\"500px\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img src=\"404 100w\" sizes=\"500px\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0"
             },
             {
@@ -191254,8 +191254,8 @@
           ]
         },
         "regressions": {
-          "ok": true,
-          "detail": "365 tests ran as expected (358 passed, 7 didn't), 13 didn't: 12 of them also fail without the feature.",
+          "ok": false,
+          "detail": "365 tests ran as expected (358 passed, 7 didn't), 13 didn't: 12 of them also fail without the feature. Rechecked 2026-12-25: 1 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": 3.3,
           "ran": "2026-12-25T00:37:09.0648604Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -191326,10 +191326,10 @@
             },
             {
               "test": "external/wpt/html/semantics/embedded-content/the-img-element/current-pixel-density/error.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] <img id=\"ref\" src=\"404\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404 0.5x\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404 2x\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404 100w\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img srcset=\"404 100w\" sizes=\"500px\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0\n[FAIL] <img src=\"404 100w\" sizes=\"500px\" alt=\"testing\">\n  assert_not_equals: expected_width got disallowed value 0"
             },
             {
@@ -194314,7 +194314,7 @@
       "verified": "2026-12-17T23:19:21Z",
       "flag": "ImageFallback",
       "needs": null,
-      "note": "Failed works, memory on the latest run",
+      "note": "Failed works, memory, regressions on the latest run",
       "separate": false,
       "spec": "image-fallback/spec/",
       "demo": "image-fallback/demo/",
@@ -195441,7 +195441,7 @@
         },
         "memory": {
           "ok": false,
-          "detail": "314 tests ran as expected (306 passed, 8 didn't), 25 didn't: 21 of them also fail without the feature. New failures: wpt_internal/image-rendering/image-rendering-canvas.html, wpt_internal/image-rendering/image-rendering-after-transition.html, wpt_internal/image-rendering/image-rendering-video.html, wpt_internal/image-rendering/image-rendering-border-image.html",
+          "detail": "314 tests ran as expected (306 passed, 8 didn't), 25 didn't: 21 of them also fail without the feature. New failures: wpt_internal/image-rendering/image-rendering-canvas.html, wpt_internal/image-rendering/image-rendering-after-transition.html, wpt_internal/image-rendering/image-rendering-video.html, wpt_internal/image-rendering/image-rendering-border-image.html Rechecked 2026-12-25: 2 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": 5.8,
           "ran": "2026-12-25T03:02:19.545349Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -197920,10 +197920,10 @@
             },
             {
               "test": "external/wpt/css/css-images/parsing/image-rendering-computed.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nThis is a testharness.js-based test.\nHarness: the test ran to completion."
             },
             {
@@ -198024,10 +198024,10 @@
             },
             {
               "test": "external/wpt/css/css-images/parsing/image-rendering-valid.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nThis is a testharness.js-based test.\nHarness: the test ran to completion."
             },
             {
@@ -198169,8 +198169,8 @@
           ]
         },
         "regressions": {
-          "ok": true,
-          "detail": "245 tests ran as expected (237 passed, 8 didn't), 21 didn't: 21 of them also fail without the feature.",
+          "ok": false,
+          "detail": "245 tests ran as expected (237 passed, 8 didn't), 21 didn't: 21 of them also fail without the feature. Rechecked 2026-12-25: 2 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": 2.8,
           "ran": "2026-12-25T03:02:19.545349Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -200081,10 +200081,10 @@
             },
             {
               "test": "external/wpt/css/css-images/parsing/image-rendering-computed.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nThis is a testharness.js-based test.\nHarness: the test ran to completion."
             },
             {
@@ -200257,10 +200257,10 @@
             },
             {
               "test": "external/wpt/css/css-images/parsing/image-rendering-valid.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nThis is a testharness.js-based test.\nHarness: the test ran to completion."
             },
             {
@@ -200317,7 +200317,7 @@
       "verified": "2026-12-18T05:40:06Z",
       "flag": "ImageRenderingFilters",
       "needs": null,
-      "note": "Failed works, memory on the latest run",
+      "note": "Failed works, memory, regressions on the latest run",
       "separate": false,
       "spec": "image-rendering/spec/",
       "demo": "image-rendering/demo/",
@@ -200531,7 +200531,7 @@
         },
         "memory": {
           "ok": false,
-          "detail": "492 tests ran as expected, 12 didn't: 7 of them also fail without the feature. New failures: wpt_internal/line-count-queries/edge-cases.html, wpt_internal/line-count-queries/line-count-animations.html, wpt_internal/line-count-queries/line-count-changes.html",
+          "detail": "492 tests ran as expected, 12 didn't: 7 of them also fail without the feature. New failures: wpt_internal/line-count-queries/edge-cases.html, wpt_internal/line-count-queries/line-count-animations.html, wpt_internal/line-count-queries/line-count-changes.html Rechecked 2026-12-25: 7 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": null,
           "ran": "2026-12-25T07:28:46.6090375Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -202746,10 +202746,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/query-evaluation-style.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDOUT: Content-Type: text/plain\nSTDOUT: #EOF\nSTDOUT: #EOF\nSTDERR: [11904:40104:1224/225455.559:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tcontent_shell!base::debug::CollectStackTrace [0x7ff66fdb5cba+3a] (D:\\src\\chromium\\src\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tcontent_shell!base::debug::StackTrace::StackTrace [0x7ff66fddae5b+24b] (D:\\src\\chromium\\src\\base\\debug\\stack_trace.cc:281)\nSTDERR: \tcontent_shell!logging::LogMessage::Flush [0x7ff66ffe8583+2c3] (D:\\src\\chromium\\src\\base\\logging.cc:688)\nSTDERR: \tcontent_shell!logging::LogMessage::~LogMessage [0x7ff66ffe8076+36] (D:\\src\\chromium\\src\\base\\logging.cc:678)\nSTDERR: \tcontent_shell!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff6700493dc+9c] (D:\\src\\chromium\\src\\base\\check.cc:187)\nSTDERR: \tcontent_shell!logging::CheckError::~CheckError [0x7ff670048268+78] (D:\\src\\chromium\\src\\base\\check.cc:352)\nSTDERR: \tcontent_shell!blink::MediaQueryFeatureExpNode::Name [0x7ff67a97cb47+167]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::EvalFeature [0x7ff67a979d0c+86c]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::Eval [0x7ff67a95ed1e+2ee]"
             },
             {
@@ -203442,10 +203442,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/style-range-var-in-function-change.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDOUT: Content-Type: text/plain\nSTDOUT: #EOF\nSTDOUT: #EOF\nSTDERR: [26656:19084:1224/225529.302:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tcontent_shell!base::debug::CollectStackTrace [0x7ff66fdb5cba+3a] (D:\\src\\chromium\\src\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tcontent_shell!base::debug::StackTrace::StackTrace [0x7ff66fddae5b+24b] (D:\\src\\chromium\\src\\base\\debug\\stack_trace.cc:281)\nSTDERR: \tcontent_shell!logging::LogMessage::Flush [0x7ff66ffe8583+2c3] (D:\\src\\chromium\\src\\base\\logging.cc:688)\nSTDERR: \tcontent_shell!logging::LogMessage::~LogMessage [0x7ff66ffe8076+36] (D:\\src\\chromium\\src\\base\\logging.cc:678)\nSTDERR: \tcontent_shell!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff6700493dc+9c] (D:\\src\\chromium\\src\\base\\check.cc:187)\nSTDERR: \tcontent_shell!logging::CheckError::~CheckError [0x7ff670048268+78] (D:\\src\\chromium\\src\\base\\check.cc:352)\nSTDERR: \tcontent_shell!blink::MediaQueryFeatureExpNode::Name [0x7ff67a97cb47+167]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::EvalFeature [0x7ff67a979d0c+86c]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::Eval [0x7ff67a95ed1e+2ee]"
             },
             {
@@ -203818,10 +203818,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/style-range-dynamic.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDOUT: Content-Type: text/plain\nSTDOUT: #EOF\nSTDOUT: #EOF\nSTDERR: [23940:52756:1224/225618.889:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tcontent_shell!base::debug::CollectStackTrace [0x7ff66fdb5cba+3a] (D:\\src\\chromium\\src\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tcontent_shell!base::debug::StackTrace::StackTrace [0x7ff66fddae5b+24b] (D:\\src\\chromium\\src\\base\\debug\\stack_trace.cc:281)\nSTDERR: \tcontent_shell!logging::LogMessage::Flush [0x7ff66ffe8583+2c3] (D:\\src\\chromium\\src\\base\\logging.cc:688)\nSTDERR: \tcontent_shell!logging::LogMessage::~LogMessage [0x7ff66ffe8076+36] (D:\\src\\chromium\\src\\base\\logging.cc:678)\nSTDERR: \tcontent_shell!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff6700493dc+9c] (D:\\src\\chromium\\src\\base\\check.cc:187)\nSTDERR: \tcontent_shell!logging::CheckError::~CheckError [0x7ff670048268+78] (D:\\src\\chromium\\src\\base\\check.cc:352)\nSTDERR: \tcontent_shell!blink::MediaQueryFeatureExpNode::Name [0x7ff67a97cb47+167]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::EvalFeature [0x7ff67a979d0c+86c]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::Eval [0x7ff67a95ed1e+2ee]"
             },
             {
@@ -203874,10 +203874,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/style-container-size-unit-invalidation.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDOUT: Content-Type: text/plain\nSTDOUT: #EOF\nSTDOUT: #EOF\nSTDERR: [13540:23164:1224/225632.115:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tcontent_shell!base::debug::CollectStackTrace [0x7ff66fdb5cba+3a] (D:\\src\\chromium\\src\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tcontent_shell!base::debug::StackTrace::StackTrace [0x7ff66fddae5b+24b] (D:\\src\\chromium\\src\\base\\debug\\stack_trace.cc:281)\nSTDERR: \tcontent_shell!logging::LogMessage::Flush [0x7ff66ffe8583+2c3] (D:\\src\\chromium\\src\\base\\logging.cc:688)\nSTDERR: \tcontent_shell!logging::LogMessage::~LogMessage [0x7ff66ffe8076+36] (D:\\src\\chromium\\src\\base\\logging.cc:678)\nSTDERR: \tcontent_shell!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff6700493dc+9c] (D:\\src\\chromium\\src\\base\\check.cc:187)\nSTDERR: \tcontent_shell!logging::CheckError::~CheckError [0x7ff670048268+78] (D:\\src\\chromium\\src\\base\\check.cc:352)\nSTDERR: \tcontent_shell!blink::MediaQueryFeatureExpNode::Name [0x7ff67a97cb47+167]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::EvalFeature [0x7ff67a979d0c+86c]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::Eval [0x7ff67a95ed1e+2ee]"
             },
             {
@@ -204050,10 +204050,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/style-container-viewport-unit-invalidation.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDOUT: Content-Type: text/plain\nSTDOUT: #EOF\nSTDOUT: #EOF\nSTDERR: [41300:35700:1224/225657.414:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tcontent_shell!base::debug::CollectStackTrace [0x7ff66fdb5cba+3a] (D:\\src\\chromium\\src\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tcontent_shell!base::debug::StackTrace::StackTrace [0x7ff66fddae5b+24b] (D:\\src\\chromium\\src\\base\\debug\\stack_trace.cc:281)\nSTDERR: \tcontent_shell!logging::LogMessage::Flush [0x7ff66ffe8583+2c3] (D:\\src\\chromium\\src\\base\\logging.cc:688)\nSTDERR: \tcontent_shell!logging::LogMessage::~LogMessage [0x7ff66ffe8076+36] (D:\\src\\chromium\\src\\base\\logging.cc:678)\nSTDERR: \tcontent_shell!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff6700493dc+9c] (D:\\src\\chromium\\src\\base\\check.cc:187)\nSTDERR: \tcontent_shell!logging::CheckError::~CheckError [0x7ff670048268+78] (D:\\src\\chromium\\src\\base\\check.cc:352)\nSTDERR: \tcontent_shell!blink::MediaQueryFeatureExpNode::Name [0x7ff67a97cb47+167]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::EvalFeature [0x7ff67a979d0c+86c]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::Eval [0x7ff67a95ed1e+2ee]"
             },
             {
@@ -204170,10 +204170,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/at-container-style-parsing.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDOUT: Content-Type: text/plain\nSTDOUT: #EOF\nSTDOUT: #EOF\nSTDERR: [51460:11464:1224/225719.520:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tcontent_shell!base::debug::CollectStackTrace [0x7ff66fdb5cba+3a] (D:\\src\\chromium\\src\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tcontent_shell!base::debug::StackTrace::StackTrace [0x7ff66fddae5b+24b] (D:\\src\\chromium\\src\\base\\debug\\stack_trace.cc:281)\nSTDERR: \tcontent_shell!logging::LogMessage::Flush [0x7ff66ffe8583+2c3] (D:\\src\\chromium\\src\\base\\logging.cc:688)\nSTDERR: \tcontent_shell!logging::LogMessage::~LogMessage [0x7ff66ffe8076+36] (D:\\src\\chromium\\src\\base\\logging.cc:678)\nSTDERR: \tcontent_shell!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff6700493dc+9c] (D:\\src\\chromium\\src\\base\\check.cc:187)\nSTDERR: \tcontent_shell!logging::CheckError::~CheckError [0x7ff670048268+78] (D:\\src\\chromium\\src\\base\\check.cc:352)\nSTDERR: \tcontent_shell!blink::MediaQueryFeatureExpNode::Name [0x7ff67a97cb47+167]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::EvalFeature [0x7ff67a979d0c+86c]\nSTDERR: \tcontent_shell!blink::ConditionalExpNodeOr::Evaluate [0x7ff681c01090+130]"
             },
             {
@@ -204562,10 +204562,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/query-evaluation-style-range-negative.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDOUT: Content-Type: text/plain\nSTDOUT: #EOF\nSTDOUT: #EOF\nSTDERR: [28376:50452:1224/225808.582:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tcontent_shell!base::debug::CollectStackTrace [0x7ff66fdb5cba+3a] (D:\\src\\chromium\\src\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tcontent_shell!base::debug::StackTrace::StackTrace [0x7ff66fddae5b+24b] (D:\\src\\chromium\\src\\base\\debug\\stack_trace.cc:281)\nSTDERR: \tcontent_shell!logging::LogMessage::Flush [0x7ff66ffe8583+2c3] (D:\\src\\chromium\\src\\base\\logging.cc:688)\nSTDERR: \tcontent_shell!logging::LogMessage::~LogMessage [0x7ff66ffe8076+36] (D:\\src\\chromium\\src\\base\\logging.cc:678)\nSTDERR: \tcontent_shell!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff6700493dc+9c] (D:\\src\\chromium\\src\\base\\check.cc:187)\nSTDERR: \tcontent_shell!logging::CheckError::~CheckError [0x7ff670048268+78] (D:\\src\\chromium\\src\\base\\check.cc:352)\nSTDERR: \tcontent_shell!blink::MediaQueryFeatureExpNode::Name [0x7ff67a97cb47+167]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::EvalFeature [0x7ff67a979d0c+86c]\nSTDERR: \tcontent_shell!blink::MediaQueryEvaluator::Eval [0x7ff67a95ed1e+2ee]"
             },
             {
@@ -205019,8 +205019,8 @@
           ]
         },
         "regressions": {
-          "ok": true,
-          "detail": "483 tests ran as expected, 9 didn't: 7 of them also fail without the feature.",
+          "ok": false,
+          "detail": "483 tests ran as expected, 9 didn't: 7 of them also fail without the feature. Rechecked 2026-12-25: 7 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": null,
           "ran": "2026-12-25T07:28:46.6090375Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -207755,10 +207755,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/style-range-dynamic.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDERR: [46824:11472:1224/222615.723:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tbase!base::debug::CollectStackTrace [0x7ff82f4e6195+15] (o:\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tbase!base::debug::StackTrace::StackTrace [0x7ff82f4c0e62+112] (o:\\base\\debug\\stack_trace.cc:282)\nSTDERR: \tbase!logging::LogMessage::Flush [0x7ff82f31eb7e+be] (o:\\base\\logging.cc:689)\nSTDERR: \tbase!logging::LogMessage::~LogMessage [0x7ff82f31ea59+19] (o:\\base\\logging.cc:678)\nSTDERR: \tbase!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff82f2e956a+5a] (o:\\base\\check.cc:187)\nSTDERR: \tbase!logging::CheckError::~CheckError [0x7ff82f2e8bcc+2c] (o:\\base\\check.cc:352)\nSTDERR: \tblink_core!blink::MediaQueryFeatureExpNode::Name [0x7fffc9ee57ab+5b]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::EvalFeature [0x7fffc9ee4436+316]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::Eval [0x7fffc9ed9079+119]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::Eval [0x7fffc9a8ca0d+13d]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b68f+16f]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b030+2c0]"
             },
             {
@@ -207995,10 +207995,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/query-evaluation-style-range-negative.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDERR: [29240:26548:1224/222631.273:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tbase!base::debug::CollectStackTrace [0x7ff82f4e6195+15] (o:\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tbase!base::debug::StackTrace::StackTrace [0x7ff82f4c0e62+112] (o:\\base\\debug\\stack_trace.cc:282)\nSTDERR: \tbase!logging::LogMessage::Flush [0x7ff82f31eb7e+be] (o:\\base\\logging.cc:689)\nSTDERR: \tbase!logging::LogMessage::~LogMessage [0x7ff82f31ea59+19] (o:\\base\\logging.cc:678)\nSTDERR: \tbase!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff82f2e956a+5a] (o:\\base\\check.cc:187)\nSTDERR: \tbase!logging::CheckError::~CheckError [0x7ff82f2e8bcc+2c] (o:\\base\\check.cc:352)\nSTDERR: \tblink_core!blink::MediaQueryFeatureExpNode::Name [0x7fffc9ee57ab+5b]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::EvalFeature [0x7fffc9ee4436+316]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::Eval [0x7fffc9ed9079+119]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::Eval [0x7fffc9a8ca0d+13d]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b68f+16f]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b030+2c0]"
             },
             {
@@ -208083,10 +208083,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/style-range-var-in-function-change.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDERR: [27268:54736:1224/222637.223:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tbase!base::debug::CollectStackTrace [0x7ff82f4e6195+15] (o:\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tbase!base::debug::StackTrace::StackTrace [0x7ff82f4c0e62+112] (o:\\base\\debug\\stack_trace.cc:282)\nSTDERR: \tbase!logging::LogMessage::Flush [0x7ff82f31eb7e+be] (o:\\base\\logging.cc:689)\nSTDERR: \tbase!logging::LogMessage::~LogMessage [0x7ff82f31ea59+19] (o:\\base\\logging.cc:678)\nSTDERR: \tbase!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff82f2e956a+5a] (o:\\base\\check.cc:187)\nSTDERR: \tbase!logging::CheckError::~CheckError [0x7ff82f2e8bcc+2c] (o:\\base\\check.cc:352)\nSTDERR: \tblink_core!blink::MediaQueryFeatureExpNode::Name [0x7fffc9ee57ab+5b]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::EvalFeature [0x7fffc9ee4436+316]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::Eval [0x7fffc9ed9079+119]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::Eval [0x7fffc9a8ca0d+13d]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b68f+16f]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b030+2c0]"
             },
             {
@@ -208539,10 +208539,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/style-container-viewport-unit-invalidation.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDERR: [44552:49028:1224/222650.735:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tbase!base::debug::CollectStackTrace [0x7ff82f4e6195+15] (o:\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tbase!base::debug::StackTrace::StackTrace [0x7ff82f4c0e62+112] (o:\\base\\debug\\stack_trace.cc:282)\nSTDERR: \tbase!logging::LogMessage::Flush [0x7ff82f31eb7e+be] (o:\\base\\logging.cc:689)\nSTDERR: \tbase!logging::LogMessage::~LogMessage [0x7ff82f31ea59+19] (o:\\base\\logging.cc:678)\nSTDERR: \tbase!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff82f2e956a+5a] (o:\\base\\check.cc:187)\nSTDERR: \tbase!logging::CheckError::~CheckError [0x7ff82f2e8bcc+2c] (o:\\base\\check.cc:352)\nSTDERR: \tblink_core!blink::MediaQueryFeatureExpNode::Name [0x7fffc9ee57ab+5b]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::EvalFeature [0x7fffc9ee4436+316]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::Eval [0x7fffc9ed9079+119]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::Eval [0x7fffc9a8ca0d+13d]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b68f+16f]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b030+2c0]"
             },
             {
@@ -208627,10 +208627,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/at-container-style-parsing.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDERR: [43616:54264:1224/222656.440:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tbase!base::debug::CollectStackTrace [0x7ff82f4e6195+15] (o:\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tbase!base::debug::StackTrace::StackTrace [0x7ff82f4c0e62+112] (o:\\base\\debug\\stack_trace.cc:282)\nSTDERR: \tbase!logging::LogMessage::Flush [0x7ff82f31eb7e+be] (o:\\base\\logging.cc:689)\nSTDERR: \tbase!logging::LogMessage::~LogMessage [0x7ff82f31ea59+19] (o:\\base\\logging.cc:678)\nSTDERR: \tbase!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff82f2e956a+5a] (o:\\base\\check.cc:187)\nSTDERR: \tbase!logging::CheckError::~CheckError [0x7ff82f2e8bcc+2c] (o:\\base\\check.cc:352)\nSTDERR: \tblink_core!blink::MediaQueryFeatureExpNode::Name [0x7fffc9ee57ab+5b]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::EvalFeature [0x7fffc9ee4436+316]\nSTDERR: \tblink_core!blink::ConditionalExpNodeOr::Evaluate [0x7fffc9a86a7f+8f]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::Eval [0x7fffc9ed9079+119]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::Eval [0x7fffc9a8ca0d+13d]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b68f+16f]"
             },
             {
@@ -208835,10 +208835,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/style-container-size-unit-invalidation.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDERR: [27600:22200:1224/222702.873:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tbase!base::debug::CollectStackTrace [0x7ff82f4e6195+15] (o:\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tbase!base::debug::StackTrace::StackTrace [0x7ff82f4c0e62+112] (o:\\base\\debug\\stack_trace.cc:282)\nSTDERR: \tbase!logging::LogMessage::Flush [0x7ff82f31eb7e+be] (o:\\base\\logging.cc:689)\nSTDERR: \tbase!logging::LogMessage::~LogMessage [0x7ff82f31ea59+19] (o:\\base\\logging.cc:678)\nSTDERR: \tbase!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff82f2e956a+5a] (o:\\base\\check.cc:187)\nSTDERR: \tbase!logging::CheckError::~CheckError [0x7ff82f2e8bcc+2c] (o:\\base\\check.cc:352)\nSTDERR: \tblink_core!blink::MediaQueryFeatureExpNode::Name [0x7fffc9ee57ab+5b]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::EvalFeature [0x7fffc9ee4436+316]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::Eval [0x7fffc9ed9079+119]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::Eval [0x7fffc9a8ca0d+13d]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b68f+16f]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b030+2c0]"
             },
             {
@@ -209003,10 +209003,10 @@
             },
             {
               "test": "external/wpt/css/css-conditional/container-queries/query-evaluation-style.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "CRASH CRASH CRASH CRASH",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Crash log:\ncrash log for renderer (pid <unknown>):\nSTDOUT: #CRASHED - renderer\nSTDERR: [41876:1096:1224/222709.021:FATAL:third_party\\blink\\renderer\\core\\css\\media_query_exp.h:359] DCHECK failed: HasMediaFeature() || IsCustomMedia(). \nSTDERR: \tbase!base::debug::CollectStackTrace [0x7ff82f4e6195+15] (o:\\base\\debug\\stack_trace_win.cc:428)\nSTDERR: \tbase!base::debug::StackTrace::StackTrace [0x7ff82f4c0e62+112] (o:\\base\\debug\\stack_trace.cc:282)\nSTDERR: \tbase!logging::LogMessage::Flush [0x7ff82f31eb7e+be] (o:\\base\\logging.cc:689)\nSTDERR: \tbase!logging::LogMessage::~LogMessage [0x7ff82f31ea59+19] (o:\\base\\logging.cc:678)\nSTDERR: \tbase!logging::`anonymous namespace'::DCheckLogMessage::~DCheckLogMessage [0x7ff82f2e956a+5a] (o:\\base\\check.cc:187)\nSTDERR: \tbase!logging::CheckError::~CheckError [0x7ff82f2e8bcc+2c] (o:\\base\\check.cc:352)\nSTDERR: \tblink_core!blink::MediaQueryFeatureExpNode::Name [0x7fffc9ee57ab+5b]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::EvalFeature [0x7fffc9ee4436+316]\nSTDERR: \tblink_core!blink::MediaQueryEvaluator::Eval [0x7fffc9ed9079+119]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::Eval [0x7fffc9a8ca0d+13d]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b68f+16f]\nSTDERR: \tblink_core!blink::ContainerQueryEvaluator::EvalAndAdd [0x7fffc9a8b030+2c0]"
             },
             {
@@ -209415,7 +209415,7 @@
       "verified": null,
       "flag": "LineCountQueries",
       "needs": null,
-      "note": "Failed works, memory on the latest run",
+      "note": "Failed works, memory, regressions on the latest run",
       "separate": false,
       "spec": "line-count-queries/spec/",
       "demo": "line-count-queries/demo/",
@@ -209515,7 +209515,7 @@
         },
         "memory": {
           "ok": false,
-          "detail": "282 tests ran as expected (262 passed, 20 didn't), 23 didn't: 21 of them also fail without the feature. New failures: wpt_internal/native-picker-size/popup-width.html",
+          "detail": "282 tests ran as expected (262 passed, 20 didn't), 23 didn't: 21 of them also fail without the feature. New failures: wpt_internal/native-picker-size/popup-width.html Rechecked 2026-12-25: 15 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": 7.8,
           "ran": "2026-12-25T00:49:21.9204169Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -211570,10 +211570,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-many.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022C2A90 URL: about:blank?reset-web-test"
             },
             {
@@ -211594,10 +211594,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-resize-after-open.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nPASS internals.pagePopupWindow.innerWidth is 100\nFAIL Popup wasn't resized.\nPASS successfullyParsed is true\nTEST COMPLETE\no1\no2"
             },
             {
@@ -211610,26 +211610,26 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-custom-scrollbar-thumb-hover.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022D06D8 URL: about:blank?reset-web-test"
             },
             {
               "test": "fast/forms/select-popup/popup-menu-mouse-operations.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nFAIL picker.selectElement_.selectedOptions[0].label should be option20. Was option1.\nPASS picker.selectElement_.value is \"1\"\nPASS menuElement.value is \"bar\"\nPASS picker.selectElement_.value is \"0\"\nPASS menuElement.value is \"bar\"\nPASS picker.selectElement_.value is \"1\"\nPASS menuElement.value is \"bar\"\nPASS picker.selectElement_.value is \"1\"\nPASS menuElement.value is \"bar\"\nPASS internals.pagePopupWindow is not null\nPASS picker.selectElement_.value is \"0\"\nPASS menuElement.value is \"bar\"\nPASS clickEventCounter is 0\nPASS mouseupEventCounter is 0\nPASS internals.pagePopupWindow is null"
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-custom-scrollbar-track-hover.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022CC848 URL: about:blank?reset-web-test"
             },
             {
@@ -211674,18 +211674,18 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-transform.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022CFEF0 URL: about:blank?reset-web-test"
             },
             {
               "test": "fast/forms/select-popup/popup-menu-scrollbar-button-scrolls.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] Scrollbar clicks in a popup must scroll\n  assert_greater_than: expected a number greater than 0 but got 0\nHarness: the test ran to completion."
             },
             {
@@ -211706,10 +211706,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-single-option.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022D63E0 URL: about:blank?reset-web-test"
             },
             {
@@ -211738,10 +211738,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-long.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022C9468 URL: about:blank?reset-web-test"
             },
             {
@@ -211770,18 +211770,18 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-move-after-open.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022D0380 URL: about:blank?reset-web-test"
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022D6BE8 URL: about:blank?reset-web-test"
             },
             {
@@ -211794,10 +211794,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-rtl-default.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022CFAE0 URL: about:blank?reset-web-test"
             },
             {
@@ -211850,10 +211850,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-zoom.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ED4022C6A78 URL: about:blank?reset-web-test"
             },
             {
@@ -211930,10 +211930,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-tall.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ECC0210CAB0 URL: about:blank?reset-web-test"
             },
             {
@@ -211962,17 +211962,17 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-empty.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00007ECC025A57D8 URL: about:blank?reset-web-test"
             }
           ]
         },
         "regressions": {
-          "ok": true,
-          "detail": "278 tests ran as expected (258 passed, 20 didn't), 22 didn't: 21 of them also fail without the feature.",
+          "ok": false,
+          "detail": "278 tests ran as expected (258 passed, 20 didn't), 22 didn't: 21 of them also fail without the feature. Rechecked 2026-12-25: 15 of the failures excused as also failing without the feature pass once every proposal feature is off, so they are new failures in the combined build (this patch or another; the next build checks which).",
           "minutes": 3.7,
           "ran": "2026-12-25T00:49:21.9204169Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
@@ -213987,10 +213987,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-resize-after-open.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nPASS internals.pagePopupWindow.innerWidth is 100\nFAIL Popup wasn't resized.\nPASS successfullyParsed is true\nTEST COMPLETE\no1\no2"
             },
             {
@@ -214027,10 +214027,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-mouse-operations.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nFAIL picker.selectElement_.selectedOptions[0].label should be option20. Was option1.\nPASS picker.selectElement_.value is \"1\"\nPASS menuElement.value is \"bar\"\nPASS picker.selectElement_.value is \"0\"\nPASS menuElement.value is \"bar\"\nPASS picker.selectElement_.value is \"1\"\nPASS menuElement.value is \"bar\"\nPASS picker.selectElement_.value is \"1\"\nPASS menuElement.value is \"bar\"\nPASS internals.pagePopupWindow is not null\nPASS picker.selectElement_.value is \"0\"\nPASS menuElement.value is \"bar\"\nPASS clickEventCounter is 0\nPASS mouseupEventCounter is 0\nPASS internals.pagePopupWindow is null"
             },
             {
@@ -214043,10 +214043,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 000015B40266FCA0 URL: about:blank?reset-web-test"
             },
             {
@@ -214075,10 +214075,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-tall.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B4402111B90 URL: about:blank?reset-web-test"
             },
             {
@@ -214139,10 +214139,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-custom-scrollbar-thumb-hover.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B440210FCE8 URL: about:blank?reset-web-test"
             },
             {
@@ -214179,10 +214179,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-custom-scrollbar-track-hover.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B4402110308 URL: about:blank?reset-web-test"
             },
             {
@@ -214203,10 +214203,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-zoom.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B440210D698 URL: about:blank?reset-web-test"
             },
             {
@@ -214219,10 +214219,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-scrollbar-button-scrolls.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] Scrollbar clicks in a popup must scroll\n  assert_greater_than: expected a number greater than 0 but got 0\nHarness: the test ran to completion."
             },
             {
@@ -214243,10 +214243,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-empty.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B440210C130 URL: about:blank?reset-web-test"
             },
             {
@@ -214267,10 +214267,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-single-option.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B440210C4D0 URL: about:blank?reset-web-test"
             },
             {
@@ -214323,34 +214323,34 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-many.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B4402442A30 URL: about:blank?reset-web-test"
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-rtl-default.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B440244BF08 URL: about:blank?reset-web-test"
             },
             {
               "test": "fast/forms/select-popup/popup-menu-move-after-open.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B4402452538 URL: about:blank?reset-web-test"
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-long.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B44024493F0 URL: about:blank?reset-web-test"
             },
             {
@@ -214371,10 +214371,10 @@
             },
             {
               "test": "fast/forms/select-popup/popup-menu-appearance-transform.html",
-              "status": "known failure",
+              "status": "failed",
               "expected": "PASS",
               "actual": "FAIL FAIL FAIL FAIL",
-              "reason": "Also fails with the feature turned off in this build, so the feature didn't cause it.",
+              "reason": "Passes once every proposal feature is off (rechecked 2026-12-25 with HTMLAdditions and CSSAdditions off too), so a feature in the combined build causes it: this one or another. The next build checks which.",
               "log": "Error output:\nThere are 1 documents currently alive:\n- Document 00002B4402450750 URL: about:blank?reset-web-test"
             }
           ]
@@ -214391,7 +214391,7 @@
       "verified": "2026-12-17T23:19:22Z",
       "flag": "NativePickerSize",
       "needs": null,
-      "note": "Failed works, memory on the latest run",
+      "note": "Failed works, memory, regressions on the latest run",
       "separate": false,
       "spec": "native-picker-size/spec/",
       "demo": "native-picker-size/demo/",
