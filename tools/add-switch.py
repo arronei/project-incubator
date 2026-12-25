@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Add a family's chrome://flags switch (Enable HTML Additions or Enable CSS Additions) to a Chromium checkout.
 
-Usage, from Chromium's src folder:  python3 add-switch.py HTML|CSS [--feature Name --comment "..." --url URL]
+Usage, from Chromium's src folder:  python3 add-switch.py HTML|CSS|JavaScript [--feature Name --comment "..." --url URL]
 
 Every patch of a family carries this switch, byte for byte the same, so patches stack (see CLAUDE.md). It edits
 about_flags.cc, flag_descriptions.h, flag-metadata.json and runtime_enabled_features.json5, and enums.xml (the entries
@@ -32,6 +32,13 @@ FAMILIES = {
         desc_anchor='inline constexpr char kExperimentalWebPlatformFeaturesName[] =',
         umbrella_before='    {\n      // Ship in M152, should be removed in M154.\n'
                         '      // https://drafts.csswg.org/css-color-5/#relative-alpha\n'),
+    # Anchored away from the HTML and CSS entries, so the three switches never touch the same lines.
+    'JavaScript': dict(
+        what='new "\n    "JavaScript APIs being explored by Project Incubator.',
+        about_anchor='    {"enable-javascript-harmony", flag_descriptions::kJavascriptHarmonyName,\n',
+        about_after=False,
+        desc_anchor='inline constexpr char kJavascriptHarmonyName[] =',
+        umbrella_before='    {\n      name: "JavaScriptCompileHintsPerFunctionMagicRuntime",\n'),
 }
 FEATURES = 'third_party/blink/renderer/platform/runtime_enabled_features.json5'
 
