@@ -7,7 +7,7 @@
   "build": {
     "state": "running",
     "finished": null,
-    "note": "Building 59 patches together on Chromium dc3b9634bb, started 2026-12-25 09:51:22Z"
+    "note": "Built on Chromium dc3b9634bb; running each patch's checks"
   },
   "stack": {
     "state": "conflicts",
