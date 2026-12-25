@@ -1,2 +1,2 @@
-# Level 2 specs: listed on the health page but get no patch yet (Arron's rule). One per line, as <proposal repo>/<folder>.
+# Level 2 specs: listed on the health page but get no patch yet. One per line, as <proposal repo>/<folder>.
 HTML-Additions/tree-selection

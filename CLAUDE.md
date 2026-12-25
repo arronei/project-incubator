@@ -98,12 +98,12 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   repo's `tools/` and applies all same-day patches together with it, reporting anything it can't resolve.
 - `--enable-blink-features=<Feature>` still turns on one proposal, which content_shell needs because it has no flags page.
 ### Publishing is hands-off
-Arron only edits or adds specs. Nothing waits for his review. Publish early (Arron, 2026-12-16): a patch is published once
+The maintainer only edits or adds specs. Nothing waits for their review. Publish early (decided 2026-12-16): a patch is published once
 it builds and passes `works`; the other checks fill in after, and a failure is flagged, not unpublished. The checks are in
 `daily/gates.ps1`, which runs in `out\Default` and `out\Asan` (`config/args-asan.gn`):
 works (proposal tests + the patch's own `wpt_internal/<proposal>` tests, feature on), memory (those plus
 `regression_tests` under ASan, with leak detection), regressions (`regression_tests` web_tests folders), performance
-(`perf_benchmarks` blink_perf suites, feature on vs off in the same build, alternating, medians of 3 rounds, suite geomean at most 10% slower: a coarse screen because it runs on Arron's in-use PC), and review (the writer's
+(`perf_benchmarks` blink_perf suites, feature on vs off in the same build, alternating, medians of 3 rounds, suite geomean at most 10% slower: a coarse screen because it runs on a PC that's also in use), and review (the writer's
 `security_review` in patch.json). A patch that fails `works` keeps the last published version; `save-results.ps1 -Attempt`
 records why on its results page (`RESULTS.md` from `results.json`, every test, written by `fill-readme.ps1`). New patches
 go in `config/order.txt` order. A check still Pending reruns in the next daily run.
