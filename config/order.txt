@@ -62,3 +62,4 @@ connectors
 switch-element
 link-delegation
 select-multiple
+openable-attribute
