@@ -262,7 +262,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   const withPatch = all.filter(p => p.patch).length;
   $('patches').innerHTML = `<strong>${withPatch}</strong> of ${all.length} proposals<small>${all.length === withPatch ? 'Every proposal has one' : `${all.length - withPatch} without one`}</small>`;
   $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')
-    + '<dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Last tested</dt><dd>When the results in the row are from, and on which Chromium commit.</dd>';
+    + '<dt>Built separately</dt><dd>The patch isn\'t in the build that holds all the others. It has a build with only its own changes, tested on its own days.</dd><dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Last tested</dt><dd>When the results in the row are from, and on which Chromium commit.</dd>';
 
   const cell = (p, [key, label]) => {
     const v = result(p, key), n = key === 'works' && counts(p);
@@ -288,7 +288,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     const known = ['Spec or tests changed since the patch was made', 'Not built or tested yet', 'Needs a patch'];
     const tags = [
       changed(p) && '<span class="warn">● Spec changed since the patch was written</span>',
-      p.separate && '<span title="Built and checked on its own, never in the all-patches build">Own build</span>',
+      p.separate && '<span>Built separately, without the other patches</span>',
       p.note && !known.includes(p.note) && !p.note.startsWith('Failed ') && local(p.note)
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
     return `<tr role="row" class="row"><th role="rowheader" scope="row"><a href="${esc(pages + (p.spec ?? `${p.name}/spec/`))}">${esc(p.name)}</a>${links}${tags}</th>${k === 'nopatch' ? steps.map(([, l]) => `<td role="cell" class="check" data-label="${l}"><span class="soft">–</span></td>`).join('') : steps.map(x => cell(p, x)).join('')}
