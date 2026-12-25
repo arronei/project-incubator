@@ -21,7 +21,7 @@ $running = @(Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'")
 if ($running | Where-Object { -not $_.CommandLine }) {
   throw 'A pythonw process is running as administrator, and it may be an earlier reporter. Run this in an administrator terminal.'
 }
-$running | Where-Object { $_.CommandLine -like '*report.py*report.local.json*' } | ForEach-Object { Stop-Process -Id $_.ProcessId }
+$running | Where-Object { $_.CommandLine -like '*\report.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId }
 
 New-Item -ItemType Directory -Force $Dir | Out-Null
 $Dir = (Resolve-Path $Dir).Path
