@@ -163,7 +163,7 @@
   </section>
 
   <section aria-labelledby="run">
-    <h2 id="run">Current run on Local</h2>
+    <h2 id="run">Current run</h2>
     <p class="lead">Every patch in the full build, built and tested on Windows and Linux. <span id="updated"></span></p>
     <dl class="facts">
       <div><dt>Build</dt><dd id="build"></dd></div>
@@ -289,7 +289,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
       p.note && !known.includes(p.note) && !p.note.startsWith('Failed ') && local(p.note)
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
     return `<tr role="row" class="row"><th role="rowheader" scope="row"><a href="${esc(pages + (p.spec ?? `${p.name}/spec/`))}">${esc(p.name)}</a>${links}${tags}</th>${k === 'nopatch' ? steps.map(([, l]) => `<td role="cell" class="check" data-label="${l}"><span class="soft">–</span></td>`).join('') : steps.map(x => cell(p, x)).join('')}
-      <td role="cell" class="when">${tested(p) ? day(tested(p)) : '<span class="soft">Not yet</span>'}${p.revision && tested(p) ? `<br> <span class="soft">${commit(p.revision)}</span>` : ''}${p.built_on ? `<br> <span class="soft">on ${esc(p.built_on)}</span>` : ''}</td>
+      <td role="cell" class="when">${tested(p) ? day(tested(p)) : '<span class="soft">Not yet</span>'}${p.revision && tested(p) ? `<br> <span class="soft">${commit(p.revision)}</span>` : ''}</td>
       <td role="cell">${more ? `<button class="more" type="button" aria-expanded="false" aria-controls="d${i}" aria-label="Details for ${esc(p.name)}">Details</button>` : ''}</td></tr>`
       + (more ? `<tr role="row" class="detail" id="d${i}" hidden><td role="cell" colspan="10"><dl>${more}</dl></td></tr>` : '');
   };

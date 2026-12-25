@@ -928,7 +928,7 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "134/150 proposal tests on Chromium 82d80ef58c (one-off build on Cloud, 85 minutes, 5:11 PM Pacific 2026-12-24). Fails: value.html 55/56 (with min=\"50\" max=\"10\" the value is \"50,100\" instead of \"50,50\"); mingap.html 3/13 (mingap isn't implemented, a known gap); styling.html 0/5 (::slider-thumb and related selectors aren't implemented, a known gap). The other six files pass. Memory and regressions not run on Cloud.",
+          "detail": "134/150 proposal tests on Chromium 82d80ef58c (one-off build, 85 minutes, 5:11 PM Pacific 2026-12-24). Fails: value.html 55/56 (with min=\"50\" max=\"10\" the value is \"50,100\" instead of \"50,50\"); mingap.html 3/13 (mingap isn't implemented, a known gap); styling.html 0/5 (::slider-thumb and related selectors aren't implemented, a known gap). The other six files pass. Memory and regressions not run.",
           "minutes": null
         },
         "review": {
@@ -1232,7 +1232,7 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "184/195 proposal tests on Chromium 82d80ef58c (one-off build on Cloud, 96 minutes, 3:45 PM Pacific 2026-12-24). Fails: accessibility.html 2/8 (the open tab isn't exposed as a tabpanel; tabs with no label get no accessible name); label.html 7/9 (a tab with no label gets no visible label in the strip, and arrow keys don't move past it properly); pseudo-elements.html 10/12 (::before is laid out ahead of the tab strip; End doesn't focus the last label in a scrolling strip); keyboard.html 33/34 (arrow keys follow CSS direction); selection.html timed out (16 checks not counted). The other 9 files pass. Memory and regressions not run on Cloud.",
+          "detail": "184/195 proposal tests on Chromium 82d80ef58c (one-off build, 96 minutes, 3:45 PM Pacific 2026-12-24). Fails: accessibility.html 2/8 (the open tab isn't exposed as a tabpanel; tabs with no label get no accessible name); label.html 7/9 (a tab with no label gets no visible label in the strip, and arrow keys don't move past it properly); pseudo-elements.html 10/12 (::before is laid out ahead of the tab strip; End doesn't focus the last label in a scrolling strip); keyboard.html 33/34 (arrow keys follow CSS direction); selection.html timed out (16 checks not counted). The other 9 files pass. Memory and regressions not run.",
           "minutes": null
         },
         "review": {
