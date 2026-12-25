@@ -13,13 +13,25 @@ $FlakyDays = 14            # how long a confirmed entry lasts; a new Chromium re
 # --disable-blink-features, so each is given once, with the patch's driver_flags merged in. What driver_flags turns off
 # is turned off on both sides of a comparison, so that the feature is the only difference.
 #   On   the feature on.   Off   every proposal off.   Own   every other proposal off.
+# run_web_tests turns on every feature with status "experimental", which is every proposal in the build. Turning off the
+# umbrella features doesn't turn those off (implied_by only adds a way to turn one on), so Off and Own name each one.
+# Set-ProposalFeatures reads them from the tree that was built; call it before Get-FeatureArgs.
+$ProposalFeatures = @()
+function Set-ProposalFeatures([string]$Chromium) {
+  $file = "$Chromium/third_party/blink/renderer/platform/runtime_enabled_features.json5"; $name = $null
+  $script:ProposalFeatures = @(foreach ($line in [IO.File]::ReadAllLines($file)) {
+    if ($line -match '^\s*(?:\{\s*)?name:\s*"(\w+)"') { $name = $Matches[1]; if ($name -match '^(HTML|CSS|JavaScript)Additions$') { $name } }
+    if ($line -match 'implied_by:.*"(HTML|CSS|JavaScript)Additions"') { $name }
+  }) | Select-Object -Unique
+  if (-not $script:ProposalFeatures) { throw "No proposal features in $file" }
+}
 function Get-FeatureArgs($meta, [ValidateSet('On', 'Off', 'Own')][string]$Side) {
   $flags = @($meta.driver_flags | Where-Object { $_ })
   function Names($switch) { @($flags | Where-Object { $_ -like "--$switch-blink-features=*" } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' }) }
-  $umbrellas = 'HTMLAdditions', 'CSSAdditions', 'JavaScriptAdditions'
+  if ($Side -ne 'On' -and -not $ProposalFeatures) { throw 'Call Set-ProposalFeatures first' }
   $on = @(); $off = @(Names 'disable')
-  if ($Side -eq 'Off') { $off = @($meta.flag) + $umbrellas + $off } else { $on = @($meta.flag) + @(Names 'enable') }
-  if ($Side -eq 'Own') { $off = $umbrellas + $off }
+  if ($Side -eq 'Off') { $off = @($meta.flag) + $ProposalFeatures + $off } else { $on = @($meta.flag) + @(Names 'enable') }
+  if ($Side -eq 'Own') { $off = @($ProposalFeatures | Where-Object { $_ -notin $on }) + $off }
   $on = @($on | Where-Object { $_ } | Select-Object -Unique); $off = @($off | Where-Object { $_ } | Select-Object -Unique)
   if ($on.Count) { "--enable-blink-features=$($on -join ',')" }
   if ($off.Count) { "--disable-blink-features=$($off -join ',')" }

@@ -15,6 +15,7 @@ $env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\
 $inc = 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
 $rev = git -C $src rev-parse "HEAD~$Total"; if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
+Set-ProposalFeatures $src
 $vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
 $list = foreach ($n in $Names) {

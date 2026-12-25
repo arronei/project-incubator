@@ -119,6 +119,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - A crash, memory error or leak on any attempt is a failure, also when it happens with every proposal off, because the patches' code
   is still in that build. The one exception is the same crash in plain Chromium, found by `repeat-flaky.ps1`. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
+- "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
+  off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
 - `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it. **flaky in Chromium** (doesn't
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
   10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches

@@ -6,7 +6,7 @@ attempts give, in turn, and the last one repeats; "10%" fails one run in ten, ev
 "message" the failure's message (or one per side). Like the real one, it retries unexpected failures 3 times when
 given folders or virtual suites, and not at all when every test is named.
 """
-import argparse, json, os, sys
+import argparse, json, os, re, sys
 
 p = argparse.ArgumentParser()
 p.add_argument('-t'); p.add_argument('--no-show-results', action='store_true'); p.add_argument('--enable-leak-detection', action='store_true')
@@ -21,6 +21,7 @@ scenario = json.load(open(os.environ['FAKE_SCENARIO']))
 suites = {s['prefix']: s for s in json.load(open('third_party/blink/web_tests/VirtualTestSuites')) if isinstance(s, dict)}
 with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\n')
 
+experimental = re.findall(r'name: "(\w+)"', open('third_party/blink/renderer/platform/runtime_enabled_features.json5').read())
 def side(flags):
     def last(switch): return ([f.split('=', 1)[1].split(',') for f in flags if f.startswith(switch + '=')] or [[]])[-1]   # Chrome keeps the last
     on, off = last('--enable-blink-features'), last('--disable-blink-features')
@@ -29,8 +30,9 @@ def side(flags):
     need = scenario.get('_always_off')
     if need and need not in off: return 'unfair'
     if a.t == 'Plain': return 'plain'
-    if not set(on) - set(off): return 'off'
-    return 'own' if 'HTMLAdditions' in off else 'on'
+    left = [f for f in experimental if f not in off]   # the real one turns on every experimental feature
+    if any(f in left for f in on): return 'own' if len(left) == 1 else 'on'
+    return 'off' if not left else 'another proposal still on'
 
 tests = []   # (name, base name, side)
 def expand(path): return [t for t in scenario if not t.startswith('_') and (t == path or t.startswith(path.rstrip('/') + '/'))]
@@ -45,6 +47,7 @@ counts_file = os.environ['FAKE_SCENARIO'] + '.counts'
 counts = json.load(open(counts_file)) if os.path.exists(counts_file) else {}
 
 def attempt(name, base, sd, retry):
+    if sd not in ('on', 'off', 'own', 'plain'): sys.exit(f'{base}: wrong switches: {sd}')
     t = scenario[base]; spec = t.get(sd, t.get('off' if sd == 'plain' else 'on', 'PASS'))
     if isinstance(spec, dict): spec = spec.get(a.t, 'PASS')
     key = f'{a.t}|{base}|{sd}'; n = counts.get(key, 0); counts[key] = n + 1

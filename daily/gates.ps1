@@ -28,6 +28,7 @@ param(
 )
 $meta = Get-Content "$Repo/$Proposal/patch/patch.json" -Raw | ConvertFrom-Json
 . "$PSScriptRoot/flaky.ps1"
+Set-ProposalFeatures $Chromium
 $own = "wpt_internal/$Proposal"
 # The version that's built here. While a patch is being written, its branch is checked out and the published file is older.
 git -C $Chromium merge-base --is-ancestor "incubator/$Proposal" HEAD 2>$null
@@ -79,7 +80,7 @@ function WebTests([string]$target, [string[]]$paths) {
     # run_web_tests doesn't retry tests given by name unless it's told to, and one failure isn't enough to excuse a test.
     Invoke-WebTests $target "out/$target/feature-off" $others.test 'Off' '--num-retries=3' | Out-Null
     $off = By-Test (Get-Items "out/$target/feature-off")
-    # The umbrella switches turn every proposal off at once, so a test that passes then may still be another patch's
+    # Every proposal is off at once there, so a test that passes then may still be another patch's
     # in a combined build: rerun those with every proposal off but this one.
     $passOff = @($others | Where-Object { $off[$_.test].status -notin 'failed', 'known failure' })
     $alone = @{}

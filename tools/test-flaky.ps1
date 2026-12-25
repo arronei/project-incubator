@@ -36,15 +36,39 @@ Check 'not seen again' (Get-FlakyVerdict (M 0 300) (M 0 300) (M 0 300)) 'not see
 Check 'no runs' (Get-FlakyVerdict (M 0 0) (M 0 0) $null) 'undecided'
 Check 'signature' (Get-FailureSignature 'FAIL' "expected 12 but got 3.5 at 0x00ab D:\src\x\foo.cc(12)`nmore") 'FAIL: expected # but got # at # foo.cc(#) more'
 $meta = [pscustomobject]@{ flag = 'Foo'; driver_flags = @('--disable-blink-features=Bar', '--enable-blink-features=Foo,Dep', '--other=1') }
+$ProposalFeatures = 'HTMLAdditions', 'Foo', 'Other'
 Check 'switches on' ((Get-FeatureArgs $meta On) -join ' ') '--enable-blink-features=Foo,Dep --disable-blink-features=Bar --other=1'
-Check 'switches off' ((Get-FeatureArgs $meta Off) -join ' ') '--disable-blink-features=Foo,HTMLAdditions,CSSAdditions,JavaScriptAdditions,Bar --other=1'
-Check 'switches own' ((Get-FeatureArgs $meta Own) -join ' ') '--enable-blink-features=Foo,Dep --disable-blink-features=HTMLAdditions,CSSAdditions,JavaScriptAdditions,Bar --other=1'
+Check 'switches off' ((Get-FeatureArgs $meta Off) -join ' ') '--disable-blink-features=Foo,HTMLAdditions,Other,Bar --other=1'
+Check 'switches own' ((Get-FeatureArgs $meta Own) -join ' ') '--enable-blink-features=Foo,Dep --disable-blink-features=HTMLAdditions,Other,Bar --other=1'
+Check 'switches off, no features read' $(try { $ProposalFeatures = @(); Get-FeatureArgs $meta Off } catch { 'refused' }) 'refused'
 Check 'switches, no driver_flags' (@(Get-FeatureArgs ([pscustomobject]@{ flag = 'Foo' }) On) -join '|') '--enable-blink-features=Foo'
 
 # 2. gates.ps1 and repeat-flaky.ps1 on a small Chromium and two proposals.
 $src = "$root/src"; $w = 'external/wpt/x'
 Write-Text "$src/third_party/blink/web_tests/VirtualTestSuites" "[`n  `"a comment`"`n]`n"
 Write-Text "$src/third_party/blink/web_tests/TestExpectations" "crbug.com/1 $w/listed-broken.html [ Failure Pass ]`n"
+Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.json5" @"
+{ data: [
+    {
+      name: "CSSAdditions",
+      status: "experimental",
+    },
+    {
+      name: "Foo",
+      status: "experimental",
+      implied_by: ["CSSAdditions"],
+    },
+    {
+      name: "Bar",
+      status: "experimental",
+      implied_by: ["HTMLAdditions"],
+    },
+    {
+      name: "Other",
+      implied_by: ["Elsewhere", "JavaScriptAdditions"],
+    },
+] }
+"@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
 foreach ($t in 'Default', 'Asan', 'Plain') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
 Write-Text "$src/.gitignore" "out/`n"
