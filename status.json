@@ -5,9 +5,9 @@
     "date": "2026-12-25T01:34:22-08:00"
   },
   "build": {
-    "state": "failed",
+    "state": "running",
     "finished": null,
-    "note": "The all-patches build failed on Chromium dc3b9634bb"
+    "note": "Building 63 patches together on Chromium dc3b9634bb, started 2026-12-25 21:12:17Z"
   },
   "stack": {
     "state": "ok",
