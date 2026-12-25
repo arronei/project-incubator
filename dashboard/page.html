@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incubator computers</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<style>
+  /* Colors and type come from design/README.md. */
+  :root {
+    color-scheme: light dark;
+    --band: #0f6e74; --page: light-dark(#ffffff, #161615); --text: light-dark(#141414, #f3f3ef); --soft: light-dark(#55554f, #b9b9b2);
+    --line: light-dark(#c9c9c4, #50504a); --tab: light-dark(#f1f1ed, #262624); --link: light-dark(#0f6e74, #7ad9d2);
+    --ok: light-dark(#1a7f37, #3fb950); --bad: light-dark(#cf222e, #f85149); --warn: light-dark(#9a6700, #d29922);
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
+  header, main { padding-inline: max(20px, calc(50% - 600px)); }
+  header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; padding-block: 24px; background: var(--band); color: #fff; }
+  .name { display: flex; align-items: center; gap: 14px; }
+  h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+  #clock { font-weight: 600; }
+  main { padding-block: 28px 56px; }
+  #lost { margin: 0 0 24px; padding: 12px 16px; border: 2px solid var(--bad); border-radius: 6px; font-weight: 600; }
+  #computers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 40px; }
+  #computers.old { opacity: 0.45; }
+  section { border-top: 4px solid var(--link); padding-top: 14px; }
+  section.off { border-color: var(--line); } section.bad { border-color: var(--bad); } section.warn { border-color: var(--warn); }
+  .top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+  .state { font-weight: 600; white-space: nowrap; }
+  .is-ok { color: var(--ok); } .is-bad { color: var(--bad); } .is-warn { color: var(--warn); } .is-soft { color: var(--soft); }
+  .headline { margin: 10px 0 0; font-size: 18px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+  p { margin: 4px 0 0; } .soft { color: var(--soft); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+  .bar { height: 14px; margin: 16px 0 6px; background: var(--tab); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--link); }
+  .count { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .eta { margin-top: 14px; } .eta b { display: block; font-size: 26px; line-height: 1.2; font-weight: 700; }
+  h3 { margin: 24px 0 6px; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--soft); }
+  ul { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.45; }
+  li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .steps li, .recent li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 4px; }
+  .recent li { grid-template-columns: minmax(0, 1fr) auto; }
+  .steps .now { font-weight: 600; } .steps .todo { color: var(--soft); }
+  .steps small { grid-column: 2 / -1; font-size: 14px; font-weight: 400; color: var(--soft); }
+  time { color: var(--soft); white-space: nowrap; }
+  .fails b { display: block; font-weight: 600; }
+  details { margin-top: 24px; } summary { min-height: 44px; display: flex; align-items: center; gap: 6px; color: var(--link); font-weight: 600; font-size: 15px; cursor: pointer; }
+  summary::before { content: "▸"; } details[open] > summary::before { content: "▾"; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  .foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+  [hidden] { display: none !important; }
+  @media (max-width: 900px) { #computers { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="name"><img src="logo.svg" alt="" width="48" height="48"><h1>Incubator computers</h1></div>
+  <div id="clock">Loading</div>
+</header>
+<main>
+  <p id="lost" role="alert" hidden></p>
+  <div id="computers"></div>
+</main>
+<script>
+{
+  const zone = { timeZone: "America/Los_Angeles" };
+  const time = s => new Date(s * 1000).toLocaleTimeString("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
+  const day = s => new Date(s * 1000).toLocaleDateString("en-US", { ...zone, month: "short", day: "numeric" });
+  let now = 0, last = 0, drawn = "";
+  const at = s => day(s) === day(now) ? time(s) : `${day(s)}, ${time(s)}`;
+  const span = s => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+
+  // Everything in a report is set as text, never as markup.
+  const el = (tag, cls, ...kids) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    e.append(...kids.filter(k => k != null && k !== ""));
+    return e;
+  };
+  const list = (title, cls, items) => items.length ? [el("h3", "", title), el("ul", cls, ...items)] : [];
+  const fold = (key, title, ...kids) => {
+    const d = el("details", "", el("summary", "", title), ...kids);
+    d.dataset.key = key;
+    return d;
+  };
+
+  function status(c) {
+    if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
+    if (c.off && !(c.received > c.off)) return ["soft", "Off", "off"];
+    if (now - c.received > 75) return ["warn", "Not reporting", "warn"];
+    if (c.state === "failed") return ["bad", "✗ Failed", "bad"];
+    if (c.state === "unknown") return ["warn", "● Unclear", "warn"];
+    if (c.state === "working") return c.active && now - c.active > 1200 ? ["warn", "● Gone quiet", "warn"] : ["ok", "● Working", ""];
+    return c.hand?.now ? ["ok", "● Working", ""] : ["soft", "Idle", "off"];
+  }
+
+  function work(c) {
+    const out = [], byHand = c.state !== "working" && c.hand?.now;
+    if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
+    out.push(el("p", byHand ? "soft" : "headline", c.headline || ""));
+    if (c.note) out.push(el("p", "soft", c.note));
+    if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
+    if (c.state !== "working" && c.ended) out.push(el("p", "soft", `Ended ${at(c.ended)}`));
+    const p = c.progress;
+    if (p?.total && c.state === "working") {
+      const share = Math.min(100, 100 * p.done / p.total), fill = el("i");
+      fill.style.width = share + "%";
+      const bar = el("div", "bar", fill);
+      bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuenow", Math.round(share)); bar.setAttribute("aria-label", p.unit);
+      out.push(bar, el("div", "count", el("span", "", `${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")} ${p.unit}`), el("b", "", Math.floor(share) + "%")));
+    }
+    if (c.eta && c.state === "working") {
+      const five = Math.round(c.eta / 300) * 300;   // an estimate, so to the nearest five minutes
+      out.push(el("div", "eta", "Expected to finish about", el("b", "", at(five)), el("span", "soft", c.eta_note || "")));
+    }
+    const mark = { done: "✓", now: "●", failed: "✗", todo: "○" }, tone = { done: "is-ok", now: "is-warn", failed: "is-bad" };
+    out.push(...list("Steps", "steps", (c.steps || []).map(s => el("li", s.state,
+      el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
+      el("time", "", s.state === "now" && s.start ? span(now - s.start) + " so far" : s.start && s.end ? span(s.end - s.start) : ""),
+      s.note ? el("small", "", s.note) : null))));
+    const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
+    if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
+    else out.push(...list("To look at", "fails", fails));
+    const next = [...(c.hand?.next || []), ...(c.next || [])];
+    out.push(...list("Up next", "", next.map(n => el("li", "", n))));
+    if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
+    return out;
+  }
+
+  function computer(c) {
+    const [tone, word, edge] = status(c), live = !["Off", "Not reporting", "Not set up yet"].includes(word);
+    const box = el("section", edge, el("div", "top", el("h2", "", c.name), el("span", `state is-${tone}`, word)), el("p", "soft", c.about || ""));
+    box.dataset.name = c.name;
+    if (word === "Not set up yet") return box;
+    if (live) {
+      if (word === "● Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}. It may be stuck.`));
+      box.append(...work(c));
+      const bits = [c.cpu != null && `Processor ${c.cpu}% busy`, c.disk_free && `${Math.round(c.disk_free / 1e9)} GB free`, ...(c.facts || []).filter(f => f[1]).map(f => f.join(" "))];
+      box.append(el("div", "foot", bits.filter(Boolean).join(" · ")));
+    } else {
+      box.append(el("p", "headline", word === "Off" ? `Turned off at ${at(c.off)}` : `Last heard from at ${at(c.received)}`));
+      if (word !== "Off") box.append(el("p", "soft", "It may be off, asleep or offline."));
+      if (c.headline) box.append(fold("before", "What it was doing then", el("p", "", c.headline),
+        c.progress ? el("p", "soft", `${c.progress.done.toLocaleString("en-US")} of ${c.progress.total.toLocaleString("en-US")} ${c.progress.unit}`) : null));
+    }
+    return box;
+  }
+
+  function draw(data) {
+    const open = new Set([...document.querySelectorAll("details[open]")].map(d => d.closest("section").dataset.name + d.dataset.key));
+    const focus = document.activeElement?.closest?.("details");
+    const kept = focus && focus.closest("section").dataset.name + focus.dataset.key;
+    const boxes = data.computers.map(computer);
+    for (const b of boxes) for (const d of b.querySelectorAll("details")) d.open = open.has(b.dataset.name + d.dataset.key);
+    const html = boxes.map(b => b.outerHTML).join("");
+    if (html === drawn) return;
+    drawn = html;
+    document.getElementById("computers").replaceChildren(...boxes);
+    if (kept) for (const d of document.querySelectorAll("details")) if (d.closest("section").dataset.name + d.dataset.key === kept) d.firstChild.focus();
+  }
+
+  async function tick() {
+    const lost = document.getElementById("lost"), box = document.getElementById("computers");
+    try {
+      const r = await fetch("status.json", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      now = data.now; last = Date.now();
+      draw(data);
+      document.getElementById("clock").textContent = `Live · ${new Date(now * 1000).toLocaleTimeString("en-US", zone)} Pacific`;
+      lost.hidden = true; box.classList.remove("old");
+    } catch (e) {
+      if (Date.now() - last > 20000) {
+        lost.textContent = last ? `This page lost touch with the computer that hosts it at ${time(last / 1000)}. Everything below is from before that.` : "This page can't reach the computer that hosts it.";
+        lost.hidden = false; box.classList.add("old");
+        document.getElementById("clock").textContent = "Not live";
+      }
+    }
+  }
+  tick();
+  setInterval(() => document.hidden || tick(), 5000);
+  document.addEventListener("visibilitychange", () => document.hidden || tick());
+}
+</script>
+</body>
+</html>

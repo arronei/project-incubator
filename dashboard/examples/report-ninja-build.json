@@ -1,0 +1,6 @@
+{
+  "name": "Cloud",
+  "server": "http://dashboard-host:8787",
+  "note": "~/dashboard/status-note.txt",
+  "source": { "kind": "ninja-build", "log": "~/build-full.log", "results": "~/results/*.txt" }
+}

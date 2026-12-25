@@ -1,0 +1,8 @@
+{
+  "port": 8787,
+  "computers": [
+    { "name": "Desktop", "about": "Windows PC" },
+    { "name": "Server", "about": "Linux computer that hosts this page" },
+    { "name": "Cloud", "about": "Rented machine, on only when needed" }
+  ]
+}

@@ -1,0 +1,118 @@
+# Live status dashboard
+
+A private web page that shows what each build computer is doing right now: the current build or test run, how far along
+it is, when it should finish, what failed, and what comes next. It is separate from the public
+[health dashboard](https://arronei.github.io/project-incubator/), which shows the state of each patch.
+
+- A small reporter on each computer reads the logs that the builds and tests already write, and sends a summary every
+  15 seconds. It only reads: it never starts, stops or changes a build.
+- One computer, which should be on all the time, collects the summaries and serves the page.
+- A computer that is off or has stopped reporting is shown that way, with its old status folded away.
+
+Everything is plain Python and one HTML file, with nothing to build and no packages to install.
+
+## Who can open it
+
+The page has no password. Instead, the server only answers the computer it runs on and devices on the same
+[Tailscale](https://tailscale.com/) network, by their address. Everything else gets a refusal, including other devices
+on the same Wi-Fi.
+
+- Every device on that Tailscale network can open the page and send a report. If you share the network with other
+  people, limit who can reach the port with Tailscale's access rules.
+- Don't put it behind a proxy, `tailscale serve` or `tailscale funnel`. Visitors would then seem to come from the
+  computer itself, and the check would let them in.
+
+## Install
+
+You need Python 3.9 or later and Tailscale on every computer.
+
+1. Copy the example settings and fill them in. Git ignores names that contain `.local.`, so your own computers' names
+   and folders stay out of the repository.
+
+   | Copy | To | On |
+   | --- | --- | --- |
+   | `examples/computers.json` | `computers.local.json` | The computer that hosts the page |
+   | One of the `examples/report-*.json` files | `report.local.json` | Every computer |
+
+2. Check that the reporter understands the logs. This prints one summary and sends nothing:
+
+   ```
+   python3 report.py report.local.json --once
+   ```
+
+3. On Linux, install it as a service. On the computer that hosts the page:
+
+   ```
+   ./install-linux.sh report.local.json computers.local.json
+   ```
+
+   On any other Linux computer:
+
+   ```
+   ./install-linux.sh report.local.json
+   ```
+
+4. On Windows, install the reporter in PowerShell 7. It starts at each sign-in:
+
+   ```powershell
+   pwsh -File install-windows.ps1 report.local.json
+   ```
+
+5. Open `http://<host>:8787` on a device in the Tailscale network, where `<host>` is the hosting computer's name there.
+
+On Windows, add or change Tailscale between test runs, because a new network connection can make browser tests fail.
+
+## Settings
+
+Times are in Pacific time. To change that, edit `timeZone` in `page.html`.
+
+`computers.local.json` lists the computers in the order the page shows them. Each `name` must match the `name` in that
+computer's `report.local.json`.
+
+`report.local.json` has these fields:
+
+| Field | What it is |
+| --- | --- |
+| `name` | The computer's name on the page. |
+| `server` | The page's address, such as `http://dashboard-host:8787`. |
+| `source` | Which logs to read, and their `kind`. See below. |
+| `disk` | The drive or folder whose free space to show. `/` if left out. |
+| `note` | Optional: a text file for work that has no log. |
+| `every` | Seconds between reports. 15 if left out. |
+
+There are three kinds of `source`:
+
+| Kind | Reads |
+| --- | --- |
+| `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on. |
+| `ninja-build` | One build log with ninja's `[done/total]` lines, and a folder of test results. |
+| `jobs` | Many logs, one per job. The one that changed last is the current job. |
+
+The parsers in `report.py` expect the lines that this project's own build scripts print. For other logs, add a class
+beside them and name it in `SOURCES`.
+
+The note file has lines that start with `now:` or `next:`. It is ignored once it is 12 hours old.
+
+```
+now: Checking a patch by hand
+next: Rebuild with the fix
+```
+
+## Remove
+
+On Linux (leave out `incubator-dashboard` on a computer that doesn't host the page):
+
+```
+sudo systemctl disable --now incubator-report incubator-dashboard
+```
+
+```
+sudo rm -f /etc/systemd/system/incubator-report.service /etc/systemd/system/incubator-dashboard.service
+```
+
+```
+rm -r ~/dashboard
+```
+
+On Windows, delete **Incubator status** from the Startup folder (`shell:startup`), end the `pythonw.exe` process in Task
+Manager, and delete `%LOCALAPPDATA%\incubator-dashboard`.

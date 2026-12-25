@@ -1,0 +1,9 @@
+{
+  "name": "Server",
+  "server": "http://127.0.0.1:8787",
+  "note": "~/dashboard/status-note.txt",
+  "source": {
+    "kind": "jobs",
+    "logs": ["~/src/logs/*.log", "~/src/results/batch.txt", "~/src/results/pt/*.txt", "~/src/results/wt/*/log.txt"]
+  }
+}
