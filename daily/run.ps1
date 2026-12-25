@@ -267,7 +267,7 @@ if (-not $DetectOnly) {
       $build.full = if ($built -and $Weekly) { $now } else { $previous.build.full }
       if ($built -and -not $Weekly) {
         $n = @($ready | Where-Object name -in $changedPatches).Count
-        $build.note = "Changed patches, with every check: $n. Others, with their own tests: $(@($ready).Count - $n)"
+        $build.note = "$n $($n -eq 1 ? 'patch' : 'patches') changed and got every check. The other $(@($ready).Count - $n) reran only their own tests."
       }
       $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
       $build.minutes = [math]::Round($buildClock.Elapsed.TotalMinutes)
