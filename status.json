@@ -7,12 +7,12 @@
   "build": {
     "state": "running",
     "finished": null,
-    "note": "Built on Chromium 82d80ef58c; checks done for 56 of 56 patches"
+    "note": "Building 61 patches together on Chromium dc3b9634bb, started 2026-12-25 09:35:56Z"
   },
   "stack": {
     "state": "ok",
     "conflicts": [],
-    "note": "56 patches applied together"
+    "note": "61 patches applied together"
   },
   "attention": [
     "2 proposals need a patch",
