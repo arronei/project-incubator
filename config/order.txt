@@ -17,7 +17,7 @@ builtin-commands
 format-attribute
 json-enctype
 iframe-poster
-placeholder-attribute
+image-placeholder-attribute
 image-rendering
 truncated-text-copy
 pointer-anchor

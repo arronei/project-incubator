@@ -15,7 +15,7 @@ break here, with the fix, the day it happens.
 | A shared class's DCHECK that limits its values (for example `ToggleEvent` allowing only `open`/`closed`) when the patch passes new ones | Grep the constructor you call for DCHECKs and widen them behind the feature | reveal-attribute, 2026-12-17 |
 | A C array indexed with a variable in Blink (`-Wunsafe-buffer-usage` is on for third_party/blink, and warnings are errors) | Use `std::array` / `std::to_array` and `.at()`/`[]` on it | date-media-queries, 2026-12-17 |
 | A `primitive` extra field whose type isn't in make_computed_style_base.py's `ALIGNMENT_ORDER` (for example `CSSValueID`) with no `field_size` | Give it a `field_size` (as `TouchAction` and `PseudoId` do) | image-rendering, 2026-12-17 |
-| Old WTF names such as `EqualIgnoringASCIICase` (renamed to `EqualIgnoringAsciiCase`; likewise other `ASCII` → `Ascii` helpers) | Grep the base for the exact name before using it | placeholder-attribute, 2026-12-17 |
+| Old WTF names such as `EqualIgnoringASCIICase` (renamed to `EqualIgnoringAsciiCase`; likewise other `ASCII` → `Ascii` helpers) | Grep the base for the exact name before using it | image-placeholder-attribute, 2026-12-17 |
 | `strcmp`, `strlen` and other libc string calls in Blink (also unsafe-buffer errors) | Compare with `std::string_view(a) == b` | date- and system-media-queries, 2026-12-17 |
 | ICU i18n headers that pull in `unicode/displayoptions.h` (it trips `-Wshadow`, an error in Blink) | Wrap the ICU includes in `#pragma clang diagnostic push` / `ignored "-Wshadow"` / `pop` | format-attribute, 2026-12-17 |
 | `LayoutObject::StyleRef()` (LayoutObject only has `Style()`, which returns a reference) | `layout_object->Style()` | selection, 2026-12-17 |
