@@ -122,9 +122,9 @@ the design goes in the proposal's issues too, without "patch" in the title.
 
 ## License and credit
 
-You can use, change and share the patch under the [BSD 3-Clause License]({{REPO_URL}}/blob/main/LICENSE), as long as you
-keep its copyright notice. Chromium's own code in it stays under
-[Chromium's license](https://chromium.googlesource.com/chromium/src/+/main/LICENSE). To credit it, you can copy this
-line:
+You can use, change and share the patch under [CC BY 4.0]({{REPO_URL}}/blob/main/LICENSE), as long as you credit
+Arron Eicholz. To give credit, you can copy this line:
 
 > Based on [{{TITLE}}]({{REPO_URL}}/tree/main/{{PROPOSAL}}) by Arron Eicholz
+
+Chromium's own code in it stays under [Chromium's license](https://chromium.googlesource.com/chromium/src/+/main/LICENSE).
