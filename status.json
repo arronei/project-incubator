@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T01:57:25Z",
+  "updated": "2026-12-25T02:00:29Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -866,7 +866,7 @@
       "demo": "openable-attribute/demo/",
       "revision": null,
       "built_on": null,
-      "written": "2026-12-25T01:57:21Z",
+      "written": "2026-12-25T02:00:25Z",
       "tested": null
     },
     {
