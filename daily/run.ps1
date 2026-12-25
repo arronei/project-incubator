@@ -55,10 +55,12 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $name = $dir.Name
     $meta = if (Test-Path "$dir/patch/patch.json") { Get-Content "$dir/patch/patch.json" -Raw | ConvertFrom-Json }
     # What changed in the spec or its tests since the patch was written. The tests' README is only a page about them, so
-    # editing it (or a link in it) doesn't make the patch out of date.
+    # editing it (or a link in it) doesn't make the patch out of date. Neither does a commit whose message has the line
+    # "No-Design-Change: true", for edits that change nothing a browser does, such as the license.
+    $notDesign = '--invert-grep', '--grep=^No-Design-Change: true$'
     $designPaths = "$name/spec", "$name/tests", ":(exclude)$name/tests/README.md"
-    $designChange = if ($meta.proposal_commit) { git -C $repo log -1 --format=%H "$($meta.proposal_commit)..HEAD" -- $designPaths }
-                    else { git -C $repo log -1 --format=%H -- $designPaths }
+    $designChange = if ($meta.proposal_commit) { git -C $repo log -1 --format=%H @notDesign "$($meta.proposal_commit)..HEAD" -- $designPaths }
+                    else { git -C $repo log -1 --format=%H @notDesign -- $designPaths }
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
                      tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; note = ''
                      separate = $name -in $separateBuilds }
