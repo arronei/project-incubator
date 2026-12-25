@@ -86,8 +86,13 @@ There are three kinds of `source`:
 | Kind | Reads |
 | --- | --- |
 | `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on. |
-| `ninja-build` | One build log with ninja's `[done/total]` lines, and a folder of test results. |
+| `ninja-build` | A build log with ninja's `[done/total]` lines, and a folder of test results. `log` can be a list of files or patterns, and the one that changed last is used. |
 | `jobs` | Many logs, one per job. The one that changed last is the current job. |
+
+Each kind can also have `out`, the folder that holds Chromium's build folders (`chromium/src/out`). The reporter then
+asks a running build for its live step count, as `siso ps` does, so the page shows its progress even when the build prints
+nothing or writes to a log that isn't listed here. In that last case the page leaves out the steps and failures of the
+older log.
 
 The parsers in `report.py` expect the lines that this project's own build scripts print. For other logs, add a class
 beside them and name it in `SOURCES`.

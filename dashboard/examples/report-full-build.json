@@ -6,6 +6,7 @@
   "source": {
     "kind": "full-build",
     "log": "D:\\builds\\full*.log",
+    "out": "D:\\chromium\\src\\out",
     "next": "D:\\builds\\next-build.txt",
     "watch": ["D:\\builds", "D:\\chromium\\src\\out\\Default\\siso_metrics.json", "D:\\chromium\\src\\out\\Asan\\siso_metrics.json"]
   }

@@ -53,9 +53,8 @@ def read_text(path, limit=4_000_000):
     return data.decode("utf-8-sig", "replace")
 
 
-def newest(pattern, exclude=()):
-    files = [f for f in glob(os.path.expanduser(pattern)) if not any(x in os.path.basename(f) for x in exclude)]
-    return max(files, key=mtime, default=None)
+def newest(pattern):
+    return max(glob(os.path.expanduser(pattern)), key=mtime, default=None)
 
 
 def mtime(path):
@@ -124,6 +123,66 @@ class Activity:
         return min(self.last, time.time()) or None
 
 
+class Steps:
+    """The live step count of a Chromium build. While it runs, the build program (siso) answers on this computer, at the
+    address it leaves in the build folder; "siso ps" asks the same way. This works even when the build prints nothing."""
+
+    def __init__(self):
+        self.folder, self.samples, self.moved = None, deque(), 0
+
+    def read(self, folder):
+        """Returns (done, total), or None when no build answers."""
+        address = read_text(os.path.join(os.path.expanduser(folder), ".siso_port")).strip()
+        if not re.fullmatch(r"(127\.0\.0\.1|localhost|\[::1\]):\d+", address):
+            return None
+        try:
+            # No proxy: it is this computer.
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://{address}/api/progress", timeout=5) as f:
+                p = json.load(f)
+            done, total = int(p["done"]), int(p["total"])
+        except (OSError, ValueError, KeyError, TypeError):   # it has ended, and left the file behind
+            return None
+        if total < 100:   # it is still working out what to build
+            return None
+        now = time.time()
+        if folder != self.folder or self.samples and done < self.samples[-1][1]:
+            self.folder = folder
+            self.samples.clear()
+        if not self.samples or done != self.samples[-1][1]:
+            self.moved = now
+        self.samples.append((now, done))
+        while now - self.samples[0][0] > 1800:
+            self.samples.popleft()
+        return min(done, total), total
+
+    def left(self, done, total, start):
+        """Seconds until the build ends, from its speed over the last half hour, or since its start if that isn't known yet."""
+        (t0, d0), (t1, d1) = self.samples[0], self.samples[-1]
+        if t1 - t0 < 300:
+            t0, d0 = start, 0
+        return (total - done) * (t1 - t0) / (d1 - d0) if d1 > d0 and t1 > t0 else None
+
+    def add(self, r, out):
+        """Make sure that a running build shows, whichever log it writes. A log that stopped before the build began is
+        about something else, so its steps and failures are left out then."""
+        for port in sorted(glob(os.path.join(os.path.expanduser(out), "*", ".siso_port")), key=mtime, reverse=True):
+            if count := self.read(os.path.dirname(port)):
+                break
+        else:
+            return r
+        start = mtime(port)
+        if r["state"] != "working" or (r.get("active") or 0) < start - 60:
+            r = {"state": "working", "headline": f"Building Chromium in out/{os.path.basename(os.path.dirname(port))}", "since": start,
+                 "active": self.moved, "recent": r.get("recent", []), "next": r.get("next", [])}
+        elif r.get("progress", {}).get("unit", "build steps") != "build steps":
+            return r
+        r["progress"] = {"done": count[0], "total": count[1], "unit": "build steps"}
+        left = self.left(*count, start)
+        if left is not None:
+            r.update(eta=time.time() + left, eta_note="This build only, from its speed so far")
+        return r
+
+
 # ---------------------------------------------------------------- the all-patches build and its test batches
 
 class FullBuild:
@@ -136,7 +195,7 @@ class FullBuild:
     CHECKS = {"works": "its own tests", "memory": "memory safety", "regressions": "Chromium's tests", "review": "security review"}
 
     def __init__(self, cfg, state):
-        self.cfg, self.state, self.activity = cfg, state, Activity()
+        self.cfg, self.state, self.activity, self.steps = cfg, state, Activity(), Steps()
 
     def minutes(self, phase):
         known = self.state.get("minutes", {}).get(phase)
@@ -154,10 +213,12 @@ class FullBuild:
         del times[:-6]
 
     def report(self):
-        log = newest(self.cfg["log"], exclude=("-build",))
-        if not log:
+        # The run that started last, by the log's own first line: an older log that is touched again doesn't take over.
+        logs = [f for f in glob(self.cfg["log"]) if "-build" not in os.path.basename(f)]
+        runs = [(f, self.parse(read_text(f))) for f in sorted(logs, key=mtime, reverse=True)[:5]]
+        if not runs:
             return {"state": "idle", "headline": "No build log found"}
-        run = self.parse(read_text(log))
+        log, run = max(runs, key=lambda x: (x[1]["start"] or 0, mtime(x[0])))
         watch = [log] + [p for w in self.cfg.get("watch", []) for p in glob(w)]
         return self.describe(run, log, self.activity.check(watch))
 
@@ -268,10 +329,16 @@ class FullBuild:
         out["failures"] = [{"name": n, "note": f"Left out of this build: it {why}."} for n, why in r["dropped"].items()] + self.failures(r)
         if r["skipped"]:
             out["facts"].append(["skipped until the next build:", ", ".join(r["skipped"])])
-        if total:
-            out["progress"] = {"done": done, "total": total, "unit": "patches tested"}
         building = next((b for b in reversed(r["builds"]) if not b["end"]), None)
         current = r["batches"][-1] if r["batches"] and not r["batches"][-1]["end"] else None
+        if total and (r["batches"] or r["end"]):
+            out["progress"] = {"done": done, "total": total, "unit": "patches tested"}
+        speed = None
+        if building and not current and not r["end"] and self.cfg.get("out"):
+            if count_now := self.steps.read(os.path.join(self.cfg["out"], building["name"])):
+                out["progress"] = {"done": count_now[0], "total": count_now[1], "unit": "build steps"}
+                out["live"] = True
+                speed = self.steps.left(*count_now, building["start"])
         if r["end"]:
             bad = len({f["name"] for f in out["failures"]})
             out.update(state="idle", headline=f"Finished the full build of {plural(total, 'patch', 'patches')}", ended=r["end"],
@@ -286,17 +353,17 @@ class FullBuild:
         if r["error"] and not r["end"]:
             out["failures"].insert(0, {"name": "Error in the log", "note": r["error"]})
         if out["state"] == "working":
-            left = self.left(r, building, current, size, now)
-            out.update(eta=now + left * 60, eta_note="Estimated from how long earlier steps took")
+            left = self.left(r, building, current, size, now, speed)
+            out.update(eta=now + left * 60, eta_note="Builds and tests, estimated from how long earlier steps took")
         out["next"] = self.upcoming(r)
         return out
 
-    def left(self, r, building, current, size, now):
-        """Minutes until the last batch is done."""
+    def left(self, r, building, current, size, now, speed):
+        """Minutes until the last batch is done. speed: seconds left in the current build, when its step count is known."""
         batch = sum(self.minutes(p) for p in self.PHASES[:5])
         left = 0
         if building:
-            left += max(self.minutes(building["name"]) - (now - building["start"]) / 60, 1)
+            left += speed / 60 if speed is not None else max(self.minutes(building["name"]) - (now - building["start"]) / 60, 1)
         if not any(b["name"] == "Asan" for b in r["builds"]):
             left += self.minutes("Asan")
         if not r["builds"]:
@@ -365,8 +432,11 @@ class NinjaBuild:
         self.samples = deque()
 
     def report(self):
-        path = os.path.expanduser(self.cfg["log"])
-        if self.lines is None:
+        logs = self.cfg["log"] if isinstance(self.cfg["log"], list) else [self.cfg["log"]]
+        path = max(filter(None, map(newest, logs)), key=mtime, default=None)   # a new log takes over from an old one
+        if not path:
+            return {"state": "idle", "headline": "No build has run yet"}
+        if self.lines is None or self.lines.path != path:
             self.lines = Lines(path)
         fresh, lines = self.lines.new()
         if fresh:
@@ -544,7 +614,7 @@ class Jobs:
         ends = [e for e in ends if e[1].startswith(last)]
         steps = re.findall(r"^\[(\d+)/(\d+)\] (?:(?:(\d+)h)?(?:(\d+)m)?([\d.]+)s [SF] )?", text, re.M)
         if ends:
-            j["result"] = self.outcome(ends[-1][1])
+            j["result"] = "Stopped." if "\n interrupt by signal" in text else self.outcome(ends[-1][1])
         elif steps:
             n, total, h, mi, sec = steps[-1]
             j["progress"] = {"done": int(n), "total": int(total), "unit": "tests" if "/wt/" in path else "build steps"}
@@ -658,12 +728,14 @@ def main():
     except ValueError:
         state = {}
     source = SOURCES[cfg["source"]["kind"]](cfg["source"], state)
-    cpu = Processor()
+    cpu, live = Processor(), Steps()
     cost = Cost(cfg["cost"], state) if cfg.get("cost") else None
 
     def build():
         try:
             r = source.report()
+            if cfg["source"].get("out") and not r.pop("live", False):
+                r = live.add(r, cfg["source"]["out"])
         except Exception as e:   # a log in an unexpected shape mustn't stop the reports
             r = {"state": "unknown", "headline": "Couldn't read the logs", "note": f"{type(e).__name__}: {e}"}
         r.update(name=cfg["name"], sent=time.time(), cpu=cpu.percent())

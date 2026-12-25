@@ -103,6 +103,7 @@
     if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
     out.push(el("p", byHand ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
+    if (!byHand && c.hand?.now) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
     if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
     if (c.state !== "working" && c.ended) out.push(el("p", "soft", `Ended ${at(c.ended)}`));
     const p = c.progress;
