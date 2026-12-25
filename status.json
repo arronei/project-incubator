@@ -1,6 +1,9 @@
 {
-  "updated": "2026-12-25T20:34:57Z",
-  "chromium": "dc3b9634bb4664b52211370ae928274251ffc280",
+  "updated": "2026-12-25T21:10:11Z",
+  "chromium": {
+    "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+    "date": "2026-12-25T01:34:22-08:00"
+  },
   "build": {
     "state": "ok",
     "finished": "2026-12-25T20:35:07.1014784Z",
@@ -17,10 +20,11 @@
     "note": "59 patches applied together"
   },
   "attention": [
-    "2 proposals need a patch",
+    "3 proposals need a patch",
     "autosave-attribute: spec or tests changed since its patch was made",
     "builtin-commands: spec or tests changed since its patch was made",
     "chart-element: spec or tests changed since its patch was made",
+    "enabledby-attribute: spec or tests changed since its patch was made",
     "fielderror-element: spec or tests changed since its patch was made",
     "format-attribute: spec or tests changed since its patch was made",
     "hidden-visually: spec or tests changed since its patch was made",
@@ -34670,8 +34674,8 @@
       },
       "verified": "2026-12-17T23:19:15Z",
       "flag": "EnabledbyAttribute",
-      "needs": null,
-      "note": "Failed works, memory on the latest run",
+      "needs": "update",
+      "note": "Spec or tests changed since the patch was made",
       "separate": false,
       "spec": "enabledby-attribute/spec/",
       "demo": "enabledby-attribute/demo/",
@@ -366181,6 +366185,22 @@
       "built_on": "Local",
       "written": "2026-12-17T08:16:10Z",
       "tested": "2026-12-25T05:21:02.3208907Z"
+    },
+    {
+      "family": "JavaScript",
+      "name": "calmer-events",
+      "patch": null,
+      "applies": null,
+      "builds": null,
+      "tests": null,
+      "gates": null,
+      "verified": null,
+      "flag": null,
+      "needs": "patch",
+      "note": "Needs a patch",
+      "separate": false,
+      "spec": "calmer-events/spec/",
+      "demo": "calmer-events/demo/"
     },
     {
       "family": "JavaScript",
