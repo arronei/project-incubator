@@ -86,6 +86,8 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   - `chrome/browser/about_flags.cc`: an entry with `FEATURE_VALUE_TYPE(blink::features::kHTMLAdditions)`, `kOsAll`.
   - `chrome/browser/flag_descriptions.{h,cc}`: the name, description and link.
   - `chrome/browser/flag-metadata.json`: owners and expiry.
+  - `chrome/browser/flag-never-expire-list.json`: permission for that expiry of -1, which `about_flags_unittest` checks.
+    Patches written before 2026-12-25 don't have it; `stack-tree.py rebase` adds it when they move to a new Chromium.
   - `tools/metrics/histograms` `LoginCustomFlags` enum, which only `about_flags_unittest` checks.
 - Plus the proposal's own feature with `implied_by: ["HTMLAdditions"]` (or `CSSAdditions`), in a hunk that doesn't touch
   the switch's lines.

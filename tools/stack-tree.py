@@ -18,7 +18,8 @@ From Chromium's src folder:
       Move the checkout there. Stops if the checkout has uncommitted changes.
   stack-tree.py rebase --base main [--needs other.patch ...] a.patch
       Move one patch to a new base, on its own. Prints its commit; the checkout isn't touched. --needs names a patch it
-      builds on, which becomes its parent.
+      builds on, which becomes its parent. A chrome://flags switch written before add-switch.py listed it in
+      flag-never-expire-list.json gets that entry.
   stack-tree.py who file:line ...
       Which proposals' patches wrote those lines of the last stack, for compile errors. Upstream lines name nobody.
   stack-tree.py built --base main a.patch b.patch ...
@@ -77,6 +78,11 @@ GENERATED = {
         for s in ('-blink', '-blink-forward', '-shared')],
 }
 
+
+# The chrome://flags switch an older patch carries, and the list its flag was missing from (see add-switch.py).
+SWITCH = re.compile(r'^\+ +"name": "enable-(html|css|javascript)-additions"', re.M)
+PERMITTED = 'chrome/browser/flag-never-expire-list.json'
+FAMILIES = {'html': 'HTML', 'css': 'CSS', 'javascript': 'JavaScript'}
 
 IDENTITY = {**os.environ, **{f'GIT_{role}_{key}': value for role in ('AUTHOR', 'COMMITTER') for key, value in (
     ('NAME', 'Project Incubator'), ('EMAIL', 'incubator@localhost'), ('DATE', '2026-01-01T00:00:00Z'))}}
@@ -173,6 +179,16 @@ def apply(tree, patches):
         sys.exit('The patches don\'t apply together. The checkout is unchanged.')
 
 
+def permit_switch(tree, patch):
+    """Adds the list entry to the patch just applied, when it brings a switch without one."""
+    for family in SWITCH.findall(read(patch)):
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'add-switch.py'), FAMILIES[family], '--permit-only'], cwd=tree)
+        if r.returncode:
+            sys.exit(f'{PERMITTED} couldn\'t be updated.')
+    if git('status', '--porcelain', '--untracked-files=no', cwd=tree):
+        git('commit', '-q', '--amend', '--no-edit', '--no-verify', '-a', cwd=tree)
+
+
 def full_tree(tmp, base, small, changed):
     """The base's whole tree with the files that differ between the two small trees put on top."""
     index = os.path.join(tmp, 'index')
@@ -189,8 +205,10 @@ def rebase(args):
     base = git('rev-parse', '--verify', args.base + '^{commit}')
     patches = [os.path.abspath(p) for p in [*args.needs, args.patch]]
     with tempfile.TemporaryDirectory() as tmp:
-        tree, small = scratch(base, {path for p in patches for path, _ in split_patch(read(p))[1]}, tmp)
-        apply(tree, patches)
+        tree, small = scratch(base, {PERMITTED, *(path for p in patches for path, _ in split_patch(read(p))[1])}, tmp)
+        for p in patches:
+            apply(tree, [p])
+            permit_switch(tree, p)
         parent = base
         for commit in git('rev-list', '--reverse', f'{small}..HEAD', cwd=tree).split():
             name, email, date = git('log', '-1', '--format=%an%n%ae%n%aI', commit).split('\n')

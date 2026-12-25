@@ -46,11 +46,25 @@ if python3 "$tool" last-built --base clash "$(name "$a")" 2>/dev/null; then echo
 moved=$(python3 "$tool" rebase --base clash "$a" 2>/dev/null)
 [ "$(git rev-parse "$moved~1")" = "$(git rev-parse clash)" ]; [ "$(git log -1 --format='%an %s' "$moved")" = 't add FeatureA' ]
 
+# An older patch's chrome://flags switch gets its never-expire entry, once, when the patch moves.
+git checkout -q main; mkdir -p chrome/browser
+printf '[\n  "enable-gpu",\n  "enable-input"\n]\n' > chrome/browser/flag-never-expire-list.json
+printf '[\n  {\n    "name": "enable-input"\n  }\n]\n' > chrome/browser/flag-metadata.json
+git add .; git commit -qm flags; git branch flags; git reset -q --hard HEAD~1
+git checkout -qb old flags
+printf '[\n  {\n    "name": "enable-html-additions"\n  },\n  {\n    "name": "enable-input"\n  }\n]\n' > chrome/browser/flag-metadata.json
+git commit -qam switch; git format-patch -1 -q --output="$d.old.patch" HEAD
+moved=$(python3 "$tool" rebase --base flags "$d.old.patch" 2>/dev/null)
+git show "$moved:chrome/browser/flag-never-expire-list.json" | tr -d '\n ' | grep -qxF '["enable-gpu","enable-html-additions","enable-input"]'
+git format-patch -1 -q --output="$d.old.patch" "$moved"
+[ "$(git rev-parse "$(python3 "$tool" rebase --base flags "$d.old.patch" 2>/dev/null)^{tree}")" = "$(git rev-parse "$moved^{tree}")" ]
+git checkout -q "$one"
+
 before=$(git rev-parse HEAD)
 if python3 "$tool" make --base clash "$a" "$b" >/dev/null 2>&1; then echo "FAIL: real conflict was not stopped"; exit 1; fi
 [ "$(git rev-parse HEAD)" = "$before" ]; [ -z "$(git status --porcelain)" ]
 echo edit >> other.cc
 if python3 "$tool" switch main >/dev/null 2>&1; then echo "FAIL: moved over an uncommitted change"; exit 1; fi
 grep -q edit other.cc
-rm -rf "$d" "$a" "$b" "$c"
+rm -rf "$d" "$a" "$b" "$c" "$d.old.patch"
 echo PASS

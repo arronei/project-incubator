@@ -2,9 +2,10 @@
 """Add a family's chrome://flags switch (Enable HTML Additions or Enable CSS Additions) to a Chromium checkout.
 
 Usage, from Chromium's src folder:  python3 add-switch.py HTML|CSS|JavaScript [--feature Name --comment "..." --url URL]
+       add-switch.py HTML|CSS|JavaScript --permit-only   just the flag-never-expire-list.json entry, for older patches
 
 Every patch of a family carries this switch, byte for byte the same, so patches stack (see CLAUDE.md). It edits
-about_flags.cc, flag_descriptions.h, flag-metadata.json and runtime_enabled_features.json5, and enums.xml (the entries
+about_flags.cc, flag_descriptions.h, flag-metadata.json, flag-never-expire-list.json and runtime_enabled_features.json5, and enums.xml (the entries
 generate_flag_enums.py would add). Running it twice changes nothing.
 
 With --feature, it also adds the proposal's own runtime feature, implied by the family's umbrella feature, in
@@ -96,6 +97,7 @@ def switch(family):
            f'    // Project Incubator: turns on the {family} Additions proposals patched into\n'
            '    // this build. Never upstreamed, so it doesn\'t expire.\n'
            '    "expiry_milestone": -1\n  },\n', done=f'"name": "{name}"')
+    permit(family)
     insert(FEATURES, f['umbrella_before'],
            f'    // Project Incubator: the Enable {family} Additions switch in chrome://flags.\n'
            f'    // Turns on every {family} Additions proposal patched into this build.\n'
@@ -103,6 +105,15 @@ def switch(family):
            f'    {{\n      name: "{family}Additions",\n      status: "experimental",\n    }},\n',
            done=f'name: "{family}Additions",')
     add_enums(f'{family}Additions')
+
+
+def permit(family):
+    """AboutFlagsTest.OnlyPermittedFlagsNeverExpire: a flag with expiry_milestone -1 must be in this list, which another
+    test wants in alphabetical order. The three switches land in different gaps, so they never conflict."""
+    path = 'chrome/browser/flag-never-expire-list.json'
+    name = f'enable-{family.lower()}-additions'
+    after = next(n for n in re.findall(r'^  "([^"]+)"', read(path), re.M) if n > name)
+    insert(path, f'  "{after}"', f'  "{name}",\n', done=f'  "{name}"')
 
 
 def add_enums(feature):
@@ -147,7 +158,11 @@ if __name__ == '__main__':
     parser.add_argument('--feature')
     parser.add_argument('--comment', default='')
     parser.add_argument('--url', default='')
+    parser.add_argument('--permit-only', action='store_true')
     args = parser.parse_args()
+    if args.permit_only:
+        permit(args.family)
+        sys.exit()
     switch(args.family)
     if args.feature:
         feature(args.family, args.feature, args.comment, args.url)
