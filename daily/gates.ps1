@@ -128,8 +128,12 @@ Remove-Job $job -Force
       # automation refusing fullscreen), so it says nothing either way. It doesn't count in the total.
       $results = @("$($i.log)" -split "`n" | Where-Object { $_ -match '^(PASS|FAIL|TIMEOUT|NOTRUN|PRECONDITION_FAILED)\s' })
       if ($results -and -not @($results | Where-Object { $_ -notmatch '^PRECONDITION_FAILED' })) {
-        $i.status = 'skipped'; $i.reason = "Couldn't run in Chrome here: every subtest's precondition failed."
-        $total -= [int]($i.actual -replace '^\d+/(\d+).*', '$1')
+        # Only the failing subtests are logged, so this can be a test whose other subtests passed: drop just the
+        # ones that couldn't run from the total (dropping the whole test let passed exceed total).
+        $sp = [int]($i.actual -replace '^(\d+)/.*', '$1'); $st = [int]($i.actual -replace '^\d+/(\d+).*', '$1')
+        $total -= $st - $sp
+        if ($sp) { $i.status = 'passed'; $i.reason = "$($st - $sp) subtests couldn't run in Chrome here (precondition failed); not counted." }
+        else { $i.status = 'skipped'; $i.reason = "Couldn't run in Chrome here: every subtest's precondition failed." }
       } elseif ($i.test -match '\.optional\.') {
         # WPT's .optional. tests check behaviour the spec allows but doesn't require: shown, not counted.
         $i.status = 'optional'; $i.reason = 'Optional behaviour (.optional. test): not counted.'
