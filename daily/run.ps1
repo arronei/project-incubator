@@ -169,7 +169,7 @@ if (-not $DetectOnly) {
     $quiet = (-not $Weekly) -and (-not $pendingMemory) -and (-not $pendingPerf) -and $previous.build.revision -and $previous.build.state -in 'ok', 'skipped' -and $previous.build.patches -eq $fingerprint
     if ($quiet) { git diff --quiet $previous.build.revision main -- @touched; $quiet = $LASTEXITCODE -eq 0 }
     if ($quiet) {
-      $build = [ordered]@{ state = 'skipped'; finished = $previous.build.finished; revision = $previous.build.revision; patches = $fingerprint
+      $build = [ordered]@{ state = 'skipped'; finished = $previous.build.finished; full = $previous.build.full; revision = $previous.build.revision; patches = $fingerprint
                            note = "Nothing to build: no Blink or patched-file changes since Chromium $($previous.build.revision.Substring(0,10))" }
       $stack = $previous.stack
       foreach ($a in $previous.attention | Where-Object { $_ -match ': not published|doesn''t build' }) { $attention.Add($a) }
@@ -263,6 +263,12 @@ if (-not $DetectOnly) {
       # robocopy exit codes 0-7 mean success; 8 and up mean some files couldn't be copied.
       if ($LASTEXITCODE -ge 8) { $attention.Add("Couldn't refresh $TryDir. Close the Chromium running from it") }
     }
+      # For the health page: the last run that did every check on every patch, and what this one did.
+      $build.full = if ($built -and $Weekly) { $now } else { $previous.build.full }
+      if ($built -and -not $Weekly) {
+        $n = @($ready | Where-Object name -in $changedPatches).Count
+        $build.note = "Changed patches, with every check: $n. Others, with their own tests: $(@($ready).Count - $n)"
+      }
       $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
       $build.minutes = [math]::Round($buildClock.Elapsed.TotalMinutes)
     }
