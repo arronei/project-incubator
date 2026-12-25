@@ -70,9 +70,27 @@ function WebTests($target, [string[]]$paths) {
       @($others | ForEach-Object test) 2>&1 | Out-Null
     $off = @{}
     foreach ($i in @(& "$PSScriptRoot/web-test-items.ps1" -Dir "$offDir/layout-test-results" -Chromium $Chromium)) { $off[$i.test] = $i.status }
+    # The umbrella switches turn every proposal off at once, so a test that passes then may still be another patch's
+    # in a combined build: rerun those with every proposal off but this one.
+    $passOff = @($others | Where-Object { $off[$_.test] -notin 'failed', 'known failure' })
+    $own = @{}
+    if ($passOff) {
+      $ownDir = "out/$target/feature-own"
+      Remove-Item -Recurse -Force "$ownDir/layout-test-results" -ErrorAction SilentlyContinue
+      $drv = @($meta.driver_flags | Where-Object { $_ })
+      $feat = @($meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
+      vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection @sandbox "--results-directory=$ownDir" `
+        '--additional-driver-flag=--disable-blink-features=HTMLAdditions,CSSAdditions' `
+        "--additional-driver-flag=--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')" `
+        @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' } | ForEach-Object { "--additional-driver-flag=$_" }) `
+        @($passOff | ForEach-Object test) 2>&1 | Out-Null
+      foreach ($i in @(& "$PSScriptRoot/web-test-items.ps1" -Dir "$ownDir/layout-test-results" -Chromium $Chromium)) { $own[$i.test] = $i.status }
+    }
     foreach ($i in $others) {
       if ($off[$i.test] -in 'failed', 'known failure') {
-        $i.status = 'known failure'; $i.reason = 'Also fails with the feature turned off in this build, so the feature didn''t cause it.'
+        $i.status = 'known failure'; $i.reason = 'Also fails with every proposal feature turned off in this build, so no proposal caused it.'
+      } elseif ($own[$i.test] -in 'passed', 'expected failure', 'flaky') {
+        $i.status = 'known failure'; $i.reason = 'Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.'
       }
     }
     $new = @($items | Where-Object status -eq 'failed')
