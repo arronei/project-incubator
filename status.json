@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T02:39:13Z",
+  "updated": "2026-12-25T02:42:02Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -15,7 +15,6 @@
     "note": "56 patches applied together"
   },
   "attention": [
-    "1 proposals need a patch",
     "builtin-commands: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
@@ -12843,18 +12842,28 @@
     {
       "family": "HTML",
       "name": "filterable-select",
-      "patch": null,
+      "patch": "filterable-select.patch",
       "applies": null,
       "builds": null,
       "tests": null,
-      "gates": null,
+      "gates": {
+        "review": {
+          "ok": true,
+          "detail": "Independent review, four passes: ok on the final pass (db3740b5a93b4). With SelectFilterElement off, ordinary selects pay only flag checks. With it on, the new UA rules key on an internal pseudo-class that matches only selects with a selectfilter, so the FilterableSelect and CustomizableCombobox prototypes are unchanged. Fixed after earlier passes: rules that leaked into those prototypes; :filtered invalidation for nested and inserted options; the highlighted option cleared on removal; no value change during node removal; no reachable CHECK in slot assignment during a rebuild; ::no-matches element-backed; the selectfilter lookup cached; one accessible searchbox; the per-frame check no longer dirties style when nothing changed; the weak filter set copied into a pre-sized vector. Known divergence: beforefilter from a matchtype or minlength change runs before the attribute change is announced to mutation bookkeeping.",
+          "minutes": null
+        }
+      },
       "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "flag": "SelectFilterElement",
+      "needs": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "filterable-select/spec/",
-      "demo": "filterable-select/demo/"
+      "demo": "filterable-select/demo/",
+      "revision": null,
+      "built_on": null,
+      "written": "2026-12-25T02:41:58Z",
+      "tested": null
     },
     {
       "family": "HTML",
