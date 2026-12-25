@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T17:16:58Z",
+  "updated": "2026-12-25T17:50:52Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -23,7 +23,6 @@
     "json-enctype: spec or tests changed since its patch was made",
     "pending-forms: spec or tests changed since its patch was made",
     "range-multiple: spec or tests changed since its patch was made",
-    "richtext-attribute: spec or tests changed since its patch was made",
     "hit-area: spec or tests changed since its patch was made",
     "pointer-anchor: spec or tests changed since its patch was made",
     "selection: spec or tests changed since its patch was made",
@@ -122226,32 +122225,41 @@
       "patch": "richtext-attribute.patch",
       "applies": true,
       "builds": true,
-      "tests": null,
+      "tests": {
+        "passed": 1538,
+        "total": 1541
+      },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "114/339 proposal tests; web_tests: 2 tests ran as expected, 10 didn't: New failures: wpt_internal/richtext-attribute/sanitize.html, wpt_internal/richtext-attribute/form-attributes.html, wpt_internal/richtext-attribute/locked.html, wpt_internal/richtext-attribute/value.html, wpt_internal/richtext-attribute/length.html, wpt_internal/richtext-attribute/selection.html, wpt_internal/richtext-attribute/allow.html, wpt_internal/richtext-attribute/format.html, wpt_internal/richtext-attribute/state.html, wpt_internal/richtext-attribute/editing.html",
-          "minutes": 2.4,
-          "passed": 114,
-          "total": 339
+          "ok": true,
+          "detail": "1,538/1,541 proposal tests in one run on Chromium 82d80ef58c (one-off build, 2026-12-25, built and tested together with the range-multiple-v2 patch, not alone). The other 3 are in drag.html, which needs more than the runner's 60 seconds; unchanged but with a longer time limit it passes 13 of 13. The patch's own web tests: 42 of 48 files pass. One failure is the range-multiple-v2 styling.html gap (an input's box after an input is added or shown); the other five hit the web test shell's input limits and pass in the real browser. Memory (ASan) and performance not run on this build.",
+          "minutes": null,
+          "ran": "2026-12-25T17:30:00Z"
         },
         "review": {
           "ok": true,
-          "detail": "No untrusted input is parsed in C++ beyond keyword comparison and space-separated token splitting with existing SpaceSplitString. The lazily created DOMTokenList is a traced Member. No script runs during style or layout, no new IPC, nothing cross-origin. Option range checks compare uint32_t values with no arithmetic. Nothing changes when the feature is off: the IDL members are RuntimeEnabled and the only ParseAttribute branch added forwards to the base class as before.",
-          "minutes": 0.0
+          "detail": "Independent review, security included: ready.",
+          "minutes": null,
+          "ran": "2026-12-25T17:30:00Z"
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "Existing Chromium tests: 140 of 140 ran as expected. With the features off, 30 of 32; the two are the webexposed listing tests. One-off build, 2026-12-25.",
+          "minutes": null,
+          "ran": "2026-12-25T17:30:00Z"
         }
       },
-      "verified": null,
+      "verified": "2026-12-25T17:30:00Z",
       "flag": "RichTextAttribute",
-      "needs": "update",
-      "note": "Spec or tests changed since the patch was made",
+      "needs": null,
+      "note": "",
       "separate": true,
       "spec": "richtext-attribute/spec/",
       "demo": "richtext-attribute/demo/",
-      "revision": "1e0e8cc03e61c0029281d3878fa1d25c2400d044",
-      "built_on": null,
-      "written": "2026-12-25T08:25:02Z",
-      "tested": "2026-12-18T05:36:37.4241201Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-25T17:25:00Z",
+      "tested": "2026-12-25T17:30:00Z"
     },
     {
       "family": "HTML",
