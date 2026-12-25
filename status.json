@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T18:30:17Z",
+  "updated": "2026-12-25T19:05:44Z",
   "chromium": {
     "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
     "date": "2026-12-24T07:48:48-08:00"
@@ -18,7 +18,6 @@
     "note": "59 patches applied together"
   },
   "attention": [
-    "2 proposals need a patch",
     "autosave-attribute: spec or tests changed since its patch was made",
     "hidden-visually: spec or tests changed since its patch was made",
     "json-enctype: spec or tests changed since its patch was made",
@@ -304800,34 +304799,74 @@
     {
       "family": "JavaScript",
       "name": "expiring-storage",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "patch": "expiring-storage.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 76,
+        "total": 76
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "76/76 proposal tests on Chromium dc3b9634bb (one-off build, 2026-12-25, built with every patch of the next full build). Memory (ASan), regressions and performance run in the next full build.",
+          "minutes": null,
+          "ran": "2026-12-25T19:00:00Z"
+        },
+        "review": {
+          "ok": true,
+          "detail": "Independent review: ok (see the security notes).",
+          "minutes": null,
+          "ran": "2026-12-25T19:00:00Z"
+        }
+      },
+      "verified": "2026-12-25T19:00:00Z",
+      "flag": "ExpiringStorage",
+      "needs": null,
+      "note": "",
       "separate": false,
       "spec": "expiring-storage/spec/",
-      "demo": "expiring-storage/demo/"
+      "demo": "expiring-storage/demo/",
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-25T15:21:39Z",
+      "tested": "2026-12-25T19:00:00Z"
     },
     {
       "family": "JavaScript",
       "name": "form-objects",
-      "patch": null,
-      "applies": null,
-      "builds": null,
-      "tests": null,
-      "gates": null,
-      "verified": null,
-      "flag": null,
-      "needs": "patch",
-      "note": "Needs a patch",
+      "patch": "form-objects.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 145,
+        "total": 145
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "145/145 proposal tests on Chromium dc3b9634bb (one-off build, 2026-12-25, built with every patch of the next full build). Memory (ASan), regressions and performance run in the next full build.",
+          "minutes": null,
+          "ran": "2026-12-25T19:00:00Z"
+        },
+        "review": {
+          "ok": true,
+          "detail": "Independent review: ok (see the security notes).",
+          "minutes": null,
+          "ran": "2026-12-25T19:00:00Z"
+        }
+      },
+      "verified": "2026-12-25T19:00:00Z",
+      "flag": "FormObjects",
+      "needs": null,
+      "note": "",
       "separate": false,
       "spec": "form-objects/spec/",
-      "demo": "form-objects/demo/"
+      "demo": "form-objects/demo/",
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-25T15:16:19Z",
+      "tested": "2026-12-25T19:00:00Z"
     }
   ]
 }
