@@ -124,7 +124,7 @@
     .row > * { padding: 0; border: 0; }
     .row > th { width: 100%; }
     .check::before { content: attr(data-label) " "; color: var(--soft); font-weight: 400; }
-    .when { width: 100%; } .when::before { content: "Last tested "; color: var(--soft); } .when br { display: none; }
+    .when { width: 100%; } .when::before { content: "Full check "; color: var(--soft); }
     .help dl, .detail dl { grid-template-columns: 1fr; gap: 0; } .help dd, .detail dd { margin-bottom: 12px; }
   }
   @media (max-width: 480px) {
@@ -177,15 +177,15 @@
 
   <section aria-labelledby="list">
     <h2 id="list">Patches by proposal</h2>
-    <p class="lead">Each row shows the patch's own last check, which can be from an older Chromium commit or another computer than the run above.</p>
+    <p class="lead">Once a week, every patch moves to the newest Chromium and gets every check. In between, a patch that changes gets every check again, and the others rerun their own tests.</p>
     <div id="bar" aria-hidden="true"></div>
     <div class="filters" id="filters" role="group" aria-label="Show"></div>
     <div class="controls">
       <div class="find"><label for="find">Find a proposal</label><input id="find" type="search" autocomplete="off"></div>
       <div><label for="sort">Sort each group by</label><select id="sort">
         <option value="name">Name</option>
-        <option value="newest">Last tested, newest first</option>
-        <option value="oldest">Last tested, oldest first</option>
+        <option value="newest">Full check, newest first</option>
+        <option value="oldest">Full check, oldest first</option>
       </select></div>
     </div>
     <details class="help"><summary>What the columns mean</summary><dl id="help"></dl></details>
@@ -207,7 +207,7 @@ matchMedia('(prefers-color-scheme: dark)').onchange = e => { if (!localStorage.t
 $('theme').onclick = () => { root.dataset.theme = localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const day = iso => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+const day = iso => new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(new Date(iso).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 const when = iso => new Date(iso).toLocaleString(undefined, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // Notes written by the scripts hold UTC times such as 2026-12-24 20:42:42Z: show them in the reader's time.
 const local = s => esc(s).replace(/\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d(\.\d+)?)?Z/g, t => when(t.replace(' ', 'T')));
@@ -217,7 +217,7 @@ const state = s => ({ ok: '<span class="ok">✓ OK</span>', failed: '<span class
 
 // The seven steps, in the order they run. value: true, false, or null when there is no result.
 const steps = [
-  ['Applies', 'Applies', 'The patch applies cleanly to the Chromium commit under "Last tested". If not, Chromium changed under it, and the patch must be updated before it can build.'],
+  ['Applies', 'Applies', 'The patch applies cleanly to the Chromium version it was tested on. If not, Chromium changed under it, and the patch must be updated before it can build.'],
   ['Builds', 'Builds', 'Chromium compiles with the patch.'],
   ['works', 'Its tests', "The proposal's own tests, plus tests in the patch for edge cases, pass with the feature on. The numbers count the proposal's tests."],
   ['memory', 'Memory', 'Memory safety: no crash, memory error or leak under AddressSanitizer.'],
@@ -239,6 +239,10 @@ const kinds = {
   nopatch: ['No patch yet', 'gap', 'Only the spec so far.']
 };
 const tested = p => p.tested ?? p.verified;
+// Its own tests can run on a day the slower checks don't. The full check is as old as the oldest of the three.
+const ran = (p, key) => p.gates?.[key]?.ok == null ? null : p.gates[key].ran || tested(p);
+const full = p => { const days = ['works', 'memory', 'regressions'].map(k => ran(p, k)); return days.every(Boolean) ? days.reduce((a, b) => new Date(a) < new Date(b) ? a : b) : null; };
+const version = p => p.gates?.works?.chromium_revision || p.revision;
 const kind = p => !p.patch ? 'nopatch' : p.applies !== false && p.written && tested(p) && new Date(p.written) > new Date(tested(p)) ? 'retest' : steps.some(([k]) => result(p, k) === false) ? 'failing' : result(p, 'works') ? 'passing' : 'untested';
 const changed = p => p.needs === 'update';                                    // the spec or its tests changed after the patch was written
 
@@ -256,13 +260,13 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   $('alerts').innerHTML = general.map(a => `<li><span class="warn" aria-hidden="true">●</span> ${local(a)}</li>`).join('');
 
   $('updated').textContent = `Updated ${when(s.updated)}.`;
-  $('build').innerHTML = `${state(s.build.state)}<small>${local(s.build.note) || (s.build.finished ? when(s.build.finished) : '')}${s.build.minutes != null ? `, took ${esc(s.build.minutes)} min` : ''}</small>`;
+  $('build').innerHTML = `${state(s.build.state)}<small>${local(s.build.note) || (s.build.finished ? when(s.build.finished) : '')}${s.build.minutes != null ? `, took ${esc(s.build.minutes)} min` : ''}${s.build.full ? `<br>Last full run: ${day(s.build.full)}` : ''}</small>`;
   $('stack').innerHTML = `${state(s.stack.state)}<small>${local(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</small>`;
   $('chromium').innerHTML = `${commit(s.chromium.revision)}${s.chromium.date ? `<small>${when(s.chromium.date)}</small>` : ''}`;
   const withPatch = all.filter(p => p.patch).length;
   $('patches').innerHTML = `<strong>${withPatch}</strong> of ${all.length} proposals<small>${all.length === withPatch ? 'Every proposal has one' : `${all.length - withPatch} without one`}</small>`;
   $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')
-    + '<dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Last tested</dt><dd>When the results in the row are from, and on which Chromium commit.</dd>';
+    + '<dt>Built separately</dt><dd>The patch isn\'t in the build that holds all the others. It has a build with only its own changes, tested on its own days.</dd><dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Full check</dt><dd>The last day its own tests, Memory and Existing tests had all run. If one of them has no result yet (–), the date is when the patch was last tested. The Chromium version shows only when it differs from the one at the top. Details has the day of each check.</dd>';
 
   const cell = (p, [key, label]) => {
     const v = result(p, key), n = key === 'works' && counts(p);
@@ -274,13 +278,19 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   const detail = p => {
     const items = steps.slice(2).filter(([k]) => p.gates?.[k]?.detail).map(([k, label]) => {
       const g = p.gates[k], [text, failures] = g.detail.split(/\s*New failures: /);
+      const at = ran(p, k);
       return `<dt>${label}: ${g.ok ? '<span class="ok">✓ passed</span>' : g.ok === false ? '<span class="bad">✗ failed</span>' : '<span class="soft">not run yet</span>'}</dt>
-        <dd>${local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
+        <dd>${local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${at ? ` <span class="soft">${day(at)}${version(p) ? `, Chromium ${commit(g.chromium_revision || version(p))}` : ''}.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
     for (const a of about[p.name] ?? []) if (!a.startsWith('spec or tests changed')) items.push(`<dt>Note</dt><dd>${local(a)}</dd>`);
     if (p.revision && !tested(p)) items.push(`<dt>Written for Chromium</dt><dd>${commit(p.revision)}</dd>`);
     if (p.flag) items.push(`<dt>Flag</dt><dd><code>${esc(p.flag)}</code></dd>`);
     return items.join('');
   };
+  // The date, and the Chromium version only when it differs. A dash in a check's own column says it has no result yet.
+  const when3 = p => { const f = full(p), t = tested(p), v = version(p);
+    if (!t) return '<span class="soft">Not yet</span>';
+    return [day(f ?? t),
+      v && v !== s.chromium.revision && `<span class="soft">Chromium ${commit(v)}</span>`].filter(Boolean).join('<br> '); };
   const row = (p, i) => {
     const pages = `https://arronei.github.io/${p.family}-Additions/`, site = pages + p.name, k = kind(p), more = p.patch && detail(p);
     // The patch lives on the proposal repo's Pages site, the same origin as this page, so download saves the file.
@@ -288,11 +298,11 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     const known = ['Spec or tests changed since the patch was made', 'Not built or tested yet', 'Needs a patch'];
     const tags = [
       changed(p) && '<span class="warn">● Spec changed since the patch was written</span>',
-      p.separate && '<span title="Built and checked on its own, never in the all-patches build">Own build</span>',
+      p.separate && '<span >Built separately, without the other patches</span>',
       p.note && !known.includes(p.note) && !p.note.startsWith('Failed ') && local(p.note)
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
     return `<tr role="row" class="row"><th role="rowheader" scope="row"><a href="${esc(pages + (p.spec ?? `${p.name}/spec/`))}">${esc(p.name)}</a>${links}${tags}</th>${k === 'nopatch' ? steps.map(([, l]) => `<td role="cell" class="check" data-label="${l}"><span class="soft">–</span></td>`).join('') : steps.map(x => cell(p, x)).join('')}
-      <td role="cell" class="when">${tested(p) ? day(tested(p)) : '<span class="soft">Not yet</span>'}${p.revision && tested(p) ? `<br> <span class="soft">${commit(p.revision)}</span>` : ''}</td>
+      <td role="cell" class="when">${when3(p)}</td>
       <td role="cell">${more ? `<button class="more" type="button" aria-expanded="false" aria-controls="d${i}" aria-label="Details for ${esc(p.name)}">Details</button>` : ''}</td></tr>`
       + (more ? `<tr role="row" class="detail" id="d${i}" hidden><td role="cell" colspan="10"><dl>${more}</dl></td></tr>` : '');
   };
@@ -315,12 +325,12 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     $('filters').innerHTML = button('', `Everything ${inFamily.length}`)
       + totals.map(([k, label, color, n]) => button(k, `<span class="${color}">${mark[color]}</span>${label} ${n}`)).join('')
       + (stale || show === 'changed' ? button('changed', `Spec changed ${stale}`) : '');
-    const text = $('find').value.trim().toLowerCase().replace(/\s+/g, '-'), t = p => new Date(tested(p) || 0), by = $('sort').value;
+    const text = $('find').value.trim().toLowerCase().replace(/\s+/g, '-'), t = p => new Date(full(p) ?? tested(p) ?? 0), by = $('sort').value;
     const order = (a, b) => (by === 'newest' ? t(b) - t(a) : by === 'oldest' ? t(a) - t(b) : 0) || a.name.localeCompare(b.name);
     const rows = inFamily.filter(p => (!show || (show === 'changed' ? changed(p) : kind(p) === show)) && p.name.toLowerCase().includes(text)).sort(order);
     const bodies = Object.entries(kinds).map(([k, [label, , text]]) => { const ps = rows.filter(p => kind(p) === k);
       return ps.length ? `<tbody role="rowgroup"><tr role="row" class="group"><th role="columnheader" colspan="10" scope="colgroup"><h3>${label} (${ps.length})</h3> ${text}</th></tr>${ps.map(p => row(p, all.indexOf(p))).join('')}</tbody>` : ''; }).join('');
-    $('families').innerHTML = rows.length ? `<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Proposal</th>${steps.map(([, label]) => `<th role="columnheader" scope="col">${label}</th>`).join('')}<th role="columnheader" scope="col">Last tested</th><th role="columnheader" scope="col"><span class="sr">Details</span></th></tr></thead>${bodies}</table>`
+    $('families').innerHTML = rows.length ? `<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Proposal</th>${steps.map(([, label]) => `<th role="columnheader" scope="col">${label}</th>`).join('')}<th role="columnheader" scope="col">Full check</th><th role="columnheader" scope="col"><span class="sr">Details</span></th></tr></thead>${bodies}</table>`
       : '<p id="empty">No proposals match. Clear the search or choose Everything.</p>';
   };
   // The tab, filter, sort and search are kept in the address so a view can be bookmarked.
