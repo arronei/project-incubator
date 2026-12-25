@@ -57,6 +57,9 @@ foreach ($repo in $ProposalRepos) {
         if ($i.status -eq 'flaky') {
           $i.status = if ("$($i.actual)" -match 'CRASH') { 'failed' } elseif ($i.test -like "wpt_internal/$name/*") { 'unsteady proposal test' } else { 'unsteady' }
           $i.recheck = $i.status -eq 'unsteady'; $i.legacy = $true
+        } elseif ($i.status -eq 'known failure' -and -not $i.signatures -and "$($i.actual)" -match 'CRASH' -and "$($i.reason)" -like 'Also fails*') {
+          # They also excused a crash that happened with the features off too. The patches' code is in that build.
+          $i.status = 'failed'; $i.recheck = $true; $i.legacy = $true
         }
         if (-not $i.recheck -and $i.status -ne 'unsteady proposal test') { continue }
         $found = $true
@@ -182,6 +185,13 @@ foreach ($w in $work) {
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision
         signatures = @($on.signatures + $off.signatures | Select-Object -Unique)
         on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }
+        confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
+    }
+    'crashes in Chromium' {
+      $i.reason = "Crashes in the same place in plain Chromium: $rates. $checked"
+      if ($i.legacy -or -not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
+      $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
+        signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
     'less steady' { $i.status = 'less steady'; $i.reason = "Fails more often with this patch, or in a different way: $rates. $checked" }

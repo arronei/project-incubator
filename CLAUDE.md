@@ -116,7 +116,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - **unsteady**: failed, then passed. It counts against the patch until it's shown to be just as flaky without the patch.
 - A test that fails every time is a **known failure** only if it also fails four times out of four, in the same way, with every
   proposal off, or passes with only this proposal on.
-- A crash, memory error or leak on any attempt is a failure. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
+- A crash, memory error or leak on any attempt is a failure, also when it happens with every proposal off, because the patches' code
+  is still in that build. The one exception is the same crash in plain Chromium, found by `repeat-flaky.ps1`. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
 - `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it. **flaky in Chromium** (doesn't
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than

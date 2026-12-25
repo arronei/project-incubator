@@ -67,11 +67,15 @@ function Test-SameFailure($a, $b) {
 
 # What the items of the feature-off and own-feature reruns say about the tests that didn't pass with the feature on.
 # Both reruns must allow 3 retries, so that "failed" means it failed four times out of four.
+function Test-Crash($Signatures) { [bool]@($Signatures | Where-Object { $_ -match '^(CRASH|LEAK)\b' }).Count }
 function Set-RerunVerdicts($Items, $Off, $Own) {
   foreach ($i in $Items) {
     $o = $Off[$i.test]
     if ($i.status -eq 'failed' -and -not $i.crashed_once) {
-      if ($o.status -in 'failed', 'known failure' -and -not $o.crashed_once) {
+      if ($o.status -in 'failed', 'known failure' -and (Test-Crash $i.signatures)) {
+        # The patches' code is still in the build with every feature off, so this can be a patch's crash all the same.
+        $i.recheck = $true; $i.reason = 'Crashed or leaked memory, also with every proposal feature turned off. The patches'' code is still in that build, so it counts until the same crash is seen in plain Chromium.'
+      } elseif ($o.status -in 'failed', 'known failure' -and -not $o.crashed_once) {
         if (Test-SameFailure $i.signatures $o.signatures) {
           $i.status = 'known failure'; $i.reason = 'Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.'
         } else { $i.reason = 'Failed. It also fails with every proposal feature turned off, but in a different way, so it still counts against this patch.' }
@@ -125,12 +129,13 @@ function Test-Live($entry, [string]$Revision, [datetime]$Now = [datetime]::UtcNo
 # A test that failed every attempt isn't excused by the list, whatever it says.
 function Set-ConfirmedVerdicts($Items, [string]$Proposal, [string]$PatchVersion, [string]$Build, [string]$Revision, $Entries, [datetime]$Now = [datetime]::UtcNow) {
   if (-not $PatchVersion) { return }
-  foreach ($i in $Items | Where-Object status -eq 'unsteady') {
+  foreach ($i in $Items | Where-Object { $_.status -eq 'unsteady' -or ($_.status -eq 'failed' -and (Test-Crash $_.signatures) -and $_.test -notlike "wpt_internal/$Proposal/*") }) {
     if ($i.listed -or -not @($i.signatures | Where-Object { $_ }).Count) { continue }
     $hit = @($Entries | Where-Object { $_.test -eq $i.test -and $_.build -eq $Build -and $_.platform -eq (Get-TestPlatform) -and $_.proposal -eq $Proposal -and
       $_.patch_version -eq $PatchVersion -and (Test-Live $_ $Revision $Now) }) | Select-Object -First 1
     if ($hit -and -not @($i.signatures | Where-Object { $_ -notin $hit.signatures }).Count) {
-      $i.status = 'flaky in Chromium'; $i.recheck = $false; $i.reason = $hit.reason
+      if ($i.status -eq 'failed' -and -not $hit.crash) { continue }   # an entry excuses a crash only if it's for one
+      $i.status = $(if ($hit.crash) { 'known failure' } else { 'flaky in Chromium' }); $i.recheck = $false; $i.reason = $hit.reason
     }
   }
 }
@@ -167,7 +172,13 @@ function Measure-Attempts($Attempts) {
 #   not seen     never failed again on either side
 function Get-FlakyVerdict($On, $Off, $Plain) {
   if (-not $On.runs -or -not $Off.runs) { return 'undecided' }
-  if ($On.crashed) { return 'crash' }
+  if ($On.crashed) {
+    # The one crash that isn't held against a patch: plain Chromium crashes in the same place, and no less often.
+    # A leak, or a crash with no place recorded, can't be shown to be the same one.
+    if ($Plain -and $Plain.failed -ge $FlakyMinFailures -and -not @($On.signatures | Where-Object { $_ -notmatch '^CRASH: .' }).Count -and -not @($On.signatures | Where-Object { $_ -notin $Plain.signatures }).Count -and
+        (Get-RateDifference $On.failed $On.runs $Plain.failed $Plain.runs).high -lt $FlakyMargin) { return 'crashes in Chromium' }
+    return 'crash'
+  }
   if (-not $On.failed -and -not $Off.failed) { return $(if ($On.runs -lt $FlakyRepeatsMax) { 'undecided' } else { 'not seen' }) }
   $d = Get-RateDifference $On.failed $On.runs $Off.failed $Off.runs
   if ($d.low -gt 0) { return 'less steady' }

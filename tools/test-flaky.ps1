@@ -25,7 +25,13 @@ Check 'too few failures without the patch' (Get-FlakyVerdict (M 2 100) (M 2 100)
 Check 'a bit worse isn''t excused' (Get-FlakyVerdict (M 18 100) (M 10 100) (M 10 100)) 'undecided'
 Check 'better with the patch' (Get-FlakyVerdict (M 3 100) (M 20 100) (M 20 100)) 'flaky'
 Check 'a different failure' (Get-FlakyVerdict (M 5 100 'FAIL: b') (M 5 100) (M 5 100)) 'less steady'
-Check 'crash' (Get-FlakyVerdict (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true)) 'crash'
+Check 'crash without the patch too' (Get-FlakyVerdict (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true)) 'crashes in Chromium'
+Check 'crash, no plain build' (Get-FlakyVerdict (M 100 100 'CRASH: x' $true) (M 100 100 'CRASH: x' $true) $null) 'crash'
+Check 'crash, not in plain Chromium' (Get-FlakyVerdict (M 100 100 'CRASH: x' $true) (M 100 100 'CRASH: x' $true) (M 0 100)) 'crash'
+Check 'crash, somewhere else in plain Chromium' (Get-FlakyVerdict (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: y' $true)) 'crash'
+Check 'crash, place unknown' (Get-FlakyVerdict (M 5 100 'CRASH' $true) (M 5 100 'CRASH' $true) (M 5 100 'CRASH' $true)) 'crash'
+Check 'leak without the patch too' (Get-FlakyVerdict (M 5 100 'LEAK: leak detected' $true) (M 5 100 'LEAK: leak detected' $true) (M 5 100 'LEAK: leak detected' $true)) 'crash'
+Check 'crash, more often' (Get-FlakyVerdict (M 50 100 'CRASH: x' $true) (M 50 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true)) 'crash'
 Check 'not seen again' (Get-FlakyVerdict (M 0 300) (M 0 300) (M 0 300)) 'not seen'
 Check 'no runs' (Get-FlakyVerdict (M 0 0) (M 0 0) $null) 'undecided'
 Check 'signature' (Get-FailureSignature 'FAIL' "expected 12 but got 3.5 at 0x00ab D:\src\x\foo.cc(12)`nmore") 'FAIL: expected # but got # at # foo.cc(#) more'
@@ -73,7 +79,8 @@ $scenario = @{
   "$w/slow.html" = @{ on = 'TIMEOUT PASS TIMEOUT PASS TIMEOUT PASS' }
   "$w/crash-once.html" = @{ on = 'CRASH PASS' }
   "$w/leak-once.html" = @{ on = 'LEAK PASS' }
-  "$w/crash-both.html" = @{ on = 'CRASH'; off = 'CRASH' }
+  "$w/crash-both.html" = @{ on = 'CRASH'; off = 'CRASH'; plain = 'PASS' }        # the patch's code crashes even with the feature off
+  "$w/crash-chromium.html" = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH' }
   "$w/listed-ok.html" = @{ expected = 'FAIL PASS'; on = 'FAIL PASS'; off = 'PASS' }
   "$w/listed-broken.html" = @{ expected = 'FAIL PASS'; on = 'FAIL'; off = 'FAIL PASS' }
   "$w/listed-fails.html" = @{ expected = 'FAIL PASS'; on = 'FAIL'; off = 'FAIL' }
@@ -101,7 +108,8 @@ foreach ($g in 'regressions', 'memory') {
   Check "$g flaky with the patch" (Status $r 'flaky-with-patch') 'unsteady'
   Check "$g crash once" (Status $r 'crash-once') 'failed'
   Check "$g leak once" (Status $r 'leak-once') 'failed'
-  Check "$g crash both" (Status $r 'crash-both') 'known failure'
+  Check "$g crash both" (Status $r 'crash-both') 'failed'
+  Check "$g crash in Chromium" (Status $r 'crash-chromium') 'failed'
   Check "$g listed, passes sometimes" (Status $r 'listed-ok') 'expected failure'
   Check "$g listed, broken by the patch" (Status $r 'listed-broken') 'unsteady'
   Check "$g listed, fails either way" (Status $r 'listed-fails') 'expected failure'
@@ -136,6 +144,8 @@ $old = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable
 $i = $old.gates.regressions.items | Where-Object { $_.test -like '*/flaky-both.html' }
 $i.status = 'flaky'; foreach ($k in 'signatures', 'recheck', 'listed', 'crashed_once') { $i.Remove($k) }
 foreach ($k in 'summary', 'patch_version') { $old.gates.regressions.Remove($k) }
+$i = $old.gates.regressions.items | Where-Object { $_.test -like '*/crash-both.html' }
+$i.status = 'known failure'; $i.reason = 'Also fails with the feature turned off in this build, so the patch didn''t cause it.'; $i.actual = 'CRASH CRASH CRASH CRASH'; $i.Remove('signatures')
 Write-Text "$dir/results.json" ($old | ConvertTo-Json -Depth 8)
 $suitesBefore = Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw
 & "$copy/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos $repo -PlainTarget Plain -OutRoot "$root/repeat" -NoPush | Out-Host
@@ -143,6 +153,9 @@ $after = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json
 Check 'repeat: flaky both, Default' (Status $after.gates.regressions 'flaky-both') 'flaky in Chromium'
 Check 'repeat: flaky both, Asan has no plain build' (Status $after.gates.memory 'flaky-both') 'unsteady'
 Check 'repeat: flaky with the patch' (Status $after.gates.regressions 'flaky-with-patch') 'less steady'
+Check 'repeat: crash not in plain Chromium' (Status $after.gates.regressions 'crash-both') 'failed'
+Check 'repeat: crash in plain Chromium too' (Status $after.gates.regressions 'crash-chromium') 'known failure'
+Check 'repeat: no plain Asan build to clear a crash' (Status $after.gates.memory 'crash-chromium') 'failed'
 Check 'repeat: broken stays failed' (Status $after.gates.regressions 'broken') 'failed'
 Check 'repeat: listed, broken by the patch' (Status $after.gates.regressions 'listed-broken') 'less steady'
 Check 'repeat: own test never excused' (Status $after.gates.works 'own-flaky') 'unsteady proposal test'
@@ -152,7 +165,7 @@ Check 'repeat: gate' $after.gates.regressions.ok $false
 Check 'repeat: detail' ($after.gates.regressions.detail -match '1 is flaky in Chromium with or without the patch') $true
 Check 'suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
 $list = @(Read-Confirmed "$copy/config/flaky-confirmed.json")
-Check 'confirmed list' "$($list.test) $($list.build) $($list.revision -eq $base)" "$w/flaky-both.html Default True"
+Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'crash-chromium.html Default True, flaky-both.html Default True'
 Check 'page after repeat' ((Get-Content "$dir/RESULTS.md" -Raw) -match 'flaky-both\.html`: \*\*flaky in Chromium\*\* \(FAIL PASS\)\. Fails now and then with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off, \d+ of \d+ in plain Chromium\. Checked') $true
 
 # 4. Nothing wrong anywhere: no reruns, empty lists, and everything passes.
@@ -194,7 +207,6 @@ foreach ($r in "$d/pub/CSS-Additions", "$d/pub/HTML-Additions", "$d/project-incu
   Q -C $r add -A; Q -C $r commit -q -m start; Q -C $r remote add origin "$r.git"; Q -C $r push -q -u origin main
 }
 $scenario.Remove('_always_off')
-foreach ($t in @($scenario.Keys | Where-Object { $_ -like "$w/*" })) { $scenario[$t].Remove('plain') }
 foreach ($n in 'two', 'three', 'four', 'none') { $scenario["wpt_internal/$n/good.html"] = @{} }
 $scenario['external/wpt/y/pass.html'] = @{}
 $scenario["$w/slow-asan.html"] = @{ on = @{ Asan = 'TIMEOUT TIMEOUT TIMEOUT TIMEOUT PASS'; Default = 'PASS' }; off = 'PASS' }
@@ -219,7 +231,7 @@ $env:INCUBATOR_NEXT = $null
 $css = "$d/pub/CSS-Additions"
 $r = (Get-Content "$css/one/patch/results.json" -Raw | ConvertFrom-Json).attempt.gates
 $want = [ordered]@{ 'pass' = 'passed'; 'broken' = 'failed'; 'broken-everywhere' = 'known failure'; 'broken-differently' = 'failed'; 'broken-flaky-without' = 'failed'
-  'other-patch' = 'known failure'; 'flaky-both' = 'unsteady'; 'flaky-with-patch' = 'unsteady'; 'slow' = 'unsteady'; 'crash-once' = 'failed'; 'leak-once' = 'failed'; 'crash-both' = 'known failure'
+  'other-patch' = 'known failure'; 'flaky-both' = 'unsteady'; 'flaky-with-patch' = 'unsteady'; 'slow' = 'unsteady'; 'crash-once' = 'failed'; 'leak-once' = 'failed'; 'crash-both' = 'failed'; 'crash-chromium' = 'failed'
   'listed-ok' = 'expected failure'; 'listed-broken' = 'unsteady'; 'listed-fails' = 'expected failure'; 'expected-fail' = 'expected failure' }
 foreach ($g in 'regressions', 'memory') { foreach ($t in $want.Keys) { Check "fast $g $t" (Status $r.$g $t) $want[$t] } }
 Check 'fast: timed out together, passed alone' (Status $r.memory 'slow-asan') 'unsteady'
@@ -242,6 +254,7 @@ Check 'fast then repeat: pushed' "$(git -C $css rev-list --count origin/main..ma
 Run-Fast one -NoPublish
 $g = Get-Content "$root/fast/one.json" -Raw | ConvertFrom-Json
 Check 'fast, next run: confirmed test' (Status $g.regressions 'flaky-both') 'flaky in Chromium'
+Check 'fast, next run: confirmed crash' "$(Status $g.regressions 'crash-chromium') $(Status $g.memory 'crash-chromium') $(Status $g.regressions 'crash-both')" 'known failure failed failed'
 Check 'fast, next run: not in Asan' (Status $g.memory 'flaky-both') 'unsteady'
 
 # While a patch is being written, its version comes from its branch, and matches the file exported from it.

@@ -40,7 +40,8 @@ shows them for every proposal.
 **Flaky tests.** A test that fails and then passes when run again still counts against the patch, because the patch may be
 why. It stops counting only when repeated runs, at least 100 each way, show that it fails about as often and in the same way
 without the patch, in plain Chromium too. That's checked again after 14 days or on the next Chromium version, and the
-results page shows the failure rates. A crash, a memory error, or one of the proposal's own tests is never excused this way.
+results page shows the failure rates. A crash or memory
+error counts unless plain Chromium crashes in the same place, and one of the proposal's own tests is never excused.
 
 When a check fails, including its own tests, the patch stays published, and its page and the dashboard flag the
 failure until a fix passes. Its results page lists every test behind the result.
