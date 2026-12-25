@@ -15,11 +15,12 @@ import os
 import re
 import shutil
 import signal
+import subprocess
 import sys
 import time
 import urllib.request
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timedelta
 from glob import glob
 
 WINDOWS = os.name == "nt"
@@ -604,6 +605,37 @@ class Processor:
         return round(100 * (1 - (now[0] - idle0) / (now[1] - all0))) if now[1] > all0 else None
 
 
+class Cost:
+    """How long a rented computer has been on this month, for the page's rough cost. Linux only: reads the system
+    log's list of starts, which needs no account or key. Remembers it, because the log drops its oldest entries."""
+
+    def __init__(self, cfg, state):
+        self.cfg, self.on, self.checked = cfg, state.setdefault("on", {}), 0
+
+    def report(self):
+        # Google's billing months start at midnight Pacific time.
+        from zoneinfo import ZoneInfo
+        now = time.time()
+        if now - self.checked > 600:
+            out = subprocess.run(["journalctl", "--list-boots", "-o", "json"], capture_output=True, text=True, timeout=20, check=True)
+            for b in json.loads(out.stdout):
+                start, end = b["first_entry"] / 1e6, b["last_entry"] / 1e6
+                old = self.on.get(b["boot_id"], [start, end])
+                self.on[b["boot_id"]] = [min(start, old[0]), max(end, old[1])]
+            self.checked = now
+        with open("/proc/sys/kernel/random/boot_id") as f:
+            boot = f.read().strip().replace("-", "")
+        month = datetime.fromtimestamp(now, ZoneInfo(self.cfg.get("timezone", "America/Los_Angeles"))).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        following = (month + timedelta(days=32)).replace(day=1)
+        first, created = month.timestamp(), when(self.cfg["created"])
+        for key in [k for k, (_, end) in self.on.items() if end < first and k != boot]:
+            del self.on[key]
+        spans = {k: (start, now if k == boot else end) for k, (start, end) in self.on.items()}
+        return {"at": now, "since": spans[boot][0], "from": max(first, created), "until": following.timestamp(),
+                "on": sum(max(0, end - max(start, first)) for start, end in spans.values()),
+                **{k: self.cfg.get(k) for k in ("per_hour_on", "per_hour_always", "priced", "bill")}}
+
+
 def note_file(path):
     """An optional hand-written file: "now: ..." and "next: ..." lines, for work that has no log. Ignored after 12 hours."""
     if not path or time.time() - mtime(os.path.expanduser(path)) > 12 * 3600:
@@ -627,6 +659,7 @@ def main():
         state = {}
     source = SOURCES[cfg["source"]["kind"]](cfg["source"], state)
     cpu = Processor()
+    cost = Cost(cfg["cost"], state) if cfg.get("cost") else None
 
     def build():
         try:
@@ -639,6 +672,11 @@ def main():
         except OSError:
             pass
         r["hand"] = note_file(cfg.get("note"))
+        if cost:
+            try:
+                r["cost"] = cost.report()
+            except Exception as e:   # leave the cost out rather than stop the reports
+                print(f"{datetime.now():%F %T} no cost: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
         return r
 
     def post(r):

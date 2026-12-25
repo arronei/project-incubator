@@ -49,6 +49,8 @@
   details { margin-top: 24px; } summary { min-height: 44px; display: flex; align-items: center; gap: 6px; color: var(--link); font-weight: 600; font-size: 15px; cursor: pointer; }
   summary::before { content: "▸"; } details[open] > summary::before { content: "▾"; }
   :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  .cost div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .cost a { color: var(--link); display: inline-block; padding-block: 10px; font-weight: 600; font-size: 15px; }
   .foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
   [hidden] { display: none !important; }
   @media (max-width: 900px) { #computers { grid-template-columns: minmax(0, 1fr); } }
@@ -129,6 +131,26 @@
     return out;
   }
 
+  // A rented computer's cost from list prices. What it pays for while off, such as its disk, keeps counting here.
+  function cost(k, live) {
+    if (!k) return null;
+    const usd = n => n.toLocaleString("en-US", { style: "currency", currency: "USD" }), hour = 3600;
+    const always = s => Math.max(0, s) / hour * k.per_hour_always, over = now >= k.until;
+    const month = over ? always(now - k.until) : k.on / hour * k.per_hour_on + always(now - k.from);
+    const run = (k.at - k.since) / hour * k.per_hour_on + always(k.at - k.since);
+    const name = new Date(now * 1000).toLocaleDateString("en-US", { ...zone, month: "long" });
+    const box = el("div", "cost", el("h3", "", "Rough cost"),
+      el("div", "", el("span", "", live ? `Since it was turned on, ${span(k.at - k.since)} ago` : `Last time it was on, ${span(k.at - k.since)}`), el("b", "", usd(run))),
+      el("div", "", el("span", "", `${name} so far`), el("b", "", usd(month))),
+      el("p", "soft", `An estimate from list prices${k.priced ? ` on ${k.priced}` : ""}: ${usd(k.per_hour_on + k.per_hour_always)} an hour while on, and about $${Math.round(k.per_hour_always * 730)} a month for the disk, even while off. Credits, tax and data transfer aren't counted.`));
+    if (/^https:\/\//.test(k.bill || "")) {
+      const a = el("a", "", "See the real bill");
+      a.href = k.bill;
+      box.append(a);
+    }
+    return box;
+  }
+
   function computer(c) {
     const [tone, word, edge] = status(c), live = !["Off", "Not reporting", "Not set up yet"].includes(word);
     const box = el("section", edge, el("div", "top", el("h2", "", c.name), el("span", `state is-${tone}`, word)), el("p", "soft", c.about || ""));
@@ -136,7 +158,7 @@
     if (word === "Not set up yet") return box;
     if (live) {
       if (word === "● Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}. It may be stuck.`));
-      box.append(...work(c));
+      box.append(...work(c), cost(c.cost, true) ?? "");
       const bits = [c.cpu != null && `Processor ${c.cpu}% busy`, c.disk_free && `${Math.round(c.disk_free / 1e9)} GB free`, ...(c.facts || []).filter(f => f[1]).map(f => f.join(" "))];
       box.append(el("div", "foot", bits.filter(Boolean).join(" · ")));
     } else {
@@ -144,6 +166,7 @@
       if (word !== "Off") box.append(el("p", "soft", "It may be off, asleep or offline."));
       if (c.headline) box.append(fold("before", "What it was doing then", el("p", "", c.headline),
         c.progress ? el("p", "soft", `${c.progress.done.toLocaleString("en-US")} of ${c.progress.total.toLocaleString("en-US")} ${c.progress.unit}`) : null));
+      box.append(cost(c.cost, false) ?? "");
     }
     return box;
   }

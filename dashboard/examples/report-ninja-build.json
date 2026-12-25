@@ -2,5 +2,12 @@
   "name": "Cloud",
   "server": "http://dashboard-host:8787",
   "note": "~/dashboard/status-note.txt",
-  "source": { "kind": "ninja-build", "log": "~/build-full.log", "results": "~/results/*.txt" }
+  "source": { "kind": "ninja-build", "log": "~/build-full.log", "results": "~/results/*.txt" },
+  "cost": {
+    "created": "2026-01-01T17:00:00Z",
+    "per_hour_on": 0.10,
+    "per_hour_always": 0.03,
+    "priced": "Jan 1, 2026",
+    "bill": "https://console.cloud.google.com/billing"
+  }
 }
