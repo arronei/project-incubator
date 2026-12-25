@@ -78,6 +78,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
       $results = if (Test-Path "$dir/patch/results.json") { Get-Content "$dir/patch/results.json" -Raw | ConvertFrom-Json }
       $p.written = $meta.written; $works = $results.gates.works
       $p.tested = if ($null -ne $works.ok -and $works.ran) { $works.ran } else { $meta.verified }   # ok is null when the tests couldn't run
+      # A one-off build records its run in patch.json's works gate.
+      if ($meta.gates.works.ran -and (-not $p.tested -or [datetime]$meta.gates.works.ran -gt [datetime]$p.tested)) { $p.tested = $meta.gates.works.ran }
       if (-not $meta.verified) { $p.note = if ($meta.builds -and $meta.gates.works.ok -eq $false) { 'Built; some tests fail' } else { 'Not built or tested yet' } }
       # A later run that didn't pass every check (results.json attempt) is what the page shows: its gates, date and
       # revision. The published patch stays; failures are only flagged.

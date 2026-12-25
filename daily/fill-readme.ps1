@@ -28,6 +28,7 @@ $status = if ($attempt) {
   "**Latest run $(([datetime]$attempt.ran).ToUniversalTime().ToString('yyyy-MM-dd')) on Chromium $($attempt.chromium_revision.Substring(0, 10)):** $(if ($failed) { "didn't pass $($failed -join ', ')" } else { 'passed' }); see the results page.$(if ($meta.verified) { " Last verified $(([datetime]$meta.verified).ToString('yyyy-MM-dd'))." })"
 } elseif ($meta.verified) {
   "Verified $(([datetime]$meta.verified).ToString('yyyy-MM-dd')): it applied, built, and passed $($meta.tests.passed ?? '?') of $($meta.tests.total ?? '?') tests"
+} elseif ($meta.builds -and $meta.tests.total) { "**Built; passed $($meta.tests.passed) of $($meta.tests.total) tests$(if ($meta.gates.works.ran) { " on $(([datetime]$meta.gates.works.ran).ToUniversalTime().ToString('yyyy-MM-dd'))" }).** See the Checks table and the results page."
 } elseif ($meta.builds -eq $false) { "**Doesn't build yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')); see the results page." }
 elseif ($meta.builds) { "**Builds; not tested yet.** It applied and built with every other patch on the revision above. Test results show here as they come in." }
 else { "**Not built or tested yet.** Written $(([datetime]$meta.written).ToString('yyyy-MM-dd')) for the revision above. Build and test results show here as they come in." }
