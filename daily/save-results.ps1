@@ -14,6 +14,8 @@ $results = if (Test-Path $file) { Get-Content $file -Raw | ConvertFrom-Json -AsH
 $run = [ordered]@{}
 foreach ($g in $Gates.Keys) {
   $run[$g] = [ordered]@{ ok = $Gates[$g].ok; detail = $Gates[$g].detail; minutes = $Gates[$g].minutes
+                         summary = $Gates[$g].summary   # what the test runner said, for rewriting detail (repeat-flaky.ps1)
+                         patch_version = $Gates[$g].patch_version   # which patch it was (Get-PatchVersion in flaky.ps1)
                          ran = $Ran; chromium_revision = $Revision; items = @($Gates[$g].items | Where-Object { $_ }) }
 }
 if ($Attempt) { $results.attempt = [ordered]@{ ran = $Ran; chromium_revision = $Revision; gates = $run } }

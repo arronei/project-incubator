@@ -1,13 +1,12 @@
 # Lists every test in one run_web_tests results folder (layout-test-results), for a patch's results page.
-# Each item: test, status (passed, unexpected pass, failed, known failure, expected failure, skipped, flaky), expected, actual, reason, log.
+# Each item: test, status (passed, unexpected pass, failed, known failure, expected failure, skipped, unsteady), expected, actual, reason, log.
+# unsteady: failed, then passed on a retry. Items that didn't pass also have signatures (what kinds of failure, from
+# run_histories.json when the run wrote one), crashed_once (crashed or leaked on one attempt and not on another), listed
+# (Chromium lists it as sometimes failing, and it didn't pass) and recheck (repeat-flaky.ps1 should look at it).
 # reason says why a test didn't pass or didn't run when we know; log is an excerpt of what the test printed.
 param([Parameter(Mandatory)][string]$Dir, [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'))
-$known = @{}   # config/known-failures.txt: one test per line; the comment above a group of tests is its reason.
-$why = 'Fails on this PC without any patch.'
-foreach ($line in Get-Content "$PSScriptRoot/../config/known-failures.txt" -ErrorAction SilentlyContinue) {
-  if ($line -match '^\s*#\s*(\d{4}-\d\d-\d\d:.*)') { $why = "Fails on this PC without any patch (checked $($Matches[1].Trim()))" }
-  elseif ($line.Trim() -and $line -notmatch '^\s*#') { $known[$line.Trim()] = $why }
-}
+. "$PSScriptRoot/flaky.ps1"
+$attempts = Read-Attempts "$Dir/run_histories.json"
 $json = Get-Content "$Dir/full_results.json" -Raw
 $results = $json.Substring($json.IndexOf('{'), $json.LastIndexOf('}') - $json.IndexOf('{') + 1) | ConvertFrom-Json
 $expectations = foreach ($f in 'TestExpectations', 'NeverFixTests') {
@@ -37,9 +36,9 @@ function Walk($node, $path) {
     $r = $p.Value; $runs = @($r.actual -split ' ')
     $status = if ($runs -notcontains 'PASS' -and $runs -contains 'SKIP') { 'skipped' }
       elseif ($r.is_unexpected -and -not ($runs | Where-Object { $_ -ne 'PASS' })) { 'unexpected pass' }
-      elseif ($r.is_flaky -or ($r.is_unexpected -and $runs -contains 'PASS')) { 'flaky' }
+      elseif ($r.is_flaky -or ($r.is_unexpected -and $runs -contains 'PASS')) { 'unsteady' }
       elseif (-not $r.is_unexpected) { if ($runs -contains 'PASS') { 'passed' } else { 'expected failure' } }
-      elseif ($known[$test]) { 'known failure' } else { 'failed' }
+      else { 'failed' }
     # A testharness test whose only non-passing subtests are PRECONDITION_FAILED couldn't be checked in this browser:
     # shown as skipped (couldn't be checked), never as a pass.
     $precond = $false
@@ -48,8 +47,13 @@ function Walk($node, $path) {
       $bad = @(if (Test-Path $out) { Get-Content $out | Where-Object { $_ -match '^\[(FAIL|TIMEOUT|NOTRUN|PRECONDITION_FAILED)\]' } })
       if ($bad -and -not @($bad | Where-Object { $_ -notmatch '^\[PRECONDITION_FAILED\]' })) { $status = 'skipped'; $precond = $true }
     }
+    # A crash, memory error or leak on any attempt is a failure, even if a retry passes.
+    $tries = @($attempts[$test] | Where-Object { $_ })
+    $crashes = if ($tries) { @($tries | Where-Object { $_.type -eq 'CRASH' -or $_.leak }).Count } else { @($runs | Where-Object { $_ -eq 'CRASH' }).Count }
+    $crashedOnce = $crashes -gt 0 -and $crashes -lt $(if ($tries) { $tries.Count } else { $runs.Count }) -and $status -in 'unsteady', 'failed'
+    if ($crashedOnce) { $status = 'failed' }
+    $listed = $status -eq 'expected failure' -and "$($r.expected)" -split ' ' -contains 'PASS'
     $reason = switch ($status) {
-      'known failure' { $known[$test] }
       'skipped' {
         $hit = $expectations | Where-Object { $test -eq $_.path -or $test.StartsWith($_.path.TrimEnd('/') + '/') } | Select-Object -First 1
         if ($precond) { "Couldn't be checked in Chrome here: every subtest that didn't pass had a failed precondition (PRECONDITION_FAILED)." }
@@ -58,11 +62,16 @@ function Walk($node, $path) {
         else { "Chromium's test expectations skip it on this platform." } }
       'expected failure' { "Chromium's test expectations already expect it to fail: $($r.expected)." }
       'unexpected pass' { "Passes with the patch; Chromium's test expectations say it fails ($($r.expected))." }
-      'flaky' { "Passed on a retry: $($r.actual)." }
-      'failed' { if ($runs -contains 'TIMEOUT') { 'Timed out.' } elseif ($runs -contains 'CRASH') { 'Crashed.' } else { 'Failed.' } }
+      'unsteady' { "$(if ($runs -contains 'PASS') { 'Failed, then passed when run again' } else { 'Gave different results when run again' }) ($($r.actual)). Not yet compared with the feature off." }
+      'failed' { if ($crashedOnce) { "Crashed or leaked memory on one attempt ($($r.actual)). A retry that passes doesn't clear that." } elseif ($runs -contains 'TIMEOUT') { 'Timed out.' } elseif ($runs -contains 'CRASH') { 'Crashed.' } else { 'Failed.' } }
     }
-    [ordered]@{ test = $test; status = $status; expected = $r.expected; actual = $r.actual; reason = $reason
-                log = if ($status -in 'failed', 'known failure', 'expected failure', 'flaky') { Excerpt $test } }
+    $item = [ordered]@{ test = $test; status = $status; expected = $r.expected; actual = $r.actual; reason = $reason
+                log = if ($status -in 'failed', 'known failure', 'expected failure', 'unsteady') { Excerpt $test } }
+    if ($status -notin 'passed', 'skipped', 'unexpected pass') {
+      $item.signatures = @($tries.signature | Where-Object { $_ } | Select-Object -Unique)
+      $item.crashed_once = $crashedOnce; $item.listed = $listed; $item.recheck = $status -eq 'unsteady'
+    }
+    $item
   }
 }
 Walk $results.tests ''

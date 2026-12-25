@@ -84,14 +84,21 @@ $results = if (Test-Path "$PatchDir/results.json") { Get-Content "$PatchDir/resu
 $headings = [ordered]@{ works = 'Works'; memory = 'Memory safety'; regressions = 'Regressions'; performance = 'Performance'; review = 'Security review' }
 $explain = [ordered]@{
   works = "The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in ``wpt_internal/$Proposal``."
-  memory = "The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test."
-  regressions = "Chromium's existing web_tests in the folders patch.json lists, with the feature on. Only a test that fails with the patch and not without it counts."
+  memory = "The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test, even if it passes when run again."
+  regressions = "Chromium's existing web_tests in the folders patch.json lists, with the feature on. A test counts if it fails with the patch and not without it, or if it only passes some of the time and that isn't shown to happen without the patch too."
   performance = "Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed; it runs on a PC that's also in use, so single stories are noisy."
   review = "The patch writer's review against Chromium's security guidelines." }
-$why = [ordered]@{ 'failed' = 'Failed with the patch, and not known to fail without it.'; 'known failure' = 'Fails on this PC without any patch, so it doesn''t count against the patch.'
+$why = [ordered]@{ 'failed' = 'Failed with the patch, and not known to fail without it.'; 'known failure' = 'Also fails without the patch, so it doesn''t count against it.'
+  'unsteady' = 'Failed, then passed when run again. Not yet compared with the feature off.'
+  'less steady' = 'Fails more often with this patch than without it.'; 'unsteady proposal test' = 'This proposal''s own test doesn''t pass every time.'
+  'flaky in Chromium' = 'Fails now and then with or without this patch, so it doesn''t count against it.'
   'expected failure' = 'Chromium already expects this test to fail, with or without the patch.'; 'skipped' = 'Not run.'
-  'flaky' = 'Failed, then passed when rerun.'; 'unexpected pass' = 'Passes, though Chromium expects it to fail.'; 'slower' = 'More than 10% slower with the feature on.' }
-$order = [Collections.Generic.List[string]]@('failed', 'slower', 'flaky', 'known failure', 'expected failure', 'unexpected pass', 'skipped', 'passed')   # worst first
+  'unexpected pass' = 'Passes, though Chromium expects it to fail.'; 'slower' = 'More than 10% slower with the feature on.' }
+$order = [Collections.Generic.List[string]]@('failed', 'less steady', 'unsteady proposal test', 'unsteady', 'slower', 'flaky in Chromium', 'known failure', 'expected failure', 'unexpected pass', 'optional', 'skipped', 'passed')   # worst first
+# Results saved before the flaky test rules (2026-12-25) call every test that passed on a retry flaky.
+foreach ($g in @($results.gates, $results.attempt.gates | Where-Object { $_ } | ForEach-Object { $_.PSObject.Properties.Value })) {
+  foreach ($i in $g.items | Where-Object status -eq 'flaky') { $i.status = 'unsteady'; $i.reason = $why['unsteady'] }
+}
 function Short($rev) { if ($rev) { "[``$($rev.Substring(0, 10))``](https://chromium.googlesource.com/chromium/src/+/$rev)" } else { 'an unrecorded revision' } }
 function Section($g, $level) {
   $items = @($g.items)
@@ -99,7 +106,7 @@ function Section($g, $level) {
   if ($g.ran) { $out += "Ran $(([datetime]$g.ran).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC on Chromium $(Short $g.chromium_revision)$(if ($g.minutes) { ", in $($g.minutes) minutes" })." }
   if ($items) {
     $counts = $items | Group-Object status | Sort-Object { $order.IndexOf($_.Name) } -Descending |
-      ForEach-Object { "$($_.Count) $($_.Name -replace 'failure$', $(if ($_.Count -gt 1) { 'failures' } else { 'failure' }))" }
+      ForEach-Object { "$($_.Count) $($_.Name -replace '(failure|proposal test)$', $(if ($_.Count -gt 1) { '$1s' } else { '$1' }))" }
     $out += "
 $($items.Count) $(if ($items[0].test -match '^blink_perf') { 'stories' } elseif ($items.Count -eq 1) { 'test' } else { 'tests' }): $($counts -join ', ')."
     $other = @($items | Where-Object status -ne 'passed' | Sort-Object { $order.IndexOf($_.status) })
@@ -148,7 +155,7 @@ if ($meta.test_changes) {
   }
   $page += ''
 }
-$page += "Config: [known failures on this PC](https://github.com/arronei/project-incubator/blob/main/config/known-failures.txt) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)"
+$page += "Config: [confirmed flaky tests](https://github.com/arronei/project-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)"
 [IO.File]::WriteAllText("$PatchDir/RESULTS.md", (($page -join "`n") -replace "`r`n", "`n" -replace "`n{3,}", "`n`n") + "`n", [Text.UTF8Encoding]::new($false))
 # The repo's front page lists every published patch; refresh it now that this one changed.
 & "$PSScriptRoot/fill-patch-index.ps1" -Repo (Join-Path $PatchDir ../..) -Family $Family

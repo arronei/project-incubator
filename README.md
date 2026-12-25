@@ -31,11 +31,16 @@ shows them for every proposal.
 
 | Check | What it checks | Passes when |
 | --- | --- | --- |
-| Works | The proposal's conformance tests, plus tests written from the spec for what those miss: edge cases, invalid input, changes while the page runs, and removing an element or attribute mid-operation. The extra tests ship inside the patch. | Every test passes with the feature turned on. |
+| Works | The proposal's conformance tests, plus tests written from the spec for what those miss: edge cases, invalid input, changes while the page runs, and removing an element or attribute mid-operation. The extra tests ship inside the patch. | Every test passes the first time with the feature turned on. |
 | Memory safety | The same tests, and the Chromium tests for the code the patch touches, in a build with [AddressSanitizer](https://chromium.googlesource.com/chromium/src/+/main/docs/asan.md) and leak detection. | No crash, memory error or leak. |
-| No regressions | Chromium's existing web tests for the parts of the engine the patch changes. | No test result changes from what Chromium expects. |
+| No regressions | Chromium's existing web tests for the parts of the engine the patch changes. | No test fails that doesn't also fail without the patch. |
 | Performance | A coarse screen with Chromium's [blink_perf](https://chromium.googlesource.com/chromium/src/+/main/docs/speed/benchmark/harnesses/blink_perf.md) benchmarks for the code the patch touches. Runs with the feature on and off alternate in the same build, three rounds, and each result is the median. | Each suite is no more than 10% slower overall with the feature on. |
 | Security review | A review of the change against Chromium's [Rule of 2](https://chromium.googlesource.com/chromium/src/+/main/docs/security/rule-of-2.md) and Blink's security guidance: bounds checks on parsed input, pointers that could dangle, integer overflow, script running during style or layout, and anything that crosses origins. | The reviewer finds no issue and isn't unsure. Doubt counts as a fail. |
+
+**Flaky tests.** A test that fails and then passes when run again still counts against the patch, because the patch may be
+why. It stops counting only when repeated runs, at least 100 each way, show that it fails about as often and in the same way
+without the patch, in plain Chromium too. That's checked again after 14 days or on the next Chromium version, and the
+results page shows the failure rates. A crash, a memory error, or one of the proposal's own tests is never excused this way.
 
 When a check fails, including its own tests, the patch stays published, and its page and the dashboard flag the
 failure until a fix passes. Its results page lists every test behind the result.
@@ -65,6 +70,10 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `dashboard/` | A private live page that shows what each build computer is doing now. See [`dashboard/README.md`](dashboard/README.md). |
 | `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch to its `patch/` folder with its results, and updates the dashboard. `-DetectOnly` skips the Chromium work. |
 | `daily/gates.ps1` | The five checks: it works, it has no memory errors under AddressSanitizer, it breaks no existing tests, it's no more than 10% slower in a coarse performance screen, and it passed a security review. |
+| `daily/fast-pass.ps1` | The same checks, except performance, for many patches in one test run per build. |
+| `daily/flaky.ps1`, `daily/repeat-flaky.ps1` | The rules for tests that don't give the same result every time, and the script that repeats them to find out whether the patch is why. `tools/test-flaky.ps1` tests both. |
+| `config/flaky-confirmed.json` | Tests shown to be flaky with or without a patch. The scripts write it, and entries expire. |
+| `data/attempts/` | Every test attempt that wasn't a first-try pass, one file per run. |
 | `daily/claude-prompt.md` | The daily Claude run, started by `run.ps1` when a proposal needs a new or updated patch. It writes patches in [`config/order.txt`](config/order.txt) order, smallest first, and publishes each as soon as it's written, with no review step; the checks fill in after. Notes on an attempt that didn't pass go in `work/`. |
 | `cloud/` | Running the daily run on a Google Cloud Spot VM instead of the PC, with a switch back to the PC and a monthly spend cap. See [`cloud/README.md`](cloud/README.md). |
 | `.github/workflows/daily.yml` | Starts the daily run each morning, on the VM or the PC. |

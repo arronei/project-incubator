@@ -243,6 +243,11 @@ if (-not $DetectOnly) {
       & "$PSScriptRoot/save-results.ps1" -PatchDir $patchDir -Gates $p.gates -Revision $revision -Ran $now
       & "$PSScriptRoot/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
     }
+    # Repeat the tests that were unsteady, on the build they were unsteady in, to see whether the patch is why.
+    if (@($ready | Where-Object builds).Count) {
+      try { & "$PSScriptRoot/repeat-flaky.ps1" -Chromium $Chromium -ProposalRepos $ProposalRepos -NoPush | Out-Host }
+      catch { $attention.Add("Couldn't repeat the unsteady tests: $_") }
+    }
     Invoke-Git checkout -q main
     foreach ($repo in $ProposalRepos) {
       git -C $repo add '*/patch/*' README.md
@@ -266,7 +271,8 @@ Save-Json "$incubator/status.json" ([ordered]@{
   proposals = @($proposals | ForEach-Object { $_.Remove('repo'); $_ })
 })
 if (-not $NoPush) {
-  git -C $incubator add status.json
+  git -C $incubator add status.json config/flaky-confirmed.json
+  if (Test-Path "$incubator/data") { git -C $incubator add data }   # every test attempt that wasn't a first-try pass (flaky.ps1)
   git -C $incubator diff --cached --quiet
   if ($LASTEXITCODE) { Invoke-Git -C $incubator commit -q -m "Daily status $($now.Substring(0,10))"
     # Pick up changes pushed from elsewhere (scripts, pages) so the push is never rejected. If both sides changed

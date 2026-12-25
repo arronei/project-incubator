@@ -59,7 +59,8 @@ For that proposal:
    Build `out\Default` (`chrome blink_tests`), then run
    `D:\src\project-incubator\daily\gates.ps1 -Proposal <proposal> -Repo <proposal repo> -Skip memory,performance`. It
    checks that the feature works, breaks no existing tests and has a passing security review. Fix what fails and run
-   it again. Don't weaken a test or a check to get a pass.
+   it again. Don't weaken a test or a check to get a pass. A test marked unsteady counts as a failure: find out why it
+   doesn't pass every time, in the test and in the patch, rather than running it until it passes.
 6. Publish once `works` passes: save the results with `daily/save-results.ps1 -PatchDir <proposal>/patch -Gates
    <gates.ps1's output> -Revision <chromium revision>`, which writes `gates` in `patch.json` and every test behind them
    in `results.json`; memory safety and performance show as Pending until step 7. Then set `chromium_revision`,

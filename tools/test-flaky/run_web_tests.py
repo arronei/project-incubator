@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Stands in for Chromium's run_web_tests.py in test-flaky.ps1: same switches, same results files, made-up results.
+
+scenario.json (FAKE_SCENARIO) maps a test to its results on each side: on, off, own or plain. "FAIL PASS" is what the first
+attempts give, in turn, and the last one repeats; "10%" fails one run in ten, evenly. "expected" is Chromium's expectation,
+"message" the failure's message (or one per side). Like the real one, it retries unexpected failures 3 times when
+given folders or virtual suites, and not at all when every test is named.
+"""
+import argparse, json, os, sys
+
+p = argparse.ArgumentParser()
+p.add_argument('-t'); p.add_argument('--no-show-results', action='store_true'); p.add_argument('--enable-leak-detection', action='store_true')
+p.add_argument('--results-directory', default=''); p.add_argument('--write-run-histories-to')
+p.add_argument('--additional-driver-flag', action='append', default=[]); p.add_argument('--child-processes', type=int, default=4)
+p.add_argument('--iterations', type=int, default=1); p.add_argument('--num-retries', type=int)
+p.add_argument('--fully-parallel', action='store_true'); p.add_argument('--exit-after-n-failures', type=int); p.add_argument('--exit-after-n-crashes-or-timeouts', type=int)
+p.add_argument('paths', nargs='+')
+a = p.parse_args()   # an unknown switch, or an empty path, stops here
+if any(not x.strip() for x in a.paths): sys.exit('empty path')
+scenario = json.load(open(os.environ['FAKE_SCENARIO']))
+suites = {s['prefix']: s for s in json.load(open('third_party/blink/web_tests/VirtualTestSuites')) if isinstance(s, dict)}
+with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\n')
+
+def side(flags):
+    def last(switch): return ([f.split('=', 1)[1].split(',') for f in flags if f.startswith(switch + '=')] or [[]])[-1]   # Chrome keeps the last
+    on, off = last('--enable-blink-features'), last('--disable-blink-features')
+    for f in flags:
+        if not f.startswith('--'): sys.exit('bad flag ' + f)
+    need = scenario.get('_always_off')
+    if need and need not in off: return 'unfair'
+    if a.t == 'Plain': return 'plain'
+    if not set(on) - set(off): return 'off'
+    return 'own' if 'HTMLAdditions' in off else 'on'
+
+tests = []   # (name, base name, side)
+def expand(path): return [t for t in scenario if not t.startswith('_') and (t == path or t.startswith(path.rstrip('/') + '/'))]
+for path in a.paths:
+    if path.startswith('virtual/'):
+        s = suites[path.split('/')[1]]
+        found = [(f'virtual/{s["prefix"]}/{t}', t, side(s['args'] + a.additional_driver_flag)) for b in s['bases'] for t in expand(b)]
+    else: found = [(t, t, side(a.additional_driver_flag)) for t in expand(path)]
+    tests += [t for t in found if t not in tests]
+retries = a.num_retries if a.num_retries is not None else (3 if len(a.paths) < len(tests) else 0)
+counts_file = os.environ['FAKE_SCENARIO'] + '.counts'
+counts = json.load(open(counts_file)) if os.path.exists(counts_file) else {}
+
+def attempt(name, base, sd, retry):
+    t = scenario[base]; spec = t.get(sd, t.get('off' if sd == 'plain' else 'on', 'PASS'))
+    if isinstance(spec, dict): spec = spec.get(a.t, 'PASS')
+    key = f'{a.t}|{base}|{sd}'; n = counts.get(key, 0); counts[key] = n + 1
+    if spec.endswith('%'):
+        rate = float(spec[:-1]) / 100; kind = 'FAIL' if int((n + 1) * rate) > int(n * rate) else 'PASS'
+    else: seq = spec.split(); kind = seq[min(n, len(seq) - 1)]
+    message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
+    failures = [] if kind == 'PASS' else [{'message': 'leak detected: {"numberOfLiveNodes":[4,9]}'}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
+    r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,
+         'crash_site': t.get('site', 'Foo::Bar') if kind == 'CRASH' else None, 'retry_attempt': retry, 'expected_results': t.get('expected', 'PASS').split()}
+    if failures: r['failures'] = failures
+    if kind == 'FAIL': r['failure_reason'] = {'primary_error_message': f'{message} at 0x{n:012x} after {n} ms'}
+    return r
+
+history = []; tree = {}; bad = 0
+runs = {t[0]: [] for t in tests}
+for _ in range(a.iterations):
+    for t in tests: runs[t[0]].append(attempt(*t, 0))
+for t in tests:
+    e = scenario[t[1]].get('expected', 'PASS').split()
+    for k in range(retries):
+        if runs[t[0]][-1]['type'] in e: break
+        runs[t[0]].append(attempt(*t, k + 1))
+    actual = [r['type'] for r in runs[t[0]]]; ok = [x in e for x in actual]
+    item = {'expected': ' '.join(e), 'actual': ' '.join(actual)}
+    if any(ok) and not all(ok): item['is_flaky'] = True
+    if not ok[-1]: item['is_unexpected'] = True; bad += 1
+    node = tree; parts = t[0].split('/')
+    for x in parts[:-1]: node = node.setdefault(x, {})
+    node[parts[-1]] = item; history += runs[t[0]]
+out = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results'); os.makedirs(out, exist_ok=True)
+json.dump({'tests': tree}, open(os.path.join(out, 'full_results.json'), 'w'))
+if a.write_run_histories_to: json.dump({'version': 1, 'run_histories': history}, open(a.write_run_histories_to, 'w'))
+json.dump(counts, open(counts_file, 'w'))
+print(f'{len(tests) - bad} tests ran as expected, {bad} didn\'t:' if bad else f'All {len(tests)} tests ran as expected.')
+sys.exit(bad)
