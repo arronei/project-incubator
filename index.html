@@ -259,7 +259,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   const withPatch = all.filter(p => p.patch).length;
   $('patches').innerHTML = `<strong>${withPatch}</strong> of ${all.length} proposals<small>${all.length === withPatch ? 'Every proposal has one' : `${all.length - withPatch} without one`}</small>`;
   $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')
-    + '<dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Last tested</dt><dd>When the results in the row are from, and on which Chromium commit and computer. Local is a Windows PC, Remote is a Linux PC, and Cloud is a Google Cloud machine.</dd>';
+    + '<dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Last tested</dt><dd>When the results in the row are from, and on which Chromium commit.</dd>';
 
   const cell = (p, [key, label]) => {
     const v = result(p, key), n = key === 'works' && counts(p);
