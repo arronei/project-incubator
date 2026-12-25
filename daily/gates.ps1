@@ -95,8 +95,9 @@ try {
       return @{ ok = ($ran.Count -gt 0 -and $own.ok); detail = "web_tests (the proposal's tests and the patch's own): $($own.detail)"
                 passed = $ok.Count; total = $ran.Count; items = $own.items }
     }
-    $env:CHROME = $chrome; $env:CHROME_ARGS = (@($meta.driver_flags | Where-Object { $_ }) -join ' ')
-  if (-not $env:CHROME_ARGS) { $env:CHROME_ARGS = "--enable-blink-features=$($meta.flag)" }
+    $env:CHROME = $chrome; $drv = @($meta.driver_flags | Where-Object { $_ })
+  $feat = @($meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
+  $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
     # A proposal test that hangs (a page that never finishes) would stall every check after it: give up after 5 minutes.
 $job = Start-ThreadJob { node "$using:Repo/tools/run-tests.mjs" $using:Proposal 2>&1 | Out-String }
 if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
