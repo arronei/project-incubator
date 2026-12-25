@@ -65,3 +65,4 @@ Stacking (found by the 2026-12-23 dry run of every patch, not by a compile):
 - `base::kPiDouble`/`kPiFloat` are gone: use `std::numbers::pi`/`pi_v<float>`. `BoxPainterBase` is abstract: paint fill layers through `BoxFragmentPainter`.
 - A file-local constant with the same name as one in `blink::` (`kThumbPart` vs core/scroll/scroll_types.h) is ambiguous once the file is inside `namespace blink`: give it a specific name (`kSliderThumbPart`).
 - A new element class must override `GetElementType()` (as `HTMLFieldSetElement` does): the generated `IsA`/`DynamicTo`/`To` compare the element type, not the tag name, so without it every downcast fails silently.
+- `CSSProperty::Flags` live in a 44-bit field (`flags_`; 42 bits upstream, widened by the patches that need it, in a byte-identical hunk). A flag above the field's width is silently dropped from every property. Take the next free bit (43 is `kValidForTooltip`) and widen the field in the same shared hunk if needed.
