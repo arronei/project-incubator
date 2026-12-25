@@ -16,8 +16,8 @@ foreach ($p in $Proposal) {
   if ($LASTEXITCODE) { throw "couldn't export incubator/$p" }
   # A changed patch gets a new written date: the proposal repos' home page shows "updated since testing" when written is
   # later than verified.
-  git -C $repo diff --quiet -- "$p/patch/$p.patch"
-  if ($LASTEXITCODE) {
+  # status, not diff: a new patch file is untracked, which diff doesn't see.
+  if (git -C $repo status --porcelain -- "$p/patch/$p.patch") {
     python -c "import json,sys,datetime;f=sys.argv[1];d=json.load(open(f,encoding='utf-8'));d['written']=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ');open(f,'w',encoding='utf-8',newline='\n').write(json.dumps(d,indent=2,ensure_ascii=False)+'\n')" "$dir/patch.json"
   }
   & "$PSScriptRoot/fill-readme.ps1" -PatchDir $dir -Proposal $p -Family $family
