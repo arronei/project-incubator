@@ -3,4 +3,5 @@
 # 2026-12-16: pointer and drag input tests on the-input-element, failing in builds with and without matchvalue.
 external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html
 external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html
-external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html
+external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html# 2026-12-25: stops debug builds at a Chromium check (NGShapeCache compares shapes of the same vertical text split into different items); happens with every proposal feature off.
+wpt_internal/select-multiple/reftests/overflow-count-direction.html
