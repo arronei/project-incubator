@@ -5,19 +5,14 @@
     "date": "2026-12-25T01:34:22-08:00"
   },
   "build": {
-    "state": "ok",
-    "finished": "2026-12-25T20:35:07.1014784Z",
-    "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-    "minutes": 644.0,
-    "note": ""
+    "state": "running",
+    "finished": null,
+    "note": "Building 63 patches together on Chromium dc3b9634bb, started 2026-12-25 21:03:59Z"
   },
   "stack": {
-    "state": "conflicts",
-    "conflicts": [
-      "toolbar-element",
-      "link-delegation"
-    ],
-    "note": "59 patches applied together"
+    "state": "ok",
+    "conflicts": [],
+    "note": "63 patches applied together"
   },
   "attention": [
     "3 proposals need a patch",
