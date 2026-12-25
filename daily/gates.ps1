@@ -66,7 +66,7 @@ function WebTests($target, [string[]]$paths) {
     Remove-Item -Recurse -Force "$offDir/layout-test-results" -ErrorAction SilentlyContinue
     # Turn the feature off explicitly: content_shell runs experimental features, and the umbrella switch implies it.
     vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection @sandbox "--results-directory=$offDir" `
-      "--additional-driver-flag=--disable-blink-features=$($meta.flag)" `
+      "--additional-driver-flag=--disable-blink-features=$($meta.flag),HTMLAdditions,CSSAdditions" `
       @($others | ForEach-Object test) 2>&1 | Out-Null
     $off = @{}
     foreach ($i in @(& "$PSScriptRoot/web-test-items.ps1" -Dir "$offDir/layout-test-results" -Chromium $Chromium)) { $off[$i.test] = $i.status }
