@@ -1,13 +1,12 @@
 {
   "updated": "2026-12-25T20:34:57Z",
-  "chromium": {
-    "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
-    "date": "2026-12-24T07:48:48-08:00"
-  },
+  "chromium": "dc3b9634bb4664b52211370ae928274251ffc280",
   "build": {
-    "state": "running",
-    "finished": null,
-    "note": "Built on Chromium dc3b9634bb; checks done for 59 of 59 patches"
+    "state": "ok",
+    "finished": "2026-12-25T20:35:07.1014784Z",
+    "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+    "minutes": 644.0,
+    "note": ""
   },
   "stack": {
     "state": "conflicts",
