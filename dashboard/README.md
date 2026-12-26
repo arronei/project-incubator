@@ -88,7 +88,13 @@ There are three kinds of `source`:
 | --- | --- |
 | `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on.`reruns` (a list of patterns) names logs of batches that were tested again, and `repeats` the two logs of the unsteady tests' repeat runs: `log` has the counts and `times` the start and end. The newest of these takes the build's place on the card once the build is over. |
 | `ninja-build` | A build log with ninja's `[done/total]` lines, and a folder of test results. `log` and `results` can be lists of files or patterns. The log that changed last is used. |
-| `jobs` | Many logs, one per job. The one that changed last is the current job. |
+| `jobs` | Many logs, one per job. The one that changed last is the current job. A proposal test log gets a bar when it has a line `FILES <count>`. |
+
+A computer that does more than one kind of work can have a list: `"source": [{ "kind": "jobs", ... }, { "kind": "full-build", ... }]`.
+The page shows the one that is working, or else the one that ended last.
+
+The card turns yellow when a job runs but its test files all end without a result, or nearly every web test fails. It also
+says when a computer's reporter is older than another's: change `VERSION` in `report.py` with every change to it.
 
 Each kind can also have `out`, the folder that holds Chromium's build folders (`chromium/src/out`). The reporter then
 asks a running build for its live step count, as `siso ps` does, so the page shows its progress even when the build prints

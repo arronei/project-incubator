@@ -70,7 +70,7 @@
   const zone = { timeZone: "America/Los_Angeles" };
   const time = s => new Date(s * 1000).toLocaleTimeString("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
   const day = s => new Date(s * 1000).toLocaleDateString("en-US", { ...zone, month: "short", day: "numeric" });
-  let now = 0, last = 0, drawn = "";
+  let now = 0, last = 0, drawn = "", newest = "";
   const at = s => day(s) === day(now) ? time(s) : `${day(s)}, ${time(s)}`;
   const span = s => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
@@ -98,6 +98,7 @@
     if (now - c.received > 75) return ["warn", "Not reporting", "warn"];
     if (c.state === "failed" && !c.busy) return ["bad", "✗ Failed", "bad"];
     if (c.state === "unknown") return ["warn", "● Unclear", "warn"];
+    if (c.state === "working" && c.trouble) return ["warn", "● Check this", "warn"];
     if (c.state === "working") return c.active && now - c.active > 1200 ? ["warn", "● Gone quiet", "warn"] : ["ok", "● Working", ""];
     return c.busy || noted(c) ? ["ok", "● Working", ""] : ["soft", "Idle", "off"];
   }
@@ -164,8 +165,10 @@
     box.dataset.name = c.name;
     if (word === "Not set up yet") return box;
     if (live) {
+      if (word === "● Check this") box.append(el("p", "is-warn", `${c.trouble} It runs, but something may be wrong with it.`));
       if (word === "● Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}. It may be stuck.`));
       box.append(...work(c), cost(c.cost, true) ?? "");
+      if ((c.version || "") < newest) box.append(el("p", "is-warn", "Its reporter is an older version than another computer's, so this card may show less."));
       const bits = [c.cpu != null && `Processor ${c.cpu}% busy`, c.disk_free && `${Math.round(c.disk_free / 1e9)} GB free`, ...(c.facts || []).filter(f => f[1]).map(f => f.join(" "))];
       box.append(el("div", "foot", bits.filter(Boolean).join(" · ")));
     } else {
@@ -182,6 +185,7 @@
     const open = new Set([...document.querySelectorAll("details[open]")].map(d => d.closest("section").dataset.name + d.dataset.key));
     const focus = document.activeElement?.closest?.("details");
     const kept = focus && focus.closest("section").dataset.name + focus.dataset.key;
+    newest = data.computers.map(c => c.version || "").sort().at(-1);
     const boxes = data.computers.map(computer);
     for (const b of boxes) for (const d of b.querySelectorAll("details")) d.open = open.has(b.dataset.name + d.dataset.key);
     const html = boxes.map(b => b.outerHTML).join("");

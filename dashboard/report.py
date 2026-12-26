@@ -23,6 +23,9 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 from glob import glob
 
+# Change this with every change to this file. The page says so when a computer still runs an older one.
+VERSION = "2026-12-26.2"
+
 WINDOWS = os.name == "nt"
 
 
@@ -793,7 +796,7 @@ class Jobs:
         if now["result"]:
             out.update(state="idle", headline="Nothing running", ended=now["at"], note=f"Last job: {now['title']}. {now['result']}")
         elif running() or time.time() - now["at"] < 300:
-            out.update(state="working", headline=now["title"], note=now["note"])
+            out.update(state="working", headline=now["title"], note=now["note"], trouble=now["trouble"])
             if now["elapsed"]:
                 out["since"] = now["at"] - now["elapsed"]
             if now["progress"]:
@@ -818,7 +821,7 @@ class Jobs:
         except OSError:
             return None
         j = {"file": os.path.basename(path), "at": mtime(path), "title": title.format(*m.groups()), "note": "", "result": "",
-             "progress": None, "elapsed": None, "failures": []}
+             "progress": None, "elapsed": None, "failures": [], "trouble": ""}
         ends = [e for e in self.END.finditer(text)]
         # A batch, and a one-off's web tests, print finish lines for each part: only the last kind counts for them.
         last = r"== BATCH DONE" if path.endswith("batch.txt") else r"RESULT" if "one-off-" in path else r""
@@ -833,13 +836,21 @@ class Jobs:
                 j["elapsed"] = int(h or 0) * 3600 + int(mi or 0) * 60 + float(sec)
         files = re.findall(r"^(ok|FAIL) +(\S+)  +(\d+)/(\d+)$", text, re.M)
         if "/pt/" in path and not ends:
+            tried = files + re.findall(r"^(NONE|STOPPED) +(\S+)", text, re.M)   # those ended without any result
             j["note"] = f"{plural(len(files), 'test file')} done"
+            if m := re.findall(r"^FILES (\d+)$", text, re.M):
+                j["progress"] = {"done": min(len(tried), int(m[-1])), "total": int(m[-1]), "unit": "test files"}
+            if len(tried) >= 3 and not files:
+                j["trouble"] = f"{plural(len(tried), 'test file has', 'test files have')} ended without a result."
         if m := re.findall(r"^== (\S+) \d\d:", text, re.M):
             j["note"] = f"Step: {m[-1]}"
         if "TESTS START" in text:
             j["note"], j["progress"] = "Built, now testing", None
         j["failures"] = [{"name": n.split("/")[-1], "note": f"{a} of {b} subtests pass."} for ok, n, a, b in files if ok == "FAIL"]
         j["failures"] += [{"name": n.split("/")[-1], "note": f"Failed ({why})."} for n, why in re.findall(r"^\[\d+/\d+\] (\S+) failed unexpectedly \((.*?)\)", text, re.M)]
+        ran = {n for n, _ in re.findall(r"^\[(\d+)/(\d+)\] \S+ (?:passed|failed)", text, re.M)} if "/wt/" in path else ()
+        if len(ran) >= 20 and len(re.findall(r"^\[\d+/\d+\] \S+ failed unexpectedly", text, re.M)) >= 0.9 * len(ran):
+            j["trouble"] = "Nearly every test so far has failed."
         return j
 
     def outcome(self, line):
@@ -857,6 +868,17 @@ class Jobs:
 
 
 SOURCES = {"full-build": FullBuild, "ninja-build": NinjaBuild, "jobs": Jobs}
+
+
+class Sources:
+    """All the kinds of logs that a computer may write. The one with work going on is shown, or else the one that ended last."""
+
+    def __init__(self, cfgs, state):
+        self.out = next((c["out"] for c in cfgs if c.get("out")), None)
+        self.all = [SOURCES[c["kind"]](c, state) for c in cfgs]
+
+    def report(self):
+        return max((s.report() for s in self.all), key=lambda r: (r["state"] == "working", (r.get("active") if r["state"] == "working" else r.get("ended")) or 0))
 
 
 # ---------------------------------------------------------------- the computer itself
@@ -938,7 +960,7 @@ def main():
         state = json.loads(read_text(state_file) or "{}")
     except ValueError:
         state = {}
-    source = SOURCES[cfg["source"]["kind"]](cfg["source"], state)
+    source = Sources(cfg["source"] if isinstance(cfg["source"], list) else [cfg["source"]], state)
     cpu, live = Processor(), Steps()
     chain = Chain(cfg["steps"]) if cfg.get("steps") else None
     cost = Cost(cfg["cost"], state) if cfg.get("cost") else None
@@ -946,13 +968,13 @@ def main():
     def build():
         try:
             r = source.report()
-            if cfg["source"].get("out") and not r.pop("live", False):
-                r = live.add(r, cfg["source"]["out"])
+            if not r.pop("live", False) and source.out:
+                r = live.add(r, source.out)
             if chain:
                 r = chain.add(r)
         except Exception as e:   # a log in an unexpected shape mustn't stop the reports
             r = {"state": "unknown", "headline": "Couldn't read the logs", "note": f"{type(e).__name__}: {e}"}
-        r.update(name=cfg["name"], sent=time.time(), cpu=cpu.percent())
+        r.update(name=cfg["name"], version=VERSION, sent=time.time(), cpu=cpu.percent())
         # A build or test program that keeps at least half a core in use, so one that got stuck doesn't count.
         busy = (r["cpu"] or 0) >= 50 / (os.cpu_count() or 1) and running()
         if r["state"] == "working":
