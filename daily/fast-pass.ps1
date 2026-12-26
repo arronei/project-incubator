@@ -13,6 +13,7 @@ if ($skip) { $skipped = @($Names | Where-Object { $_ -in $skip }); if ($skipped)
 $env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'; $env:VPYTHON_VIRTUALENV_ROOT='D:\src\.vpython-root'
 $env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\pub\JavaScript-Additions'
 $inc = 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
+. "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
 $vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
 $list = foreach ($n in $Names) {
@@ -135,7 +136,7 @@ $clock = [Diagnostics.Stopwatch]::StartNew()
 try {
   # 1. Proposal tests in Chrome, one patch at a time (each starts its own browser).
   $prop = @{}
-  foreach ($p in $list) { if (Test-Path "$($p.repo)/tools/run-tests.mjs") { "proposal tests $($p.name) $(Get-Date -Format s)"; $prop[$p.name] = Proposal-Tests $p } }
+  foreach ($p in $list) { if (Test-Path "$($p.repo)/tools/run-tests.mjs") { "proposal tests $($p.name) $(Get-Date -Format s)"; $p | Add-Member tested (git -C $p.repo rev-parse HEAD); $prop[$p.name] = Proposal-Tests $p } }
   $tProp = $clock.Elapsed.TotalMinutes
   # 2. Every patch's own and regression folders, feature on, one call per build.
   $suites = foreach ($p in $list) {
@@ -248,7 +249,7 @@ function Set-Health($note) {
 $rev = git -C $src rev-parse "HEAD~$Total"; $short = $rev.Substring(0, 10)
 $k = $Offset
 foreach ($p in $list) {
-  $k++; $gates = $all[$p.name]; $patchDir = $p.dir
+  $k++; $gates = $all[$p.name]; $patchDir = $p.dir; $newCode = $false
   try {
     for ($try = 1; $try -le 3; $try++) {
       git -C $p.repo pull -q --rebase --autostash
@@ -260,6 +261,8 @@ foreach ($p in $list) {
         # otherwise main keeps its published patch and gets only the failed attempt (or nothing, if it has none).
         if ($gates.works.ok) {
           New-Item -ItemType Directory -Force $patchDir | Out-Null
+          $old = if (Test-Path "$patchDir/$($p.name).patch") { [IO.File]::ReadAllText("$patchDir/$($p.name).patch") } else { '' }
+          $newCode = (Get-PatchCode $old) -ne (Get-PatchCode ([IO.File]::ReadAllText($p.cand)))
           Copy-Item $p.cand "$patchDir/$($p.name).patch" -Force
           $base = if (Test-Path "$patchDir/patch.json") { Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
           if ($p.draft) {
@@ -276,7 +279,11 @@ foreach ($p in $list) {
       $now = (Get-Date).ToUniversalTime().ToString('o')
       $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local'
       if ($gates.works.total) { $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total } }
-      if ($gates.works.ok) { $meta.verified = $now }
+      if ($gates.works.ok) {
+        $meta.verified = $now
+        # Clears the page's "Spec changed" and "Tests changed" marks when this version matches them.
+        if ($p.tested) { & "$inc\daily\record-spec-version.ps1" -Repo $p.repo -Proposal $p.name -Meta $meta -Tested $p.tested -Candidate $(if ($newCode) { $p.cand }) }
+      }
       [IO.File]::WriteAllText("$patchDir/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
       & "$inc\daily\save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:(-not $gates.works.ok)
       & "$inc\daily\fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
