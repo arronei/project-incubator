@@ -22,6 +22,8 @@ Enter-BatchJob $PSCommandPath   # nothing this batch starts outlives it
 . "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
 $vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
+# What run-full3.ps1 put in the build; without it, the files as they are now.
+$stacked = if ($env:INCUBATOR_STACK -and (Test-Path $env:INCUBATOR_STACK)) { Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
 $list = foreach ($n in $Names) {
   foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') {
     $d = "D:\src\pub\$r\$n\patch"
@@ -33,7 +35,8 @@ $list = foreach ($n in $Names) {
       $m = Get-Content $(if ($draft) { $draft } else { "$d\patch.json" }) -Raw | ConvertFrom-Json
       [pscustomobject]@{ name = $n; repo = "D:\src\pub\$r"; family = $r -replace '-Additions$'; dir = $d; meta = $m
                          prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @($m.regression_tests | Where-Object { $_ }); cand = $cand; draft = $draft
-                         version = Get-PatchVersion $(if ($cand) { $cand } else { "$d\$n.patch" }) }
+                         version = $stacked[$n] ? $stacked[$n].built : (Get-PatchVersion $(if ($cand) { $cand } else { "$d\$n.patch" }))
+                         published = $stacked[$n] ? $stacked[$n].published : (Get-PatchVersion "$d\$n.patch"); skipped = $false }   # main's version then
       break
     }
   }
@@ -223,6 +226,7 @@ try {
     foreach ($p in $list) { Set-ConfirmedVerdicts $items["$target|$($p.name)"] $p.name $p.version $target $rev (Read-Confirmed) }
     $mins[$target] = [math]::Round($clock.Elapsed.TotalMinutes - $t0, 1)
   }
+  $finished = (Get-Date).ToUniversalTime().ToString('o')   # when the tests ended: publishing can come much later
   "=== timing: proposal tests $([math]::Round($tProp,1)) min, Default $($mins.Default) min, Asan $($mins.Asan) min"
 
   # 4. Each patch's gates, in gates.ps1's shape.
@@ -281,6 +285,12 @@ foreach ($p in $list) {
       if ($LASTEXITCODE) { git -C $p.repo rebase --abort 2>$null; git -C $p.repo fetch -q origin main; git -C $p.repo reset -q --hard origin/main }
       git -C $inc pull -q --rebase --autostash
       if ($LASTEXITCODE) { git -C $inc rebase --abort 2>$null }
+      # Someone may have published another version of this patch while it was tested here. These results aren't for that
+      # one, and a next-build copy mustn't go over it.
+      $there = Get-PatchVersion "$patchDir/$($p.name).patch"
+      if ($there -ne $p.version -and ($there -ne $p.published -or -not $p.cand -or (Get-PatchVersion $p.cand) -ne $p.version)) {
+        "not published: $($p.name) has another version now than the one built and tested here"; $p.skipped = $true; break
+      }
       if ($p.cand) {
         # A next-build patch is published together with its results only once it built and its own tests pass;
         # otherwise main keeps its published patch and gets only the failed attempt (or nothing, if it has none).
@@ -301,7 +311,7 @@ foreach ($p in $list) {
         }
       }
       $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
-      $now = (Get-Date).ToUniversalTime().ToString('o')
+      $now = $finished
       $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local'
       if ($gates.works.total) { $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total } }
       if ($gates.works.ok) {
@@ -321,7 +331,7 @@ foreach ($p in $list) {
       if (-not $LASTEXITCODE) { break }
     }
   } catch { "FAILED $($p.name): $_" }
-  "=== published [$k/$Total] $($p.name) $(Get-Date -Format s)"
+  "=== $(if ($p.skipped) { 'left out' } else { 'published' }) [$k/$Total] $($p.name) $(Get-Date -Format s)"
 }
 Set-Health "Built on Chromium $short; checks done for $k of $Total patches"
 "=== done $(Get-Date -Format s)"

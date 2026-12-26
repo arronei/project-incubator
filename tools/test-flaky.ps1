@@ -294,6 +294,25 @@ Check 'fast: suites file restored' (Get-Content "$src/third_party/blink/web_test
 Check 'fast: results pushed' (git -C $css rev-list --count origin/main..main) 0
 Check 'fast: every patch committed' (@(git -C "$css.git" log --format=%s main | Where-Object { $_ -like 'Full build and checks*' }).Count) 3
 Check 'fast: attempts pushed' (@(git -C "$d/project-incubator.git" ls-tree -r --name-only main | Where-Object { $_ -like 'data/attempts/*one-Asan-off*' }).Count) 1
+# Another version of a patch goes to main while its old one is tested here: it stays, without these results.
+$other = "$root/other"; Q clone -q "$d/pub/HTML-Additions.git" $other; Q -C $other config user.email t@example.com; Q -C $other config user.name t
+Add-Content "$other/three/patch/three.patch" '+from another computer'; Q -C $other commit -q -a -m newer
+$runner = "$d/pub/HTML-Additions/tools/run-tests.mjs"; $runnerBefore = Get-Content $runner -Raw
+Write-Text $runner ("import { execFileSync } from 'child_process'; execFileSync('git', ['-C', '$other', 'push', '-q', 'origin', 'HEAD:main']);`n" + $runnerBefore)
+$ranBefore = "$((Get-Content "$d/pub/HTML-Additions/three/patch/results.json" -Raw | ConvertFrom-Json).gates.works.ran)"
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names three -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
+Write-Text $runner $runnerBefore
+Check 'fast: a version published meanwhile stays' "$((git -C "$d/pub/HTML-Additions.git" show main:three/patch/three.patch) -contains '+from another computer') $($out -match 'left out \[1/2\] three')" 'True True'
+Check 'fast: and gets no results of the old one' "$(((git -C "$d/pub/HTML-Additions.git" show main:three/patch/results.json) -join "`n" | ConvertFrom-Json).gates.works.ran)" $ranBefore
+# Main got another version after the build but before this batch started: only run-full3.ps1's list can tell.
+$version = Get-PatchVersion "$d/pub/HTML-Additions/none/patch/none.patch"
+$env:INCUBATOR_STACK = "$root/stack.json"; Write-Text $env:INCUBATOR_STACK (@{ none = @{ built = 'feedfeedfeedfeed'; published = 'feedfeedfeedfeed' } } | ConvertTo-Json)
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names none -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
+Check 'fast: changed between build and batch, left out' ($out -match 'left out \[1/2\] none') $true
+Write-Text $env:INCUBATOR_STACK (@{ none = @{ built = $version; published = $version } } | ConvertTo-Json)
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names none -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
+$env:INCUBATOR_STACK = $null
+Check 'fast: the version that was built, published' ($out -match 'published \[1/2\] none') $true
 # A confirmed entry for this patch, build and Chromium stops counting against it; repeat-flaky.ps1 reads what fast-pass.ps1 saved.
 & "$d/project-incubator/daily/repeat-flaky.ps1" -Proposal one -Chromium $src -ProposalRepos $css -PlainTarget Plain -OutRoot "$root/repeat" | Out-Host
 $list = @(Read-Confirmed "$d/project-incubator/config/flaky-confirmed.json")

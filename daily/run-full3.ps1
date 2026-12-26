@@ -8,6 +8,7 @@ $env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\
 $inc='D:\src\project-incubator'; $src='D:\src\chromium\src'
 $started = (Get-Date).ToUniversalTime()
 $dropped = [ordered]@{}
+. "$inc\daily\flaky.ps1"   # Get-PatchVersion
 
 function Set-Health($state, $note, $stackNote) {
   Push-Location $inc
@@ -56,6 +57,15 @@ try {
   $env:INCUBATOR_BASE = $rev   # fast-pass.ps1: the stack is one commit, so HEAD~N is no longer the Chromium base
   for ($attempt = 1; $attempt -le 6; $attempt++) {
     $list = @($all | ? { $_.name -notin $dropped.Keys })
+    # Which version of each patch goes in this build, and which one main has now: the tests start hours later, and
+    # fast-pass.ps1 mustn't take a version published meanwhile for the one that's built.
+    $versions = [ordered]@{}
+    foreach ($p in $list) {
+      $main = 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions' | % { "D:\src\pub\$_\$($p.name)\patch\$($p.name).patch" } | ? { Test-Path $_ } | select -First 1
+      $versions[$p.name] = @{ built = Get-PatchVersion $p.file; published = $(if ($main) { Get-PatchVersion $main }) }
+    }
+    $env:INCUBATOR_STACK = 'D:\src\.tmp\stack-versions.json'
+    $versions | ConvertTo-Json | Set-Content $env:INCUBATOR_STACK
     "=== stack $($list.Count) patches on $short (attempt $attempt) $(Get-Date -Format s)"
     # A dropped patch stays in the list as --absent: its names stay in the shared lists, so they don't change.
     $absent = @($dropped.Keys | % { '--absent'; $_ })
