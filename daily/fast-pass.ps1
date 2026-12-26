@@ -13,6 +13,7 @@ if ($skip) { $skipped = @($Names | Where-Object { $_ -in $skip }); if ($skipped)
 $env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'; $env:VPYTHON_VIRTUALENV_ROOT='D:\src\.vpython-root'
 $env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\pub\JavaScript-Additions'
 $inc = 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
+. "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
 $vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
 $list = foreach ($n in $Names) {
@@ -51,18 +52,50 @@ function Set-Suites($suites) {
 function Suite($prefix, $bases, $flags) {
   [ordered]@{ prefix = $prefix; platforms = @('Linux', 'Mac', 'Win'); bases = @($bases); args = @($flags); expires = 'never'; owners = @('incubator@example.com') }
 }
+# Waits for run_web_tests itself, with its output in a file, not for its output pipe: a test browser that hangs on exit
+# (Windows can't end it) keeps holding the pipe, which stalled whole batches. Such a browser is logged, never hidden.
+# The arguments are joined with spaces, unquoted, so none may contain a space (an OutRoot with a space is refused).
+function Invoke-WebTests([string[]]$arguments, $dir) {
+  if ($arguments -match '\s') { throw "A run_web_tests argument has a space: $($arguments -match '\s')" }
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  $log = "$dir/run_web_tests.log"; $script:runStart = $t0 = Get-Date
+  $p = Start-Process vpython3 -ArgumentList (@('third_party/blink/tools/run_web_tests.py') + $arguments) -NoNewWindow -PassThru `
+    -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+  # While it runs, note each test browser's flags: a browser that hangs on exit may no longer show them.
+  $seen = @{}
+  $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
+  while (-not $p.WaitForExit(15000)) { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } }
+  $out = (Get-Content $log, "$log.err" -Raw -ErrorAction SilentlyContinue) -join "`n"
+  if ($out -match 'holding the OS lock') { return $out }   # another run's browsers aren't this run's
+  try {
+    $left = & $browsers
+    if ($left) { Start-Sleep 30; $left = & $browsers }   # browsers that close normally are gone by now
+    foreach ($c in $left) {
+      $line = $c.CommandLine ?? $seen[$c.ProcessId]
+      $suite = if ($line) { ([regex]::Matches($line, '--(enable|disable)-blink-features=\S+').Value -join ' ') } else { 'its flags are unknown' }
+      $note = "=== test browser hung on exit: content_shell $($c.ProcessId), started $($c.CreationDate.ToString('s')), $suite. Run: $dir"
+      Write-Host $note; Add-Content "$dir/hung-browsers.txt" $note
+    }
+  } catch { Write-Host "=== couldn't check for test browsers left running: $_" }
+  $out
+}
+# Missing, old or incomplete results count as not run, never as passed.
+function Assert-Complete($results, $out) {
+  $r = if ((Test-Path $results) -and (Get-Item $results).LastWriteTime -ge $script:runStart) { (Get-Content $results -Raw) -replace '^ADD_RESULTS\(|\);\s*$' | ConvertFrom-Json }
+  if (-not $r -or $r.interrupted) { throw "run_web_tests didn't run to the end: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
+}
 function Run-WebTests($target, $dir, [string[]]$prefixes, [switch]$OneRetry) {
   $extra = if ($target -eq 'Asan') { @('--additional-driver-flag=--no-sandbox', "--child-processes=$AsanJobs") } else { @() }
   # Follow-up runs only classify tests that already failed: one retry tells a flake.
   if ($OneRetry) { $extra += '--num-retries=1' }
   Remove-Item -Recurse -Force "$dir/layout-test-results" -ErrorAction SilentlyContinue
   do {
-    $out = vpython3 third_party/blink/tools/run_web_tests.py -t $target --no-show-results --enable-leak-detection @extra `
-      "--results-directory=$dir" @($prefixes | ForEach-Object { "virtual/$_" }) 2>&1 | Out-String
+    $out = Invoke-WebTests (@('-t', $target, '--no-show-results', '--enable-leak-detection', '--exit-after-n-failures=1000000', '--exit-after-n-crashes-or-timeouts=1000000') + $extra +
+      "--results-directory=$dir" + @($prefixes | ForEach-Object { "virtual/$_" })) $dir
     $busy = $out -match 'holding the OS lock'
     if ($busy) { Start-Sleep 60 }
   } while ($busy)
-  if (-not (Test-Path "$dir/layout-test-results/full_results.json")) { throw "run_web_tests didn't run: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
+  Assert-Complete "$dir/layout-test-results/full_results.json" $out
   ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
 }
 function Split-Results($dir, $prefix, $dest) {
@@ -93,6 +126,12 @@ function Proposal-Tests($p) {
   $feat = @($p.meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
   $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
   $repo = $p.repo; $name = $p.name
+  # HTML-Additions' runner uses port 9335 unless CHROME_PORT says otherwise, and connects to whatever Chrome holds it.
+  # A Chrome left there by an earlier run lacks this feature, which once turned whole patches into 0 passes: not run.
+  $port = if ($p.family -eq 'HTML') { 9335 }
+  if ($port -and (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
+    return @{ error = "port $port is held by another Chrome (pid $((Get-NetTCPConnection -LocalPort $port -State Listen)[0].OwningProcess)), so the tests would run without this feature" }
+  }
   $job = Start-ThreadJob { node "$using:repo/tools/run-tests.mjs" $using:name 2>&1 | Out-String }
   if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
     Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*\b$([regex]::Escape($name))\b" |
@@ -135,7 +174,7 @@ $clock = [Diagnostics.Stopwatch]::StartNew()
 try {
   # 1. Proposal tests in Chrome, one patch at a time (each starts its own browser).
   $prop = @{}
-  foreach ($p in $list) { if (Test-Path "$($p.repo)/tools/run-tests.mjs") { "proposal tests $($p.name) $(Get-Date -Format s)"; $prop[$p.name] = Proposal-Tests $p } }
+  foreach ($p in $list) { if (Test-Path "$($p.repo)/tools/run-tests.mjs") { "proposal tests $($p.name) $(Get-Date -Format s)"; $p | Add-Member tested (git -C $p.repo rev-parse HEAD); $prop[$p.name] = Proposal-Tests $p } }
   $tProp = $clock.Elapsed.TotalMinutes
   # 2. Every patch's own and regression folders, feature on, one call per build.
   $suites = foreach ($p in $list) {
@@ -248,7 +287,7 @@ function Set-Health($note) {
 $rev = git -C $src rev-parse "HEAD~$Total"; $short = $rev.Substring(0, 10)
 $k = $Offset
 foreach ($p in $list) {
-  $k++; $gates = $all[$p.name]; $patchDir = $p.dir
+  $k++; $gates = $all[$p.name]; $patchDir = $p.dir; $newCode = $false
   try {
     for ($try = 1; $try -le 3; $try++) {
       git -C $p.repo pull -q --rebase --autostash
@@ -260,6 +299,8 @@ foreach ($p in $list) {
         # otherwise main keeps its published patch and gets only the failed attempt (or nothing, if it has none).
         if ($gates.works.ok) {
           New-Item -ItemType Directory -Force $patchDir | Out-Null
+          $old = if (Test-Path "$patchDir/$($p.name).patch") { [IO.File]::ReadAllText("$patchDir/$($p.name).patch") } else { '' }
+          $newCode = (Get-PatchCode $old) -ne (Get-PatchCode ([IO.File]::ReadAllText($p.cand)))
           Copy-Item $p.cand "$patchDir/$($p.name).patch" -Force
           $base = if (Test-Path "$patchDir/patch.json") { Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
           if ($p.draft) {
@@ -276,7 +317,11 @@ foreach ($p in $list) {
       $now = (Get-Date).ToUniversalTime().ToString('o')
       $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local'
       if ($gates.works.total) { $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total } }
-      if ($gates.works.ok) { $meta.verified = $now }
+      if ($gates.works.ok) {
+        $meta.verified = $now
+        # Clears the page's "Spec changed" and "Tests changed" marks when this version matches them.
+        if ($p.tested) { & "$inc\daily\record-spec-version.ps1" -Repo $p.repo -Proposal $p.name -Meta $meta -Tested $p.tested -Candidate $(if ($newCode) { $p.cand }) }
+      }
       [IO.File]::WriteAllText("$patchDir/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
       & "$inc\daily\save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:(-not $gates.works.ok)
       & "$inc\daily\fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family

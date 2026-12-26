@@ -66,7 +66,7 @@ Each proposal's patch is one commit on the Chromium branch `incubator/<proposal>
 
 Each proposal's patches live beside it in its proposal repo, for example
 `D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `<proposal>.patch` (from `git format-patch -1 --output=<file> incubator/<proposal>`;
-git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit, and the daily results),
+git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit and tests_commit: the spec it matches and the tests it last passed, and the daily results),
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
 Each proposal repo has one `diff/index.html` (identical in both repos) that shows any patch side by side with a file list:
 `https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. The patch README links to it (`{{DIFF_URL}}`).
