@@ -1,0 +1,5 @@
+{"time":"2026-12-26T21:44:57Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"on-alone","label":"rating-input-Asan-on-alone","patch_version":"40f7ea567f17db98","proposal":"rating-input","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":1,"result":"TIMEOUT","seconds":62.6,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":2,"result":"TIMEOUT","seconds":63.1,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":3,"result":"TIMEOUT","seconds":63.08,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":4,"result":"TIMEOUT","seconds":63.16,"failure":"TIMEOUT: test timed out"}

@@ -1,0 +1,13 @@
+{"time":"2026-12-26T21:50:51Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Asan","feature":"listed-off","label":"filterable-select-Asan-listed-off","patch_version":"0ece0d1b37a06fc9","proposal":"filterable-select","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/selectors/active-observable.html","attempt":1,"result":"FAIL","seconds":6.57,"failure":"FAIL: text diff"}
+{"test":"external/wpt/css/selectors/active-observable.html","attempt":2,"result":"FAIL","seconds":6.37,"failure":"FAIL: text diff"}
+{"test":"external/wpt/css/selectors/active-observable.html","attempt":3,"result":"FAIL","seconds":6.22,"failure":"FAIL: text diff"}
+{"test":"external/wpt/css/selectors/active-observable.html","attempt":4,"result":"FAIL","seconds":5.78,"failure":"FAIL: text diff"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":1,"result":"TIMEOUT","seconds":15.28,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":2,"result":"TIMEOUT","seconds":15.18,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":3,"result":"TIMEOUT","seconds":14.78,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":4,"result":"TIMEOUT","seconds":14.5,"failure":"TIMEOUT: test timed out"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":1,"result":"FAIL","seconds":3.89,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":2,"result":"FAIL","seconds":3.47,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":3,"result":"FAIL","seconds":3.66,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":4,"result":"FAIL","seconds":3.57,"failure":"FAIL: image diff"}

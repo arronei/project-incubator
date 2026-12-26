@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T20:35:02Z",
+  "updated": "2026-12-26T21:51:11Z",
   "chromium": {
     "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
     "date": "2026-12-25T01:34:22-08:00"
@@ -14,7 +14,9 @@
     "conflicts": [],
     "note": "66 patches applied together"
   },
-  "attention": [],
+  "attention": [
+    "z-index: spec changed since its patch was made"
+  ],
   "proposals": [
     {
       "family": "HTML",
@@ -19612,38 +19614,39 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "234/234 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: All 31 tests ran as expected.",
+          "detail": "234/234 proposal tests; web_tests: All 31 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T08:45:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 234,
           "total": 234
         },
         "memory": {
-          "ok": true,
-          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 334 of 341 tests ran as expected; 7 didn't: 6 also fail with every proposal feature off and 1 is caused by other patches in the build.",
-          "minutes": null,
-          "ran": "2026-12-26T14:00:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+          "ok": false,
+          "detail": "333 tests ran as expected, 7 didn't: 6 of them also fail without the feature. Unsteady: wpt_internal/rating-input/dragging.html.",
+          "minutes": null
         },
         "review": {
           "ok": true,
           "detail": "No new IPC beyond a new value in the existing FormControlType mojom enum (handled in every switch found; autofill treats it as non-fillable). Values are parsed with the existing ParseToDecimalForNumberType and Decimal arithmetic. The symbol count is no longer capped (the spec sets no limit), so a page can build a large shadow tree with a huge max, as it could with script; the double-to-size conversions are clamped to an int before the cast. Shadow DOM is only mutated from value, attribute, pointer-event and task paths, not during style or layout: rating-preview: none ends a preview from a posted task (weak persistent) after style recalc. AdjustStyle on the symbol elements only rewrites content and color in the builder. Events (input, change, and the clear button's trusted beforeinput) fire from user input only; picking ignores untrusted and label-forwarded clicks. GC members (shadow parts, radios, the owner back-pointer of the accessible items) are Member<> / HeapVector and traced. Nothing cross-origin.",
           "minutes": null
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "303 tests ran as expected, 6 didn't: 6 of them also fail without the feature.",
+          "minutes": null
         }
       },
-      "verified": null,
+      "verified": "2026-12-26T21:51:06.9774462Z",
       "flag": "RatingInput,ClearableAttribute",
       "needs": null,
       "changed": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "separate": false,
       "spec": "rating-input/spec/",
       "demo": "rating-input/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "built_on": "Local",
       "written": "2026-12-26T06:04:58Z",
-      "tested": "2026-12-26T08:45:00Z"
+      "tested": "2026-12-26T21:51:06.9774462Z"
     },
     {
       "family": "HTML",
@@ -55434,38 +55437,39 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "170/170 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: All 27 tests ran as expected.",
+          "detail": "170/170 proposal tests; web_tests: All 27 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T08:45:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 170,
           "total": 170
         },
         "memory": {
           "ok": true,
-          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 990 of 1000 tests ran as expected; 10 didn't, and all of those also fail with every proposal feature off.",
-          "minutes": null,
-          "ran": "2026-12-26T14:00:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+          "detail": "988 tests ran as expected, 11 didn't: 10 of them also fail without the feature.",
+          "minutes": null
         },
         "review": {
           "ok": true,
           "detail": "One new keyword-only CSS property parsed by the generated keyword path. The new code walks flat-tree ancestors and ranges of nodes already in the document, during selection, paint commit and editing operations that already require clean style and layout (the two editing hooks update layout first); it never passes a shadow root to FlatTreeTraversal, holds no raw pointers past the call, and adds one traced Member<Node> (the press node, cleared on mouse release and checked for isConnected before use) to SelectionController. A recursive call in SetNonDirectionalSelectionIfNeeded is bounded by an AutoReset guard. Text is built with StringBuilder from PlainText of sub-ranges whose order is checked before each range is made; DOM positions are only made from nodes in the range's own tree scope. No script runs during style or layout, no IPC, nothing crosses frames or origins, and copied text can only lose content, never gain any. Editing changes only widen a deletion to whole units inside the same editing host, or move an insertion point to just outside a unit. Independent review: ok. Every change reads or edits content in the selection's own document; flat-tree walks never leave it, and DOM ranges are mapped back to the shadow host, so text in a closed shadow root isn't exposed. The only references kept between events are traced Oilpan members, and a page that marks very large elements atomic slows selection only on its own page. Fixed before publishing: toString() could run past a range ending inside a skipped node, a stale press node from an old document could be used, and internal editing deletes (indent, lists, paragraph moves) no longer widen to whole units, so they can't lose a unit's content.",
           "minutes": null
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "961 tests ran as expected, 11 didn't: 10 of them also fail without the feature.",
+          "minutes": null
         }
       },
-      "verified": null,
+      "verified": "2026-12-26T21:50:53.4402779Z",
       "flag": "SelectionProperty",
       "needs": null,
       "changed": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "separate": false,
       "spec": "selection/spec/",
       "demo": "selection/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "built_on": "Local",
       "written": "2026-12-26T04:11:38Z",
-      "tested": "2026-12-26T08:45:00Z"
+      "tested": "2026-12-26T21:50:53.4402779Z"
     },
     {
       "family": "CSS",
@@ -75274,10 +75278,8 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "147/147 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 11/11 of the patch's own web test files pass.",
+          "detail": "147/147 proposal tests; web_tests: All 11 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T08:45:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 147,
           "total": 147
         },
@@ -75285,20 +75287,30 @@
           "ok": true,
           "detail": "No new IPC, no new web-exposed API beyond CSS values. The resolver is stack-allocated, uses indexes into the z-order list and saturating integer math; recursion depth is bounded by the number of stacked children of one stacking context. References are only read through existing layout and paint layer pointers during the list rebuild.",
           "minutes": null
+        },
+        "memory": {
+          "ok": true,
+          "detail": "622 tests ran as expected, 16 didn't: 15 of them also fail without the feature.",
+          "minutes": null
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "611 tests ran as expected, 16 didn't: 15 of them also fail without the feature.",
+          "minutes": null
         }
       },
-      "verified": null,
+      "verified": "2026-12-26T21:50:57.9030528Z",
       "flag": "RelativeZIndex",
-      "needs": null,
-      "changed": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "changed": "spec",
+      "note": "Spec changed since the patch was made",
       "separate": false,
       "spec": "z-index/spec/",
       "demo": "z-index/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
-      "written": "2026-12-26T04:05:44Z",
-      "tested": "2026-12-26T08:45:00Z"
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "built_on": "Local",
+      "written": "2026-12-17T08:16:10Z",
+      "tested": "2026-12-26T21:50:57.9030528Z"
     },
     {
       "family": "JavaScript",
