@@ -3,12 +3,13 @@
 (daily/publish-results.ps1), so this computer needs no access to the proposal repos.
 
   send-results.py --family HTML --proposal toasts --gates toasts.json --patch toasts.patch --tested <commit>
-                  --chromium <commit> --built-on Remote [--ran <time>] [--dry-run]
+                  --chromium <commit> --built-on linux-1 [--ran <time>] [--dry-run]
 
 --gates     the checks that ran, as daily/gates.ps1 returns them: {"works": {"ok", "detail", "passed", "total", "items"}, ...}.
             Any of works, memory, regressions and performance. The security review is taken from patch.json, not from here.
 --patch     the exact patch file that was built. Its version is worked out here, so results can't end up on another one.
 --tested    the proposal repo's commit that the proposal's tests came from.
+--built-on  a neutral label for this computer, linux-1 or linux-2, because the results are public.
 --ran       when the tests finished (default: when the gates file was last written).
 
 The results repo's checkout is $INCUBATOR_RESULTS (default ~/incubator-results). Files are only ever added, one for each
@@ -90,7 +91,7 @@ def main():
     a.add_argument('--family', choices=('HTML', 'CSS', 'JavaScript'))
     for x in ('proposal', 'gates', 'patch', 'tested', 'chromium', 'ran'):
         a.add_argument('--' + x)
-    a.add_argument('--built-on', choices=('Cloud', 'Remote'), default=os.environ.get('INCUBATOR_BUILT_ON'))
+    a.add_argument('--built-on', choices=('linux-1', 'linux-2'), default=os.environ.get('INCUBATOR_BUILT_ON'))
     a.add_argument('--dry-run', action='store_true', help='write the file, but commit and push nothing')
     a.add_argument('--push', action='store_true', help='only push what waits here')
     o = a.parse_args()

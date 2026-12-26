@@ -80,7 +80,7 @@ function Read-Result($file) {
   $r = Read-Json $file.FullName
   if ($r.format -ne 1) { throw "unknown format $($r.format)" }
   if ($r.family -cne $family -or $r.proposal -cnotmatch '^[a-z0-9][a-z0-9-]*$' -or $r.proposal -cne $file.Directory.Name) { throw 'the proposal doesn''t match its folder' }
-  if ($r.built_on -cnotin 'Cloud', 'Remote') { throw 'unknown built_on' }
+  if ($r.built_on -cnotin 'linux-1', 'linux-2') { throw 'unknown built_on' }
   if ($r.chromium_revision -cnotmatch '^[0-9a-f]{40}$') { throw 'no full Chromium commit' }
   if ($r.patch_version -cnotmatch '^[0-9a-f]{16}$') { throw 'no patch version' }
   if ($r.tested -and $r.tested -cnotmatch '^[0-9a-f]{40}$') { throw 'tested isn''t a full commit' }

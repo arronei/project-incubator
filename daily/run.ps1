@@ -80,7 +80,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
     elseif (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
-      $p.verified = $meta.verified; $p.revision = $meta.chromium_revision; $p.built_on = $meta.built_on   # Local, Remote or Cloud
+      $p.verified = $meta.verified; $p.revision = $meta.chromium_revision; $p.built_on = $meta.built_on   # a label, not shown on any page
       # When the patch last changed and when its tests last ran, so the dashboard can say that results are for an older version.
       $results = if (Test-Path "$dir/patch/results.json") { Get-Content "$dir/patch/results.json" -Raw | ConvertFrom-Json }
       $p.written = $meta.written; $works = $results.gates.works

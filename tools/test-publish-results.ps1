@@ -47,37 +47,37 @@ function Head { git -C "$d/origin.git" rev-parse main }
 
 try {
   # Two computers, one after the other without pulling: the second's push needs the first's commit.
-  Send pcA Cloud one (Patch 'first') $new (At 0) @{ works = (Works 3 3); memory = (Memory $true) } | Out-Null
-  $out = Send pcB Remote two (Patch 'first') $new (At 1) @{ works = (Works 2 3) }
+  Send pcA linux-2 one (Patch 'first') $new (At 0) @{ works = (Works 3 3); memory = (Memory $true) } | Out-Null
+  $out = Send pcB linux-1 two (Patch 'first') $new (At 1) @{ works = (Works 2 3) }
   Check 'second computer''s push goes through' ($out -match 'sent') $true
   $out = Publish
-  Check 'passing result published' "$((Json one patch.json).tests.passed) $((Json one patch.json).built_on) $((Json one results.json).gates.memory.ok)" '3 Cloud True'
+  Check 'passing result published' "$((Json one patch.json).tests.passed) $((Json one patch.json).built_on) $((Json one results.json).gates.memory.ok)" '3 linux-2 True'
   Check 'its page is written' ((git -C $r show origin/main:one/patch/README.md) -join "`n" -match 'passed 3 of 3 tests') $true
   $m = Json two patch.json
-  Check 'failure published as it is' "$($m.gates.works.ok) $($m.tests.passed)/$($m.tests.total) $($null -eq $m.verified) $($out -match 'two, Remote.*NOT PASSED')" 'False 2/3 True True'
+  Check 'failure published as it is' "$($m.gates.works.ok) $($m.tests.passed)/$($m.tests.total) $($null -eq $m.verified) $($out -match 'two, linux-1.*NOT PASSED')" 'False 2/3 True True'
   Check 'author' (git -C "$d/origin.git" log -1 --format='%an|%b' main) 'Tester|'
   $h = Head; $out = Publish
   Check 'running again changes nothing' "$(Head) $($out -match 'Nothing new')" "$h True"
 
-  Send pcA Cloud one (Patch 'first') $new (At -30) @{ works = (Works 1 3) } | Out-Null
-  Send pcA Cloud one (Patch 'first') $old (At 30) @{ works = (Works 1 3) } | Out-Null
-  Send pcA Cloud one (Patch 'never pushed') $new (At 31) @{ works = (Works 3 3) } | Out-Null
+  Send pcA linux-2 one (Patch 'first') $new (At -30) @{ works = (Works 1 3) } | Out-Null
+  Send pcA linux-2 one (Patch 'first') $old (At 30) @{ works = (Works 1 3) } | Out-Null
+  Send pcA linux-2 one (Patch 'never pushed') $new (At 31) @{ works = (Works 3 3) } | Out-Null
   $out = Publish
-  Check 'older run, older Chromium and unknown patch are left out' "$(Head) $(([regex]::Matches($out, 'one, Cloud.*left out')).Count)" "$h 4"
+  Check 'older run, older Chromium and unknown patch are left out' "$(Head) $(([regex]::Matches($out, 'one, linux-2.*left out')).Count)" "$h 4"
 
-  Send pcB Remote one (Patch 'first') $new (At 40) @{ memory = (Memory $false) } | Out-Null
+  Send pcB linux-1 one (Patch 'first') $new (At 40) @{ memory = (Memory $false) } | Out-Null
   Publish | Out-Null
   $m = Json one patch.json
-  Check 'a memory check alone changes only memory' "$($m.gates.memory.ok) $($m.tests.passed) $($m.built_on) $((Json one results.json).gates.works.ok)" 'False 3 Cloud True'
+  Check 'a memory check alone changes only memory' "$($m.gates.memory.ok) $($m.tests.passed) $($m.built_on) $((Json one results.json).gates.works.ok)" 'False 3 linux-2 True'
 
   # A new version on next-build.
   $clone = "$d/nb"; git clone -q -b next-build "$d/origin.git" $clone
   function Next($n, $text) { [IO.File]::WriteAllText("$clone/$n/patch/$n.patch", $text); git -C $clone commit -qam "$n $([guid]::NewGuid())"; git -C $clone push -q }
   Next one (Patch 'second'); Next two (Patch 'second')
-  Send pcA Cloud one (Patch 'second') $old (At 50) @{ works = (Works 4 5) } | Out-Null
+  Send pcA linux-2 one (Patch 'second') $old (At 50) @{ works = (Works 4 5) } | Out-Null
   Publish | Out-Null
   Check 'a candidate that fails leaves the patch alone, and shows' "$((git -C $r show origin/main:one/patch/one.patch) -contains '+first') $((Json one results.json).attempt.gates.works.passed)$((Json one results.json).attempt.gates.works.detail) $((Json one patch.json).tests.passed)" 'True 4/5 3'
-  Send pcA Cloud one (Patch 'second') $new (At 60) @{ works = (Works 5 5) } | Out-Null
+  Send pcA linux-2 one (Patch 'second') $new (At 60) @{ works = (Works 5 5) } | Out-Null
   Publish | Out-Null
   $m = Json one patch.json; $res = Json one results.json
   Check 'and counts as verified' ($null -ne $m.verified) $true
@@ -87,31 +87,31 @@ try {
 
   # The published patch is newer than next-build's copy.
   git -C $w pull -q origin main; [IO.File]::WriteAllText("$w/two/patch/two.patch", (Patch 'third')); git -C $w commit -qam third; git -C $w push -q origin HEAD:main; $h = Head
-  Send pcA Cloud two (Patch 'second') $new (At 70) @{ works = (Works 3 3) } | Out-Null
+  Send pcA linux-2 two (Patch 'second') $new (At 70) @{ works = (Works 3 3) } | Out-Null
   $out = Publish
   Check 'an older next-build copy never replaces a newer patch' "$(Head) $($out -match 'can''t tell')" "$h True"
 
   # Damaged or hostile files don't stop the others.
   $x = "$d/pcA/results/HTML/two"; New-Item -ItemType Directory -Force $x, "$d/pcA/results/HTML/evil" | Out-Null
   Set-Content "$x/broken.json" '{ not json'
-  $good = Get-ChildItem $x -Filter *Z-Cloud-works.json | Select-Object -Last 1 | Get-Content -Raw | ConvertFrom-Json -AsHashtable
+  $good = Get-ChildItem $x -Filter *Z-linux-2-works.json | Select-Object -Last 1 | Get-Content -Raw | ConvertFrom-Json -AsHashtable
   $evil = $good.Clone(); $evil.proposal = '../../one'; $evil | ConvertTo-Json -Depth 8 | Set-Content "$d/pcA/results/HTML/evil/a.json"
   $lie = $good.Clone(); $lie.gates = @{ works = @{ ok = $true; passed = 1; total = 3; items = @() } }; $lie | ConvertTo-Json -Depth 8 | Set-Content "$x/lie.json"
   git -C "$d/pcA" add -A; git -C "$d/pcA" commit -q -m bad
-  Send pcA Cloud two (Patch 'third') $new (At 80) @{ works = (Works 3 3) } | Out-Null
+  Send pcA linux-2 two (Patch 'third') $new (At 80) @{ works = (Works 3 3) } | Out-Null
   $out = Publish
   Check 'bad files are named and the good one is published' "$(([regex]::Matches($out, 'can''t be used')).Count) $((Json two patch.json).tests.passed) $($null -eq (Json two results.json).attempt)" '3 3 True'
 
   # Private names never reach the results repo.
   $sent = git -C "$d/results.git" rev-parse main
   foreach ($t in 'on TEST-BOX', "a`ntest-box:1", "$([char]27)[31mtest-box", 'at 100.64.0.9:80', '/data/builds/out') {
-    $out = Send pcA Cloud one (Patch 'first') $new (At 80) @{ works = @{ ok = $true; detail = 'd'; items = @(@{ test = 'x/a.html'; status = 'passed'; log = $t }) } }
+    $out = Send pcA linux-2 one (Patch 'first') $new (At 80) @{ works = @{ ok = $true; detail = 'd'; items = @(@{ test = 'x/a.html'; status = 'passed'; log = $t }) } }
     Check "private text is refused: $($t -replace '[^ -~]', '.')" "$($out -match 'must stay private') $(git -C "$d/pcA" status --short)" 'True '
   }
-  $out = Send pcA Cloud test-box (Patch 'first') $new (At 80) @{ works = (Works 3 3) }
+  $out = Send pcA linux-2 test-box (Patch 'first') $new (At 80) @{ works = (Works 3 3) }
   Check 'also in the file''s name' ($out -match 'must stay private') $true
   $env:INCUBATOR_PRIVATE = "$d/none.json"
-  $out = Send pcA Cloud one (Patch 'first') $new (At 80) @{ works = (Works 3 3) }
+  $out = Send pcA linux-2 one (Patch 'first') $new (At 80) @{ works = (Works 3 3) }
   Check 'nothing is sent without the list' ($out -match 'Nothing sent') $true
   $env:INCUBATOR_PRIVATE = "$d/private.json"
   foreach ($c in @(@('-m', 'from test-box'), @('-m', 'x', '--author', 'me <me@test-box>'))) {
@@ -122,13 +122,13 @@ try {
   }
   Check 'none of it was pushed' (git -C "$d/results.git" rev-parse main) $sent
   $home1 = @{ works = @{ ok = $true; detail = "$HOME/x"; passed = 3; total = 3 } }
-  Send pcA Cloud one (Patch 'first') $old (At 81) $home1 | Out-Null
+  Send pcA linux-2 one (Patch 'first') $old (At 81) $home1 | Out-Null
   Check 'home folder is cut, identity is fixed' "$((git -C "$d/results.git" show main) -join '' -match '"detail": "~/x"') $(git -C "$d/results.git" log -1 --format='%an %ae %cn %ce' main)" 'True Arron Eicholz 4141737+arronei@users.noreply.github.com Arron Eicholz 4141737+arronei@users.noreply.github.com'
 
   # Text that tries to get something onto a page, and a link to a file outside.
   $x = '<script>alert(1)</script>'
   $text = "a ``b`n`n$x`n`nc`` \``$x`` \$x [l](javascript:alert(1)) ![i](https://example.com/i.png) *e*{: onclick=`"alert(1)`"} {{ site.x }} {% include x %}"
-  Send pcA Cloud two (Patch 'third') $new (At 85) @{ works = @{ ok = $false; detail = $text; passed = 1; total = 2; extra = $x
+  Send pcA linux-2 two (Patch 'third') $new (At 85) @{ works = @{ ok = $false; detail = $text; passed = 1; total = 2; extra = $x
     items = @(@{ test = 'x/a.html'; status = 'failed'; reason = $text; log = "</pre>$x{{ x }}"; actual = '1/2'; extra = $x }) } } | Out-Null
   Publish | Out-Null
   $pages = 'README.md', 'RESULTS.md' | ForEach-Object { (git -C "$d/origin.git" show "main:two/patch/$_") -join "`n" }
@@ -146,7 +146,7 @@ try {
   # Someone else pushes to main in the middle: the first push is refused, and nothing of theirs is lost.
   $hook = "$d/origin.git/hooks/pre-receive"
   Set-Content $hook "#!/bin/sh`n[ -e $d/raced ] && exit 0`ntouch $d/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $w && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"; chmod +x $hook
-  Send pcA Cloud one (Patch 'second') $new (At 90) @{ memory = (Memory $true) } | Out-Null
+  Send pcA linux-2 one (Patch 'second') $new (At 90) @{ memory = (Memory $true) } | Out-Null
   $out = Publish
   Check 'a push race starts again and keeps both' "$($out -match 'starting again') $((git -C "$d/origin.git" show main:theirs.txt)) $((Json one patch.json).gates.memory.ok)" 'True theirs True'
 } finally { Remove-Item -Recurse -Force $d }
