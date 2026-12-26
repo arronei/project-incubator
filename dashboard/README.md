@@ -94,6 +94,10 @@ There are three kinds of `source`:
 A computer that does more than one kind of work can have a list: `"source": [{ "kind": "jobs", ... }, { "kind": "full-build", ... }]`.
 The page shows the one that is working, or else the one that ended last.
 
+A bar has an estimated finish time once there is enough progress to go by: at least 5 minutes and 3 items. Some reporters
+work it out themselves; `server.py` does it for the rest. A bar that counts the steps of a script has none, because the
+steps can take very different times.
+
 The card turns yellow when a job runs but its test files all end without a result, or nearly every web test fails. It also
 says when a computer's reporter is older than another's: change `VERSION` in `report.py` with every change to it.
 
