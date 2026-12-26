@@ -1,19 +1,19 @@
 {
   "about": "Shown on the health page until status.json says it: what changed for each patch marked as older than its spec or tests (patches), and patches published after status.json was written (published). Removed with the run.ps1 change that writes what changed.",
-  "made": "2026-12-26T04:44:08Z",
+  "made": "2026-12-26T05:42:13Z",
   "until": "2026-12-28T03:35:59Z",
   "patches": {
     "autosave-attribute": {
-      "commit": "0a38b47b84ba6e504711dcde054d0fd1aa4ab726",
-      "changed": "spec and tests"
+      "commit": "aeac048ff4903efbe59b7677abb7ccf75f170bee",
+      "changed": null
     },
     "builtin-commands": {
-      "commit": "8b97f66",
-      "changed": "spec and tests"
+      "commit": "75e6016e75229212ff60806d167544809f69af56",
+      "changed": null
     },
     "chart-element": {
-      "commit": "188d5fc5cef891c80b0c80eb5760b8a9679bfbb2",
-      "changed": "spec and tests"
+      "commit": "74c2ba782f2c1a6c82a4cfdb2af2d074ee50692a",
+      "changed": null
     },
     "clearable-attribute": {
       "commit": "b2beb387b62014315dbac65ecbe7c2a3c45a875d",
@@ -24,8 +24,8 @@
       "changed": null
     },
     "fielderror-element": {
-      "commit": "357e092abe043caccd9903d40c71a63874055446",
-      "changed": "spec and tests"
+      "commit": "e5f1e8db7bad47fa16fd73574619dcb02fbc5d8d",
+      "changed": null
     },
     "format-attribute": {
       "commit": "75e6016e75229212ff60806d167544809f69af56",
@@ -52,24 +52,24 @@
       "changed": "tests"
     },
     "range-multiple": {
-      "commit": "089d013d28e7ad5afc894c5233c3b5215c987236",
-      "changed": "spec and tests"
+      "commit": "f30e0beae2b2971f04ad69bbf18f5b2053570b91",
+      "changed": null
     },
     "relation-attribute": {
       "commit": "2cfac5d3d346da0e704b70d97ce832e53d832d57",
       "changed": null
     },
     "reveal-attribute": {
-      "commit": "d3cd4459ecd5479e3845e79c9bc096dcdf7f8145",
-      "changed": "spec and tests"
+      "commit": "74c2ba782f2c1a6c82a4cfdb2af2d074ee50692a",
+      "changed": null
     },
     "richtext-attribute": {
       "commit": "ba762a6a646c0640d525ec9e665c7bb913feefa6",
       "changed": null
     },
     "scrollsync-attribute": {
-      "commit": "bd470662967e0e0d50c4cb6d269054b9e23a38fa",
-      "changed": "spec and tests"
+      "commit": "2370b9cba958b20493dd0b77c170addb44c15cae",
+      "changed": null
     },
     "event-state": {
       "commit": "867280c8ca6ed145433f33b7789b5c0c6b4d82b3",
@@ -80,16 +80,16 @@
       "changed": null
     },
     "hit-area": {
-      "commit": "543402335ec6e06cf74bdd8720e9cfeeb16b3c99",
-      "changed": "spec and tests"
+      "commit": "867280c8ca6ed145433f33b7789b5c0c6b4d82b3",
+      "changed": null
     },
     "native-picker-size": {
       "commit": "2bfe754d90934d019846b8efc159c7f76e87f7cb",
       "changed": null
     },
     "note-presentations": {
-      "commit": "6550285d3eec348ba302991d8188643b72f03279",
-      "changed": "spec and tests"
+      "commit": "e0707f58ceb81a83db0badf4fa964e7b047646ff",
+      "changed": null
     },
     "pointer-anchor": {
       "commit": "dd061ca44ce50d4153a927d57091c6178528f264",
@@ -108,8 +108,8 @@
       "changed": null
     },
     "z-index": {
-      "commit": "159cf67abac4435b316d79bd0a3406982241bf07",
-      "changed": "spec and tests"
+      "commit": "e0707f58ceb81a83db0badf4fa964e7b047646ff",
+      "changed": null
     }
   },
   "published": {
