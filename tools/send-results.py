@@ -14,9 +14,11 @@
 
 The results repo's checkout is $INCUBATOR_RESULTS (default ~/incubator-results). Files are only ever added, one for each
 run, so two computers never change the same file, and a push that's refused only needs the other's commit first.
-The clone is made once, with a key that can write to that repo and no other:
+The clone is made once, with a key that can write to that repo and no other, and GitHub's host keys from
+https://api.github.com/meta in ~/.ssh/known_hosts.github (the ssh command goes on one line):
 
-  git clone -c core.sshCommand="ssh -i ~/.ssh/incubator-results -o IdentitiesOnly=yes" \
+  git clone -c core.sshCommand="ssh -i ~/.ssh/incubator-results -o IdentitiesOnly=yes -o IdentityAgent=none
+    -o UserKnownHostsFile=~/.ssh/known_hosts.github -o StrictHostKeyChecking=yes" \
     git@github.com:arronei/incubator-results.git ~/incubator-results
 
 The results repo is public. tools/send-results.local.json, which git ignores, lists what must never get there:
