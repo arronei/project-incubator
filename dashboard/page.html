@@ -88,22 +88,26 @@
     return d;
   };
 
+  // A note counts only until the next piece of work ends. After that it describes something that is over.
+  const noted = c => c.hand?.now && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.busy || c.hand.at > (c.ended || 0));
+
   function status(c) {
     if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
     if (c.off && !(c.received > c.off)) return ["soft", "Off", "off"];
     if (now - c.received > 75) return ["warn", "Not reporting", "warn"];
-    if (c.state === "failed") return ["bad", "✗ Failed", "bad"];
+    if (c.state === "failed" && !c.busy) return ["bad", "✗ Failed", "bad"];
     if (c.state === "unknown") return ["warn", "● Unclear", "warn"];
     if (c.state === "working") return c.active && now - c.active > 1200 ? ["warn", "● Gone quiet", "warn"] : ["ok", "● Working", ""];
-    return c.hand?.now ? ["ok", "● Working", ""] : ["soft", "Idle", "off"];
+    return c.busy || noted(c) ? ["ok", "● Working", ""] : ["soft", "Idle", "off"];
   }
 
   function work(c) {
-    const out = [], byHand = c.state !== "working" && c.hand?.now;
+    const out = [], byHand = c.state !== "working" && noted(c);
     if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
-    out.push(el("p", byHand ? "soft" : "headline", c.headline || ""));
+    else if (c.busy) out.push(el("p", "headline", "Running something that has no log here"));
+    out.push(el("p", byHand || c.busy ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
-    if (!byHand && c.hand?.now) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
+    if (!byHand && noted(c)) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
     if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
     if (c.state !== "working" && c.ended) out.push(el("p", "soft", `Ended ${at(c.ended)}`));
     const p = c.progress;
@@ -126,7 +130,7 @@
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
     else out.push(...list("To look at", "fails", fails));
-    const next = [...(c.hand?.next || []), ...(c.next || [])];
+    const next = [...(noted(c) && c.hand.next || []), ...(c.next || [])];
     out.push(...list("Up next", "", next.map(n => el("li", "", n))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;

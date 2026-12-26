@@ -79,6 +79,7 @@ computer's `report.local.json`.
 | `disk` | The drive or folder whose free space to show. `/` if left out. |
 | `note` | Optional: a text file for work that has no log. |
 | `every` | Seconds between reports. 15 if left out. |
+| `steps` | Optional, for a script that does many things in a row: `log` and `plan` files. See below. |
 | `cost` | Optional, for a rented Linux computer: shows a rough cost. See below. |
 
 There are three kinds of `source`:
@@ -97,6 +98,21 @@ older log.
 The parsers in `report.py` expect the lines that this project's own build scripts print. For other logs, add a class
 beside them and name it in `SOURCES`.
 
+`steps` shows a bar and a list for a whole chain of work, such as builds, tests and speed checks. The script adds a line to
+the `log` file when each step starts and ends:
+
+```
+STEP web-tests START 2026-01-01T17:00:00Z
+STEP web-tests END rc=0 2026-01-01T17:20:00Z
+```
+
+The `plan` file names every step in order, with the text to show for it. A run begins at the first one.
+
+```
+web-tests = Test with Chromium's web tests
+speed = Check the speed
+```
+
 `cost` turns the time that the computer has been on into an estimate, for the current run and for the month so far. It
 reads the computer's own list of starts (`journalctl --list-boots`), so it needs no billing access. Take the prices from
 your provider's price list, and check the estimate against the real bill.
@@ -110,7 +126,8 @@ your provider's price list, and check the estimate against the real bill.
 | `bill` | A link to the provider's billing page. |
 | `timezone` | Where the billing month starts at midnight. Google's `America/Los_Angeles` if left out. |
 
-The note file has lines that start with `now:` or `next:`. It is ignored once it is 12 hours old.
+The note file has lines that start with `now:` or `next:`. It is ignored once it is 12 hours old, or when work that the
+logs show has ended after it was written.
 
 ```
 now: Checking a patch by hand

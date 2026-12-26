@@ -20,7 +20,7 @@ import sys
 import time
 import urllib.request
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from glob import glob
 
 WINDOWS = os.name == "nt"
@@ -102,6 +102,21 @@ class Lines:
         return fresh, [p.decode("utf-8", "replace").rstrip("\r") for p in parts]
 
 
+TOOLS = re.compile(rb"siso|ninja|run-tests\.mjs|run_web_tests|content_shell|unittests|one-off\.py|clang")
+
+
+def running():
+    """Is a build or test program running? Only looks at names in /proc, so it always says no on Windows."""
+    for f in glob("/proc/[0-9]*/cmdline"):
+        try:
+            with open(f, "rb") as h:
+                if TOOLS.search(h.read(400)):
+                    return True
+        except OSError:
+            pass
+    return False
+
+
 class Activity:
     """When any of the watched files last changed, by size or time."""
 
@@ -180,6 +195,66 @@ class Steps:
         left = self.left(*count, start)
         if left is not None:
             r.update(eta=time.time() + left, eta_note="This build only, from its speed so far")
+        return r
+
+
+class Chain:
+    """Work that a script does one step after the other, such as builds, tests and speed checks. The script adds a line
+    to a log when a step starts and ends, and a plan names all the steps in order, so the page can show what is left:
+
+      log    STEP <name> START <time>  and  STEP <name> END rc=<exit code> <time>    (02:39:51Z, or with the date)
+      plan   <name> = <what the page calls it>    (one line for each step)
+    """
+
+    LINE = re.compile(r"^STEP (.+?) (START|END)\b(.*?)(\d{4}-\d\d-\d\dT)?(\d\d:\d\d:\d\dZ)$", re.M)
+
+    def __init__(self, cfg):
+        self.log, self.plan = os.path.expanduser(cfg["log"]), os.path.expanduser(cfg["plan"])
+
+    def read(self):
+        """Every planned step, and any others that ran, each with its start and end."""
+        plan = [[x.strip() for x in line.split("=", 1)] for line in read_text(self.plan).splitlines() if "=" in line and not line.startswith("#")]
+        found, limit = [], mtime(self.log) + 60
+        for m in reversed(list(self.LINE.finditer(read_text(self.log)))):
+            if m[4]:
+                at = when(m[4] + m[5])
+            else:   # only a time of day: the last one before the line that follows it
+                at = when(datetime.fromtimestamp(limit, timezone.utc).strftime("%Y-%m-%dT") + m[5])
+                at -= 86400 if at > limit else 0
+            limit = at
+            found.append((m[1], m[2], m[3], at))
+            if plan and (m[1], m[2]) == (plan[0][0], "START"):   # this run began here
+                break
+        else:
+            found = []
+        steps = {name: {"label": label, "state": "todo"} for name, label in plan}
+        for name, kind, rest, at in reversed(found):
+            step = steps.setdefault(name, {"label": name})
+            if kind == "START":
+                step.update(state="now", start=at, end=None)
+            elif step.get("start"):
+                step.update(state="failed" if re.search(r"rc=[1-9]", rest) else "done", end=at)
+        return list(steps.values())
+
+    def add(self, r):
+        """Put the steps on the card, and a bar for them unless a build has its own."""
+        steps = self.read()
+        begun = [x for x in steps if x.get("start")]
+        if not begun:
+            return r
+        now = next((x for x in reversed(begun) if x["state"] == "now"), None)
+        left = [x for x in steps if x["state"] == "todo"]
+        last = max(x["end"] or x["start"] for x in begun)
+        if not now and not (left and time.time() - last < 300) or now and time.time() - now["start"] > 86400:
+            return r   # finished, or it stopped long ago
+        building = r["state"] == "working" and r.get("progress", {}).get("unit") == "build steps"
+        r["steps"], r["since"] = steps, begun[0]["start"]
+        if not building:
+            for key in ("eta", "eta_note", "ended"):
+                r.pop(key, None)
+            detail = r["headline"] if r["state"] == "working" and r["headline"].startswith("Testing ") else ""
+            r.update(state="working", headline=now["label"] if now else "Between steps", note=detail,
+                     progress={"done": sum(x["state"] in ("done", "failed") for x in steps), "total": len(steps), "unit": "steps"})
         return r
 
 
@@ -511,7 +586,8 @@ class NinjaBuild:
         if not r["passes"]:
             steps.append({"label": "Build", "state": "todo"})
         finished = [x for x in results if x["total"] is not None]
-        running = [x for x in results if x["total"] is None]
+        # A result file without its last line: still being written, or some other file that will never have one.
+        running = [x for x in results if x["total"] is None and now - x["at"] < 300]
         building = bool(r["passes"]) and r["passes"][-1]["end"] is None
         steps.append({"label": "Test the waiting patches", "state": "now" if running else "todo" if not finished else "done",
                       "note": f"{len(finished)} finished" if results else ""})
@@ -554,7 +630,6 @@ class Jobs:
              (r"batch\.txt$", "Running a batch of tests"), (r"pt/(.+)\.txt$", "Testing {}"), (r"wt/(.+)/log\.txt$", "Running Chromium's tests ({})")]
     END = re.compile(r"^(?:\S+ )?(RESULT \{.*|(?:SHELL BUILD )?EXIT \d+.*|ALL DONE.*|== BATCH DONE.*|\d+/\d+ subtests passed in.*|"
                      r"All \d+ tests ran as expected.*|\d+ tests ran as expected.*)$", re.M)
-    TOOLS = re.compile(rb"siso|ninja|run-tests\.mjs|run_web_tests|content_shell|one-off\.py|clang")
 
     def __init__(self, cfg, state):
         self.cfg, self.activity = cfg, Activity()
@@ -570,7 +645,7 @@ class Jobs:
                "recent": [{"at": j["at"], "text": f"{j['title']}: {j['result']}"} for j in jobs if j["result"]][:8]}
         if now["result"]:
             out.update(state="idle", headline="Nothing running", ended=now["at"], note=f"Last job: {now['title']}. {now['result']}")
-        elif self.running() or time.time() - now["at"] < 300:
+        elif running() or time.time() - now["at"] < 300:
             out.update(state="working", headline=now["title"], note=now["note"])
             if now["elapsed"]:
                 out["since"] = now["at"] - now["elapsed"]
@@ -582,17 +657,6 @@ class Jobs:
         else:
             out.update(state="idle", headline="Nothing running", ended=now["at"], note=f"Last job: {now['title']}. Its log stops without a finish line.")
         return out
-
-    def running(self):
-        """Is a build or test program running? Only looks at names in /proc."""
-        for f in glob("/proc/[0-9]*/cmdline"):
-            try:
-                with open(f, "rb") as h:
-                    if self.TOOLS.search(h.read(400)):
-                        return True
-            except OSError:
-                pass
-        return False
 
     def job(self, path):
         for pattern, title in self.KINDS:
@@ -729,6 +793,7 @@ def main():
         state = {}
     source = SOURCES[cfg["source"]["kind"]](cfg["source"], state)
     cpu, live = Processor(), Steps()
+    chain = Chain(cfg["steps"]) if cfg.get("steps") else None
     cost = Cost(cfg["cost"], state) if cfg.get("cost") else None
 
     def build():
@@ -736,9 +801,18 @@ def main():
             r = source.report()
             if cfg["source"].get("out") and not r.pop("live", False):
                 r = live.add(r, cfg["source"]["out"])
+            if chain:
+                r = chain.add(r)
         except Exception as e:   # a log in an unexpected shape mustn't stop the reports
             r = {"state": "unknown", "headline": "Couldn't read the logs", "note": f"{type(e).__name__}: {e}"}
         r.update(name=cfg["name"], sent=time.time(), cpu=cpu.percent())
+        # A build or test program that keeps at least half a core in use, so one that got stuck doesn't count.
+        busy = (r["cpu"] or 0) >= 50 / (os.cpu_count() or 1) and running()
+        if r["state"] == "working":
+            if busy:   # some steps write nothing to their log for a long time
+                r["active"] = time.time()
+        else:
+            r["busy"] = busy   # work that none of the logs show
         try:
             r["disk_free"] = shutil.disk_usage(cfg.get("disk", "/")).free
         except OSError:
