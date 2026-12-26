@@ -1,0 +1,5 @@
+{"time":"2026-12-26T22:53:19Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"listed-on","label":"line-count-queries-Default-listed-on","patch_version":"92cc7daf62552bea","proposal":"line-count-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-transitions/properties-value-inherit-001.html","attempt":1,"result":"FAIL","seconds":2.41,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-transitions/properties-value-inherit-001.html","attempt":2,"result":"FAIL","seconds":2.38,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-transitions/properties-value-inherit-001.html","attempt":3,"result":"FAIL","seconds":1.65,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-transitions/properties-value-inherit-001.html","attempt":4,"result":"FAIL","seconds":1.42,"failure":"FAIL: asserts failed"}

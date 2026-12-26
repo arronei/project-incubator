@@ -1,0 +1,19 @@
+{"time":"2026-12-26T23:18:53Z","platform":"windows","at_once":5,"first_try_passes":498,"build":"Asan","feature":"on","label":"line-count-queries-Asan-on","patch_version":"92cc7daf62552bea","proposal":"line-count-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-conditional/container-queries/query-style-color.html","attempt":1,"result":"FAIL","seconds":1.7,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":1,"result":"TIMEOUT","seconds":13.21,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":2,"result":"TIMEOUT","seconds":15.61,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":3,"result":"TIMEOUT","seconds":15.73,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":4,"result":"TIMEOUT","seconds":15.34,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/properties-value-inherit-001.html","attempt":1,"result":"FAIL","seconds":9.1,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/edge-cases.html","attempt":1,"result":"FAIL","seconds":1.18,"failure":"FAIL: harness_status.status = # , harness_status.message = ResizeObserver loop completed with undelivered notifications."}
+{"test":"wpt_internal/line-count-queries/edge-cases.html","attempt":2,"result":"FAIL","seconds":4.23,"failure":"FAIL: harness_status.status = # , harness_status.message = ResizeObserver loop completed with undelivered notifications."}
+{"test":"wpt_internal/line-count-queries/edge-cases.html","attempt":3,"result":"FAIL","seconds":4.12,"failure":"FAIL: harness_status.status = # , harness_status.message = ResizeObserver loop completed with undelivered notifications."}
+{"test":"wpt_internal/line-count-queries/edge-cases.html","attempt":4,"result":"FAIL","seconds":4.2,"failure":"FAIL: harness_status.status = # , harness_status.message = ResizeObserver loop completed with undelivered notifications."}
+{"test":"wpt_internal/line-count-queries/line-count-animations.html","attempt":1,"result":"FAIL","seconds":1.32,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-animations.html","attempt":2,"result":"FAIL","seconds":4.03,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-animations.html","attempt":3,"result":"FAIL","seconds":4.12,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-animations.html","attempt":4,"result":"FAIL","seconds":4.06,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-changes.html","attempt":1,"result":"FAIL","seconds":1.44,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-changes.html","attempt":2,"result":"FAIL","seconds":4.17,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-changes.html","attempt":3,"result":"FAIL","seconds":4.29,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-changes.html","attempt":4,"result":"FAIL","seconds":4.42,"failure":"FAIL: asserts failed"}

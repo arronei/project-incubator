@@ -1,0 +1,5 @@
+{"time":"2026-12-26T23:36:27Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"listed-off","label":"hit-area-Asan-listed-off","patch_version":"b12b9b90616d09b2","proposal":"hit-area","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":1,"result":"FAIL","seconds":4.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":2,"result":"FAIL","seconds":3.4,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":3,"result":"FAIL","seconds":3.44,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":4,"result":"FAIL","seconds":3.75,"failure":"FAIL: asserts failed"}
