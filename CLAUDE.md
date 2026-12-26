@@ -129,4 +129,7 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   at most. The scripts write it: don't add to it by hand.
 - Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run.
 
+`daily/web-tests.ps1` starts Chromium's test runner for all three scripts. It logs a test browser that hangs on exit instead of
+waiting for it, and missing, old or incomplete results count as not run, never as passed.
+
 After changing any of these scripts, run `pwsh tools/test-flaky.ps1`. It needs no Chromium.

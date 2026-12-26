@@ -16,6 +16,7 @@ $inc = 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
 $rev = git -C $src rev-parse "HEAD~$Total"; if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
 Set-ProposalFeatures $src
+. "$inc/daily/web-tests.ps1"
 . "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
 $vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
@@ -48,50 +49,9 @@ function Set-Suites($suites) {
 function Suite($prefix, $bases, $flags) {
   [ordered]@{ prefix = $prefix; platforms = @('Linux', 'Mac', 'Win'); bases = @($bases); args = @($flags); expires = 'never'; owners = @('incubator@example.com') }
 }
-# Waits for run_web_tests itself, with its output in a file, not for its output pipe: a test browser that hangs on exit
-# (Windows can't end it) keeps holding the pipe, which stalled whole batches. Such a browser is logged, never hidden.
-# The arguments are joined with spaces, unquoted, so none may contain a space (an OutRoot with a space is refused).
-function Invoke-WebTests([string[]]$arguments, $dir) {
-  if ($arguments -match '\s') { throw "A run_web_tests argument has a space: $($arguments -match '\s')" }
-  New-Item -ItemType Directory -Force $dir | Out-Null
-  $log = "$dir/run_web_tests.log"; $script:runStart = $t0 = Get-Date
-  $p = Start-Process vpython3 -ArgumentList (@('third_party/blink/tools/run_web_tests.py') + $arguments) -NoNewWindow -PassThru `
-    -RedirectStandardOutput $log -RedirectStandardError "$log.err"
-  # While it runs, note each test browser's flags: a browser that hangs on exit may no longer show them.
-  $seen = @{}
-  $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
-  while (-not $p.WaitForExit(15000)) { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } }
-  $out = (Get-Content $log, "$log.err" -Raw -ErrorAction SilentlyContinue) -join "`n"
-  if ($out -match 'holding the OS lock') { return $out }   # another run's browsers aren't this run's
-  try {
-    $left = & $browsers
-    if ($left) { Start-Sleep 30; $left = & $browsers }   # browsers that close normally are gone by now
-    foreach ($c in $left) {
-      $line = $c.CommandLine ?? $seen[$c.ProcessId]
-      $suite = if ($line) { ([regex]::Matches($line, '--(enable|disable)-blink-features=\S+').Value -join ' ') } else { 'its flags are unknown' }
-      $note = "=== test browser hung on exit: content_shell $($c.ProcessId), started $($c.CreationDate.ToString('s')), $suite. Run: $dir"
-      Write-Host $note; Add-Content "$dir/hung-browsers.txt" $note
-    }
-  } catch { Write-Host "=== couldn't check for test browsers left running: $_" }
-  $out
-}
-# Missing, old or incomplete results count as not run, never as passed.
-function Assert-Complete($results, $out) {
-  $r = if ((Test-Path $results) -and (Get-Item $results).LastWriteTime -ge $script:runStart) { (Get-Content $results -Raw) -replace '^ADD_RESULTS\(|\);\s*$' | ConvertFrom-Json }
-  if (-not $r -or $r.interrupted) { throw "run_web_tests didn't run to the end: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
-}
 function Run-WebTests($target, $dir, [string[]]$prefixes, [string[]]$options = @()) {
-  $arguments = @('-t', $target, '--no-show-results', '--enable-leak-detection', '--exit-after-n-failures=1000000', '--exit-after-n-crashes-or-timeouts=1000000', "--results-directory=$dir", "--write-run-histories-to=$dir/layout-test-results/run_histories.json") +
-    @(if ($target -eq 'Asan') { '--additional-driver-flag=--no-sandbox', "--child-processes=$AsanJobs" }) +
-    @($options | Where-Object { $_ }) + @($prefixes | Where-Object { $_ } | ForEach-Object { "virtual/$_" })
-  Remove-Item -Recurse -Force "$dir/layout-test-results" -ErrorAction SilentlyContinue
-  do {
-    $out = Invoke-WebTests $arguments $dir
-    $busy = $out -match 'holding the OS lock'
-    if ($busy) { Start-Sleep 60 }
-  } while ($busy)
-  Assert-Complete "$dir/layout-test-results/full_results.json" $out
-  if (-not (Test-Path "$dir/layout-test-results/run_histories.json")) { throw "run_web_tests wrote no run histories: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
+  $out = Invoke-TestRunner $target $dir (@(if ($target -eq 'Asan') { '--additional-driver-flag=--no-sandbox', "--child-processes=$AsanJobs" }) +
+    @($options | Where-Object { $_ }) + @($prefixes | Where-Object { $_ } | ForEach-Object { "virtual/$_" }))
   ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
 }
 function Save-Slice($dir, $prefix, $dest, $p, $target, $side) {

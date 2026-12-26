@@ -28,6 +28,7 @@ param(
 )
 $meta = Get-Content "$Repo/$Proposal/patch/patch.json" -Raw | ConvertFrom-Json
 . "$PSScriptRoot/flaky.ps1"
+. "$PSScriptRoot/web-tests.ps1"
 Set-ProposalFeatures $Chromium
 $own = "wpt_internal/$Proposal"
 # The version that's built here. While a patch is being written, its branch is checked out and the published file is older.
@@ -47,20 +48,9 @@ function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [strin
   # One run_web_tests run. Its results are in $dir/layout-test-results, with every attempt in run_histories.json.
   # ASan builds on Windows fail to start sandboxed child processes (ICU won't load), so they run unsandboxed, and with
   # a worker per core every ASan content_shell crashes at startup, so they run 8 at a time.
-  $arguments = @('-t', $target, '--no-show-results', '--enable-leak-detection', "--results-directory=$dir",
-    "--write-run-histories-to=$([IO.Path]::GetFullPath("$dir/layout-test-results/run_histories.json", $PWD.Path))") +
-    @(Get-FeatureArgs $meta $side | ForEach-Object { "--additional-driver-flag=$_" }) +
+  $out = Invoke-TestRunner $target $dir (@(Get-FeatureArgs $meta $side | ForEach-Object { "--additional-driver-flag=$_" }) +
     @(if ($target -eq 'Asan' -and $IsWindows) { '--additional-driver-flag=--no-sandbox', '--child-processes=8' }) +
-    @($options | Where-Object { $_ }) + @($tests | Where-Object { $_ })
-  # Never read an earlier run's results: clear them, and wait for any other web test run (they share server ports).
-  Remove-Item -Recurse -Force "$dir/layout-test-results" -ErrorAction SilentlyContinue
-  do {
-    $out = vpython3 third_party/blink/tools/run_web_tests.py @arguments 2>&1 | Out-String
-    $busy = $out -match 'holding the OS lock'
-    if ($busy) { Start-Sleep 60 }
-  } while ($busy)
-  if (-not (Test-Path "$dir/layout-test-results/full_results.json")) { throw "run_web_tests didn't run: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
-  if (-not (Test-Path "$dir/layout-test-results/run_histories.json")) { throw "run_web_tests didn't record its attempts" }
+    @($options | Where-Object { $_ }) + @($tests | Where-Object { $_ }))
   Save-Attempts (Read-Attempts "$dir/layout-test-results/run_histories.json") @{ label = "$Proposal-$target-$side"; proposal = $Proposal; build = $target
     feature = $side.ToLower(); revision = $revision; patch_version = $patchVersion; options = "$options" }
   "$($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)".Trim()
@@ -101,6 +91,8 @@ function WebTests([string]$target, [string[]]$paths) {
     Set-ListedVerdicts $listed $tries.On $tries.Off
   }
   Set-ConfirmedVerdicts $items $Proposal $patchVersion $target $revision (Read-Confirmed)
+  # A hung browser can keep the runner's log from being read. The results themselves come from its files.
+  if (-not $summary) { $summary = "$(@($items | Where-Object status -ne 'skipped').Count) tests ran." }
   Get-GateResult $items $summary
 }
 

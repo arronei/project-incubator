@@ -6,7 +6,7 @@ attempts give, in turn, and the last one repeats; "10%" fails one run in ten, ev
 "message" the failure's message (or one per side). Like the real one, it retries unexpected failures 3 times when
 given folders or virtual suites, and not at all when every test is named.
 """
-import argparse, json, os, re, sys
+import argparse, json, os, re, subprocess, sys
 
 p = argparse.ArgumentParser()
 p.add_argument('-t'); p.add_argument('--no-show-results', action='store_true'); p.add_argument('--enable-leak-detection', action='store_true')
@@ -79,8 +79,10 @@ for t in tests:
     for x in parts[:-1]: node = node.setdefault(x, {})
     node[parts[-1]] = item; history += runs[t[0]]
 out = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results'); os.makedirs(out, exist_ok=True)
-json.dump({'tests': tree, 'interrupted': bool(os.environ.get('FAKE_INTERRUPTED'))}, open(os.path.join(out, 'full_results.json'), 'w'))
+if not os.environ.get('FAKE_NO_RESULTS'): json.dump({'tests': tree, 'interrupted': bool(os.environ.get('FAKE_INTERRUPTED'))}, open(os.path.join(out, 'full_results.json'), 'w'))
 if a.write_run_histories_to: json.dump({'version': 1, 'run_histories': history}, open(a.write_run_histories_to, 'w'))
 json.dump(counts, open(counts_file, 'w'))
 print(f'{len(tests) - bad} tests ran as expected, {bad} didn\'t:' if bad else f'All {len(tests)} tests ran as expected.')
-sys.exit(bad)
+# Like a test browser that hangs on exit: it still holds this run's output when the run is over.
+if os.environ.get('FAKE_HUNG'): subprocess.Popen([sys.executable, '-c', f'import time; time.sleep({float(os.environ["FAKE_HUNG"])})'])
+sys.stdout.flush(); sys.exit(bad)

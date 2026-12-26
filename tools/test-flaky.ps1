@@ -199,6 +199,17 @@ $gates = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Ski
 Check 'version from the published file' $gates.works.patch_version (Get-PatchVersion "$repo/two/patch/two.patch")
 foreach ($g in 'works', 'memory', 'regressions') { Check "clean $g ($($gates[$g].detail))" $gates[$g].ok $true }
 Check 'clean: one run a gate' (@(Get-Content "$env:FAKE_SCENARIO.log").Count) 3
+# A test browser that hangs on exit doesn't hold up the checks, and results that are missing, old or incomplete aren't a pass.
+$env:FAKE_HUNG = '300'; $clock = [Diagnostics.Stopwatch]::StartNew()
+$g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory, regressions
+$env:FAKE_HUNG = $null
+Check 'hung browser: results kept, no waiting' "$($g.works.ok) $($clock.Elapsed.TotalSeconds -lt 120)" 'True True'
+foreach ($k in 'FAKE_INTERRUPTED', 'FAKE_NO_RESULTS') {
+  Set-Item "env:$k" '1'
+  $g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory
+  Remove-Item "env:$k"
+  foreach ($n in 'works', 'regressions') { Check "$k $n isn't a pass" "$($null -eq $g.$n.ok) $($g.$n.detail -match "Couldn't run.*to the end")" 'True True' }
+}
 & "$copy/daily/save-results.ps1" -PatchDir "$repo/two/patch" -Gates $gates -Revision $base -Ran ([datetime]::UtcNow.ToString('o'))
 Check 'clean: nothing to repeat' (& "$copy/daily/repeat-flaky.ps1" -Proposal two -Chromium $src -ProposalRepos $repo -NoPush) 'Nothing to check: no unsteady tests in the results for this build.'
 
