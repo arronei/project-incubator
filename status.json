@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T12:26:46Z",
+  "updated": "2026-12-26T14:29:10Z",
   "chromium": {
     "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
     "date": "2026-12-25T01:34:22-08:00"
@@ -15,7 +15,7 @@
     "note": "66 patches applied together"
   },
   "attention": [
-    "json-templates: spec and tests changed since its patch was made"
+    "richtext-attribute: spec and tests changed since its patch was made"
   ],
   "proposals": [
     {
@@ -247,10 +247,10 @@
           "total": 183
         },
         "memory": {
-          "ok": false,
-          "detail": "112 tests ran as expected, 1 didn't: New failures: wpt_internal/collector-element/linked-paste.https.html",
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 113 of 113 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T03:00:28.0243099Z",
+          "ran": "2026-12-26T14:00:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "regressions": {
@@ -3176,6 +3176,13 @@
           "passed": 133,
           "total": 133
         },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 1204 of 1252 tests ran as expected; 48 didn't: 47 also fail with every proposal feature off and 1 is caused by other patches in the build. 1 crash in Chromium's debug checks is in Chromium's own list of expected crashes. 1 test was flaky.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "review": {
           "ok": true,
           "detail": "New C++ parsing of page-controlled text: the tokenizers scan the code text of `<code highlight>` elements. They are plain index loops over a WTF::String that read only inside the range being scanned (lookahead goes through `At(i, end)`, which returns 0 past the end), with std::array tables, no recursion beyond one level of embedding (HTML into CSS/JS/JSON), and roughly linear time; code text is capped at 1 MiB. Token offsets are clamped to each Text node and to the painted fragment before use. Tokens are cached in a Document supplement keyed by WeakMember element and Text, so removed nodes are dropped by GC; no raw pointers are kept. No script runs during style, layout, paint or copy; nothing crosses origins or processes. The copied HTML holds only resolved colors and decoration values, not the token category or language, and is built with the existing attribute-value escaping. `::token()` keys use U+0000 as the category/language separator, which CSS cannot produce (the CSS tokenizer turns NUL into U+FFFD), so a selector can't forge a language key.",
@@ -3333,10 +3340,10 @@
           "total": 252
         },
         "memory": {
-          "ok": false,
-          "detail": "433 tests ran as expected, 8 didn't: 7 of them also fail without the feature. New failures: wpt_internal/json-enctype/json-values.https.html",
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 434 of 442 tests ran as expected; 8 didn't, and all of those also fail with every proposal feature off. 1 crash in Chromium's debug checks is in Chromium's own list of expected crashes.",
           "minutes": null,
-          "ran": "2026-12-26T01:40:29.7365554Z",
+          "ran": "2026-12-26T14:00:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "regressions": {
@@ -3372,18 +3379,32 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 262,
-        "total": 262
+        "passed": 263,
+        "total": 263
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "262/262 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: All 20 tests ran as expected.",
+          "detail": "263/263 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: All 20 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T08:45:00Z",
+          "ran": "2026-12-26T14:00:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-          "passed": 262,
-          "total": 262
+          "passed": 263,
+          "total": 263
+        },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 330 of 330 tests ran as expected. 1 crash in Chromium's debug checks is in Chromium's own list of expected crashes.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "All 312 tests ran as expected.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "review": {
           "ok": true,
@@ -3393,16 +3414,16 @@
       },
       "verified": null,
       "flag": "JsonTemplates",
-      "needs": "update",
-      "changed": "spec and tests",
-      "note": "Spec and tests changed since the patch was made",
+      "needs": null,
+      "changed": null,
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "json-templates/spec/",
       "demo": "json-templates/demo/",
       "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
       "built_on": "Cloud",
-      "written": "2026-12-26T06:04:58Z",
-      "tested": "2026-12-26T08:45:00Z"
+      "written": "2026-12-26T11:11:59Z",
+      "tested": "2026-12-26T14:00:00Z"
     },
     {
       "family": "HTML",
@@ -3458,7 +3479,7 @@
           "ok": false,
           "detail": "145/147 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 5 tests ran as expected, 3 didn't: New failures: wpt_internal/link-delegation/delegation.html, wpt_internal/link-delegation/edge-cases.html, wpt_internal/link-delegation/events.html",
           "minutes": null,
-          "ran": "2026-12-26T10:30:00Z",
+          "ran": "2026-12-26T14:00:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 145,
           "total": 147
@@ -3486,8 +3507,8 @@
       "demo": "link-delegation/demo/",
       "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
       "built_on": "Cloud",
-      "written": "2026-12-25T19:16:21Z",
-      "tested": "2026-12-26T10:30:00Z"
+      "written": "2026-12-26T11:11:59Z",
+      "tested": "2026-12-26T14:00:00Z"
     },
     {
       "family": "HTML",
@@ -3510,10 +3531,10 @@
           "total": 211
         },
         "memory": {
-          "ok": false,
-          "detail": "126 tests ran as expected, 3 didn't: 2 of them also fail without the feature. New failures: wpt_internal/linked-form-controls/paste.https.html",
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 126 of 128 tests ran as expected; 2 didn't, and all of those also fail with every proposal feature off. 4 crashes in Chromium's debug checks are in Chromium's own list of expected crashes.",
           "minutes": null,
-          "ran": "2026-12-26T03:00:23.8605798Z",
+          "ran": "2026-12-26T14:00:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "regressions": {
@@ -3652,6 +3673,13 @@
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 126,
           "total": 126
+        },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 612 of 614 tests ran as expected; 2 didn't, and all of those also fail with every proposal feature off. 3 crashes in Chromium's debug checks are in Chromium's own list of expected crashes.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "review": {
           "ok": true,
@@ -3813,6 +3841,13 @@
           "passed": 234,
           "total": 234
         },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 334 of 341 tests ran as expected; 7 didn't: 6 also fail with every proposal feature off and 1 is caused by other patches in the build.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "review": {
           "ok": true,
           "detail": "No new IPC beyond a new value in the existing FormControlType mojom enum (handled in every switch found; autofill treats it as non-fillable). Values are parsed with the existing ParseToDecimalForNumberType and Decimal arithmetic. The symbol count is no longer capped (the spec sets no limit), so a page can build a large shadow tree with a huge max, as it could with script; the double-to-size conversions are clamped to an int before the cast. Shadow DOM is only mutated from value, attribute, pointer-event and task paths, not during style or layout: rating-preview: none ends a preview from a posted task (weak persistent) after style recalc. AdjustStyle on the symbol elements only rewrites content and color in the builder. Events (input, change, and the clear button's trusted beforeinput) fire from user input only; picking ignores untrusted and label-forwarded clicks. GC members (shadow parts, radios, the owner back-pointer of the accessible items) are Member<> / HeapVector and traced. Nothing cross-origin.",
@@ -3904,6 +3939,13 @@
           "passed": 194,
           "total": 194
         },
+        "memory": {
+          "ok": null,
+          "detail": "partly run. No memory errors and no leaks under AddressSanitizer in the patch's own 12 web test files, in a build with other patches and all their features on. The existing Chromium tests that this check also covers (the regression folders) haven't been run under AddressSanitizer yet.",
+          "minutes": null,
+          "ran": "2026-12-26T14:20:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "review": {
           "ok": true,
           "detail": "No new IPC and nothing cross-origin. The only new parsing is the masked-character property (an ident or a CSS string, through the standard helpers), stored as an AtomicString; LayoutText builds the masked text with StringBuilder and records offset-map entries wherever a mask's length differs from the cluster it replaces, as it already did for clusters. The state is a lazily created garbage-collected RevealState traced from HTMLInputElement; the reveal event task holds the input and event with WrapPersistent, as popovers do. Script (beforereveal) runs only where events already fire or at the top of an operation before anything changes: the blur dispatch, the reveal button's click and the field's keydown default handlers, the revealed and value setters (before the value changes), form reset after the reset event and before the controls reset (the list is copied first, as before), PrepareForSubmission just before the submit event, form.submit() before the submission is scheduled, the visibility change before visibilitychange, and the reveal event task. Paths in the middle of DOM or value changes (ParseAttribute, UpdateType, DisabledAttributeChanged, RemovedFrom, SetValue) only change state and defer beforereveal to the task; they never run script. The keydown handler updates the style and layout tree to see whether the button is rendered, outside style and layout. The rule that an autofilled value can't be shown until the user edits it no longer depends on IsAutofilled() alone: the field keeps its own flag, set by every fill, by a clone and by autofill's paste, and cleared only by an edit by the user. Suggested values are always masked. Independent review of the whole patch: ok, by reading the code; no memory-safety problem, no script at an unsafe time and no path in normal use that shows a filled-in value in the clear. It found one contrived way around the rule, which needs a page that moves the focus while autofill pastes (see the known gaps).",
@@ -3936,12 +3978,19 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "1,690/1,690 proposal tests on Chromium 82d80ef58c, in a one-off build together with the range-multiple-v2 patch, not alone. drag.html needs more than the runner's 60 seconds, so it ran with a longer limit. web_tests: 34 of the patch's 39 own test files passed; New failures: wpt_internal/richtext-attribute/drag.html, wpt_internal/richtext-attribute/editing.html, wpt_internal/richtext-attribute/keyboard.html, wpt_internal/richtext-attribute/links.html, wpt_internal/richtext-attribute/typing-markdown.html. These five pass in the full browser. Memory safety (ASan) and performance haven't been run.",
+          "detail": "1,690/1,690 proposal tests on Chromium 82d80ef58c, in a one-off build together with the range-multiple-v2 patch, not alone. drag.html needs more than the runner's 60 seconds, so it ran with a longer limit. web_tests: 34 of the patch's 39 own test files passed; New failures: wpt_internal/richtext-attribute/drag.html, wpt_internal/richtext-attribute/editing.html, wpt_internal/richtext-attribute/keyboard.html, wpt_internal/richtext-attribute/links.html, wpt_internal/richtext-attribute/typing-markdown.html. These five pass in the full browser. Performance hasn't been run.",
           "minutes": null,
           "ran": "2026-12-26T04:16:00Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 1690,
           "total": 1690
+        },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors under AddressSanitizer: 36 proposal test files, the patch's own 39 web test files and 3,849 of Chromium's editing and form tests. Leak checking was off, and so was the check for a class defined twice (Chromium itself has one in this kind of build, media::VaapiDmaBufVideoFrameMapper). It ran on the patch alone, in a content_shell with Chromium's debug checks (DCHECKs) on. In that build, 1,688 of 1,690 proposal tests passed (the other 2 need a clipboard permission that content_shell doesn't give), 34 of the 39 own files (the same five fail as under Works) and 3,828 of the 3,849 existing tests (the same 21 fail without the patch). Two debug checks failed, both also with the feature off: one in four of Chromium's input-events-get-target-ranges-deleting-in-list-items tests, which Chromium lists as expected crashes (crbug.com/1462168), and a font check (last_resort_fallback) as the browser closes.",
+          "minutes": 88,
+          "ran": "2026-12-26T13:40:08Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e"
         },
         "regressions": {
           "ok": true,
@@ -3958,9 +4007,9 @@
       },
       "verified": "2026-12-26T04:16:00Z",
       "flag": "RichTextAttribute",
-      "needs": null,
-      "changed": null,
-      "note": "",
+      "needs": "update",
+      "changed": "spec and tests",
+      "note": "Spec and tests changed since the patch was made",
       "separate": true,
       "spec": "richtext-attribute/spec/",
       "demo": "richtext-attribute/demo/",
@@ -4157,10 +4206,10 @@
           "total": 300
         },
         "memory": {
-          "ok": false,
-          "detail": "421 tests ran as expected, 7 didn't: 4 of them also fail without the feature. New failures: wpt_internal/tabs-element-v2/focus.html, wpt_internal/tabs-element-v2/examples.html, wpt_internal/tabs-element-v2/keyboard.html",
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 424 of 428 tests ran as expected; 4 didn't, and all of those also fail with every proposal feature off.",
           "minutes": null,
-          "ran": "2026-12-25T20:34:08.4773693Z",
+          "ran": "2026-12-26T14:00:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "regressions": {
@@ -4209,6 +4258,13 @@
           "passed": 127,
           "total": 127
         },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 293 of 298 tests ran as expected; 5 didn't, and all of those also fail with every proposal feature off. 1 crash in Chromium's debug checks is in Chromium's own list of expected crashes.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "review": {
           "ok": true,
           "detail": "No new IPC or browser-process code. All state is per document (ToastController, GC-traced; the origin element is a WeakMember). Script reentrancy: hiding toasts that timed out fires toggle events, so the timed-out list is collected first and each toast is checked again before it is hidden; stale entries (moved to another document, no longer a toast or open) are dropped at each step. The trial layout of waiting toasts runs no script. Escape handling and holding by pointer only act on trusted events. Display times are whole seconds, so the timing leaks little. Toasts can cover content above modal dialogs (spoofing risk is the same as any popover the page draws itself). Independent review: ok for an experiment (one fix: moved toasts kept their implicit anchor). Displayed toasts escape the inertness of a modal dialog or fullscreen element only for themselves and their subtree; the inert attribute and interactivity: inert still apply, and no cross-origin capability is added. The spec lets a page put interactive content over its own modal dialog or a fullscreened cross-origin iframe, which is low risk because the fullscreen notice names the embedding page. Escape closes a toast only for trusted events and doesn't change close-watcher activation; announcements use ariaNotify's existing path and permissions policy, with no further rate limit.",
@@ -4248,6 +4304,13 @@
           "passed": 110,
           "total": 110
         },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 117 of 119 tests ran as expected; 2 didn't, and all of those also fail with every proposal feature off.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "review": {
           "ok": true,
           "detail": "No new IPC, no parsing of untrusted input beyond attribute keyword comparison (EqualIgnoringAsciiCase, AtomicString equality), no arithmetic or buffers. Script runs only where it already can: the input and change events are dispatched from activation behavior after the click event, as a checkbox does, never during style or layout. Group enforcement removes the pressed attribute of other buttons from ParseAttribute and from InsertedInto, as HTMLDetailsElement's name groups already do (no synchronous script: custom element reactions and mutation records are queued). Form owner changes set a flag and enqueue a microtask bound with WrapWeakPersistent, so a collected button is never touched; the microtask copies the pending buttons into a HeapVector before it mutates attributes. Traversals copy into HeapVector<Member<>> before removing attributes. Accessibility reads the command target's muted, paused and fullscreen state through existing const getters. Nothing is cross-origin: groups are limited to one tree and one form owner. Independent review: ok. No memory-safety or cross-origin issues: group changes collect the affected buttons into garbage-collected vectors before changing them, the deferred form-owner check holds only a weak reference, and the patch follows the same attribute-changing pattern as <details name> at base. The only script it runs is the trusted input and change events after a toggle, and the only data it exposes (a form entry for a pressed, named button, and the accessibility pressed state) is already visible through the page's attributes.",
@@ -4280,9 +4343,9 @@
       "gates": {
         "works": {
           "ok": false,
-          "detail": "169/200 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 6 tests ran as expected, 5 didn't: New failures: wpt_internal/toolbar-element/disabled.html, wpt_internal/toolbar-element/fields.html, wpt_internal/toolbar-element/keyboard.html, wpt_internal/toolbar-element/more-fields.html, wpt_internal/toolbar-element/more-menu.html",
+          "detail": "169/200 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 10 tests ran as expected, 1 didn't: New failures: wpt_internal/toolbar-element/more-menu.html",
           "minutes": null,
-          "ran": "2026-12-26T10:30:00Z",
+          "ran": "2026-12-26T14:00:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 169,
           "total": 200
@@ -4310,8 +4373,8 @@
       "demo": "toolbar-element/demo/",
       "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
       "built_on": "Cloud",
-      "written": "2026-12-25T19:16:04Z",
-      "tested": "2026-12-26T10:30:00Z"
+      "written": "2026-12-26T11:11:59Z",
+      "tested": "2026-12-26T14:00:00Z"
     },
     {
       "family": "HTML",
@@ -13967,6 +14030,13 @@
           "passed": 82,
           "total": 82
         },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 392 of 392 tests ran as expected.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "regressions": {
           "ok": true,
           "detail": "378 tests ran as expected, 1 didn't: it passes unexpectedly, and did so in one of two runs with every proposal feature off.",
@@ -14084,39 +14154,45 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "43/43 proposal tests; web_tests: All 5 tests ran as expected.",
+          "detail": "43/43 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: All 5 tests ran as expected.",
           "minutes": null,
+          "ran": "2026-12-26T10:42:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 43,
           "total": 43
         },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 303 of 307 tests ran as expected; 4 didn't, and all of those also fail with every proposal feature off.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "regressions": {
           "ok": true,
-          "detail": "293 tests ran as expected, 7 didn't: 6 of them also fail without the feature.",
-          "minutes": null
+          "detail": "459 tests ran as expected, 5 didn't: they do the same with every proposal feature off.",
+          "minutes": null,
+          "ran": "2026-12-26T10:42:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "review": {
           "ok": true,
           "detail": "No new IPC, no cross-origin data, no new parsing of untrusted bytes in C++: the selector parser takes one more fixed identifier through the existing token stream. The new UA shadow element is owned by the shadow tree like the select's other UA elements, and InternalPopupMenu only reads it while writing the popup document (no stored raw pointers). Style is resolved synchronously in WriteDocument, which already runs with a clean layout tree; no script runs during it. The resolved sizes are doubles clamped to at least 0 and written as numbers into the popup's own script, and list_picker.js clamps the window to the available screen area (adjustWindowRect), so a page can't make the picker cover more than a long option already can. The popup page is the existing trusted chooser page.",
           "minutes": null
-        },
-        "memory": {
-          "ok": true,
-          "detail": "298 tests ran as expected, 7 didn't: 6 of them also fail without the feature.",
-          "minutes": null
         }
       },
-      "verified": "2026-12-26T00:34:31.5954778Z",
+      "verified": null,
       "flag": "NativePickerSize",
       "needs": null,
       "changed": null,
-      "note": "",
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "native-picker-size/spec/",
       "demo": "native-picker-size/demo/",
       "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Local",
-      "written": "2026-12-22T18:00:43Z",
-      "tested": "2026-12-26T00:34:31.5954778Z"
+      "built_on": "Cloud",
+      "written": "2026-12-26T10:35:38Z",
+      "tested": "2026-12-26T10:42:00Z"
     },
     {
       "family": "CSS",
@@ -23665,6 +23741,13 @@
           "passed": 170,
           "total": 170
         },
+        "memory": {
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 990 of 1000 tests ran as expected; 10 didn't, and all of those also fail with every proposal feature off.",
+          "minutes": null,
+          "ran": "2026-12-26T14:00:00Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "review": {
           "ok": true,
           "detail": "One new keyword-only CSS property parsed by the generated keyword path. The new code walks flat-tree ancestors and ranges of nodes already in the document, during selection, paint commit and editing operations that already require clean style and layout (the two editing hooks update layout first); it never passes a shadow root to FlatTreeTraversal, holds no raw pointers past the call, and adds one traced Member<Node> (the press node, cleared on mouse release and checked for isConnected before use) to SelectionController. A recursive call in SetNonDirectionalSelectionIfNeeded is bounded by an AutoReset guard. Text is built with StringBuilder from PlainText of sub-ranges whose order is checked before each range is made; DOM positions are only made from nodes in the range's own tree scope. No script runs during style or layout, no IPC, nothing crosses frames or origins, and copied text can only lose content, never gain any. Editing changes only widen a deletion to whole units inside the same editing host, or move an insertion point to just outside a unit. Independent review: ok. Every change reads or edits content in the selection's own document; flat-tree walks never leave it, and DOM ranges are mapped back to the shadow host, so text in a closed shadow root isn't exposed. The only references kept between events are traced Oilpan members, and a page that marks very large elements atomic slows selection only on its own page. Fixed before publishing: toString() could run past a range ending inside a skipped node, a stale press node from an old document could be used, and internal editing deletes (indent, lists, paragraph moves) no longer widen to whole units, so they can't lose a unit's content.",
@@ -23751,10 +23834,10 @@
           "total": 200
         },
         "memory": {
-          "ok": false,
-          "detail": "160 tests ran as expected, 3 didn't: 2 of them also fail without the feature. New failures: wpt_internal/tooltip-pseudo/edge-cases.html",
+          "ok": true,
+          "detail": "No memory errors and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 161 of 163 tests ran as expected; 2 didn't: 2 are caused by other patches in the build.",
           "minutes": null,
-          "ran": "2026-12-26T04:05:29.3804012Z",
+          "ran": "2026-12-26T14:00:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "regressions": {
