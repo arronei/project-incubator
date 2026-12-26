@@ -2,7 +2,7 @@
   "name": "Cloud",
   "server": "http://dashboard-host:8787",
   "note": "~/dashboard/status-note.txt",
-  "source": { "kind": "ninja-build", "log": "~/build-full.log", "results": "~/results/*.txt" },
+  "source": { "kind": "ninja-build", "log": "~/build-full.log", "results": "~/results/*.txt", "out": "~/chromium/src/out" },
   "cost": {
     "created": "2026-01-01T17:00:00Z",
     "per_hour_on": 0.10,

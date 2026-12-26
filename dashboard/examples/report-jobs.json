@@ -4,6 +4,7 @@
   "note": "~/dashboard/status-note.txt",
   "source": {
     "kind": "jobs",
+    "out": "~/src/chromium/src/out",
     "logs": ["~/src/logs/*.log", "~/src/results/batch.txt", "~/src/results/pt/*.txt", "~/src/results/wt/*/log.txt"]
   }
 }

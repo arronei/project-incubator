@@ -26,10 +26,11 @@ try {
   if ($LASTEXITCODE) { throw "$Proposal doesn't apply on $($Revision.Substring(0,10))" }
   python3 "$PSScriptRoot/../tools/stack-tree.py" switch | Out-Host
   if ($LASTEXITCODE) { throw "The Chromium checkout has uncommitted changes" }
+  & "$PSScriptRoot/move-locked.ps1" -Out out/Default | Out-Host   # files a frozen test browser holds
   autoninja -C out/Default chrome blink_tests | Out-Host
   $built = -not $LASTEXITCODE
   $skip = @()
-  if ($built -and -not $SkipAsan) { autoninja -C out/Asan blink_tests -j 16 | Out-Host; if ($LASTEXITCODE) { $skip += 'memory' } } elseif ($SkipAsan) { $skip += 'memory' }
+  if ($built -and -not $SkipAsan) { & "$PSScriptRoot/move-locked.ps1" -Out out/Asan | Out-Host; autoninja -C out/Asan blink_tests -j 16 | Out-Host; if ($LASTEXITCODE) { $skip += 'memory' } } elseif ($SkipAsan) { $skip += 'memory' }
   $now = (Get-Date).ToUniversalTime().ToString('o')
   if (-not $built) {
     $gates = [ordered]@{ works = @{ ok = $false; detail = "Doesn't build on Chromium $($Revision.Substring(0,10))"; minutes = 0 } }

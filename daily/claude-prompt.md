@@ -6,6 +6,7 @@ its page, and one that fails is flagged there and on the dashboard. Read
 `D:\src\project-incubator\status.json` was just written by the daily script. Each proposal with `needs` set is
 yours to handle:
 - `update`: the proposal's spec or tests changed since its patch was made. Bring the patch in line with them.
+  `changed` says which: `spec`, `tests`, or `spec and tests`.
 - `patch`: the proposal has no patch yet. Write the first one.
 
 Ignore the proposals in `D:\src\project-incubator\config\drafts.txt`. Their specs are still being drafted, so they aren't
@@ -36,7 +37,9 @@ For that proposal:
      properties and code in backticks. `fill-readme.ps1` escapes stray `<tags>` and splits a dense paragraph into
      bullets, but only as a fallback.
    - `proposal_commit`: `git log -1 --format=%H -- <proposal>/spec <proposal>/tests` in the proposal repo.
-     The health page flags "Spec or tests changed" for any spec or tests commit after it, until someone compares.
+     The health page flags "Spec changed" or "Tests changed" for any spec or tests commit after it, until someone
+     compares. Publishing after a full test pass moves it by itself when the patch's code was updated after the spec
+     commit, and records the tests that passed as `tests_commit` (`record-spec-version.ps1`).
      When a spec edit only writes down what the patch already does (often a fix backported to the spec), or only
      rewords it, compare the patch with the new text and, if it matches, move `proposal_commit` to that commit without
      changing the patch or `written`: the flag clears and the test results stay current. If the commit also changed
@@ -59,7 +62,8 @@ For that proposal:
    Build `out\Default` (`chrome blink_tests`), then run
    `D:\src\project-incubator\daily\gates.ps1 -Proposal <proposal> -Repo <proposal repo> -Skip memory,performance`. It
    checks that the feature works, breaks no existing tests and has a passing security review. Fix what fails and run
-   it again. Don't weaken a test or a check to get a pass.
+   it again. Don't weaken a test or a check to get a pass. A test marked unsteady counts as a failure: find out why it
+   doesn't pass every time, in the test and in the patch, rather than running it until it passes.
 6. Publish once `works` passes: save the results with `daily/save-results.ps1 -PatchDir <proposal>/patch -Gates
    <gates.ps1's output> -Revision <chromium revision>`, which writes `gates` in `patch.json` and every test behind them
    in `results.json`; memory safety and performance show as Pending until step 7. Then set `chromium_revision`,

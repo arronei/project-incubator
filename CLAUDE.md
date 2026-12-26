@@ -66,7 +66,7 @@ Each proposal's patch is one commit on the Chromium branch `incubator/<proposal>
 
 Each proposal's patches live beside it in its proposal repo, for example
 `D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `<proposal>.patch` (from `git format-patch -1 --output=<file> incubator/<proposal>`;
-git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit, and the daily results),
+git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit and tests_commit: the spec it matches and the tests it last passed, and the daily results),
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
 Each proposal repo has one `diff/index.html` (identical in both repos) that shows any patch side by side with a file list:
 `https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. The patch README links to it (`{{DIFF_URL}}`).
@@ -118,3 +118,26 @@ The weekly run (Sundays, `run.ps1 -Weekly`) moves to the latest Chromium, builds
 every check on every patch. Other days stay on that Chromium: a new or changed patch gets every check, and the others
 run their own tests (`works`). Performance reruns only when a patch changes. A patch that stops building or conflicts
 is held back and its last version that built stays in the build.
+### Flaky tests
+Chromium's test runner tries a failed test up to three more times. A pass on a retry doesn't clear a test here, because a patch
+can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by `gates.ps1`, `fast-pass.ps1` and `repeat-flaky.ps1`:
+- **unsteady**: failed, then passed. It counts against the patch until it's shown to be just as flaky without the patch.
+- A test that fails every time is a **known failure** only if it also fails four times out of four, in the same way, with every
+  proposal off, or passes with only this proposal on.
+- A crash, memory error or leak on any attempt is a failure, also when it happens with every proposal off, because the patches' code
+  is still in that build. The one exception is the same crash in plain Chromium, found by `repeat-flaky.ps1`. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
+- Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
+- "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
+  off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
+- `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it. **flaky in Chromium** (doesn't
+  count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
+  10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches
+  (`-PlainTarget`). Anything worse is **less steady**, which counts.
+- Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
+  at most. The scripts write it: don't add to it by hand.
+- Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run.
+
+`daily/web-tests.ps1` starts Chromium's test runner for all three scripts. It logs a test browser that hangs on exit instead of
+waiting for it, and missing, old or incomplete results count as not run, never as passed.
+
+After changing any of these scripts, run `pwsh tools/test-flaky.ps1`. It needs no Chromium.

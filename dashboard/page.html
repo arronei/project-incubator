@@ -88,23 +88,30 @@
     return d;
   };
 
+  // A note counts only until the next piece of work ends. After that it describes something that is over.
+  const fresh = c => c.hand?.at && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.hand.at > (c.ended || 0));
+  const noted = c => fresh(c) && c.hand.now && !/^(idle|nothing|none|paused|on hold|waiting)\b/i.test(c.hand.now);
+
   function status(c) {
     if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
     if (c.off && !(c.received > c.off)) return ["soft", "Off", "off"];
     if (now - c.received > 75) return ["warn", "Not reporting", "warn"];
-    if (c.state === "failed") return ["bad", "✗ Failed", "bad"];
+    if (c.state === "failed" && !c.busy) return ["bad", "✗ Failed", "bad"];
     if (c.state === "unknown") return ["warn", "● Unclear", "warn"];
     if (c.state === "working") return c.active && now - c.active > 1200 ? ["warn", "● Gone quiet", "warn"] : ["ok", "● Working", ""];
-    return c.hand?.now ? ["ok", "● Working", ""] : ["soft", "Idle", "off"];
+    return c.busy || noted(c) ? ["ok", "● Working", ""] : ["soft", "Idle", "off"];
   }
 
   function work(c) {
-    const out = [], byHand = c.state !== "working" && c.hand?.now;
+    const out = [], byHand = c.state !== "working" && noted(c);
     if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
-    out.push(el("p", byHand ? "soft" : "headline", c.headline || ""));
+    else if (c.busy) out.push(el("p", "headline", "Running tests or checks that have no log here"));
+    const hands = byHand || c.busy;   // then "Nothing running" would only be about the logs
+    if (!hands || c.headline !== "Nothing running") out.push(el("p", hands ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
+    if (!byHand && noted(c)) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
     if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
-    if (c.state !== "working" && c.ended) out.push(el("p", "soft", `Ended ${at(c.ended)}`));
+    if (c.state !== "working" && c.ended) out.push(el("p", "soft", `${hands ? "That ended" : "Ended"} ${at(c.ended)}`));
     const p = c.progress;
     if (p?.total && c.state === "working") {
       const share = Math.min(100, 100 * p.done / p.total), fill = el("i");
@@ -125,7 +132,7 @@
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
     else out.push(...list("To look at", "fails", fails));
-    const next = [...(c.hand?.next || []), ...(c.next || [])];
+    const next = [...(fresh(c) && c.hand.next || []), ...(c.next || [])];
     out.push(...list("Up next", "", next.map(n => el("li", "", n))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;
@@ -202,9 +209,20 @@
       }
     }
   }
+  // Load the page again when a newer version of it is on the server, so an open tab never keeps an old one.
+  let version;
+  async function renew() {
+    try {
+      const r = await fetch("./", { cache: "no-store", signal: AbortSignal.timeout(8000) }), text = r.ok && await r.text();
+      if (text && version && text !== version) location.reload();
+      version ||= text;
+    } catch {}
+  }
+  renew();
+  setInterval(() => document.hidden || renew(), 60000);
   tick();
   setInterval(() => document.hidden || tick(), 5000);
-  document.addEventListener("visibilitychange", () => document.hidden || tick());
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renew(); } });
 }
 </script>
 </body>
