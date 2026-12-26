@@ -124,7 +124,9 @@ if (-not $DetectOnly) {
     Invoke-Git checkout -q --detach
     if ($NewChromium) { Invoke-Git fetch -q origin main; Invoke-Git branch -q -f main origin/main }
     $revision = git rev-parse main
-    $synced = -not $NewChromium
+    # Dependencies follow main: synced when main hasn't moved since the last sync (run-full3.ps1 shares the marker).
+    $syncMarker = Join-Path $Chromium '.git/incubator/synced'
+    $synced = (Get-Content $syncMarker -ErrorAction SilentlyContinue) -eq $revision
     $build.state = 'ok'; $build.note = ''
 
     # 3. Each patch on its own: does it still apply to this Chromium?
@@ -205,6 +207,7 @@ if (-not $DetectOnly) {
         if (-not $LASTEXITCODE) { break }
         # A patch that conflicts with the ones before it is held back, and the rest go on.
         $clash = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
+        if ($clash -and $use.Contains($clash) -and -not $use[$clash]) { $use.Remove($clash); continue }   # absent, and even its names don't apply: leave it out entirely
         if (-not $clash -or -not $use[$clash]) { Write-Host $out; $stack.state = 'conflicts'; $attention.Add('Some patches don''t apply together: see the All patches together tile'); return $false }
         $stack.conflicts = @($stack.conflicts) + $clash
         Hold-Back $clash 'conflicts with another patch'
@@ -212,9 +215,13 @@ if (-not $DetectOnly) {
       $stack.state = if ($stack.conflicts) { 'conflicts' } else { 'ok' }
       $stack.note = "$(@($names | Where-Object { $use[$_] }).Count) patches applied together"
       python3 $stackTree cost | Out-Host
+      git -C $Chromium checkout -q -- third_party/blink/web_tests/VirtualTestSuites   # a killed test run's scratch change would stop the switch
       python3 $stackTree switch | Out-Host
       if ($LASTEXITCODE) { throw 'The Chromium checkout has uncommitted changes' }
-      if (-not $script:synced) { gclient sync -D --no-history | Out-Host; if ($LASTEXITCODE) { throw 'gclient sync failed' }; $script:synced = $true }
+      if (-not $script:synced) {
+        gclient sync -D --no-history | Out-Host; if ($LASTEXITCODE) { throw 'gclient sync failed' }
+        New-Item -ItemType Directory -Force (Split-Path $syncMarker) | Out-Null; Set-Content $syncMarker $revision; $script:synced = $true
+      }
       $true
     }
     # Compile the stack. Returns $null when it builds, else the errors' places as file:line.

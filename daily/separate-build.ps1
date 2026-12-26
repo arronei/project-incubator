@@ -22,7 +22,8 @@ $files = @(foreach ($d in @($meta.depends_on | Where-Object { $_ })) {
 Push-Location $Chromium
 try {
   # Moves the checkout straight from the last build's stack to this one, so only files that differ compile again.
-  python3 "$PSScriptRoot/../tools/stack-tree.py" make --base $Revision @files | Out-Null
+  $local = @(if ($IsWindows) { Get-ChildItem "$PSScriptRoot/../config/local-tree/*.diff" | ForEach-Object { '--local'; $_.FullName } })   # as run.ps1
+  python3 "$PSScriptRoot/../tools/stack-tree.py" make --base $Revision @local @files | Out-Null
   if ($LASTEXITCODE) { throw "$Proposal doesn't apply on $($Revision.Substring(0,10))" }
   python3 "$PSScriptRoot/../tools/stack-tree.py" switch | Out-Host
   if ($LASTEXITCODE) { throw "The Chromium checkout has uncommitted changes" }

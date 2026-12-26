@@ -51,6 +51,8 @@ try {
   # The old way left the mouse fix uncommitted in the tree; stack-tree.py adds it to the stack (--local), and its
   # switch stops on any uncommitted change.
   if ((@(git diff --name-only) -join ',') -eq 'ui/platform_window/win/win_window.cc') { git checkout -q -- ui/platform_window/win/win_window.cc }
+  # A test run that was killed leaves its scratch suites file changed, which would stop every switch from now on.
+  git checkout -q -- third_party/blink/web_tests/VirtualTestSuites
   $env:INCUBATOR_BASE = $rev   # fast-pass.ps1: the stack is one commit, so HEAD~N is no longer the Chromium base
   for ($attempt = 1; $attempt -le 6; $attempt++) {
     $list = @($all | ? { $_.name -notin $dropped.Keys })
@@ -60,14 +62,23 @@ try {
     $out = python "$inc\tools\stack-tree.py" make --base $rev --local "$inc\config\local-tree\no-cursor-warp.diff" @absent @($all.file) 2>&1 | Out-String
     if ($LASTEXITCODE) {
       $bad = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
-      if (-not $bad -or $bad -in $dropped.Keys) { $out; throw 'stacking failed, no patch to drop' }
+      if (-not $bad) { $out; Set-Health 'failed' "The patches don't stack on Chromium $short"; throw 'stacking failed, no patch to drop' }
+      # Already absent, and even its names don't apply: leave it out entirely (the shared headers then compile again).
+      if ($bad -in $dropped.Keys) { "patch $bad left out entirely: its names don't apply either"; $all = @($all | ? name -ne $bad); continue }
       "patch $bad doesn't apply: $(($out -split "`n" | ? { $_ -match 'conflict|error' } | select -Last 2) -join ' ')"
       $dropped[$bad] = "doesn't apply on Chromium $short"
       continue
     }
     python "$inc\tools\stack-tree.py" cost | Select-Object -First 5
-    python "$inc\tools\stack-tree.py" switch; if ($LASTEXITCODE) { throw 'The Chromium checkout has uncommitted changes' }
-    if (-not $NoSync -and -not $synced) { gclient sync -D --no-history; if ($LASTEXITCODE) { throw 'gclient sync failed' }; $synced = $true }
+    python "$inc\tools\stack-tree.py" switch
+    if ($LASTEXITCODE) { git status --short | Select-Object -First 20; Set-Health 'failed' "The Chromium checkout has uncommitted changes; the build didn't start"; throw 'The Chromium checkout has uncommitted changes' }
+    # Dependencies follow main: synced when main moved since the last sync (also by run.ps1, which shares this checkout).
+    $marker = "$src\.git\incubator\synced"
+    if (-not $synced -and (Get-Content $marker -ErrorAction SilentlyContinue) -ne $rev) {
+      gclient sync -D --no-history; if ($LASTEXITCODE) { throw 'gclient sync failed' }
+      New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null; Set-Content $marker $rev
+    }
+    $synced = $true
     Set-Health 'running' "Building $($list.Count) patches together on Chromium $short, started $($started.ToString('u'))" "$($list.Count) patches applied together"
     "=== build Default $(Get-Date -Format s)"
     & "$inc/daily/move-locked.ps1" -Out out/Default   # files a frozen test browser holds
@@ -83,6 +94,7 @@ try {
     }
     break
   }
+  if ($attempt -gt 6) { Set-Health 'failed' "The all-patches build failed 6 times on Chromium $short"; throw 'build failed 6 times' }
   "=== dropped: $(($dropped.GetEnumerator() | % { "$($_.Key): $($_.Value)" }) -join '; ')"
   "=== build Asan $(Get-Date -Format s)"
   & "$inc/daily/move-locked.ps1" -Out out/Asan
@@ -94,7 +106,7 @@ Set-Health 'running' "Built on Chromium $short; running each patch's checks" "$(
 $names = @($list.name)
 for ($i = 0; $i -lt $names.Count; $i += $Batch) {
   $chunk = $names[$i..([Math]::Min($i + $Batch, $names.Count) - 1)]
-  pwsh -NoProfile -File D:\src\.tmp\fast-pass.ps1 -Names ($chunk -join ',') -OutRoot "D:\src\.tmp\fast-run3\b$([math]::Floor($i / 10) + 1)" -Offset $i -Total $names.Count
+  pwsh -NoProfile -File "$inc\daily\fast-pass.ps1" -Names ($chunk -join ',') -OutRoot "D:\src\.tmp\fast-run3\b$([math]::Floor($i / 10) + 1)" -Offset $i -Total $names.Count
 }
 $mins = [math]::Round(((Get-Date).ToUniversalTime() - $started).TotalMinutes)
 Push-Location $inc
