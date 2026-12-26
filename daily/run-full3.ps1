@@ -29,11 +29,9 @@ Push-Location $src
 try {
   if (-not $NoSync) {
     "=== sync $(Get-Date -Format s)"
-    # Yesterday's build fixes sit uncommitted in the tree; every one is in the published patches (checked 2026-12-25).
-    git am --abort 2>$null; git reset -q --hard HEAD
-    git checkout -q main; if ($LASTEXITCODE) { throw 'checkout main failed' }
-    git pull -q --rebase origin main; if ($LASTEXITCODE) { throw 'pull failed' }
-    gclient sync -D --no-history; if ($LASTEXITCODE) { throw 'gclient sync failed' }
+    # Only main moves: the checkout stays on the last stack, so the switch below rewrites only files that differ.
+    # gclient sync runs after the switch, for the new main's dependencies.
+    git fetch -q origin main:main; if ($LASTEXITCODE) { throw 'fetching main failed' }
   }
   if ($NextBuild) {
     # Build each repo's next-build branch copy of a patch where it has one (fast-pass.ps1 publishes it with its results).
@@ -50,23 +48,26 @@ try {
   $all = foreach ($n in Get-Content "$inc\config\order.txt" | % Trim | ? { $_ -and $_ -notlike '#*' -and $_ -notin $sep }) {
     foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') { $f = "D:\src\pub\$r\$n\patch\$n.patch"; if ($NextBuild -and $n -in ($env:INCUBATOR_NEXT -split ',') -and (Test-Path "D:\src\.tmp\nb-$r\$n\patch\$n.patch")) { $f = "D:\src\.tmp\nb-$r\$n\patch\$n.patch" }; if (Test-Path $f) { [pscustomobject]@{ name = $n; file = $f }; break } } }
 
+  # The old way left the mouse fix uncommitted in the tree; stack-tree.py adds it to the stack (--local), and its
+  # switch stops on any uncommitted change.
+  if ((@(git diff --name-only) -join ',') -eq 'ui/platform_window/win/win_window.cc') { git checkout -q -- ui/platform_window/win/win_window.cc }
+  $env:INCUBATOR_BASE = $rev   # fast-pass.ps1: the stack is one commit, so HEAD~N is no longer the Chromium base
   for ($attempt = 1; $attempt -le 6; $attempt++) {
     $list = @($all | ? { $_.name -notin $dropped.Keys })
     "=== stack $($list.Count) patches on $short (attempt $attempt) $(Get-Date -Format s)"
-    git am --abort 2>$null
-    git checkout -q -- ui/platform_window/win/win_window.cc
-    git checkout -q -B incubator/_batch $rev; if ($LASTEXITCODE) { throw 'checkout failed' }
-    $out = python "$inc\tools\apply-patches.py" @($list.file) 2>&1 | Out-String
+    # A dropped patch stays in the list as --absent: its names stay in the shared lists, so they don't change.
+    $absent = @($dropped.Keys | % { '--absent'; $_ })
+    $out = python "$inc\tools\stack-tree.py" make --base $rev --local "$inc\config\local-tree\no-cursor-warp.diff" @absent @($all.file) 2>&1 | Out-String
     if ($LASTEXITCODE) {
-      git am --abort 2>$null
-      $applied = [int](git rev-list --count "$rev..HEAD")
-      $bad = $list[$applied]
-      "patch $($bad.name) doesn't apply: $(($out -split "`n" | ? { $_ -match 'conflict|error' } | select -Last 2) -join ' ')"
-      $dropped[$bad.name] = "doesn't apply on Chromium $short"
+      $bad = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
+      if (-not $bad -or $bad -in $dropped.Keys) { $out; throw 'stacking failed, no patch to drop' }
+      "patch $bad doesn't apply: $(($out -split "`n" | ? { $_ -match 'conflict|error' } | select -Last 2) -join ' ')"
+      $dropped[$bad] = "doesn't apply on Chromium $short"
       continue
     }
-    # Local test machine only: web tests mustn't move the real mouse (left uncommitted, so HEAD~N is still the base).
-    git apply "$inc\config\local-tree\no-cursor-warp.diff"; if ($LASTEXITCODE) { 'no-cursor-warp.diff did not apply' }
+    python "$inc\tools\stack-tree.py" cost | Select-Object -First 5
+    python "$inc\tools\stack-tree.py" switch; if ($LASTEXITCODE) { throw 'The Chromium checkout has uncommitted changes' }
+    if (-not $NoSync -and -not $synced) { gclient sync -D --no-history; if ($LASTEXITCODE) { throw 'gclient sync failed' }; $synced = $true }
     Set-Health 'running' "Building $($list.Count) patches together on Chromium $short, started $($started.ToString('u'))" "$($list.Count) patches applied together"
     "=== build Default $(Get-Date -Format s)"
     & "$inc/daily/move-locked.ps1" -Out out/Default   # files a frozen test browser holds
