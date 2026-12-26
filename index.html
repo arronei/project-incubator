@@ -241,6 +241,8 @@ const kinds = {
 const tested = p => p.tested ?? p.verified;
 const kind = p => !p.patch ? 'nopatch' : p.applies !== false && p.written && tested(p) && new Date(p.written) > new Date(tested(p)) ? 'retest' : steps.some(([k]) => result(p, k) === false) ? 'failing' : result(p, 'works') ? 'passing' : 'untested';
 const changed = p => p.needs === 'update';                                    // the spec or its tests changed after the patch was written
+const changes = p => ({ spec: 'Spec', tests: 'Tests' })[p.changed] ?? (p.changed ? 'Spec and tests' : 'Spec or tests');
+const isChange = /^spec (or|and) tests changed|^(spec|tests) changed/i;       // the scripts' note about it, which the tag already says
 
 fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(`the server answered ${r.status}`); return r.json(); }).then(s => {
   const all = s.proposals, names = new Set(all.map(p => p.name));
@@ -276,7 +278,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
       const g = p.gates[k], [text, failures] = g.detail.split(/\s*New failures: /);
       return `<dt>${label}: ${g.ok ? '<span class="ok">✓ passed</span>' : g.ok === false ? '<span class="bad">✗ failed</span>' : '<span class="soft">not run yet</span>'}</dt>
         <dd>${local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
-    for (const a of about[p.name] ?? []) if (!a.startsWith('spec or tests changed')) items.push(`<dt>Note</dt><dd>${local(a)}</dd>`);
+    for (const a of about[p.name] ?? []) if (!isChange.test(a)) items.push(`<dt>Note</dt><dd>${local(a)}</dd>`);
     if (p.revision && !tested(p)) items.push(`<dt>Written for Chromium</dt><dd>${commit(p.revision)}</dd>`);
     if (p.flag) items.push(`<dt>Flag</dt><dd><code>${esc(p.flag)}</code></dd>`);
     return items.join('');
@@ -285,11 +287,11 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     const pages = `https://arronei.github.io/${p.family}-Additions/`, site = pages + p.name, k = kind(p), more = p.patch && detail(p);
     // The patch lives on the proposal repo's Pages site, the same origin as this page, so download saves the file.
     const links = p.patch ? `<div class="links"><a href="${esc(`${site}/patch/`)}">Info</a><a href="${esc(`${pages}diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`)}">Diff</a>${p.demo ? `<a href="${esc(pages + p.demo)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a><a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a></div>` : '';
-    const known = ['Spec or tests changed since the patch was made', 'Not built or tested yet', 'Needs a patch'];
+    const known = ['Not built or tested yet', 'Needs a patch'];
     const tags = [
-      changed(p) && '<span class="warn">● Spec changed since the patch was written</span>',
+      changed(p) && `<span class="warn">● ${changes(p)} changed since the patch was written</span>`,
       p.separate && '<span>Built separately, without the other patches</span>',
-      p.note && !known.includes(p.note) && !p.note.startsWith('Failed ') && local(p.note)
+      p.note && !known.includes(p.note) && !isChange.test(p.note) && !p.note.startsWith('Failed ') && local(p.note)
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
     return `<tr role="row" class="row"><th role="rowheader" scope="row"><a href="${esc(pages + (p.spec ?? `${p.name}/spec/`))}">${esc(p.name)}</a>${links}${tags}</th>${k === 'nopatch' ? steps.map(([, l]) => `<td role="cell" class="check" data-label="${l}"><span class="soft">–</span></td>`).join('') : steps.map(x => cell(p, x)).join('')}
       <td role="cell" class="when">${tested(p) ? day(tested(p)) : '<span class="soft">Not yet</span>'}${p.revision && tested(p) ? `<br> <span class="soft">${commit(p.revision)}</span>` : ''}</td>
@@ -314,7 +316,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     const button = (value, html) => `<button type="button" value="${value}" aria-pressed="${show === value}">${html}</button>`;
     $('filters').innerHTML = button('', `Everything ${inFamily.length}`)
       + totals.map(([k, label, color, n]) => button(k, `<span class="${color}">${mark[color]}</span>${label} ${n}`)).join('')
-      + (stale || show === 'changed' ? button('changed', `Spec changed ${stale}`) : '');
+      + (stale || show === 'changed' ? button('changed', `Spec or tests changed ${stale}`) : '');
     const text = $('find').value.trim().toLowerCase().replace(/\s+/g, '-'), t = p => new Date(tested(p) || 0), by = $('sort').value;
     const order = (a, b) => (by === 'newest' ? t(b) - t(a) : by === 'oldest' ? t(a) - t(b) : 0) || a.name.localeCompare(b.name);
     const rows = inFamily.filter(p => (!show || (show === 'changed' ? changed(p) : kind(p) === show)) && p.name.toLowerCase().includes(text)).sort(order);
