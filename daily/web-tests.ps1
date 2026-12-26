@@ -17,6 +17,7 @@ function Start-TestRunner([string[]]$arguments, [string]$dir) {
   $seen = @{}; $crashpad = @{}   # which browsers had a crash handler of their own
   $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" -ErrorAction Stop | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
   while (-not $p.WaitForExit(15000)) {
+    if (-not $IsWindows) { continue }
     try { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } ; foreach ($h in @(Get-CimInstance Win32_Process -Filter "Name='crashpad_handler.exe'" -ErrorAction Stop)) { $crashpad[$h.ParentProcessId] = $true } }
     catch { Write-Host "=== couldn't list the test browsers, will try again: $_" }   # never a reason to stop a good run
   }
@@ -115,7 +116,7 @@ function Enter-BatchJob([string]$scriptPath) {
 # run a free port of its own, and afterwards end any Chrome still holding it, with its whole process tree.
 function Get-FreePort { $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $l.Start(); $port = $l.LocalEndpoint.Port; $l.Stop(); $port }
 function Stop-TestChrome([int]$port, [string]$chromium) {
-  if (-not $IsWindows) { return }   # TODO: arronei: no leftover-Chrome cleanup off Windows yet (pkill -f on the port would do)
+  if (-not $IsWindows) { pkill -KILL -f -- "--remote-debugging-port=$port( |`$)"; return }
   foreach ($c in Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -ErrorAction SilentlyContinue | Where-Object {
       $_.CommandLine -match "--remote-debugging-port=$port\b" -and $_.CommandLine -notmatch '--type=' -and $_.ExecutablePath -like "$chromium\out\*" }) {   # the browser; /T takes its children
     taskkill /T /F /PID $c.ProcessId 2>&1 | Out-Null

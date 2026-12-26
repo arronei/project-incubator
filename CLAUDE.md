@@ -149,4 +149,6 @@ A computer that tests without push access to the proposal repos sends its result
 the same one and an earlier time. A `next-build` version goes to main with its results when its own tests pass. Failures are
 published as they are. That repo is public, so `send-results.py` refuses anything named in `tools/send-results.local.json`
 (computer names, addresses, folders; git ignores the file), and sends nothing without it. The publishing side trusts nothing in
-a result file: it checks the format and keeps only known fields, as plain text. After changing any of these scripts, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.
+a result file: it checks the format and keeps only known fields, as plain text. `daily/build-test-send.ps1` does a whole run on
+such a computer: it stacks and builds the patches it's given, tests each with `gates.ps1` and sends the results; after changing
+it, `gates.ps1` or `web-tests.ps1`, run `pwsh tools/test-build-test-send.ps1` on Linux. After changing any of the others, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.

@@ -112,12 +112,16 @@ try {
     $env:CHROME = $chrome; $drv = @($meta.driver_flags | Where-Object { $_ })
   $feat = @($meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
   $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
+    # Ubuntu and Mint block the user namespaces that the sandbox of a browser built here needs.
+    $restricted = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns'
+    if ($IsLinux -and (Test-Path $restricted) -and (Get-Content $restricted) -eq '1') { $env:CHROME_ARGS += ' --no-sandbox' }
     # A proposal test that hangs (a page that never finishes) would stall every check after it: give up after 5 minutes.
 $env:CHROME_PORT = $port = Get-FreePort   # its own port: the runner attaches to whatever Chrome holds it
-$job = Start-ThreadJob { node "$using:Repo/tools/run-tests.mjs" $using:Proposal 2>&1 | Out-String }
+$job = Start-ThreadJob { node "$using:Repo/tools/run-tests.mjs" "$using:Proposal/" 2>&1 | Out-String }
 if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
-  Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*\b$([regex]::Escape($Proposal))\b" |
-    ForEach-Object { taskkill /T /F /PID $_.ProcessId | Out-Null }
+  if (-not $IsWindows) { pkill -KILL -f "run-tests\.mjs $([regex]::Escape($Proposal))/" }
+  else { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*\b$([regex]::Escape($Proposal))\b" |
+    ForEach-Object { taskkill /T /F /PID $_.ProcessId | Out-Null } }
   $out = Receive-Job $job; $out += "`nTimed out after 20 minutes."
 }
 Remove-Job $job -Force
@@ -162,6 +166,8 @@ Stop-TestChrome $port $Chromium
     @{ ok = ($total -gt 0 -and $passed -eq $total -and $webTests.ok); detail = "$passed/$total proposal tests; web_tests: $($webTests.detail)"
        passed = $passed; total = $total; items = @($items) + @($webTests.items) }
   }
+  # Linux builds ASan as a component build, where one media class is in two libraries: without this, every start fails.
+  if ($IsLinux -and -not $env:ASAN_OPTIONS) { $env:ASAN_OPTIONS = 'detect_odr_violation=0:detect_leaks=0' }
   Gate memory { WebTests Asan (@($own) + @($meta.regression_tests)) }
   Gate regressions {
     if (-not $meta.regression_tests) { return @{ ok = $false; detail = 'patch.json lists no regression_tests' } }

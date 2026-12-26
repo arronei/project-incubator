@@ -218,7 +218,7 @@ function Get-GateResult($Items, [string]$Summary) {
 
 # Saves every attempt that wasn't a plain first-try pass as JSON lines, one file per run, for working out flakiness later:
 # data/attempts/<day>/<time>-<label>.jsonl. The first line describes the run and counts the plain passes.
-function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = (Join-Path (Split-Path $PSScriptRoot) 'data/attempts')) {
+function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = ($env:INCUBATOR_ATTEMPTS ?? (Join-Path (Split-Path $PSScriptRoot) 'data/attempts'))) {
   if (-not $Attempts.Count) { return }
   $now = [datetime]::UtcNow
   $lines = [Collections.Generic.List[string]]::new(); $plain = 0; $workers = [Collections.Generic.HashSet[int]]::new()

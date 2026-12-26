@@ -1,0 +1,106 @@
+# Tests daily/build-test-send.ps1 with gates.ps1, on Linux, on toy repos with stand-ins for Chromium's build and test tools.
+# Needs git, python3 and node; no Chromium and no network, and it pushes nothing outside its temporary folder.
+$ErrorActionPreference = 'Stop'
+$inc = Split-Path $PSScriptRoot
+$d = Join-Path ([IO.Path]::GetTempPath()) "test-build-$([guid]::NewGuid())"; New-Item -ItemType Directory "$d/bin", "$d/repos", "$d/runs" | Out-Null
+$env:GIT_CONFIG_GLOBAL = "$d/gitconfig"
+git config --global user.name Tester; git config --global user.email tester@example.com; git config --global init.defaultBranch main
+$script:bad = 0
+function Check($what, $got, $want) { if ("$got" -eq "$want") { "ok    $what" } else { $script:bad++; "FAIL  $what`n      got:  $got`n      want: $want" } }
+function Tool($name, $text) { [IO.File]::WriteAllText("$d/bin/$name", $text.Replace("`r", '')); chmod +x "$d/bin/$name" }
+
+# A Chromium with one source file for each patch, and patches that also bring a web test.
+$c = "$d/chromium"; $names = 'third_party/blink/renderer/platform/runtime_enabled_features.json5'
+New-Item -ItemType Directory "$c/$(Split-Path $names)", "$c/third_party/blink/web_tests/wpt_internal" -Force | Out-Null
+git init -q $c
+Set-Content "$c/$names" "{`n  name: `"HTMLAdditions`",`n},"; 'one', 'two' | ForEach-Object { Set-Content "$c/$_.cc" base }
+Set-Content "$c/third_party/blink/web_tests/old.html" old; Set-Content "$c/.gitignore" out/
+git -C $c add -A; git -C $c commit -q -m base; $base = git -C $c rev-parse HEAD
+function Patch($n, $code) {
+  git -C $c checkout -q --detach $base; Set-Content "$c/$n.cc" $code
+  New-Item -ItemType Directory "$c/third_party/blink/web_tests/wpt_internal/$n" -Force | Out-Null
+  Set-Content "$c/third_party/blink/web_tests/wpt_internal/$n/a.html" $n
+  git -C $c add -A; git -C $c commit -q -m $n; $text = (git -C $c format-patch -1 --stdout) -join "`n"; git -C $c checkout -q --detach $base; "$text`n"
+}
+# The build fails when a file says so. The tests: a page fails when its patch's code says "broken".
+Tool autoninja "#!/bin/sh`necho `"`$@`" >> '$d/builds.txt'`n! grep -q nobuild *.cc`n"
+Tool vpython3 @'
+#!/usr/bin/env python3
+import json, os, sys
+a = sys.argv[2:]; opt = {x.split('=')[0]: x.split('=', 1)[1] for x in a if '=' in x}
+out = opt['--results-directory'] + '/layout-test-results'; os.makedirs(out, exist_ok=True)
+paths = [x for i, x in enumerate(a) if not x.startswith('-') and a[i - 1] != '-t']
+tests, runs = {}, []
+for p in paths:
+    full = 'third_party/blink/web_tests/' + p
+    for t in ([p] if os.path.isfile(full) else [f'{p}/{x}' for x in sorted(os.listdir(full))]):
+        owner = t.split('/')[1] if '/' in t else ''
+        r = 'FAIL' if owner and 'broken' in open(owner + '.cc').read() else 'PASS'
+        node = tests
+        for part in t.split('/')[:-1]: node = node.setdefault(part, {})
+        node[t.split('/')[-1]] = {'expected': 'PASS', 'actual': r, **({'is_unexpected': True} if r == 'FAIL' else {})}
+        runs.append({'test_name': t, 'type': r, 'failures': [], 'expected_results': ['PASS'], 'total_run_time': 1, 'worker_number': 0})
+json.dump({'version': 3, 'interrupted': False, 'tests': tests}, open(out + '/full_results.json', 'w'))
+json.dump({'run_histories': runs}, open(opt['--write-run-histories-to'], 'w'))
+print(len(runs), 'tests ran as expected')
+'@
+
+git init -q --bare "$d/origin.git"; git init -q --bare "$d/results.git"; git clone -q "$d/origin.git" "$d/work" 2>$null; $w = "$d/work"
+New-Item -ItemType Directory "$w/tools" | Out-Null
+Set-Content "$w/tools/run-tests.mjs" "console.log('ok    ' + process.argv[2] + 'tests/t.html  2/2\n2/2 subtests passed in 1 files');"
+foreach ($n in 'one', 'two') {
+  New-Item -ItemType Directory "$w/$n/patch", "$w/$n/tests" | Out-Null; Set-Content "$w/$n/tests/t.html" t
+  [IO.File]::WriteAllText("$w/$n/patch/$n.patch", (Patch $n good))
+  @{ flag = "Feature$n"; regression_tests = @('old.html') } | ConvertTo-Json | Set-Content "$w/$n/patch/patch.json"
+}
+git -C $w add -A; git -C $w commit -q -m start; git -C $w push -q origin HEAD:main HEAD:next-build 2>$null; $main = git -C $w rev-parse HEAD
+function Next($n, $code) { [IO.File]::WriteAllText("$w/$n/patch/$n.patch", (Patch $n $code)); git -C $w commit -qam "$n $code"; git -C $w push -q origin HEAD:next-build 2>$null }
+git clone -q "$d/origin.git" "$d/repos/HTML-Additions"
+git clone -q "$d/results.git" "$d/results" 2>$null; Set-Content "$d/results/README.md" r; git -C "$d/results" add -A; git -C "$d/results" commit -q -m start; git -C "$d/results" push -q origin HEAD:main 2>$null
+Set-Content "$d/private.json" '{ "private": ["test-box"] }'
+$env:INCUBATOR_CHROMIUM = $c; $env:INCUBATOR_REPOS_DIR = "$d/repos"; $env:INCUBATOR_RUNS = "$d/runs"; $env:INCUBATOR_RESULTS = "$d/results"; $env:INCUBATOR_PRIVATE = "$d/private.json"
+$env:PATH = "$d/bin:$env:PATH"
+
+function Run([string[]]$more) {
+  Start-Sleep 1   # run folders and result files are named by the second
+  $script:out = pwsh -NoProfile -File "$inc/daily/build-test-send.ps1" -Proposals HTML/one,HTML/two -Base $base -Label linux-1 @more 2>&1 | Out-String
+  $script:rc = $LASTEXITCODE
+}
+function Sent { @(git -C "$d/results.git" ls-tree -r --name-only main | Where-Object { $_ -like 'results/*' }) }
+function Last($n) { git -C "$d/results.git" show "main:$(Sent | Where-Object { $_ -like "*/$n/*" } | Select-Object -Last 1)" | Out-String | ConvertFrom-Json }
+try {
+  Run
+  Check 'both sent' "$rc $((Sent).Count)" '0 2'
+  $one = Last one
+  Check 'what it says' "$($one.built_on) $($one.gates.works.ok) $($one.gates.works.passed)/$($one.gates.works.total) $($one.gates.regressions.ok) $(@($one.gates.works.items).Count) $($one.chromium_revision -eq $base) $($one.tested -eq $main)" 'linux-1 True 2/2 True 2 True True'
+  Check 'memory and performance not run, not sent' "$($one.gates.PSObject.Properties.Name -join ' ')" 'works regressions'
+  Check 'version is the published patch''s' $one.patch_version (& { . "$inc/daily/flaky.ps1"; Get-PatchVersion "$w/one/patch/one.patch" })
+  Check 'status page can follow it' ((Get-Content "$d/runs/steps.log") -replace ' \S+Z$' -join ',') 'STEP build START,STEP build END rc=0,STEP HTML/one START,STEP HTML/one END rc=0,STEP HTML/two START,STEP HTML/two END rc=0'
+  if ($script:bad) { $out }
+
+  Next two broken
+  Run '-NextBuild', '-DryRun', '-Memory'
+  $record = Get-Content (Get-ChildItem "$d/runs/*/record.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
+  Check 'dry run sends nothing' "$rc $((Sent).Count)" '0 2'
+  Check 'next-build and the tree are recorded' "$($record.patches.from -join ' ') $($record.tree -eq (git -C $c rev-parse HEAD))" 'origin/next-build origin/next-build True'
+  Check 'ASan is built too' ((Get-Content "$d/builds.txt" -Raw) -match '-C out/Asan blink_tests') $true
+  git -C "$d/results" clean -qfd
+  Run '-NextBuild'
+  $two = Last two
+  Check 'a failure is sent as it is' "$rc $($two.gates.works.ok) $(@($two.gates.works.items | Where-Object status -eq 'failed').test)" '0 False wpt_internal/two/a.html'
+  Check 'the tests are main''s' ($two.tested -eq $main) $true
+  if ($script:bad) { $out }
+
+  $n = (Sent).Count
+  Next one nobuild; Run '-NextBuild'
+  Check 'a failed build sends nothing' "$rc $((Sent).Count) $($out -match "doesn't build")" "1 $n True"
+  git -C $c checkout -q --detach $base; Set-Content "$c/one.cc" mine; Run
+  Check 'local changes in Chromium are left alone' "$rc $((Sent).Count) $(Get-Content "$c/one.cc")" "1 $n mine"
+  git -C $c checkout -q -- .
+  Set-Content "$d/repos/HTML-Additions/one/tests/t.html" mine; Run
+  Check 'local changes in a proposal repo stop it' "$rc $($out -match 'uncommitted changes') $(Get-Content "$d/repos/HTML-Additions/one/tests/t.html")" '1 True mine'
+} finally {
+  Remove-Item -Recurse -Force $d
+}
+if ($script:bad) { "$($script:bad) failed."; exit 1 }
+'All passed.'
