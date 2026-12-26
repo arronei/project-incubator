@@ -138,13 +138,20 @@ try {
   if ($env:KEEP_PAGES) { Set-Content "$env:KEEP_PAGES/README.md" $pages[0]; Set-Content "$env:KEEP_PAGES/RESULTS.md" $pages[1] }
   $outside = $pages -replace '(?<![\\`])`[^`\n]+`'   # what's left once well-formed code is taken out
   Check 'hostile text: published' ((Json two patch.json).tests.passed) 1
-  $bad = @($outside | Select-String '<script|\]\(javascript|!\[i\]\(|\{:' -AllMatches).Count + @($pages | Select-String '\{\{|\{%' -AllMatches).Count
-  Check 'hostile text: no tags, links, pictures, attributes or Liquid' $bad 0
+  $found = @($outside | Select-String '<script|\]\(javascript|!\[i\]\(|\{:' -AllMatches).Count + @($pages | Select-String '\{\{|\{%' -AllMatches).Count
+  Check 'hostile text: no tags, links, pictures, attributes or Liquid' $found 0
   Check 'hostile text: unknown fields are dropped' ([bool]((git -C "$d/origin.git" show main:two/patch/results.json) -match '"extra"')) $false
   Set-Content "$d/secret.json" '{ "secret": 1 }'
   New-Item -ItemType SymbolicLink "$d/pcA/results/HTML/two/link.json" -Target "$d/secret.json" | Out-Null
   git -C "$d/pcA" add -A; git -C "$d/pcA" commit -q -m link; git -C "$d/pcA" push -q origin HEAD:main
   Check 'a link in the results repo is never read' ((Publish) -match 'link.json|secret') $false
+
+  # A trial build on a commit that only the testing computer has.
+  function global:Invoke-RestMethod { throw 'not found' }
+  $h = Head; Send pcA linux-2 two (Patch 'third') ('c' * 40) (At 86) @{ memory = (Memory $true) } | Out-Null
+  $out = Publish
+  Check 'an unknown Chromium commit is not published' "$(Head) $($out -match 'two.*not published')" "$h True"
+  Remove-Item function:global:Invoke-RestMethod
 
   # Someone else pushes to main in the middle: the first push is refused, and nothing of theirs is lost.
   $hook = "$d/origin.git/hooks/pre-receive"

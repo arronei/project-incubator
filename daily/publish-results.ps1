@@ -149,6 +149,9 @@ function Publish-Result($r) {
     if (-not $newer) { return 'left out: a newer run is already on the page' }
   }
 
+  # The page names the Chromium commit, so it has to be one of Chromium's own, not a local one. An unknown one is an error.
+  Get-ChromiumDate $r.chromium_revision | Out-Null
+
   if ($candidate) {
     if ($null -eq $works.ok) { return 'left out: a new version of the patch needs a run of its own tests' }
     if (-not $works.ok) {
