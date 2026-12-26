@@ -86,7 +86,7 @@ There are three kinds of `source`:
 
 | Kind | Reads |
 | --- | --- |
-| `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on. |
+| `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on.`reruns` (a list of patterns) names logs of batches that were tested again, and `repeats` the two logs of the unsteady tests' repeat runs: `log` has the counts and `times` the start and end. The newest of these takes the build's place on the card once the build is over. |
 | `ninja-build` | A build log with ninja's `[done/total]` lines, and a folder of test results. `log` and `results` can be lists of files or patterns. The log that changed last is used. |
 | `jobs` | Many logs, one per job. The one that changed last is the current job. |
 
@@ -115,7 +115,7 @@ speed = Speed check
 
 A step whose text ends in a count, like the first one, gets a bar of its own: the script adds a line that starts with
 `RESULT <patch>` or `WT <patch>` to the log as each one is done. `watch` can list more files that change while the script
-works. When none of them has changed for 20 minutes, the page says that the computer has gone quiet.
+works. Write the finish line when a step fails too (`rc=1`). When none of them has changed for 20 minutes, the page says that the computer has gone quiet.
 
 `cost` turns the time that the computer has been on into an estimate, for the current run and for the month so far. It
 reads the computer's own list of starts (`journalctl --list-boots`), so it needs no billing access. Take the prices from

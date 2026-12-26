@@ -49,8 +49,10 @@ def read_text(path, limit=4_000_000):
     except OSError:
         return ""
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
-        return data.decode("utf-16", "replace")
-    return data.decode("utf-8-sig", "replace")
+        text = data.decode("utf-16", "replace")
+    else:
+        text = data.decode("utf-8-sig", "replace")
+    return text.replace("\r\n", "\n")
 
 
 def newest(pattern):
@@ -120,9 +122,13 @@ def running():
 def started_up():
     """When this computer started, or 0 if that isn't known."""
     try:
+        if WINDOWS:
+            ticks = ctypes.windll.kernel32.GetTickCount64
+            ticks.restype = ctypes.c_uint64
+            return time.time() - ticks() / 1000
         with open("/proc/uptime") as f:
             return time.time() - float(f.read().split()[0])
-    except (OSError, ValueError):
+    except (AttributeError, OSError, ValueError):
         return 0
 
 
@@ -268,12 +274,20 @@ class Chain:
         now = next((x for x in reversed(begun) if x["state"] == "now"), None)
         left = [x for x in steps if x["state"] == "todo"]
         last = max(x["end"] or x["start"] for x in begun)
-        if not now and not (left and time.time() - last < 300) or now and time.time() - now["start"] > 86400:
-            return r   # finished, or it stopped long ago
+        if not now and not (left and time.time() - last < 300):   # finished, or it stopped between two steps
+            if r["state"] == "idle" and last > (r.get("ended") or 0):
+                end = max(begun, key=lambda x: x["end"] or 0)
+                r["failures"] = [f for f in r.get("failures", []) if f.get("at", 0) >= begun[0]["start"]]
+                r.update(headline="Nothing running", ended=last,
+                         note=f"Last job: {end['label']}. " + ("Ended with failures." if end["state"] == "failed" else "Finished."))
+            return r
+        if now and time.time() - now["start"] > 86400:
+            return r   # it stopped long ago
         if now and now["start"] < started_up():
             return r   # the computer was turned off in the middle of it
         building = r["state"] == "working" and r.get("progress", {}).get("unit") == "build steps"
         r["steps"], r["since"] = steps, begun[0]["start"]
+        r["log"] = os.path.basename(self.log)
         ended = [{"at": x["end"], "text": f"{x['label']}: " + ("ended with failures" if x["state"] == "failed" else "finished")} for x in begun if x["end"]]
         ours = [e for e in r.get("recent", []) if e["at"] >= r["since"] and not e["text"].startswith("Build ")]
         r["recent"] = sorted(ours + ended, key=lambda e: e["at"], reverse=True)[:8]
@@ -330,7 +344,86 @@ class FullBuild:
             return {"state": "idle", "headline": "No build log found"}
         log, run = max(runs, key=lambda x: (x[1]["start"] or 0, mtime(x[0])))
         watch = [log] + [p for w in self.cfg.get("watch", []) for p in glob(w)]
-        return self.describe(run, log, self.activity.check(watch))
+        active = self.activity.check(watch)
+        jobs = [j for j in self.reruns() + self.repeats() if j["start"] > (run["start"] or 0)]
+        last = max(jobs, key=lambda j: j["start"], default=None)
+        # A run that was cut off never logs its end. It is over once something else has begun, the computer has
+        # restarted, or its log has been still for longer than any step takes.
+        building = run["builds"] and not run["builds"][-1]["end"]
+        testing = run["batches"] and not run["batches"][-1]["end"]
+        quiet = mtime(log)
+        if not run["end"] and (last and last["start"] > quiet or self.over(quiet, 6 if building else 3 if testing else 0.5)):
+            run["stopped"] = quiet
+        for j in jobs:   # a later test of the same patch replaces its result
+            names = {p["name"] for p in j["published"]}
+            run["published"] = [p for p in run["published"] if p["name"] not in names] + j["published"]
+        out = self.describe(run, log, active)
+        if last and (run["end"] or run.get("stopped")):
+            self.show(out, last, active)
+        return out
+
+    def over(self, at, hours):
+        """Has work whose last sign of life was then surely ended?"""
+        return at < started_up() or time.time() - at > hours * 3600
+
+    def reruns(self):
+        """Batches that were tested again outside the full build. Each log has the same lines as the full build's."""
+        found = []
+        for path in {f for g in self.cfg.get("reruns", []) for f in glob(g)}:
+            r = self.parse(read_text(path))
+            if not r["batches"] or not r["batches"][-1]["start"]:
+                continue
+            b, at = r["batches"][-1], mtime(path)
+            names = plural(b["size"], "patch", "patches")
+            job = {"title": f"Testing {names} again", "start": b["start"], "published": r["published"], "log": os.path.basename(path)}
+            if b["end"] or b["error"] or self.over(at, 3):
+                job.update(end=b["end"] or at, result="Finished." if b["end"] else "Ended with an error." if b["error"] else "Stopped before its end.")
+            else:
+                phase = b["phases"][-1][0]
+                steps = [{"label": p, "state": "now" if p == phase else "todo"} for p in self.PHASES]
+                for s in steps[:self.PHASES.index(phase)]:
+                    s["state"] = "done"
+                job.update(end=None, steps=steps, note=phase + (f": {b['testing']}" if phase == self.PHASES[0] and b["testing"] else ""),
+                           progress={"done": self.PHASES.index(phase), "total": len(steps), "unit": "steps"},
+                           eta=time.time() + self.batch_left(b, time.time()) * 60, eta_note="Estimated from how long earlier tests took")
+            found.append(job)
+        return found
+
+    def repeats(self):
+        """Unsteady tests that repeat-flaky.ps1 runs many times. Its own log has the counts, and a second one has the times."""
+        cfg = self.cfg.get("repeats")
+        if not cfg:
+            return []
+        marks = re.findall(r"^(\S+) (?:starting repeat-flaky|repeat-flaky\.ps1 ended with exit code (\d+))", read_text(cfg["times"]), re.M)
+        begun = [i for i, m in enumerate(marks) if not m[1]]
+        if not begun:
+            return []
+        start, ended = when(marks[begun[-1]][0]), marks[begun[-1] + 1:]
+        job = {"title": "Repeating unsteady tests", "start": start, "published": [], "log": os.path.basename(cfg["log"])}
+        at = max(mtime(cfg["log"]), start)
+        if ended:
+            return [{**job, "end": when(ended[0][0]), "result": "Finished." if ended[0][1] == "0" else "Ended with an error."}]
+        if self.over(at, 3):
+            return [{**job, "end": at, "result": "Stopped before its end."}]
+        text = read_text(cfg["log"]) if mtime(cfg["log"]) >= start else ""
+        found = list(re.finditer(r"^(\d+) unsteady results to check", text, re.M))
+        text = text[found[-1].end():] if found else ""
+        turns = re.findall(r"^(\d+) runs each way, \d+ min; still open: (\d+)", text, re.M)
+        done, left = turns[-1] if turns else (0, None)
+        note = f"{plural(int(left), 'test')} still unclear" if left else f"{plural(int(found[-1][1]), 'result')} to check" if found else ""
+        return [{**job, "end": None, "note": note, "progress": {"done": int(done), "total": 300, "unit": "runs each way at most"}}]
+
+    def show(self, out, job, active):
+        """Put a job from after the full build on the card, in place of the build's own steps."""
+        for key in ("steps", "progress", "eta", "eta_note", "ended", "live"):
+            out.pop(key, None)
+        names = {p["name"] for p in job["published"]}   # the build's other results are on the health page
+        out.update(since=job["start"], log=job["log"], failures=[f for f in out["failures"] if f["name"] in names])
+        if job["end"]:
+            out.update(state="idle", headline="Nothing running", ended=job["end"], note=f"Last job: {job['title']}. {job['result']}")
+        else:
+            out.update(state="working", headline=job["title"], active=active,
+                       **{k: job[k] for k in ("note", "steps", "progress", "eta", "eta_note") if k in job})
 
     def parse(self, text):
         r = {"start": None, "patches": 0, "commit": "", "dropped": {}, "builds": [], "batches": [], "published": [],
@@ -363,7 +456,7 @@ class FullBuild:
             elif m := re.match(r"=== skipped \(replacement on next-build\): (.+)", line):
                 r["skipped"] += re.split(r"[,\s]+", m[1].strip())
             elif m := re.match(r"=== fast pass: (\d+) patches", line):
-                batch = {"size": int(m[1]), "start": t, "end": None, "phases": [["Proposal tests", t]], "testing": None}
+                batch = {"size": int(m[1]), "start": t, "end": None, "phases": [["Proposal tests", t]], "testing": None, "error": None}
                 r["batches"].append(batch)
             elif batch and (m := re.match(r"proposal tests (\S+) ", line)):
                 batch["testing"] = m[1]
@@ -384,6 +477,8 @@ class FullBuild:
                     r["end"] = t
             elif re.match(r"(Exception|.*\bthrow\b)", line):
                 r["error"] = line[:200]
+                if batch:
+                    batch["error"] = r["error"]
         # A build ends when the next thing starts.
         marks = [b["start"] for b in r["builds"]] + [b["start"] for b in r["batches"]]
         for b in r["builds"]:
@@ -430,7 +525,9 @@ class FullBuild:
             b = r["batches"][i]
             phase = b["phases"][-1][0]
             step = {"label": label, "state": "done" if b["end"] else "now", "start": b["start"], "end": b["end"]}
-            if not b["end"]:
+            if not b["end"] and (r.get("stopped") or b is not r["batches"][-1]):
+                step.update(state="failed", note="stopped before its end")
+            elif not b["end"]:
                 step["note"] = phase + (f": {b['testing']}" if phase == "Proposal tests" and b["testing"] else "")
             steps.append(step)
 
@@ -444,7 +541,7 @@ class FullBuild:
         if total and (r["batches"] or r["end"]):
             out["progress"] = {"done": done, "total": total, "unit": "patches tested"}
         speed = None
-        if building and not current and not r["end"] and self.cfg.get("out"):
+        if building and not current and not r["end"] and not r.get("stopped") and self.cfg.get("out"):
             if count_now := self.steps.read(os.path.join(self.cfg["out"], building["name"])):
                 out["progress"] = {"done": count_now[0], "total": count_now[1], "unit": "build steps"}
                 out["live"] = True
@@ -453,6 +550,9 @@ class FullBuild:
             bad = len({f["name"] for f in out["failures"]})
             out.update(state="idle", headline=f"Finished the full build of {plural(total, 'patch', 'patches')}", ended=r["end"],
                        note=f"{plural(bad, 'patch', 'patches')} with something to look at." if bad else "Every patch passed.")
+        elif r.get("stopped"):
+            out.update(state="idle", headline="Nothing running", ended=r["stopped"], note="The full build stopped before its end.")
+            out.pop("progress", None)
         elif current:
             out.update(state="working", headline=f"Testing {plural(total, 'patch', 'patches')}, batch {len(r['batches'])} of {count}",
                        note=current["phases"][-1][0])
@@ -481,14 +581,17 @@ class FullBuild:
         tested = sum(b["size"] for b in r["batches"])
         left += max(r["patches"] - len(r["skipped"]) - tested, 0) / 10 * batch
         if current:
-            scale = current["size"] / 10
-            name, start = [p for p in current["phases"] if p[1]][-1]
-            if current["phases"][-1][0] == "Publish":
-                left += 1
-            else:
-                left += max(self.minutes(name) * scale - (now - start) / 60, 0.5)
-                left += sum(self.minutes(p) for p in self.PHASES[self.PHASES.index(name) + 1:5]) * scale
+            left += self.batch_left(current, now)
         return left
+
+    def batch_left(self, batch, now):
+        """Minutes until this batch is done."""
+        if batch["phases"][-1][0] == "Publish":
+            return 1
+        scale = batch["size"] / 10
+        name, start = [p for p in batch["phases"] if p[1]][-1]
+        rest = sum(self.minutes(p) for p in self.PHASES[self.PHASES.index(name) + 1:5]) * scale
+        return max(self.minutes(name) * scale - (now - start) / 60, 0.5) + rest
 
     def failures(self, r):
         out = []
