@@ -1,6 +1,6 @@
 {
   "about": "Shown on the health page until status.json says it: what changed for each patch marked as older than its spec or tests (patches), and patches published after status.json was written (published). Removed with the run.ps1 change that writes what changed.",
-  "made": "2026-12-26T03:35:59Z",
+  "made": "2026-12-26T03:46:03Z",
   "until": "2026-12-28T03:35:59Z",
   "patches": {
     "autosave-attribute": {
@@ -36,8 +36,8 @@
       "changed": null
     },
     "json-enctype": {
-      "commit": "d5bac32d1dd83cacd473f6712c5555e1ac3d6959",
-      "changed": "spec and tests"
+      "commit": "75e6016e75229212ff60806d167544809f69af56",
+      "changed": null
     },
     "line-numbers": {
       "commit": "6ca0a989e2f132d025a809af0655ded0a72fa7d2",
@@ -92,20 +92,20 @@
       "changed": "spec and tests"
     },
     "pointer-anchor": {
-      "commit": "e9c578c0ea69aa792a6fefd13ecadbcbdcbf4f97",
-      "changed": "spec and tests"
+      "commit": "dd061ca44ce50d4153a927d57091c6178528f264",
+      "changed": null
     },
     "selection": {
-      "commit": "eed27bc76c7c46e936b56b67974df066693268c4",
-      "changed": "tests"
+      "commit": "e0707f58ceb81a83db0badf4fa964e7b047646ff",
+      "changed": null
     },
     "truncated-text-copy": {
       "commit": "7bda1df242051df920f624e82c538820bf31ddfa",
       "changed": "spec and tests"
     },
     "visibility-visually-hidden": {
-      "commit": "1413479cb5c1826427c36aed0c46f8c69eafa048",
-      "changed": "tests"
+      "commit": "67db72d6cf1e5958d0ac526ab25949f3878df1b2",
+      "changed": null
     },
     "z-index": {
       "commit": "159cf67abac4435b316d79bd0a3406982241bf07",
