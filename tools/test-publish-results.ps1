@@ -52,9 +52,12 @@ try {
   Check 'second computer''s push goes through' ($out -match 'sent') $true
   $out = Publish
   Check 'passing result published' "$((Json one patch.json).tests.passed) $((Json one patch.json).built_on) $((Json one results.json).gates.memory.ok)" '3 linux-2 True'
+  # Without verified, or a failed works gate and builds, the health page says "Not built or tested yet" (run.ps1).
+  Check 'a pass is marked verified when its tests ended' "$(([datetime](Json one patch.json).verified).ToUniversalTime().ToString('s'))" ([datetime](Json one results.json).gates.works.ran).ToUniversalTime().ToString('s')
   Check 'its page is written' ((git -C $r show origin/main:one/patch/README.md) -join "`n" -match 'passed 3 of 3 tests') $true
   $m = Json two patch.json
   Check 'failure published as it is' "$($m.gates.works.ok) $($m.tests.passed)/$($m.tests.total) $($null -eq $m.verified) $($out -match 'two, linux-1.*NOT PASSED')" 'False 2/3 True True'
+  Check 'a failure counts as built' "$($m.builds) $($m.gates.works.ok)" 'True False'
   Check 'author' (git -C "$d/origin.git" log -1 --format='%an|%b' main) 'Tester|'
   $h = Head; $out = Publish
   Check 'running again changes nothing' "$(Head) $($out -match 'Nothing new')" "$h True"
