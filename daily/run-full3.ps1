@@ -100,7 +100,7 @@ try {
   & "$inc\daily\run.ps1" -DetectOnly -NoClaude *> $null
   $f = "$inc\status.json"; $s = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
   $s.build = [ordered]@{ state = 'ok'; finished = (Get-Date).ToUniversalTime().ToString('o'); revision = $rev; minutes = $mins; note = '' }
-  $s.chromium = $rev
+  $s.chromium = [ordered]@{ revision = $rev; date = git -C $src log -1 --format=%cI $rev }
   [IO.File]::WriteAllText($f, (($s | ConvertTo-Json -Depth 12) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
   git add status.json; git commit -q -m "Full build finished"; git pull -q --rebase --autostash; git push -q
 } finally { Pop-Location }
