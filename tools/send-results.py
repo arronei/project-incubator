@@ -13,11 +13,21 @@
 
 The results repo's checkout is $INCUBATOR_RESULTS (default ~/incubator-results). Files are only ever added, one for each
 run, so two computers never change the same file, and a push that's refused only needs the other's commit first.
+The clone is made once, with a key that can write to that repo and no other:
+
+  git clone -c core.sshCommand="ssh -i ~/.ssh/incubator-results -o IdentitiesOnly=yes" \
+    git@github.com:arronei/incubator-results.git ~/incubator-results
+
+The results repo is public. tools/send-results.local.json, which git ignores, lists what must never get there:
+{"private": ["the computer's name", "its network name and addresses", "its folders"]}. Nothing is sent without that file, or
+if a result or a commit has one of them, the computer's name or the home folder in it. Home folder paths are first cut to ~.
+
 A result that can't be pushed now stays committed here and goes out with the next one, or with: send-results.py --push
 """
-import argparse, datetime, hashlib, json, os, re, subprocess, sys, time
+import argparse, datetime, hashlib, json, os, re, socket, subprocess, sys, time
 
 CHECKS = ('works', 'memory', 'regressions', 'performance')
+NAME = {'NAME': 'Arron Eicholz', 'EMAIL': '4141737+arronei@users.noreply.github.com'}
 ITEM = ('test', 'status', 'expected', 'actual', 'reason', 'log')
 
 
@@ -31,8 +41,32 @@ def patch_version(path):
     return hashlib.sha256('\n'.join(lines).encode()).hexdigest()[:16]
 
 
+def private():
+    """What must not be sent, in lower case."""
+    path = os.environ.get('INCUBATOR_PRIVATE') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'send-results.local.json')
+    try:
+        listed = json.load(open(path, encoding='utf-8-sig'))['private']
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        sys.exit(f'Nothing sent: {path} must list the names to keep private ({e!r})')
+    if not isinstance(listed, list) or not listed or not all(isinstance(x, str) and x.strip() for x in listed):
+        sys.exit(f'Nothing sent: "private" in {path} must be a list of names')
+    host = socket.gethostname()
+    # A very short computer name would be found inside ordinary words; the list has to name it in full.
+    return [x.strip().lower() for x in [*listed, os.path.expanduser('~'), *([host] if len(host) > 5 else [])]]
+
+
+def refuse_private(text, what):
+    text = text.lower()
+    plain = re.sub(r'\\(u[0-9a-f]{4}|.)', ' ', text)  # JSON's \n and such
+    found = [x for x in private() if x in text or x in plain]
+    if found:
+        sys.exit(f'Nothing sent: {what} has {", ".join(found)} in it, which must stay private')
+
+
 def git(repo, *args, check=True):
-    r = subprocess.run(['git', '-C', repo, *args], capture_output=True, text=True)
+    # Never git's own guess, which has the user's and the computer's name in it.
+    me = {f'GIT_{who}_{k}': v for who in ('AUTHOR', 'COMMITTER') for k, v in NAME.items()}
+    r = subprocess.run(['git', '-C', repo, *args], capture_output=True, text=True, errors='replace', env={**os.environ, **me})
     if check and r.returncode:
         sys.exit(f'git {" ".join(args)} failed: {r.stderr.strip()}')
     return r
@@ -44,6 +78,7 @@ def push(repo):
         if git(repo, 'pull', '-q', '--rebase', 'origin', 'main', check=False).returncode:
             git(repo, 'rebase', '--abort', check=False)
             continue
+        refuse_private(git(repo, 'log', '-p', '--format=fuller', 'origin/main..HEAD').stdout, 'a commit that waits here')
         if not git(repo, 'push', '-q', 'origin', 'HEAD:main', check=False).returncode:
             print('sent')
             return
@@ -91,9 +126,9 @@ def main():
               'ran': ran.strftime('%Y-%m-%dT%H:%M:%SZ'), 'chromium_revision': o.chromium, 'tested': o.tested,
               'patch_version': patch_version(o.patch), 'gates': gates}
     text = json.dumps(result, indent=1, ensure_ascii=False) + '\n'
-    # Results are public. A path in a log would show the computer's user name.
     text = text.replace(os.path.expanduser('~'), '~')
     path = f'results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}.json'
+    refuse_private(path + '\n' + text, 'the result')
     full = os.path.join(repo, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
     if os.path.exists(full) and open(full, encoding='utf-8').read() != text:

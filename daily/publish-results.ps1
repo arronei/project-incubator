@@ -62,7 +62,19 @@ function Test-Newer($a, $b) {
   (Get-Time $a.ran) -gt (Get-Time $b.ran)
 }
 
-# Reads one result file. The file comes from outside, so everything used as a path, a commit or a value is checked here.
+# One line of plain text for a page. fill-readme.ps1 escapes tags and Liquid, but keeps Markdown, because it's made for our
+# own text. Text from outside gets none: no code (a stray backtick or backslash can turn that escaping around), no links or
+# pictures, and no kramdown attributes.
+function Get-Plain($text, [int]$max = 4000) {
+  if ($null -eq $text) { return $null }
+  if ($text -isnot [string] -and $text -isnot [datetime]) { throw 'a text isn''t text' }
+  $t = ("$text" -replace '[\s\p{C}]+', ' ').Replace('`', "'").Replace('\', '/') -replace '\{(?=[:{%])', '{ ' -replace '\](?=[(\[:])', '] '
+  if ($t.Length -gt $max) { $t.Substring(0, $max) + ' (cut)' } else { $t }
+}
+function Test-Number($n) { $n -is [int] -or $n -is [long] -or $n -is [double] }
+
+# Reads one result file. Whoever has a testing computer's key can write anything in it, so nothing in it is trusted or run:
+# everything used as a path, a commit or a value is checked, and only the fields named here are kept.
 function Read-Result($file) {
   if ($file.Length -gt 20MB) { throw 'larger than 20 MB' }
   $r = Read-Json $file.FullName
@@ -77,17 +89,29 @@ function Read-Result($file) {
   if (-not $r.gates -or @($r.gates.Keys | Where-Object { $_ -cnotin $checks })) { throw 'no checks, or an unknown one' }
   foreach ($g in $r.gates.Values) {
     if ($null -ne $g.ok -and $g.ok -isnot [bool]) { throw 'a check''s ok isn''t true, false or null' }
-    foreach ($k in 'passed', 'total', 'minutes') { if ($null -ne $g[$k] -and $g[$k] -isnot [ValueType]) { throw "$k isn't a number" } }
+    foreach ($k in 'passed', 'total', 'minutes') { if ($null -ne $g[$k] -and (-not (Test-Number $g[$k]) -or $g[$k] -lt 0)) { throw "$k isn't a number" } }
     foreach ($i in @($g.items | Where-Object { $_ })) {
-      if ($i.test -notmatch '^[^`<>\r\n]+$' -or $i.status -cnotin $statuses) { throw 'a test has a bad name or status' }
-      if ("$($i.actual)" -match '[`<>\r\n]') { throw "a test's result has characters it can't have" }
+      if ($i.test -isnot [string] -or $i.test -notmatch '^[^`<>{}\\\p{C}]{1,500}\z' -or $i.status -cnotin $statuses) { throw 'a test has a bad name or status' }
+      if ("$($i.actual)" -notmatch '^[^`<>{}\[\]\\\p{C}]{0,200}\z') { throw "a test's result has characters it can't have" }
     }
     # A check can't pass with a test that counts against it.
     if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test', 'slower' })) { throw 'a check says it passed, but one of its tests didn''t' }
     if ($g.ok -and $null -ne $g.total -and ($g.passed -ne $g.total -or $g.total -lt 1)) { throw 'a check says it passed, but not every test did' }
   }
-  $r.file = $file.Name
-  $r
+  $gates = [ordered]@{}
+  foreach ($k in $r.gates.Keys) {
+    $g = $r.gates[$k]
+    $gates[$k] = @{ ok = $g.ok; detail = Get-Plain $g.detail; minutes = $g.minutes; passed = $g.passed; total = $g.total; summary = Get-Plain $g.summary
+      items = @($g.items | Where-Object { $_ } | ForEach-Object {
+        # The log goes in a <pre>, where fill-readme.ps1 escapes everything.
+        $log = "$($_.log)" -replace '[^\P{C}\n\t]'
+        [ordered]@{ test = $_.test; status = $_.status; expected = Get-Plain $_.expected 200; actual = $(if ($_.actual) { "$($_.actual)" }); reason = Get-Plain $_.reason 1000
+                    log = $(if ($log) { $log.Substring(0, [Math]::Min(8000, $log.Length)) }) } }) }
+  }
+  # Only a commit on main says which tests ran; anything else would set the page's spec and test marks from nowhere.
+  if ($r.tested) { git -C $Repo merge-base --is-ancestor $r.tested origin/main 2>$null; if ($LASTEXITCODE) { $r.tested = $null } }
+  @{ family = $r.family; proposal = $r.proposal; built_on = $r.built_on; ran = $r.ran; chromium_revision = $r.chromium_revision
+     tested = $r.tested; patch_version = $r.patch_version; gates = $gates; file = $file.Name }
 }
 
 # The versions of a patch file on a branch, newest first, one for each commit that changed it.
@@ -201,7 +225,9 @@ for ($try = 1; $try -le 5; $try++) {
   if ($Push) { Invoke-Git fetch -q origin; Invoke-Git reset -q --hard origin/main }
   git -C $Repo rev-parse -q --verify origin/next-build *> $null; $hasNext = -not $LASTEXITCODE
   $done = [Collections.Generic.List[string]]::new()
-  $results = foreach ($f in Get-ChildItem "$Inbox/results/$family" -Filter *.json -Recurse -Depth 1 -ErrorAction SilentlyContinue) {
+  # Only plain files that git has at results/<family>/<proposal>/: a link in the results repo could point at any file here.
+  $files = @(git -C $Inbox -c core.quotePath=true ls-files -s -- "results/$family" | Where-Object { $_ -cmatch "^100644 \S+ 0\t(results/$family/[a-z0-9-]+/[\w.-]+\.json)\z" } | ForEach-Object { Get-Item -LiteralPath "$Inbox/$($Matches[1])" })
+  $results = foreach ($f in $files) {
     try { $r = Read-Result $f; if ((Get-Time $r.ran) -gt [datetime]::UtcNow.AddDays(-$Days)) { $r } }
     catch { Write-Host "::warning::$($f.Directory.Name)/$($f.Name) can't be used: $("$_" -replace '\s+', ' ')" }
   }

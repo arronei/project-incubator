@@ -5,6 +5,7 @@ $inc = Split-Path $PSScriptRoot
 $d = Join-Path ([IO.Path]::GetTempPath()) "test-publish-$([guid]::NewGuid())"; New-Item -ItemType Directory $d | Out-Null
 $env:GIT_CONFIG_GLOBAL = "$d/gitconfig"
 git config --global user.name Tester; git config --global user.email tester@example.com; git config --global init.defaultBranch main
+Set-Content "$d/private.json" '{ "private": ["test-box", "100.64.0.9", "/data/builds"] }'; $env:INCUBATOR_PRIVATE = "$d/private.json"
 $old = 'a' * 40; $new = 'b' * 40
 $dates = @{ $old = [datetime]'2026-01-01'; $new = [datetime]'2026-02-01' }
 $script:bad = 0
@@ -100,6 +101,47 @@ try {
   Send pcA Cloud two (Patch 'third') $new (At 80) @{ works = (Works 3 3) } | Out-Null
   $out = Publish
   Check 'bad files are named and the good one is published' "$(([regex]::Matches($out, 'can''t be used')).Count) $((Json two patch.json).tests.passed) $($null -eq (Json two results.json).attempt)" '3 3 True'
+
+  # Private names never reach the results repo.
+  $sent = git -C "$d/results.git" rev-parse main
+  foreach ($t in 'on TEST-BOX', "a`ntest-box:1", "$([char]27)[31mtest-box", 'at 100.64.0.9:80', '/data/builds/out') {
+    $out = Send pcA Cloud one (Patch 'first') $new (At 80) @{ works = @{ ok = $true; detail = 'd'; items = @(@{ test = 'x/a.html'; status = 'passed'; log = $t }) } }
+    Check "private text is refused: $($t -replace '[^ -~]', '.')" "$($out -match 'must stay private') $(git -C "$d/pcA" status --short)" 'True '
+  }
+  $out = Send pcA Cloud test-box (Patch 'first') $new (At 80) @{ works = (Works 3 3) }
+  Check 'also in the file''s name' ($out -match 'must stay private') $true
+  $env:INCUBATOR_PRIVATE = "$d/none.json"
+  $out = Send pcA Cloud one (Patch 'first') $new (At 80) @{ works = (Works 3 3) }
+  Check 'nothing is sent without the list' ($out -match 'Nothing sent') $true
+  $env:INCUBATOR_PRIVATE = "$d/private.json"
+  foreach ($c in @(@('-m', 'from test-box'), @('-m', 'x', '--author', 'me <me@test-box>'))) {
+    git -C "$d/pcA" commit -q --allow-empty @c
+    $out = python3 "$inc/tools/send-results.py" --push 2>&1 | Out-String
+    Check "a waiting commit with a private name is refused: $($c[-1])" ($out -match 'must stay private') $true
+    git -C "$d/pcA" fetch -q; git -C "$d/pcA" reset -q --hard origin/main
+  }
+  Check 'none of it was pushed' (git -C "$d/results.git" rev-parse main) $sent
+  $home1 = @{ works = @{ ok = $true; detail = "$HOME/x"; passed = 3; total = 3 } }
+  Send pcA Cloud one (Patch 'first') $old (At 81) $home1 | Out-Null
+  Check 'home folder is cut, identity is fixed' "$((git -C "$d/results.git" show main) -join '' -match '"detail": "~/x"') $(git -C "$d/results.git" log -1 --format='%an %ae %cn %ce' main)" 'True Arron Eicholz 4141737+arronei@users.noreply.github.com Arron Eicholz 4141737+arronei@users.noreply.github.com'
+
+  # Text that tries to get something onto a page, and a link to a file outside.
+  $x = '<script>alert(1)</script>'
+  $text = "a ``b`n`n$x`n`nc`` \``$x`` \$x [l](javascript:alert(1)) ![i](https://example.com/i.png) *e*{: onclick=`"alert(1)`"} {{ site.x }} {% include x %}"
+  Send pcA Cloud two (Patch 'third') $new (At 85) @{ works = @{ ok = $false; detail = $text; passed = 1; total = 2; extra = $x
+    items = @(@{ test = 'x/a.html'; status = 'failed'; reason = $text; log = "</pre>$x{{ x }}"; actual = '1/2'; extra = $x }) } } | Out-Null
+  Publish | Out-Null
+  $pages = 'README.md', 'RESULTS.md' | ForEach-Object { (git -C "$d/origin.git" show "main:two/patch/$_") -join "`n" }
+  if ($env:KEEP_PAGES) { Set-Content "$env:KEEP_PAGES/README.md" $pages[0]; Set-Content "$env:KEEP_PAGES/RESULTS.md" $pages[1] }
+  $outside = $pages -replace '(?<![\\`])`[^`\n]+`'   # what's left once well-formed code is taken out
+  Check 'hostile text: published' ((Json two patch.json).tests.passed) 1
+  $bad = @($outside | Select-String '<script|\]\(javascript|!\[i\]\(|\{:' -AllMatches).Count + @($pages | Select-String '\{\{|\{%' -AllMatches).Count
+  Check 'hostile text: no tags, links, pictures, attributes or Liquid' $bad 0
+  Check 'hostile text: unknown fields are dropped' ([bool]((git -C "$d/origin.git" show main:two/patch/results.json) -match '"extra"')) $false
+  Set-Content "$d/secret.json" '{ "secret": 1 }'
+  New-Item -ItemType SymbolicLink "$d/pcA/results/HTML/two/link.json" -Target "$d/secret.json" | Out-Null
+  git -C "$d/pcA" add -A; git -C "$d/pcA" commit -q -m link; git -C "$d/pcA" push -q origin HEAD:main
+  Check 'a link in the results repo is never read' ((Publish) -match 'link.json|secret') $false
 
   # Someone else pushes to main in the middle: the first push is refused, and nothing of theirs is lost.
   $hook = "$d/origin.git/hooks/pre-receive"

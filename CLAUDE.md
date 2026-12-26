@@ -147,4 +147,6 @@ A computer that tests without push access to the proposal repos sends its result
 `daily/publish-results.ps1` (from `templates/publish-results-caller.yml`), and this repo runs `daily/refresh-status.ps1` for
 `status.json`. A result is published only for the newest version of a patch, and only over an older run: an older Chromium, or
 the same one and an earlier time. A `next-build` version goes to main with its results when its own tests pass. Failures are
-published as they are. After changing any of these scripts, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.
+published as they are. That repo is public, so `send-results.py` refuses anything named in `tools/send-results.local.json`
+(computer names, addresses, folders; git ignores the file), and sends nothing without it. The publishing side trusts nothing in
+a result file: it checks the format and keeps only known fields, as plain text. After changing any of these scripts, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.
