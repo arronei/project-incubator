@@ -51,18 +51,15 @@ if ! git rev-parse -q --verify "$commit^{commit}" >/dev/null; then
   git fetch -q --depth=1 origin "$commit" 2>/dev/null || git fetch -q origin main --shallow-since=60.days.ago
 fi
 sha=$(git rev-parse --verify "$commit^{commit}")
-git checkout -q --detach "$sha"
-echo "Chromium at $sha"
-gclient sync -D --no-history --force
-
 export GIT_AUTHOR_NAME="Project Incubator" GIT_AUTHOR_EMAIL="incubator@localhost"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-if [[ ${#patches[@]} -gt 0 ]]; then
-  python3 "$INCUBATOR_HOME/tools/apply-patches.py" "${patches[@]}"
-  gclient runhooks
-else
-  echo "No patches: plain Chromium build."
-fi
+# Straight from the last build's tree to this one: checking out plain Chromium in between would write every patched
+# file again, and everything that includes one would compile again.
+[[ ${#patches[@]} -gt 0 ]] || echo "No patches: plain Chromium build."
+python3 "$INCUBATOR_HOME/tools/stack-tree.py" make --base "$sha" "${patches[@]}"
+python3 "$INCUBATOR_HOME/tools/stack-tree.py" switch
+echo "Chromium at $sha"
+gclient sync -D --no-history --force
 
 gn gen out/Default
 start=$(date +%s)

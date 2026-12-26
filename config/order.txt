@@ -67,3 +67,6 @@ openable-attribute
 toolbar-element
 form-objects
 expiring-storage
+calmer-events
+watch-selector
+selector-observer

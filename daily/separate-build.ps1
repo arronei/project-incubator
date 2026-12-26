@@ -7,7 +7,7 @@ param(
   [Parameter(Mandatory)][string]$Repo,                 # e.g. D:\src\pub\HTML-Additions
   [string]$Family = ((Split-Path $Repo -Leaf) -replace '-Additions$'),
   [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\chromium\src'),
-  [string]$Revision = (git -C ($env:INCUBATOR_CHROMIUM ?? 'D:\src\chromium\src') rev-parse HEAD),
+  [string]$Revision = (git -C ($env:INCUBATOR_CHROMIUM ?? 'D:\src\chromium\src') rev-parse main),   # not HEAD: that's the last build's stack
   [switch]$SkipAsan
 )
 $ErrorActionPreference = 'Stop'
@@ -21,9 +21,12 @@ $files = @(foreach ($d in @($meta.depends_on | Where-Object { $_ })) {
   (Join-Path $patchDir "$Proposal.patch")
 Push-Location $Chromium
 try {
-  Invoke-Git checkout -q -B "incubator/_separate" $Revision
-  python3 "$PSScriptRoot/../tools/apply-patches.py" @files
-  if ($LASTEXITCODE) { git am --abort 2>$null; throw "$Proposal doesn't apply on $($Revision.Substring(0,10))" }
+  # Moves the checkout straight from the last build's stack to this one, so only files that differ compile again.
+  $local = @(if ($IsWindows) { Get-ChildItem "$PSScriptRoot/../config/local-tree/*.diff" | ForEach-Object { '--local'; $_.FullName } })   # as run.ps1
+  python3 "$PSScriptRoot/../tools/stack-tree.py" make --base $Revision @local @files | Out-Null
+  if ($LASTEXITCODE) { throw "$Proposal doesn't apply on $($Revision.Substring(0,10))" }
+  python3 "$PSScriptRoot/../tools/stack-tree.py" switch | Out-Host
+  if ($LASTEXITCODE) { throw "The Chromium checkout has uncommitted changes" }
   & "$PSScriptRoot/move-locked.ps1" -Out out/Default | Out-Host   # files a frozen test browser holds
   autoninja -C out/Default chrome blink_tests | Out-Host
   $built = -not $LASTEXITCODE

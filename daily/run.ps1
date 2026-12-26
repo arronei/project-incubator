@@ -5,11 +5,14 @@
 .DESCRIPTION
   1. Pull the proposal repos and find what changed: new proposals, and proposals whose spec or tests changed since
      their patch was made.
-  2. Update Chromium to the latest main (skipped with -DetectOnly).
-  3. Rebase each proposal's branch onto it, to check each patch still applies alone (skipped with -DetectOnly).
-  4. Apply every patch together with tools/apply-patches.py, build once (out\Default, plus out\Asan on the weekly pass), run each
-     proposal's checks (daily/gates.ps1), and publish each patch whose own tests pass (works) to <proposal>/patch/,
-     with patch.json and README.md; a later check that fails is flagged, not held back (skipped with -DetectOnly).
+  2. On the weekly run, update Chromium to the latest main. Other days stay on the same Chromium, so only what the
+     patches changed compiles again (skipped with -DetectOnly).
+  3. After an update, move each proposal's branch onto it, to check each patch still applies alone.
+  4. Stack every patch with tools/stack-tree.py, which writes only the files that changed, build once (out\Default,
+     plus out\Asan on the weekly run or when a patch changed), run the checks (daily/gates.ps1: all of them for every
+     patch on the weekly run and for a changed patch on any day; otherwise the patch's own tests), and publish each
+     patch whose own tests pass (works) to <proposal>/patch/, with patch.json and README.md; a later check that fails
+     is flagged, not held back (skipped with -DetectOnly).
   5. Copy the all-patches build to -TryDir (D:\ChromiumTry), to run by hand. Write status.json for the dashboard and push it.
   6. Start the daily Claude run (daily/claude-prompt.md) for whatever is flagged, unless -NoClaude. It writes or
      updates patches in config/order.txt order and publishes each once it builds and its own tests pass.
@@ -28,7 +31,8 @@ param(
   [switch]$NoPush,
   [switch]$NoClaude,
   [string]$TryDir = 'D:\ChromiumTry',  # gets a copy of the all-patches build; '' to skip
-  [switch]$Weekly = ((Get-Date).DayOfWeek -eq 'Sunday')  # the weekly memory-safety pass over every patch
+  [switch]$Weekly = ((Get-Date).DayOfWeek -eq 'Sunday'),  # new Chromium, both builds, and every check on every patch
+  [switch]$NewChromium = $Weekly  # update Chromium without the weekly checks
 )
 $ErrorActionPreference = 'Stop'
 $incubator = Split-Path $PSScriptRoot
@@ -112,31 +116,51 @@ if ($DetectOnly -and $previous.build) {
 
 if (-not $DetectOnly) {
   if (Get-Process ninja, siso -ErrorAction SilentlyContinue) { throw 'A Chromium build is running. Try again when it finishes.' }
-  # 2. Latest Chromium.
   Push-Location $Chromium
   try {
-    Invoke-Git checkout -q main
-    Invoke-Git pull -q --rebase origin main
-    gclient sync -D --no-history; if ($LASTEXITCODE) { throw 'gclient sync failed' }
-    $revision = git rev-parse HEAD
+    $stackTree = "$incubator/tools/stack-tree.py"
+    # 2. Latest Chromium, on the weekly run. Nothing here checks out main: going there and back writes every patched
+    # file again, and the build tool compiles everything that includes a file written again, changed or not.
+    Invoke-Git checkout -q --detach
+    if ($NewChromium) { Invoke-Git fetch -q origin main; Invoke-Git branch -q -f main origin/main }
+    $revision = git rev-parse main
+    # Dependencies follow main: synced when main hasn't moved since the last sync (run-full3.ps1 shares the marker).
+    $syncMarker = Join-Path $Chromium '.git/incubator/synced'
+    $synced = (Get-Content $syncMarker -ErrorAction SilentlyContinue) -eq $revision
     $build.state = 'ok'; $build.note = ''
 
-    # 3. Each patch on its own: does it still apply to the latest Chromium?
-    $ready = foreach ($p in $proposals | Where-Object patch) {
-      git rebase -q main "incubator/$($p.name)" 2>$null
-      $p.applies = -not $LASTEXITCODE
-      if ($p.applies) { $p } else { git rebase --abort; $attention.Add("$($p.name): patch no longer applies to Chromium $($revision.Substring(0,10))") }
-      Invoke-Git checkout -q main
+    # 3. Each patch on its own: does it still apply to this Chromium?
+    $staging = Join-Path ([IO.Path]::GetTempPath()) 'incubator-patches'; Remove-Item -Recurse $staging -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory $staging | Out-Null
+    function Export-Patch($name) {
+      # --output, not a PowerShell pipe: piping drops the line breaks.
+      git format-patch -1 "--output=$(Join-Path $staging "$name.patch")" "incubator/$name" | Out-Null
     }
+    # In config/order.txt's order, where a patch that builds on another comes after it.
+    $order = @(Get-Content "$incubator/config/order.txt" | ForEach-Object { $_.Trim() })
+    $withPatch = @($proposals | Where-Object patch | Sort-Object { $i = $order.IndexOf($_.name); $i -lt 0 ? $order.Count : $i }, { $_.name })
+    foreach ($p in $withPatch) { Export-Patch $p.name }
+    $ready = @(foreach ($p in $withPatch) {
+      $dependsOn = @((Get-Content "$($p.repo)/$($p.name)/patch/patch.json" -Raw | ConvertFrom-Json).depends_on | Where-Object { $_ })
+      $p.applies = $true
+      git merge-base --is-ancestor main "incubator/$($p.name)"
+      if ($LASTEXITCODE) {
+        $needs = @($dependsOn | ForEach-Object { '--needs'; Join-Path $staging "$_.patch" })
+        $moved = python3 $stackTree rebase --base main @needs (Join-Path $staging "$($p.name).patch") 2>$null
+        $p.applies = -not $LASTEXITCODE
+        if ($p.applies) { Invoke-Git branch -q -f "incubator/$($p.name)" $moved }
+        else { $attention.Add("$($p.name): patch no longer applies to Chromium $($revision.Substring(0,10))") }
+      }
+      if ($p.applies) { $p }
+    })
+    # Exported again only now: while one patch moves, the ones it builds on must still be the versions it was made with.
+    foreach ($p in $ready) { Export-Patch $p.name }
 
     # 4. All of them together, built once in out\Default and out\Asan, then each proposal's checks (daily/gates.ps1).
     # A patch whose own tests fail isn't published: the last published one stays and it's flagged.
-    $staging = Join-Path ([IO.Path]::GetTempPath()) 'incubator-patches'; Remove-Item -Recurse $staging -ErrorAction SilentlyContinue
-    New-Item -ItemType Directory $staging | Out-Null
-    foreach ($p in $ready) {
-      # --output, not a PowerShell pipe: piping drops the line breaks.
-      git format-patch -1 "--output=$(Join-Path $staging "$($p.name).patch")" "incubator/$($p.name)" | Out-Null
-    }
+
+    # Patches in config/separate-builds.txt get builds of their own, never this shared one.
+    $ready = @($ready | Where-Object name -notin $separateBuilds)
 
     # A no-op day: no upstream change under third_party/blink or in any file a patch touches, the same patches as the
     # last build, and not the weekly pass. Nothing to build; the last results stand.
@@ -148,9 +172,9 @@ if (-not $DetectOnly) {
     $pendingMemory = @($ready | Where-Object { Test-Pending $_ 'memory' }).Count -gt 0
     $pendingPerf = @($ready | Where-Object { Test-Pending $_ 'performance' }).Count -gt 0
     $quiet = (-not $Weekly) -and (-not $pendingMemory) -and (-not $pendingPerf) -and $previous.build.revision -and $previous.build.state -in 'ok', 'skipped' -and $previous.build.patches -eq $fingerprint
-    if ($quiet) { git diff --quiet $previous.build.revision HEAD -- @touched; $quiet = $LASTEXITCODE -eq 0 }
+    if ($quiet) { git diff --quiet $previous.build.revision main -- @touched; $quiet = $LASTEXITCODE -eq 0 }
     if ($quiet) {
-      $build = [ordered]@{ state = 'skipped'; finished = $previous.build.finished; revision = $previous.build.revision; patches = $fingerprint
+      $build = [ordered]@{ state = 'skipped'; finished = $previous.build.finished; full = $previous.build.full; full_revision = $previous.build.full_revision; revision = $previous.build.revision; patches = $fingerprint
                            note = "Nothing to build: no Blink or patched-file changes since Chromium $($previous.build.revision.Substring(0,10))" }
       $stack = $previous.stack
       foreach ($a in $previous.attention | Where-Object { $_ -match ': not published|doesn''t build' }) { $attention.Add($a) }
@@ -158,51 +182,97 @@ if (-not $DetectOnly) {
       $ready = @()
     }
 
-    function Build-Stack($list) {
-      # Apply $list together on a fresh branch off main and build out\Default. Returns whether it built.
-      Invoke-Git checkout -q -B incubator/_stack main | Out-Null
-      # Patches in config/separate-builds.txt get builds of their own, never this shared one.
-      $separate = @(Get-Content "$incubator/config/separate-builds.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notlike '#*' })
-      $list = @($list | Where-Object name -notin $separate)
-      $files = foreach ($p in $list) { Join-Path $staging "$($p.name).patch" }
-      if ($files) {
-        $out = python3 "$incubator/tools/apply-patches.py" @files 2>&1 | Out-String
-        if ($LASTEXITCODE) {
-          git am --abort 2>$null | Out-Null
-          $stack.state = 'conflicts'; $stack.conflicts = @($out -split "`n" | Where-Object { $_ -match 'conflict' })
-          $attention.Add('Some patches don''t apply together: see the All patches together tile')
-        } else { $stack.state = 'ok'; $stack.conflicts = @(); $stack.note = "$(@($files).Count) patches applied together" }
-      } else { $stack.note = 'No patches yet' }
-      # Compile just the changed C++ files first: a compile error shows in minutes, not after the full build.
-      & "$PSScriptRoot/quick-compile.ps1" | Out-Host
-      if ($LASTEXITCODE) { return $false }
-      & "$PSScriptRoot/move-locked.ps1" -Out out/Default | Out-Host   # files a frozen test browser holds
-      autoninja -C out/Default chrome blink_tests | Out-Host   # Out-Host: keep build output out of the return value
-      -not $LASTEXITCODE
+    # What goes in the build: each patch's file, or $null for a patch held back, whose names stay in the shared lists.
+    $use = [ordered]@{}; foreach ($p in $ready) { $use[$p.name] = Join-Path $staging "$($p.name).patch" }
+    # The last version that built on this Chromium: what a patch held back falls back to.
+    function Get-LastBuilt($name) { $f = python3 $stackTree last-built --base main $name 2>$null; if (-not $LASTEXITCODE) { $f } }
+    # Changed: its lines differ from the published patch's. A rebase onto a new Chromium alone doesn't count, so a
+    # Chromium update doesn't make every patch rerun every check (the weekly run does those anyway).
+    . "$PSScriptRoot/flaky.ps1"
+    # One that already built in this form on this Chromium (and failed its tests, so it isn't published) isn't changed again.
+    $changedPatches = @($ready | Where-Object { $file = Join-Path $staging "$($_.name).patch"; $last = Get-LastBuilt $_.name
+      (Get-PatchVersion $file) -ne (Get-PatchVersion (Join-Path $_.repo "$($_.name)/patch/$($_.name).patch")) -and
+      -not ($last -and (Get-FileHash $last).Hash -eq (Get-FileHash $file).Hash) } | ForEach-Object name)
+    # A Chromium that hasn't had every check on every patch yet (a weekly run that stopped early, or -NewChromium):
+    # today's run does them.
+    $fullRevision = $previous.build.full_revision ?? $previous.build.revision
+    $newBase = [bool]($fullRevision -and $revision -ne $fullRevision)
+    $heldBack = [ordered]@{}   # name -> why
+
+    # Leave a patch's new version out: its last version that built on this Chromium takes its place, if there is one.
+    function Hold-Back($name, $why) {
+      $last = Get-LastBuilt $name
+      $use[$name] = if ($last -and -not $heldBack.Contains($name) -and $last -ne $use[$name]) { $last }
+      $heldBack[$name] = $why
+    }
+    # Stack what's in $use and move the checkout to it, writing only the files that differ. Returns whether it worked.
+    function Set-Stack {
+      while ($true) {
+        $names = @($use.Keys); if (-not $names) { $stack.note = 'No patches yet' }
+        $absent = @($names | Where-Object { -not $use[$_] } | ForEach-Object { '--absent'; $_ })
+        $local = @(if ($IsWindows) { Get-ChildItem "$incubator/config/local-tree/*.diff" | ForEach-Object { '--local'; $_.FullName } })
+        $files = @($names | ForEach-Object { $use[$_] ?? (Join-Path $staging "$_.patch") })
+        $out = python3 $stackTree make --base main @absent @local @files 2>&1 | Out-String
+        if (-not $LASTEXITCODE) { break }
+        # A patch that conflicts with the ones before it is held back, and the rest go on.
+        $clash = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
+        if ($clash -and $use.Contains($clash) -and -not $use[$clash]) { $use.Remove($clash); continue }   # absent, and even its names don't apply: leave it out entirely
+        if (-not $clash -or -not $use[$clash]) { Write-Host $out; $stack.state = 'conflicts'; $attention.Add('Some patches don''t apply together: see the All patches together tile'); return $false }
+        $stack.conflicts = @($stack.conflicts) + $clash
+        Hold-Back $clash 'conflicts with another patch'
+      }
+      $stack.state = if ($stack.conflicts) { 'conflicts' } else { 'ok' }
+      $stack.note = "$(@($names | Where-Object { $use[$_] }).Count) patches applied together"
+      python3 $stackTree cost | Out-Host
+      git -C $Chromium checkout -q -- third_party/blink/web_tests/VirtualTestSuites   # a killed test run's scratch change would stop the switch
+      python3 $stackTree switch | Out-Host
+      if ($LASTEXITCODE) { throw 'The Chromium checkout has uncommitted changes' }
+      if (-not $script:synced) {
+        gclient sync -D --no-history | Out-Host; if ($LASTEXITCODE) { throw 'gclient sync failed' }
+        New-Item -ItemType Directory -Force (Split-Path $syncMarker) | Out-Null; Set-Content $syncMarker $revision; $script:synced = $true
+      }
+      $true
+    }
+    # Compile the stack. Returns $null when it builds, else the errors' places as file:line.
+    function Get-CompileErrors {
+      # Just the changed C++ files first: a compile error shows in minutes, not after the full build.
+      $log = & "$PSScriptRoot/quick-compile.ps1" 2>&1 | Tee-Object -Variable lines | Out-String; $lines | Out-Host
+      if (-not $LASTEXITCODE) {
+        & "$PSScriptRoot/move-locked.ps1" -Out out/Default | Out-Host   # files a frozen test browser holds
+        $log = autoninja -C out/Default -k 20 chrome blink_tests 2>&1 | ForEach-Object { Write-Host $_; "$_" } | Out-String
+        if (-not $LASTEXITCODE) { return $null }
+      }
+      # clang writes file:12:3: error, clang-cl file(12,3): error.
+      $places = @([regex]::Matches($log, '(?m)((?:third_party|chrome|content|services|components|ui)[^\s:(]*)[:(](\d+)[:,]\d+\)?: (?:fatal )?error') |
+        ForEach-Object { "$($_.Groups[1].Value):$($_.Groups[2].Value)" } | Select-Object -Unique)
+      if ($places) { , $places } else { , @('unknown') }
+    }
+    function Build-Stack {
+      for ($try = 1; $try -le 6; $try++) {
+        if (-not (Set-Stack)) { return $false }
+        $places = Get-CompileErrors
+        if ($null -eq $places) { return $true }
+        # The patches that wrote the lines with errors are held back, and the rest build again. An error in Chromium's
+        # own lines names nobody: a person has to look.
+        $names = @(if ($places[0] -ne 'unknown') { python3 $stackTree who @places } ) | Where-Object { $_ -and $use[$_] }
+        if (-not $names) { return $false }
+        foreach ($n in $names) { Hold-Back $n "doesn't build on Chromium $($revision.Substring(0,10))" }
+      }
+      $false
     }
 
     if (-not $quiet) {
       $buildClock = [Diagnostics.Stopwatch]::StartNew()
-      $built = Build-Stack $ready
-      if (-not $built -and @($ready).Count -gt 1) {
-        # Find the patches that break the build: build each alone on the latest Chromium, then rebuild without them.
-        $broken = @(foreach ($p in $ready) {
-          Invoke-Git checkout -q "incubator/$($p.name)" | Out-Null
-          & "$PSScriptRoot/move-locked.ps1" -Out out/Default | Out-Host
-          autoninja -C out/Default chrome blink_tests | Out-Host
-          if ($LASTEXITCODE) {
-            $p.builds = $false; $p.note = 'Doesn''t build'
-            $attention.Add("$($p.name): doesn't build on Chromium $($revision.Substring(0,10)); not published")
-            $p.name
-          }
-        })
-        if ($broken -and $broken.Count -lt @($ready).Count) {
-          $ready = @($ready | Where-Object name -notin $broken)
-          $built = Build-Stack $ready
-        } else { Invoke-Git checkout -q incubator/_stack }
+      $built = Build-Stack
+      foreach ($n in $heldBack.Keys) {
+        $p = $ready | Where-Object name -eq $n
+        $p.builds = $false; $p.note = if ($heldBack[$n] -like 'doesn*') { 'Doesn''t build' } else { 'Conflicts with another patch' }
+        $attention.Add("$($n): $($heldBack[$n]); not published")
       }
+      $ready = @($ready | Where-Object { -not $heldBack.Contains($_.name) })
+      if ($built) { python3 $stackTree built --base main @($use.Values | Where-Object { $_ -and (Split-Path $_) -eq $staging }) }
       # The memory-safety check runs when a patch is new or changed (the Claude run) and weekly over every patch.
-      if ($built -and ($Weekly -or $pendingMemory)) { & "$PSScriptRoot/move-locked.ps1" -Out out/Asan | Out-Host; autoninja -C out/Asan blink_tests -j 16; $built = -not $LASTEXITCODE }   # -j 16: ASan runs out of memory at full parallelism
+      if ($built -and ($Weekly -or $newBase -or $pendingMemory -or $changedPatches)) { & "$PSScriptRoot/move-locked.ps1" -Out out/Asan | Out-Host; autoninja -C out/Asan blink_tests -j 16; $built = -not $LASTEXITCODE }   # -j 16: ASan runs out of memory at full parallelism
       $build.state = if ($built) { 'ok' } else { 'failed' }
       if ($built) { $build.revision = $revision; $build.patches = $fingerprint }
       if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
@@ -213,6 +283,14 @@ if (-not $DetectOnly) {
       # robocopy exit codes 0-7 mean success; 8 and up mean some files couldn't be copied.
       if ($LASTEXITCODE -ge 8) { $attention.Add("Couldn't refresh $TryDir. Close the Chromium running from it") }
     }
+      # For the health page: the last run that did every check on every patch, and what this one did.
+      $fullRun = $built -and ($Weekly -or $newBase)
+      $build.full = if ($fullRun) { $now } else { $previous.build.full }
+      $build.full_revision = if ($fullRun) { $revision } else { $fullRevision }
+      if ($built -and -not $fullRun) {
+        $n = @($ready | Where-Object name -in $changedPatches).Count
+        $build.note = "$n $($n -eq 1 ? 'patch' : 'patches') changed and got every check. The other $(@($ready).Count - $n) reran only their own tests."
+      }
       $build.finished = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
       $build.minutes = [math]::Round($buildClock.Elapsed.TotalMinutes)
     }
@@ -221,10 +299,12 @@ if (-not $DetectOnly) {
       $patchDir = Join-Path $p.repo "$($p.name)/patch"
       $p.builds = $built
       if (-not $built) { continue }
-      # Performance, and memory safety outside the weekly pass, only need rechecking when the patch changed, which is
-      # the Claude run's job. Their last results carry over.
-      $skip = @(if (-not (Test-Pending $p 'performance')) { 'performance' }) + @(if (-not $Weekly -and -not (Test-Pending $p 'memory')) { 'memory' })
-      $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip
+      # The weekly run does every check on every patch, except performance, which only reruns when the patch changed or
+      # it has no result. Between them, a patch that didn't change runs its own tests; its other results carry over.
+      $whole = $Weekly -or $newBase -or $p.name -in $changedPatches
+      $skip = @(if ($p.name -notin $changedPatches -and -not (Test-Pending $p 'performance')) { 'performance' }) +
+              @(foreach ($g in 'memory', 'regressions') { if (-not $whole -and -not (Test-Pending $p $g)) { $g } })
+      $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip -PatchFile (Join-Path $staging "$($p.name).patch")
       if ($null -ne $p.gates.works.ok) { $p.tested = $now }
       $p.tests = if ($p.gates.works.total) { [ordered]@{ passed = $p.gates.works.passed; total = $p.gates.works.total } }
       # Publish early: a patch goes out once it builds and its own tests pass (works). A later check that fails is
@@ -253,7 +333,7 @@ if (-not $DetectOnly) {
       try { & "$PSScriptRoot/repeat-flaky.ps1" -Chromium $Chromium -ProposalRepos $ProposalRepos -NoPush | Out-Host }
       catch { $attention.Add("Couldn't repeat the unsteady tests: $_") }
     }
-    Invoke-Git checkout -q main
+    # The checkout stays on the stack: the next run moves straight from it to the next one.
     foreach ($repo in $ProposalRepos) {
       git -C $repo add '*/patch/*' README.md
       git -C $repo diff --cached --quiet

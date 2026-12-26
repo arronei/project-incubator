@@ -86,6 +86,8 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   - `chrome/browser/about_flags.cc`: an entry with `FEATURE_VALUE_TYPE(blink::features::kHTMLAdditions)`, `kOsAll`.
   - `chrome/browser/flag_descriptions.{h,cc}`: the name, description and link.
   - `chrome/browser/flag-metadata.json`: owners and expiry.
+  - `chrome/browser/flag-never-expire-list.json`: permission for that expiry of -1, which `about_flags_unittest` checks.
+    Patches written before 2026-12-25 don't have it; `stack-tree.py rebase` adds it when they move to a new Chromium.
   - `tools/metrics/histograms` `LoginCustomFlags` enum, which only `about_flags_unittest` checks.
 - Plus the proposal's own feature with `implied_by: ["HTMLAdditions"]` (or `CSSAdditions`), in a hunk that doesn't touch
   the switch's lines.
@@ -96,6 +98,11 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   conflicts and resolves exactly the both-sides-only-inserted case by keeping ours then theirs. It stops on anything
   else. `tools/test-apply-patches.sh` checks it on a toy repo. The daily run publishes the script to each proposal
   repo's `tools/` and applies all same-day patches together with it, reporting anything it can't resolve.
+- For a build, never go back to `main` and apply the patches again: the build tool goes by file times, so every file
+  written again recompiles whatever includes it, changed or not. `tools/stack-tree.py` stacks the patches in a scratch
+  worktree (`make`), says what the difference recompiles (`cost`), and moves the checkout straight to it (`switch`).
+  A patch left out with `--absent` keeps its entries in the shared name lists (`NAME_LISTS` in the script), so the
+  headers generated from them don't change. Published patches aren't affected. `tools/test-stack-tree.sh` checks it.
 - `--enable-blink-features=<Feature>` still turns on one proposal, which content_shell needs because it has no flags page.
 ### Publishing is hands-off
 The maintainer only edits or adds specs. Nothing waits for their review. Publish early (decided 2026-12-16): a patch is published once
@@ -107,9 +114,10 @@ works (proposal tests + the patch's own `wpt_internal/<proposal>` tests, feature
 `security_review` in patch.json). A patch that fails `works` keeps the last published version; `save-results.ps1 -Attempt`
 records why on its results page (`RESULTS.md` from `results.json`, every test, written by `fill-readme.ps1`). New patches
 go in `config/order.txt` order. A check still Pending reruns in the next daily run.
-Memory (ASan) runs for every new or changed patch (Claude run) and weekly (Sundays, `run.ps1 -Weekly`) over all
-patches; the daily refresh of unchanged patches skips it and builds only out\Default. Performance reruns only when a
-patch changes.
+The weekly run (Sundays, `run.ps1 -Weekly`) moves to the latest Chromium, builds `out\Default` and `out\Asan`, and runs
+every check on every patch. Other days stay on that Chromium: a new or changed patch gets every check, and the others
+run their own tests (`works`). Performance reruns only when a patch changes. A patch that stops building or conflicts
+is held back and its last version that built stays in the build.
 ### Flaky tests
 Chromium's test runner tries a failed test up to three more times. A pass on a retry doesn't clear a test here, because a patch
 can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by `gates.ps1`, `fast-pass.ps1` and `repeat-flaky.ps1`:
