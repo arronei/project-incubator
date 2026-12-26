@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T11:04:15Z",
+  "updated": "2026-12-26T12:26:46Z",
   "chromium": {
     "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
     "date": "2026-12-25T01:34:22-08:00"
@@ -16,7 +16,9 @@
     "conflicts": [],
     "note": "63 patches applied together"
   },
-  "attention": [],
+  "attention": [
+    "json-templates: spec and tests changed since its patch was made"
+  ],
   "proposals": [
     {
       "family": "HTML",
@@ -3393,9 +3395,9 @@
       },
       "verified": null,
       "flag": "JsonTemplates",
-      "needs": null,
-      "changed": null,
-      "note": "Not built or tested yet",
+      "needs": "update",
+      "changed": "spec and tests",
+      "note": "Spec and tests changed since the patch was made",
       "separate": false,
       "spec": "json-templates/spec/",
       "demo": "json-templates/demo/",
