@@ -42,6 +42,27 @@ def save():
     os.replace(STORE + ".new", STORE)
 
 
+def estimate(r, old, now):
+    """Add the time that a bar will be full, from its speed since it was first seen, when the reporter gave none. It is
+    done here, so it works for every computer. The steps of a script differ too much in length to go by."""
+    p = r.get("progress")
+    if r.get("state") != "working" or not p or p.get("unit") == "steps":
+        return
+    done, key = p["done"], [r.get("headline"), p["unit"], p["total"]]
+    pace = old.get("pace")
+    if not pace or pace["key"] != key or done < pace["done"]:
+        # Halfway through an item, nobody knows when it began: then count from the end of that one.
+        pace = {"key": key, "at": now, "done": done, "counting": done == 0}
+    elif not pace["counting"] and done > pace["done"]:
+        pace = {"key": key, "at": now, "done": done, "counting": True}
+    r["pace"] = pace
+    span, more = now - pace["at"], done - pace["done"]
+    if r.get("eta") or r.get("trouble") or not pace["counting"] or done >= p["total"]:
+        return
+    if span >= 300 and more >= 3 and (more >= p["total"] / 20 or span >= 1200):
+        r.update(eta=now + span / more * (p["total"] - done), eta_note="Rough estimate for this step, from its speed so far")
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 20
 
@@ -95,6 +116,10 @@ class Handler(BaseHTTPRequestHandler):
                 latest.setdefault(name, {"name": name})["off"] = now
             else:
                 r["received"] = now   # this computer's clock, so ages don't depend on the others' clocks
+                try:
+                    estimate(r, latest.get(name, {}), now)
+                except (AttributeError, KeyError, TypeError):   # a report without the usual numbers still shows, without a time
+                    pass
                 latest[name] = r
             save()
         self.answer(200, b"ok\n", "text/plain")
