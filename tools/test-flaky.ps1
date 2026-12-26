@@ -204,6 +204,9 @@ $env:FAKE_HUNG = '300'; $clock = [Diagnostics.Stopwatch]::StartNew()
 $g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory, regressions
 $env:FAKE_HUNG = $null
 Check 'hung browser: results kept, no waiting' "$($g.works.ok) $($clock.Elapsed.TotalSeconds -lt 120)" 'True True'
+$hung = @(Get-Content "$env:FAKE_SCENARIO.hung" | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+Check 'hung browser: it was still running' ($hung.Count -gt 0) $true
+$hung | Stop-Process -Force; $hung | Wait-Process -ErrorAction SilentlyContinue   # Windows can't move the folder it runs in
 foreach ($k in 'FAKE_INTERRUPTED', 'FAKE_NO_RESULTS') {
   Set-Item "env:$k" '1'
   $g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory

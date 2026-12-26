@@ -15,8 +15,11 @@ function Start-TestRunner([string[]]$arguments, [string]$dir) {
     -RedirectStandardOutput $log -RedirectStandardError "$log.err"
   # While it runs, note each test browser's flags: a browser that hangs on exit may no longer show them.
   $seen = @{}
-  $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
-  while (-not $p.WaitForExit(15000)) { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } }
+  $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" -ErrorAction Stop | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
+  while (-not $p.WaitForExit(15000)) {
+    try { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } }
+    catch { Write-Host "=== couldn't list the test browsers, will try again: $_" }   # never a reason to stop a good run
+  }
   $out = (Get-Content $log, "$log.err" -Raw -ErrorAction SilentlyContinue) -join "`n"
   if ($out -match 'holding the OS lock') { return $out }   # another run's browsers aren't this run's
   try {

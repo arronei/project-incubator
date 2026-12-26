@@ -84,5 +84,7 @@ if a.write_run_histories_to: json.dump({'version': 1, 'run_histories': history},
 json.dump(counts, open(counts_file, 'w'))
 print(f'{len(tests) - bad} tests ran as expected, {bad} didn\'t:' if bad else f'All {len(tests)} tests ran as expected.')
 # Like a test browser that hangs on exit: it still holds this run's output when the run is over.
-if os.environ.get('FAKE_HUNG'): subprocess.Popen([sys.executable, '-c', f'import time; time.sleep({float(os.environ["FAKE_HUNG"])})'])
+if os.environ.get('FAKE_HUNG'):
+    hung = subprocess.Popen([sys.executable, '-c', f'import time; time.sleep({float(os.environ["FAKE_HUNG"])})'], close_fds=False)
+    with open(os.environ['FAKE_SCENARIO'] + '.hung', 'a') as f: f.write(f'{hung.pid}\n')
 sys.stdout.flush(); sys.exit(bad)
