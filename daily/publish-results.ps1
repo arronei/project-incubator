@@ -117,8 +117,8 @@ function Read-Result($file) {
 # The versions of a patch file on a branch, newest first, one for each commit that changed it.
 function Get-Versions([string]$ref, [string]$path) {
   foreach ($commit in git -C $Repo log --format=%H $ref -- $path) {
-    $text = git -C $Repo show "${commit}:$path" 2>$null
-    if (-not $LASTEXITCODE) { Get-PatchTextVersion $text }
+    # A commit that deleted the file has no version.
+    if ($text = Read-Git '-C', $Repo, 'show', "${commit}:$path") { Get-PatchTextVersion $text }
   }
 }
 

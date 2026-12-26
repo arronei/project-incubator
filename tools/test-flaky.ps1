@@ -324,9 +324,12 @@ Check 'fast, next run: confirmed test' (Status $g.regressions 'flaky-both') 'fla
 Check 'fast, next run: confirmed crash' "$(Status $g.regressions 'crash-chromium') $(Status $g.memory 'crash-chromium') $(Status $g.regressions 'crash-both')" 'known failure failed failed'
 Check 'fast, next run: not in Asan' (Status $g.memory 'flaky-both') 'unsteady'
 
-# While a patch is being written, its version comes from its branch, and matches the file exported from it.
-Q -C $src checkout -q -b incubator/two; Write-Text "$src/new.txt" "a`nb`n"; Q -C $src add new.txt; Q -C $src commit -q -m 'two, newer'
+# While a patch is being written, its version comes from its branch, and matches the file exported from it, also where
+# git's output isn't read as UTF-8, as on Windows.
+$encoding = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.Encoding]::Latin1
+Q -C $src checkout -q -b incubator/two; Write-Text "$src/new.txt" "a`nb – é`n"; Q -C $src add new.txt; Q -C $src commit -q -m 'two, newer'
 $gates = & "$d/project-incubator/daily/gates.ps1" -Proposal two -Repo $css -Chromium $src -Skip performance, memory, regressions
+[Console]::OutputEncoding = $encoding
 Check 'version from the branch' ($gates.works.patch_version -ne (Get-PatchVersion "$css/two/patch/two.patch")) $true
 Q -C $src format-patch -1 "--output=$root/two.patch" incubator/two
 Check 'same version once exported' $gates.works.patch_version (Get-PatchVersion "$root/two.patch")

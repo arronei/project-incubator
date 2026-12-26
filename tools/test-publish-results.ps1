@@ -5,6 +5,7 @@ $inc = Split-Path $PSScriptRoot
 $d = Join-Path ([IO.Path]::GetTempPath()) "test-publish-$([guid]::NewGuid())"; New-Item -ItemType Directory $d | Out-Null
 $env:GIT_CONFIG_GLOBAL = "$d/gitconfig"
 git config --global user.name Tester; git config --global user.email tester@example.com; git config --global init.defaultBranch main
+[Console]::OutputEncoding = [Text.Encoding]::Latin1   # as on Windows, where git's output isn't read as UTF-8
 Set-Content "$d/private.json" '{ "private": ["test-box", "100.64.0.9", "/data/builds"] }'; $env:INCUBATOR_PRIVATE = "$d/private.json"
 $old = 'a' * 40; $new = 'b' * 40
 $dates = @{ $old = [datetime]'2026-01-01'; $new = [datetime]'2026-02-01' }
@@ -76,21 +77,23 @@ try {
   # A new version on next-build.
   $clone = "$d/nb"; git clone -q -b next-build "$d/origin.git" $clone
   function Next($n, $text) { [IO.File]::WriteAllText("$clone/$n/patch/$n.patch", $text); git -C $clone commit -qam "$n $([guid]::NewGuid())"; git -C $clone push -q }
-  Next one (Patch 'second'); Next two (Patch 'second')
-  Send pcA linux-2 one (Patch 'second') $old (At 50) @{ works = (Works 4 5) } | Out-Null
+  Set-Content "$w/one/spec/index.html" 'newer spec'; git -C $w commit -qam spec; git -C $w pull -q --no-rebase origin main; git -C $w push -q origin HEAD:main; $spec2 = git -C $w log -1 --format=%H --no-merges -- one/spec; Start-Sleep 1
+  Next one (Patch 'second – “é”'); Next two (Patch 'second – “é”')
+  Send pcA linux-2 one (Patch 'second – “é”') $old (At 50) @{ works = (Works 4 5) } | Out-Null
   Publish | Out-Null
   Check 'a candidate that fails leaves the patch alone, and shows' "$((git -C $r show origin/main:one/patch/one.patch) -contains '+first') $((Json one results.json).attempt.gates.works.passed)$((Json one results.json).attempt.gates.works.detail) $((Json one patch.json).tests.passed)" 'True 4/5 3'
-  Send pcA linux-2 one (Patch 'second') $new (At 60) @{ works = (Works 5 5) } | Out-Null
+  Send pcA linux-2 one (Patch 'second – “é”') $new (At 60) @{ works = (Works 5 5) } | Out-Null
   Publish | Out-Null
   $m = Json one patch.json; $res = Json one results.json
   Check 'and counts as verified' ($null -ne $m.verified) $true
-  Check 'a candidate that passes is published with its patch' "$((git -C $r show origin/main:one/patch/one.patch) -contains '+second') $($m.tests.total) $($null -eq $res.attempt)" 'True 5 True'
+  Check 'and matches the spec it was updated after' $m.proposal_commit $spec2
+  Check 'a candidate that passes is published with its patch' "$([bool]((git -C $r show origin/main:one/patch/one.patch) -match '^\+second')) $($m.tests.total) $($null -eq $res.attempt)" 'True 5 True'
   Check 'checks of the old code are pending again' "$($null -eq $m.gates.memory) $($null -eq $res.gates.memory) $($m.gates.review.ok)" 'True True True'
   $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
 
   # The published patch is newer than next-build's copy.
-  git -C $w pull -q origin main; [IO.File]::WriteAllText("$w/two/patch/two.patch", (Patch 'third')); git -C $w commit -qam third; git -C $w push -q origin HEAD:main; $h = Head
-  Send pcA linux-2 two (Patch 'second') $new (At 70) @{ works = (Works 3 3) } | Out-Null
+  git -C $w pull -q origin main; [IO.File]::WriteAllText("$w/two/patch/two.patch", (Patch 'third – “é”')); git -C $w commit -qam third; git -C $w push -q origin HEAD:main; $h = Head
+  Send pcA linux-2 two (Patch 'second – “é”') $new (At 70) @{ works = (Works 3 3) } | Out-Null
   $out = Publish
   Check 'an older next-build copy never replaces a newer patch' "$(Head) $($out -match 'can''t tell')" "$h True"
 
@@ -101,7 +104,7 @@ try {
   $evil = $good.Clone(); $evil.proposal = '../../one'; $evil | ConvertTo-Json -Depth 8 | Set-Content "$d/pcA/results/HTML/evil/a.json"
   $lie = $good.Clone(); $lie.gates = @{ works = @{ ok = $true; passed = 1; total = 3; items = @() } }; $lie | ConvertTo-Json -Depth 8 | Set-Content "$x/lie.json"
   git -C "$d/pcA" add -A; git -C "$d/pcA" commit -q -m bad
-  Send pcA linux-2 two (Patch 'third') $new (At 80) @{ works = (Works 3 3) } | Out-Null
+  Send pcA linux-2 two (Patch 'third – “é”') $new (At 80) @{ works = (Works 3 3) } | Out-Null
   $out = Publish
   Check 'bad files are named and the good one is published' "$(([regex]::Matches($out, 'can''t be used')).Count) $((Json two patch.json).tests.passed) $($null -eq (Json two results.json).attempt)" '3 3 True'
 
@@ -131,7 +134,7 @@ try {
   # Text that tries to get something onto a page, and a link to a file outside.
   $x = '<script>alert(1)</script>'
   $text = "a ``b`n`n$x`n`nc`` \``$x`` \$x [l](javascript:alert(1)) ![i](https://example.com/i.png) *e*{: onclick=`"alert(1)`"} {{ site.x }} {% include x %}"
-  Send pcA linux-2 two (Patch 'third') $new (At 85) @{ works = @{ ok = $false; detail = $text; passed = 1; total = 2; extra = $x
+  Send pcA linux-2 two (Patch 'third – “é”') $new (At 85) @{ works = @{ ok = $false; detail = $text; passed = 1; total = 2; extra = $x
     items = @(@{ test = 'x/a.html'; status = 'failed'; reason = $text; log = "</pre>$x{{ x }}"; actual = '1/2'; extra = $x }) } } | Out-Null
   Publish | Out-Null
   $pages = 'README.md', 'RESULTS.md' | ForEach-Object { (git -C "$d/origin.git" show "main:two/patch/$_") -join "`n" }
@@ -148,7 +151,7 @@ try {
 
   # A trial build on a commit that only the testing computer has.
   function global:Invoke-RestMethod { throw 'not found' }
-  $h = Head; Send pcA linux-2 two (Patch 'third') ('c' * 40) (At 86) @{ memory = (Memory $true) } | Out-Null
+  $h = Head; Send pcA linux-2 two (Patch 'third – “é”') ('c' * 40) (At 86) @{ memory = (Memory $true) } | Out-Null
   $out = Publish
   Check 'an unknown Chromium commit is not published' "$(Head) $($out -match 'two.*not published')" "$h True"
   Remove-Item function:global:Invoke-RestMethod
@@ -156,7 +159,7 @@ try {
   # Someone else pushes to main in the middle: the first push is refused, and nothing of theirs is lost.
   $hook = "$d/origin.git/hooks/pre-receive"
   Set-Content $hook "#!/bin/sh`n[ -e $d/raced ] && exit 0`ntouch $d/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $w && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"; chmod +x $hook
-  Send pcA linux-2 one (Patch 'second') $new (At 90) @{ memory = (Memory $true) } | Out-Null
+  Send pcA linux-2 one (Patch 'second – “é”') $new (At 90) @{ memory = (Memory $true) } | Out-Null
   $out = Publish
   Check 'a push race starts again and keeps both' "$($out -match 'starting again') $((git -C "$d/origin.git" show main:theirs.txt)) $((Json one patch.json).gates.memory.ok)" 'True theirs True'
 } finally { Remove-Item -Recurse -Force $d }

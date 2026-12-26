@@ -9,6 +9,7 @@ param([Parameter(Mandatory)][string]$Repo, [Parameter(Mandatory)][string]$Propos
       [Parameter(Mandatory)][string]$Tested,  # the repo's commit when the proposal's tests ran
       [string]$Candidate)                     # the next-build patch file, in a checkout of that branch
 . "$PSScriptRoot/patch-code.ps1"
+. "$PSScriptRoot/flaky.ps1"   # Read-Git
 $from = $Meta.proposal_commit
 if (-not $from) { return }
 $notDesign = '--invert-grep', '--grep=^No-Design-Change: true$'
@@ -22,7 +23,7 @@ $dir = Split-Path $Candidate; $file = Split-Path $Candidate -Leaf
 $code = Get-PatchCode ([IO.File]::ReadAllText($Candidate)); $updated = $null
 foreach ($line in git -C $dir log --format='%H %ct' -- $file) {
   $commit, $time = $line -split ' '
-  if ((Get-PatchCode ((git -C $dir show "${commit}:./$file") -join "`n")) -ne $code) { break }
+  if ((Get-PatchCode ((Read-Git '-C', $dir, 'show', "${commit}:./$file") -join "`n")) -ne $code) { break }
   $updated = $time
 }
 if (-not $updated) { return }

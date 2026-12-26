@@ -120,6 +120,17 @@ function Get-PatchVersion([string]$File) {
   if (-not (Test-Path $File)) { return $null }
   Get-PatchTextVersion ([IO.File]::ReadAllLines($File))
 }
+# Git's output as UTF-8 lines, split as ReadAllLines does; nothing when git fails. PowerShell itself reads a program's output
+# in the console's encoding, which on Windows garbles anything but ASCII, so a patch read that way gets another version.
+function Read-Git([string[]]$Arguments) {
+  $start = [Diagnostics.ProcessStartInfo]::new('git'); foreach ($a in $Arguments) { $start.ArgumentList.Add($a) }
+  $start.WorkingDirectory = $PWD.ProviderPath; $start.RedirectStandardOutput = $true; $start.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)
+  $p = [Diagnostics.Process]::Start($start)
+  $lines = [Collections.Generic.List[string]]::new()
+  while ($null -ne ($line = $p.StandardOutput.ReadLine())) { $lines.Add($line) }
+  $p.WaitForExit()
+  if (-not $p.ExitCode) { , $lines.ToArray() }
+}
 function Get-PatchTextVersion([string[]]$Text) {
   $lines = $Text -match '^(diff --git |[+-])' -notmatch '^(\+\+\+|---) '
   [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($lines -join "`n")))).Substring(0, 16).ToLower()
