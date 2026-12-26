@@ -177,7 +177,7 @@
 
   <section aria-labelledby="list">
     <h2 id="list">Patches by proposal</h2>
-    <p class="lead">Each row shows the patch's own last check, which can be from an older Chromium commit or another computer than the run above.</p>
+    <p class="lead">Each row shows the patch's own last check, which can be from an older Chromium commit or another computer than the run above. A mark such as “Spec changed” means that it changed since the patch was written.</p>
     <div id="bar" aria-hidden="true"></div>
     <div class="filters" id="filters" role="group" aria-label="Show"></div>
     <div class="controls">
@@ -233,10 +233,10 @@ const counts = p => {   // the proposal's own tests: from the last pass, or from
 };
 const kinds = {
   failing: ['Failing', 'bad', 'A step failed. Details says why.'],
-  retest: ['Needs a retest', 'warn', 'The patch changed after it was tested, so these results are for its older version.'],
-  untested: ['Not tested yet', 'none', 'Published, and waiting for its first complete test run.'],
+  retest: ['Needs retest', 'warn', 'The patch changed after it was tested, so these results are for its older version.'],
+  untested: ['Not tested', 'none', 'Published, and waiting for its first complete test run.'],
   passing: ['Passing', 'ok', 'Its own tests pass, and nothing else has failed. Some checks may still be waiting.'],
-  nopatch: ['No patch yet', 'gap', 'Only the spec so far.']
+  nopatch: ['No patch', 'gap', 'Only the spec so far.']
 };
 const tested = p => p.tested ?? p.verified;
 const kind = p => !p.patch ? 'nopatch' : p.applies !== false && p.written && tested(p) && new Date(p.written) > new Date(tested(p)) ? 'retest' : steps.some(([k]) => result(p, k) === false) ? 'failing' : result(p, 'works') ? 'passing' : 'untested';
@@ -289,9 +289,9 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     const links = p.patch ? `<div class="links"><a href="${esc(`${site}/patch/`)}">Info</a><a href="${esc(`${pages}diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`)}">Diff</a>${p.demo ? `<a href="${esc(pages + p.demo)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a><a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a></div>` : '';
     const known = ['Not built or tested yet', 'Needs a patch'];
     const tags = [
-      changed(p) && `<span class="warn">● ${changes(p)} changed since the patch was written</span>`,
+      changed(p) && `<span class="warn">● ${changes(p)} changed</span>`,
       p.separate && '<span>Built separately, without the other patches</span>',
-      p.note && !known.includes(p.note) && !isChange.test(p.note) && !p.note.startsWith('Failed ') && local(p.note)
+      p.note && !known.includes(p.note) && !isChange.test(p.note) && !p.note.startsWith('Failed ') && local(p.note.replace(/no patch yet$/, 'no patch'))
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
     return `<tr role="row" class="row"><th role="rowheader" scope="row"><a href="${esc(pages + (p.spec ?? `${p.name}/spec/`))}">${esc(p.name)}</a>${links}${tags}</th>${k === 'nopatch' ? steps.map(([, l]) => `<td role="cell" class="check" data-label="${l}"><span class="soft">–</span></td>`).join('') : steps.map(x => cell(p, x)).join('')}
       <td role="cell" class="when">${tested(p) ? day(tested(p)) : '<span class="soft">Not yet</span>'}${p.revision && tested(p) ? `<br> <span class="soft">${commit(p.revision)}</span>` : ''}</td>
