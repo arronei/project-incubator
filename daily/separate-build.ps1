@@ -24,10 +24,11 @@ try {
   Invoke-Git checkout -q -B "incubator/_separate" $Revision
   python3 "$PSScriptRoot/../tools/apply-patches.py" @files
   if ($LASTEXITCODE) { git am --abort 2>$null; throw "$Proposal doesn't apply on $($Revision.Substring(0,10))" }
+  & "$PSScriptRoot/move-locked.ps1" -Out out/Default | Out-Host   # files a frozen test browser holds
   autoninja -C out/Default chrome blink_tests | Out-Host
   $built = -not $LASTEXITCODE
   $skip = @()
-  if ($built -and -not $SkipAsan) { autoninja -C out/Asan blink_tests -j 16 | Out-Host; if ($LASTEXITCODE) { $skip += 'memory' } } elseif ($SkipAsan) { $skip += 'memory' }
+  if ($built -and -not $SkipAsan) { & "$PSScriptRoot/move-locked.ps1" -Out out/Asan | Out-Host; autoninja -C out/Asan blink_tests -j 16 | Out-Host; if ($LASTEXITCODE) { $skip += 'memory' } } elseif ($SkipAsan) { $skip += 'memory' }
   $now = (Get-Date).ToUniversalTime().ToString('o')
   if (-not $built) {
     $gates = [ordered]@{ works = @{ ok = $false; detail = "Doesn't build on Chromium $($Revision.Substring(0,10))"; minutes = 0 } }

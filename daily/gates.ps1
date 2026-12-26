@@ -112,6 +112,7 @@ try {
   $feat = @($meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
   $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
     # A proposal test that hangs (a page that never finishes) would stall every check after it: give up after 5 minutes.
+$env:CHROME_PORT = $port = Get-FreePort   # its own port: the runner attaches to whatever Chrome holds it
 $job = Start-ThreadJob { node "$using:Repo/tools/run-tests.mjs" $using:Proposal 2>&1 | Out-String }
 if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
   Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*\b$([regex]::Escape($Proposal))\b" |
@@ -119,6 +120,7 @@ if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
   $out = Receive-Job $job; $out += "`nTimed out after 20 minutes."
 }
 Remove-Job $job -Force
+Stop-TestChrome $port $Chromium
     if ($out -match 'Target crashed') {
       $webTests = WebTests Default $own
       return @{ ok = $false; detail = "The page crashed while running the proposal's tests. web_tests: $($webTests.detail)"; passed = 0; total = 0
@@ -173,8 +175,11 @@ Remove-Job $job -Force
       $dir = Join-Path ([IO.Path]::GetTempPath()) "incubator-perf-$Proposal-$suite-$on-$round"; Remove-Item -Recurse $dir -ErrorAction SilentlyContinue
       # Headless: telemetry can't find a foreground tab when nobody's desktop is showing the window.
       $browserArgs = '--headless=new' + $(if ($on) { " --enable-blink-features=$($meta.flag)" } else { '' })
-      vpython3 tools/perf/run_benchmark $suite --browser=exact --browser-executable=$chrome `
-        "--extra-browser-args=$browserArgs" --output-dir=$dir | Out-Null
+      # Waits for the benchmark itself, with its output in files of its own: a browser left hanging can't hold a pipe open,
+      # and one left from an earlier round may still hold that round's files.
+      $p = Start-Process vpython3 -NoNewWindow -PassThru -RedirectStandardOutput "$dir-$PID.log" -RedirectStandardError "$dir-$PID.err" -ArgumentList `
+        "tools/perf/run_benchmark $suite --browser=exact `"--browser-executable=$chrome`" `"--extra-browser-args=$browserArgs`" `"--output-dir=$dir`""
+      $p.WaitForExit()
       # Each story writes artifacts/<run>/<story>/measurements.json: { measurements: { name: { unit, samples } } }.
       foreach ($file in Get-ChildItem $dir -Recurse -Filter measurements.json) {
         $story = $file.Directory.Name

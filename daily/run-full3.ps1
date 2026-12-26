@@ -69,6 +69,7 @@ try {
     git apply "$inc\config\local-tree\no-cursor-warp.diff"; if ($LASTEXITCODE) { 'no-cursor-warp.diff did not apply' }
     Set-Health 'running' "Building $($list.Count) patches together on Chromium $short, started $($started.ToString('u'))" "$($list.Count) patches applied together"
     "=== build Default $(Get-Date -Format s)"
+    & "$inc/daily/move-locked.ps1" -Out out/Default   # files a frozen test browser holds
     $log = autoninja -C out/Default chrome blink_tests 2>&1 | Tee-Object -Append -FilePath D:\src\.tmp\full3-build.log | Out-String
     if ($LASTEXITCODE) {
       # Map each file with a compile error back to the patches that change it.
@@ -83,6 +84,7 @@ try {
   }
   "=== dropped: $(($dropped.GetEnumerator() | % { "$($_.Key): $($_.Value)" }) -join '; ')"
   "=== build Asan $(Get-Date -Format s)"
+  & "$inc/daily/move-locked.ps1" -Out out/Asan
   autoninja -C out/Asan blink_tests -j 16 2>&1 | Select-Object -Last 5
   if ($LASTEXITCODE) { "ASan build failed" }
 } finally { Pop-Location }

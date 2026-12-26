@@ -31,6 +31,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/web-tests.ps1"
+Enter-BatchJob $PSCommandPath   # nothing this run starts outlives it
 if ($ConfirmedList) { $ConfirmedFile = $ConfirmedList }
 $incubator = Split-Path $PSScriptRoot
 $revision = git -C $Chromium merge-base HEAD origin/main

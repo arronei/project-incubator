@@ -176,6 +176,7 @@ if (-not $DetectOnly) {
       # Compile just the changed C++ files first: a compile error shows in minutes, not after the full build.
       & "$PSScriptRoot/quick-compile.ps1" | Out-Host
       if ($LASTEXITCODE) { return $false }
+      & "$PSScriptRoot/move-locked.ps1" -Out out/Default | Out-Host   # files a frozen test browser holds
       autoninja -C out/Default chrome blink_tests | Out-Host   # Out-Host: keep build output out of the return value
       -not $LASTEXITCODE
     }
@@ -187,6 +188,7 @@ if (-not $DetectOnly) {
         # Find the patches that break the build: build each alone on the latest Chromium, then rebuild without them.
         $broken = @(foreach ($p in $ready) {
           Invoke-Git checkout -q "incubator/$($p.name)" | Out-Null
+          & "$PSScriptRoot/move-locked.ps1" -Out out/Default | Out-Host
           autoninja -C out/Default chrome blink_tests | Out-Host
           if ($LASTEXITCODE) {
             $p.builds = $false; $p.note = 'Doesn''t build'
@@ -200,7 +202,7 @@ if (-not $DetectOnly) {
         } else { Invoke-Git checkout -q incubator/_stack }
       }
       # The memory-safety check runs when a patch is new or changed (the Claude run) and weekly over every patch.
-      if ($built -and ($Weekly -or $pendingMemory)) { autoninja -C out/Asan blink_tests -j 16; $built = -not $LASTEXITCODE }   # -j 16: ASan runs out of memory at full parallelism
+      if ($built -and ($Weekly -or $pendingMemory)) { & "$PSScriptRoot/move-locked.ps1" -Out out/Asan | Out-Host; autoninja -C out/Asan blink_tests -j 16; $built = -not $LASTEXITCODE }   # -j 16: ASan runs out of memory at full parallelism
       $build.state = if ($built) { 'ok' } else { 'failed' }
       if ($built) { $build.revision = $revision; $build.patches = $fingerprint }
       if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }

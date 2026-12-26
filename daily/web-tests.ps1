@@ -14,10 +14,10 @@ function Start-TestRunner([string[]]$arguments, [string]$dir) {
   $p = Start-Process vpython3 -ArgumentList (@('third_party/blink/tools/run_web_tests.py') + $arguments) -NoNewWindow -PassThru -ErrorAction Stop `
     -RedirectStandardOutput $log -RedirectStandardError "$log.err"
   # While it runs, note each test browser's flags: a browser that hangs on exit may no longer show them.
-  $seen = @{}
+  $seen = @{}; $crashpad = @{}   # which browsers had a crash handler of their own
   $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" -ErrorAction Stop | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
   while (-not $p.WaitForExit(15000)) {
-    try { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } }
+    try { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } ; foreach ($h in @(Get-CimInstance Win32_Process -Filter "Name='crashpad_handler.exe'" -ErrorAction Stop)) { $crashpad[$h.ParentProcessId] = $true } }
     catch { Write-Host "=== couldn't list the test browsers, will try again: $_" }   # never a reason to stop a good run
   }
   $out = (Get-Content $log, "$log.err" -Raw -ErrorAction SilentlyContinue) -join "`n"
@@ -28,8 +28,11 @@ function Start-TestRunner([string[]]$arguments, [string]$dir) {
     foreach ($c in $left) {
       $line = $c.CommandLine ?? $seen[$c.ProcessId]
       $suite = if ($line) { ([regex]::Matches($line, '--(enable|disable)-blink-features=\S+').Value -join ' ') } else { 'its flags are unknown' }
-      $note = "=== test browser hung on exit: content_shell $($c.ProcessId), started $($c.CreationDate.ToString('s')), $suite. Run: $dir"
+      $handler = if ($crashpad[$c.ProcessId]) { 'had a crashpad_handler' } else { 'no crashpad_handler seen' }
+      $note = "=== test browser hung on exit: content_shell $($c.ProcessId), started $($c.CreationDate.ToString('s')), $suite, $handler. Run: $dir"
       Write-Host $note; Add-Content "$dir/hung-browsers.txt" $note
+      $resumed = try { Resume-Browser $c } catch { "couldn't resume it: $_" }
+      $note = "=== content_shell $($c.ProcessId): $resumed"; Write-Host $note; Add-Content "$dir/hung-browsers.txt" $note
     }
   } catch { Write-Host "=== couldn't check for test browsers left running: $_" }
   $out
@@ -57,4 +60,65 @@ function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments) 
   $r = (Get-Content "$res/full_results.json" -Raw) -replace '^ADD_RESULTS\(|\);\s*$' | ConvertFrom-Json
   if (-not $r -or $r.interrupted) { throw "run_web_tests didn't run to the end: $last" }
   $out
+}
+
+# A test browser that hung on exit was frozen (suspended), not stuck: resuming it lets Windows finish ending it (seen on
+# 2026-12-26 with an administrator's resume). Try it as this user, and say what happened; the browser stays in the log.
+function Resume-Browser($c) {
+  if (-not ('Incubator.Native' -as [type])) {
+    Add-Type -Namespace Incubator -Name Native -MemberDefinition @"
+[DllImport("kernel32.dll", SetLastError=true)] public static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+[DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+[DllImport("kernel32.dll")] public static extern bool GetProcessTimes(IntPtr h, out long created, out long exited, out long kernel, out long user);
+[DllImport("kernel32.dll")] public static extern uint WaitForSingleObject(IntPtr h, uint ms);
+[DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr process);
+"@
+  }
+  $h = [Incubator.Native]::OpenProcess(0x0800 -bor 0x1000 -bor 0x00100000, $false, [int]$c.ProcessId)   # SUSPEND_RESUME, QUERY_LIMITED, SYNCHRONIZE
+  if ($h -eq [IntPtr]::Zero) { return "couldn't open it to resume it (error $([Runtime.InteropServices.Marshal]::GetLastWin32Error()))" }
+  try {
+    # The same process, not a new one that reused its id since the list was made.
+    $created = 0L; $x = 0L; [void][Incubator.Native]::GetProcessTimes($h, [ref]$created, [ref]$x, [ref]$x, [ref]$x)
+    if ([math]::Abs(([datetime]::FromFileTime($created) - $c.CreationDate).TotalSeconds) -gt 1) { return 'its id now belongs to another process; not resumed' }
+    $status = [Incubator.Native]::NtResumeProcess($h)
+    if ($status -ne 0) { return "couldn't resume it (status 0x{0:X8})" -f $status }
+    if ([Incubator.Native]::WaitForSingleObject($h, 10000) -eq 0) { 'resumed, then it ended' } else { 'resumed, but it is still there' }
+  } finally { [void][Incubator.Native]::CloseHandle($h) }
+}
+# Puts this script's process, and every process it starts from now on, in a job that Windows ends when this process
+# ends, so nothing a batch started (a test browser, node, a headless Chrome) outlives it. Holds nothing else.
+function Enter-BatchJob([string]$scriptPath) {
+  if (-not $IsWindows) { return }
+  # Only when this script is the process's own entry point (pwsh -File): run with & it shares its caller's process,
+  # and the job would then hold the caller and everything it starts later.
+  $me = (Resolve-Path $scriptPath).Path
+  if (-not ([Environment]::GetCommandLineArgs() | Where-Object { $_ -and (Resolve-Path $_ -ErrorAction SilentlyContinue).Path -eq $me })) { return }
+  if (-not ('Incubator.Job' -as [type])) {
+    Add-Type -Namespace Incubator -Name Job -MemberDefinition @"
+[DllImport("kernel32.dll", SetLastError=true)] public static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+[DllImport("kernel32.dll", SetLastError=true)] public static extern bool SetInformationJobObject(IntPtr job, int infoClass, byte[] info, int length);
+[DllImport("kernel32.dll", SetLastError=true)] public static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+"@
+  }
+  $job = [Incubator.Job]::CreateJobObject([IntPtr]::Zero, $null)
+  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION (144 bytes on x64) with LimitFlags = KILL_ON_JOB_CLOSE (0x2000) at offset 16.
+  $info = [byte[]]::new(144); [BitConverter]::GetBytes([uint32]0x2000).CopyTo($info, 16)
+  if (-not [Incubator.Job]::SetInformationJobObject($job, 9, $info, $info.Length) -or
+      -not [Incubator.Job]::AssignProcessToJobObject($job, [Diagnostics.Process]::GetCurrentProcess().Handle)) {
+    Write-Host "=== couldn't put this batch in a job (error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())); leftovers are ended by port instead"
+    return
+  }
+  $script:batchJob = $job   # kept open until this process ends; Windows then ends whatever is left in it
+}
+
+# HTML-Additions' runner (tools/run-tests.mjs) attaches to whatever Chrome holds CHROME_PORT, 9335 if unset. Give each
+# run a free port of its own, and afterwards end any Chrome still holding it, with its whole process tree.
+function Get-FreePort { $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $l.Start(); $port = $l.LocalEndpoint.Port; $l.Stop(); $port }
+function Stop-TestChrome([int]$port, [string]$chromium) {
+  if (-not $IsWindows) { return }   # TODO: arronei: no leftover-Chrome cleanup off Windows yet (pkill -f on the port would do)
+  foreach ($c in Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -ErrorAction SilentlyContinue | Where-Object {
+      $_.CommandLine -match "--remote-debugging-port=$port\b" -and $_.CommandLine -notmatch '--type=' -and $_.ExecutablePath -like "$chromium\out\*" }) {   # the browser; /T takes its children
+    taskkill /T /F /PID $c.ProcessId 2>&1 | Out-Null
+    Write-Host $(if ($LASTEXITCODE) { "=== couldn't end a test Chrome left on port $port (pid $($c.ProcessId))" } else { "=== ended a test Chrome left on port $port (pid $($c.ProcessId))" })
+  }
 }

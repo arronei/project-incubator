@@ -17,6 +17,7 @@ $rev = git -C $src rev-parse "HEAD~$Total"; if ($LASTEXITCODE) { throw "HEAD~$To
 . "$inc/daily/flaky.ps1"
 Set-ProposalFeatures $src
 . "$inc/daily/web-tests.ps1"
+Enter-BatchJob $PSCommandPath   # nothing this batch starts outlives it
 . "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
 $vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
@@ -99,11 +100,11 @@ function Proposal-Tests($p) {
   $feat = @($p.meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
   $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
   $repo = $p.repo; $name = $p.name
-  # HTML-Additions' runner uses port 9335 unless CHROME_PORT says otherwise, and connects to whatever Chrome holds it.
-  # A Chrome left there by an earlier run lacks this feature, which once turned whole patches into 0 passes: not run.
-  $port = if ($p.family -eq 'HTML') { 9335 }
-  if ($port -and (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
-    return @{ error = "port $port is held by another Chrome (pid $((Get-NetTCPConnection -LocalPort $port -State Listen)[0].OwningProcess)), so the tests would run without this feature" }
+  # HTML-Additions' runner attaches to whatever Chrome holds its port: a Chrome left there by an earlier run lacks this
+  # feature, which once turned whole patches into 0 passes. So each run gets a free port of its own (web-tests.ps1).
+  $env:CHROME_PORT = $port = Get-FreePort
+  if ($held = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {   # taken since: not run
+    return @{ error = "port $port is held by another Chrome (pid $(@($held)[0].OwningProcess)), so the tests would run without this feature" }
   }
   $job = Start-ThreadJob { node "$using:repo/tools/run-tests.mjs" $using:name 2>&1 | Out-String }
   if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
@@ -112,6 +113,7 @@ function Proposal-Tests($p) {
     $out = Receive-Job $job; $out += "`nTimed out after 20 minutes."
   }
   Remove-Job $job -Force
+  Stop-TestChrome $port $src
   if ($out -match 'Target crashed') { return @{ crashed = $true; log = ($out -split "`n" | Where-Object { $_ -match 'crash|Error' } | Select-Object -First 10) -join "`n" } }
   if ($out -notmatch '(\d+)/(\d+) subtests passed') { return @{ error = 'no test results' } }
   $passed = [int]$Matches[1]; $total = [int]$Matches[2]
