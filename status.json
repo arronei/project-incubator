@@ -7,7 +7,7 @@
   "build": {
     "state": "running",
     "finished": null,
-    "note": "Built on Chromium dc3b9634bb; checks done for 30 of 63 patches"
+    "note": "Built on Chromium dc3b9634bb; checks done for 40 of 63 patches"
   },
   "stack": {
     "state": "ok",
