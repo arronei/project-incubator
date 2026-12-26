@@ -283,7 +283,8 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   $('updated').textContent = `Updated ${when(s.updated)}.`;
   $('build').innerHTML = `${state(s.build.state)}<small>${local(s.build.note) || (s.build.finished ? when(s.build.finished) : '')}${s.build.minutes != null ? `, took ${esc(s.build.minutes)} min` : ''}</small>`;
   $('stack').innerHTML = `${state(s.stack.state)}<small>${local(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</small>`;
-  $('chromium').innerHTML = `${commit(s.chromium.revision)}${s.chromium.date ? `<small>${when(s.chromium.date)}</small>` : ''}`;
+  const chromium = typeof s.chromium === 'string' ? { revision: s.chromium } : s.chromium ?? {}; // Some scripts write only the revision.
+  $('chromium').innerHTML = `${chromium.revision ? commit(chromium.revision) : 'Not recorded'}${chromium.date ? `<small>${when(chromium.date)}</small>` : ''}`;
   const withPatch = all.filter(p => p.patch).length;
   $('patches').innerHTML = `<strong>${withPatch}</strong> of ${all.length} proposals<small>${all.length === withPatch ? 'Every proposal has one' : `${all.length - withPatch} without one`}</small>`;
   $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')
