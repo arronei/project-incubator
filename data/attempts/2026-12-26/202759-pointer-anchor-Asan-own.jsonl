@@ -1,0 +1,5 @@
+{"time":"2026-12-26T20:27:59Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"own","label":"pointer-anchor-Asan-own","patch_version":"032bbe536ced4d73","proposal":"pointer-anchor","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html","attempt":1,"result":"FAIL","seconds":3.67,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html","attempt":2,"result":"FAIL","seconds":3.68,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html","attempt":3,"result":"FAIL","seconds":3.84,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html","attempt":4,"result":"PASS","seconds":3.21,"failure":null}

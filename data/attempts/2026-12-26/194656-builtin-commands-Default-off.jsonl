@@ -1,0 +1,9 @@
+{"time":"2026-12-26T19:46:56Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"off","label":"builtin-commands-Default-off","patch_version":"84eb3de177ac833a","proposal":"builtin-commands","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":3.74,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html","attempt":2,"result":"FAIL","seconds":3.8,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html","attempt":3,"result":"FAIL","seconds":4.3,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html","attempt":4,"result":"FAIL","seconds":3.97,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":0.26,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html","attempt":2,"result":"FAIL","seconds":2.28,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html","attempt":3,"result":"FAIL","seconds":2.33,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html","attempt":4,"result":"FAIL","seconds":2.93,"failure":"FAIL: asserts failed"}

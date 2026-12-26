@@ -1,0 +1,23 @@
+{"time":"2026-12-26T19:40:34Z","platform":"windows","at_once":14,"first_try_passes":378,"build":"Default","feature":"on","label":"image-placeholder-attribute-Default-on","patch_version":"3fa1bb18a4a32c0b","proposal":"image-placeholder-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/animated-webp-update.tentative.html","attempt":1,"result":"FAIL","seconds":0.56,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/decode/image-decode-iframe.html","attempt":1,"result":"TIMEOUT","seconds":61.24,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/decode/image-decode-not-fully-active.html","attempt":1,"result":"TIMEOUT","seconds":13.65,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/update-the-image-data/current-request-microtask-002.html","attempt":1,"result":"FAIL","seconds":3.52,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/resize-during-playback.html","attempt":1,"result":"FAIL","seconds":1.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/resize-during-playback.html","attempt":2,"result":"FAIL","seconds":2.15,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/resize-during-playback.html","attempt":3,"result":"FAIL","seconds":2.13,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/resize-during-playback.html","attempt":4,"result":"FAIL","seconds":2.11,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video_initially_paused.html","attempt":1,"result":"FAIL","seconds":0.39,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video_timeupdate_on_seek.html","attempt":1,"result":"TIMEOUT","seconds":13.22,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-poster-shown-after-play-before-first-frame.html","attempt":1,"result":"TIMEOUT","seconds":13.76,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-poster-shown-after-play-before-first-frame.html","attempt":2,"result":"TIMEOUT","seconds":13.89,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-poster-shown-after-play-before-first-frame.html","attempt":3,"result":"TIMEOUT","seconds":13.69,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-poster-shown-after-play-before-first-frame.html","attempt":4,"result":"TIMEOUT","seconds":13.77,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-solid-color-frames.html","attempt":1,"result":"TIMEOUT","seconds":13.58,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-solid-color-frames.html","attempt":2,"result":"TIMEOUT","seconds":15.22,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-solid-color-frames.html","attempt":3,"result":"TIMEOUT","seconds":14.54,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-solid-color-frames.html","attempt":4,"result":"TIMEOUT","seconds":14.79,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/image-placeholder-attribute/showing-held.https.html","attempt":1,"result":"FAIL","seconds":4.01,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/image-placeholder-attribute/showing-held.https.html","attempt":2,"result":"FAIL","seconds":6.23,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/image-placeholder-attribute/showing-held.https.html","attempt":3,"result":"FAIL","seconds":5.38,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/image-placeholder-attribute/showing-held.https.html","attempt":4,"result":"FAIL","seconds":5.8,"failure":"FAIL: asserts failed"}

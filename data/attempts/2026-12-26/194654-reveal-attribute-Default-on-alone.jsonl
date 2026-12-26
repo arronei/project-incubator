@@ -1,0 +1,5 @@
+{"time":"2026-12-26T19:46:54Z","platform":"windows","at_once":4,"first_try_passes":0,"build":"Default","feature":"on-alone","label":"reveal-attribute-Default-on-alone","patch_version":"8fb5940ee962e81f","proposal":"reveal-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":1,"result":"TIMEOUT","seconds":62.1,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":2,"result":"TIMEOUT","seconds":62.42,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":3,"result":"TIMEOUT","seconds":62.17,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":4,"result":"TIMEOUT","seconds":62.5,"failure":"TIMEOUT: test timed out"}

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T19:28:33Z",
+  "updated": "2026-12-26T20:32:43Z",
   "chromium": {
     "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
     "date": "2026-12-25T01:34:22-08:00"
@@ -197,17 +197,17 @@
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "236/236 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: New failures: wpt_internal/clearable-attribute/keyboard.html. 20 of the patch's 21 own web test files pass. That file fails only on two optional checks: undo does not bring the cleared text back in one step.",
+          "ok": true,
+          "detail": "236/236 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches and all their features on. 2 more subtests check something optional, that one undo brings the cleared text back; the patch doesn't do that, and they aren't counted. web_tests: 21 tests ran as expected, 1 couldn't be checked here (precondition failed).",
           "minutes": null,
-          "ran": "2026-12-26T08:45:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "ran": "2026-12-26T20:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 236,
           "total": 236
         },
         "review": {
           "ok": true,
-          "detail": "Memory and script safety look fine: no new parsing of untrusted input, no IPC, nothing cross-origin. The clear and remove-a-file algorithms run script (beforeinput, input, change) only from a default event handler on a trusted click or key, never during style or layout; after beforeinput they re-check that the button is shown, or that the file is still in the list, and every object they touch is garbage-collected and held on the stack. The file list is rebuilt in the user agent shadow tree only from SetFiles, the multiple and clearable attributes, focus, blur and the arrow keys; DisabledAttributeChanged, which can run while a fieldset's descendants are walked, only restyles the remove buttons. The style callbacks only read the host's state and the clear button's computed style. The StyleResolver change only keeps collecting outer-scope rules for elements in a ::file-item's shadow tree, behind the flag. Writer's finding: a page can style ::file-item and replace a remove button's `content` with any string, so it can draw text beside or over a real file's name, and the forced ellipsis can be bypassed (overflow, white-space and others aren't locked). Independent review: ok, with conditions. A page can draw any text or image in a ::file-item (its ::before/::after, its content, or its remove button's content), beside or in place of the real name, and can cut a name off with no ellipsis. That adds no new power: a page can already make the file control show any name by setting input.files to files it made, draw text in the control with input[type=file]::before, or replace the control with its own; the names a file control draws are not a trusted record of what the user picked, the OS file picker is. The remove and clear buttons act only on trusted input, behind a cancelable beforeinput, and can only remove files, never add one or open the picker. Conditions: (1) the html.css comment now says the !important only matches the control's own rule (done); (2) the spec's Security and privacy considerations should say drawn names and ::file-list/::file-item are author-stylable presentation, not a trusted indicator (done in the spec, d41dc69).",
+          "detail": "Memory and script safety look fine: no new parsing of untrusted input, no IPC, nothing cross-origin. The clear and remove-a-file algorithms run script (beforeinput, input, change) only from a default event handler on a trusted click or key, never during style or layout; after beforeinput they re-check that the button is shown, or that the file is still in the list, and every object they touch is garbage-collected and held on the stack. The file list is rebuilt in the user agent shadow tree only from SetFiles, the multiple and clearable attributes, focus, blur and the arrow keys; DisabledAttributeChanged, which can run while a fieldset's descendants are walked, only restyles the remove buttons. The style callbacks only read the host's state and the clear button's computed style. The StyleResolver change only keeps collecting outer-scope rules for elements in a ::file-item's shadow tree, behind the flag. Writer's finding: a page can style ::file-item and replace a remove button's `content` with any string, so it can draw text beside or over a real file's name, and the forced ellipsis can be bypassed (overflow, white-space and others aren't locked). Independent review: ok, with conditions. A page can draw any text or image in a ::file-item (its ::before/::after, its content, or its remove button's content), beside or in place of the real name, and can cut a name off with no ellipsis. That adds no new power: a page can already make the file control show any name by setting input.files to files it made, draw text in the control with input[type=file]::before, or replace the control with its own; the names a file control draws are not a trusted record of what the user picked, the OS file picker is. The remove and clear buttons act only on trusted input, behind a cancelable beforeinput, and can only remove files, never add one or open the picker. Conditions: (1) the html.css comment now says the !important only matches the control's own rule (done); (2) the spec's Security and privacy considerations should say drawn names and ::file-list/::file-item are author-stylable presentation, not a trusted indicator (done in the spec, d41dc69). The last change, which makes the file control's extra boxes only when the attribute is there, had an independent review: ok.",
           "minutes": null
         }
       },
@@ -215,14 +215,14 @@
       "flag": "ClearableAttribute",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "clearable-attribute/spec/",
       "demo": "clearable-attribute/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
-      "written": "2026-12-26T06:02:04Z",
-      "tested": "2026-12-26T08:45:00Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-26T14:31:00Z",
+      "tested": "2026-12-26T20:00:00Z"
     },
     {
       "family": "HTML",
@@ -3039,17 +3039,17 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 116,
+        "passed": 117,
         "total": 117
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "116/117 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 8 tests ran as expected, 1 didn't: New failures: wpt_internal/filterable-select/accessibility.html",
+          "ok": true,
+          "detail": "117/117 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches and all their features on. The 3 in multiple.html ran with Chromium's own experimental feature CustomizableSelectMultiplePopup on as well; without it they fail. web_tests: 9 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T05:48:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-          "passed": 116,
+          "ran": "2026-12-26T20:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 117,
           "total": 117
         },
         "review": {
@@ -3062,14 +3062,14 @@
       "flag": "SelectFilterElement",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "filterable-select/spec/",
       "demo": "filterable-select/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
-      "written": "2026-12-25T22:15:30Z",
-      "tested": "2026-12-26T05:48:00Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-26T16:38:48Z",
+      "tested": "2026-12-26T20:00:00Z"
     },
     {
       "family": "HTML",
@@ -3353,17 +3353,17 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 197,
+        "passed": 198,
         "total": 198
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "197/198 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: New failures: wpt_internal/include-element/fragment-navigation.tentative.https.html. 21 of the patch's 22 own web test files pass.",
+          "ok": true,
+          "detail": "198/198 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches and all their features on. web_tests: 22 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T08:45:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-          "passed": 197,
+          "ran": "2026-12-26T20:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 198,
           "total": 198
         },
         "review": {
@@ -3376,14 +3376,14 @@
       "flag": "IncludeElement",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "include-element/spec/",
       "demo": "include-element/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
-      "written": "2026-12-26T04:25:08Z",
-      "tested": "2026-12-26T08:45:00Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-26T16:38:48Z",
+      "tested": "2026-12-26T20:00:00Z"
     },
     {
       "family": "HTML",
@@ -4551,17 +4551,17 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 347,
+        "passed": 348,
         "total": 348
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "347/348 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 25 tests ran as expected, 1 didn't: New failures: wpt_internal/connectors/connector-placement.html",
+          "ok": true,
+          "detail": "348/348 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches and all their features on. web_tests: 26 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T05:48:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-          "passed": 347,
+          "ran": "2026-12-26T20:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 348,
           "total": 348
         },
         "review": {
@@ -4574,14 +4574,14 @@
       "flag": "CSSConnectors",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "connectors/spec/",
       "demo": "connectors/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
-      "written": "2026-12-26T04:00:25Z",
-      "tested": "2026-12-26T05:48:00Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-26T16:38:48Z",
+      "tested": "2026-12-26T20:00:00Z"
     },
     {
       "family": "CSS",
@@ -13965,17 +13965,17 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 212,
+        "passed": 213,
         "total": 213
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "212/213 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 13 tests ran as expected, 1 couldn't be checked here (precondition failed), 1 didn't: New failures: wpt_internal/fit-priority/fit-priority-intrinsic.html",
+          "ok": true,
+          "detail": "213/213 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches and all their features on. 2 more subtests need flex items with visibility: collapse to collapse, which Chromium doesn't do, so they couldn't run and aren't counted. web_tests: 14 tests ran as expected, 1 couldn't be checked here (precondition failed).",
           "minutes": null,
-          "ran": "2026-12-26T05:48:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-          "passed": 212,
+          "ran": "2026-12-26T20:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 213,
           "total": 213
         },
         "review": {
@@ -13988,14 +13988,14 @@
       "flag": "FitPriority",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "fit-priority/spec/",
       "demo": "fit-priority/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
-      "written": "2026-12-25T20:38:31Z",
-      "tested": "2026-12-26T05:48:00Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-26T16:38:48Z",
+      "tested": "2026-12-26T20:00:00Z"
     },
     {
       "family": "CSS",

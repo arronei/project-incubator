@@ -1,0 +1,19 @@
+{"time":"2026-12-26T20:27:57Z","platform":"windows","at_once":5,"first_try_passes":0,"build":"Asan","feature":"on-alone","label":"iframe-poster-Asan-on-alone","patch_version":"7c29346ab130e33c","proposal":"iframe-poster","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":1,"result":"TIMEOUT","seconds":14.86,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":1,"result":"TIMEOUT","seconds":15.1,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":2,"result":"TIMEOUT","seconds":15.25,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":3,"result":"TIMEOUT","seconds":15.47,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":4,"result":"TIMEOUT","seconds":15.49,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-link-click-fragment.html","attempt":1,"result":"TIMEOUT","seconds":14.91,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":1,"result":"TIMEOUT","seconds":15.4,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":2,"result":"TIMEOUT","seconds":15.16,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":3,"result":"TIMEOUT","seconds":15.31,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":4,"result":"TIMEOUT","seconds":14.96,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/edge-cases.html","attempt":1,"result":"TIMEOUT","seconds":14.82,"failure":"TIMEOUT: test timed out; asserts failed"}
+{"test":"wpt_internal/iframe-poster/edge-cases.html","attempt":2,"result":"TIMEOUT","seconds":15.29,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/edge-cases.html","attempt":3,"result":"TIMEOUT","seconds":15.0,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/edge-cases.html","attempt":4,"result":"TIMEOUT","seconds":15.27,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":1,"result":"TIMEOUT","seconds":62.82,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":2,"result":"TIMEOUT","seconds":63.44,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":3,"result":"TIMEOUT","seconds":63.39,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":4,"result":"TIMEOUT","seconds":63.32,"failure":"TIMEOUT: test timed out"}
