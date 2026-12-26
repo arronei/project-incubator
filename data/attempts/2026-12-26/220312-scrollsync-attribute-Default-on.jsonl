@@ -1,0 +1,3 @@
+{"time":"2026-12-26T22:03:12Z","platform":"windows","at_once":6,"first_try_passes":470,"build":"Default","feature":"on","label":"scrollsync-attribute-Default-on","patch_version":"35975eab867b1a5f","proposal":"scrollsync-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":1,"result":"FAIL","seconds":0.1,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/dom/elements/global-attributes/dir-auto-form-associated.window.html","attempt":1,"result":"CRASH","seconds":1.68,"failure":"CRASH"}

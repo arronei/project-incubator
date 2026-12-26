@@ -1,0 +1,5 @@
+{"time":"2026-12-26T22:08:18Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"scrollsync-attribute-Default-listed-off","patch_version":"35975eab867b1a5f","proposal":"scrollsync-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":1,"result":"FAIL","seconds":1.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":2,"result":"FAIL","seconds":1.03,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":3,"result":"FAIL","seconds":1.04,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":4,"result":"FAIL","seconds":0.99,"failure":"FAIL: asserts failed"}
