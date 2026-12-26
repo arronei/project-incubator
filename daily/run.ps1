@@ -72,7 +72,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
     # The native-only demo (no polyfill), which the dashboard links after Diff, when the proposal has one.
     $p.demo = if (Test-Path "$dir/demo/index.html") { "$name/demo/" }
     if (Test-Path "$incubator/work/$name.md") { $attention.Add("$($name): the last attempt didn't pass every check; see work/$name.md") }
-    if (-not $meta -and "$repoName/$($dir.Name)" -in $level2) { $p.note = 'Level 2: no patch yet' }
+    if (-not $meta -and "$repoName/$($dir.Name)" -in $level2) { $p.note = 'Level 2: no patch' }
     elseif (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
