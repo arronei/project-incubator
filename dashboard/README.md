@@ -87,7 +87,7 @@ There are three kinds of `source`:
 | Kind | Reads |
 | --- | --- |
 | `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on. |
-| `ninja-build` | A build log with ninja's `[done/total]` lines, and a folder of test results. `log` can be a list of files or patterns, and the one that changed last is used. |
+| `ninja-build` | A build log with ninja's `[done/total]` lines, and a folder of test results. `log` and `results` can be lists of files or patterns. The log that changed last is used. |
 | `jobs` | Many logs, one per job. The one that changed last is the current job. |
 
 Each kind can also have `out`, the folder that holds Chromium's build folders (`chromium/src/out`). The reporter then
@@ -109,9 +109,13 @@ STEP web-tests END rc=0 2026-01-01T17:20:00Z
 The `plan` file names every step in order, with the text to show for it. A run begins at the first one.
 
 ```
-web-tests = Test with Chromium's web tests
-speed = Check the speed
+web-tests = Chromium's web tests, 38 patches
+speed = Speed check
 ```
+
+A step whose text ends in a count, like the first one, gets a bar of its own: the script adds a line that starts with
+`RESULT <patch>` or `WT <patch>` to the log as each one is done. `watch` can list more files that change while the script
+works. When none of them has changed for 20 minutes, the page says that the computer has gone quiet.
 
 `cost` turns the time that the computer has been on into an estimate, for the current run and for the month so far. It
 reads the computer's own list of starts (`journalctl --list-boots`), so it needs no billing access. Take the prices from

@@ -117,6 +117,15 @@ def running():
     return False
 
 
+def started_up():
+    """When this computer started, or 0 if that isn't known."""
+    try:
+        with open("/proc/uptime") as f:
+            return time.time() - float(f.read().split()[0])
+    except (OSError, ValueError):
+        return 0
+
+
 class Activity:
     """When any of the watched files last changed, by size or time."""
 
@@ -204,12 +213,26 @@ class Chain:
 
       log    STEP <name> START <time>  and  STEP <name> END rc=<exit code> <time>    (02:39:51Z, or with the date)
       plan   <name> = <what the page calls it>    (one line for each step)
+
+    A step whose text ends in a count, such as "Web tests, 38 patches", gets a bar of its own from the lines that the
+    script adds to the log for each one:  RESULT <patch> ...  or  WT <patch> ...
     """
 
     LINE = re.compile(r"^STEP (.+?) (START|END)\b(.*?)(\d{4}-\d\d-\d\dT)?(\d\d:\d\d:\d\dZ)$", re.M)
 
     def __init__(self, cfg):
         self.log, self.plan = os.path.expanduser(cfg["log"]), os.path.expanduser(cfg["plan"])
+        self.watch = [os.path.expanduser(w) for w in cfg.get("watch", [])]
+
+    def within(self, step):
+        """How many of the things that the current step counts are done, or None if it doesn't count any."""
+        m = re.search(r", (\d+) (\w+)$", step["label"])
+        if not m or not int(m[1]):
+            return None
+        text = read_text(self.log)
+        begun = [x.end() for x in self.LINE.finditer(text) if (x[1], x[2]) == (step["name"], "START")]
+        done = set(re.findall(r"^(?:RESULT|WT) (\S+)", text[begun[-1]:], re.M))
+        return {"done": min(len(done), int(m[1])), "total": int(m[1]), "unit": f"{m[2]} in this step"}
 
     def read(self):
         """Every planned step, and any others that ran, each with its start and end."""
@@ -227,9 +250,9 @@ class Chain:
                 break
         else:
             found = []
-        steps = {name: {"label": label, "state": "todo"} for name, label in plan}
+        steps = {name: {"name": name, "label": label, "state": "todo"} for name, label in plan}
         for name, kind, rest, at in reversed(found):
-            step = steps.setdefault(name, {"label": name})
+            step = steps.setdefault(name, {"name": name, "label": name})
             if kind == "START":
                 step.update(state="now", start=at, end=None)
             elif step.get("start"):
@@ -247,17 +270,26 @@ class Chain:
         last = max(x["end"] or x["start"] for x in begun)
         if not now and not (left and time.time() - last < 300) or now and time.time() - now["start"] > 86400:
             return r   # finished, or it stopped long ago
+        if now and now["start"] < started_up():
+            return r   # the computer was turned off in the middle of it
         building = r["state"] == "working" and r.get("progress", {}).get("unit") == "build steps"
         r["steps"], r["since"] = steps, begun[0]["start"]
         ended = [{"at": x["end"], "text": f"{x['label']}: " + ("ended with failures" if x["state"] == "failed" else "finished")} for x in begun if x["end"]]
         ours = [e for e in r.get("recent", []) if e["at"] >= r["since"] and not e["text"].startswith("Build ")]
         r["recent"] = sorted(ours + ended, key=lambda e: e["at"], reverse=True)[:8]
+        r["failures"] = [f for f in r.get("failures", []) if f.get("at", 0) >= r["since"]]
+        r["active"] = max([r.get("active") or 0, mtime(self.log)] + [mtime(f) for w in self.watch for f in glob(w)])
         if not building:
             for key in ("eta", "eta_note", "ended"):
                 r.pop(key, None)
             detail = r["headline"] if r["state"] == "working" and r["headline"].startswith("Testing ") else ""
             r.update(state="working", headline=now["label"] if now else "Between steps", note=detail,
                      progress={"done": sum(x["state"] in ("done", "failed") for x in steps), "total": len(steps), "unit": "steps"})
+            if part := now and self.within(now):
+                r["progress"] = part
+                if part["done"] >= 3:
+                    r.update(eta=time.time() + (time.time() - now["start"]) / part["done"] * (part["total"] - part["done"]),
+                             eta_note="This step only, from its speed so far")
         return r
 
 
@@ -524,7 +556,7 @@ class NinjaBuild:
         if not self.r["start"]:
             return {"state": "idle", "headline": "No build has run yet"}
         results = self.results()
-        watch = [path] + glob(os.path.expanduser(self.cfg.get("results", "")))
+        watch = [path] + self.files()
         return self.describe(results, self.activity.check(watch), os.path.basename(path))
 
     def feed(self, line):
@@ -563,17 +595,22 @@ class NinjaBuild:
         elif m := re.match(r"FAILED: (?:\S+ )?(\S+)", line):
             r["failed"].append(m[1].strip('"'))
 
+    def files(self):
+        patterns = self.cfg.get("results", [])
+        return [f for p in ([patterns] if isinstance(patterns, str) else patterns) for f in glob(os.path.expanduser(p))]
+
     def results(self):
-        out = []
+        out = {}
         # Results from before the last build began are about an older build.
         since = self.r["passes"][-1]["start"] if self.r["passes"] else self.r["start"] or 0
-        for f in sorted(glob(os.path.expanduser(self.cfg.get("results", ""))), key=mtime):
+        for f in sorted(self.files(), key=mtime):
             if mtime(f) < since:
                 continue
             text = read_text(f)
             m = re.search(r"^(\d+)/(\d+) subtests passed", text, re.M)
-            out.append({"name": os.path.basename(f)[:-4], "at": mtime(f), "passed": int(m[1]) if m else None, "total": int(m[2]) if m else None})
-        return out
+            name = os.path.basename(f)[:-4]
+            out[name] = {"name": name, "at": mtime(f), "passed": int(m[1]) if m else None, "total": int(m[2]) if m else None}
+        return list(out.values())   # the newest for each patch
 
     def left(self):
         """Seconds until the build ends, from its speed over the last half hour."""
@@ -599,7 +636,7 @@ class NinjaBuild:
                       "note": f"{len(finished)} finished" if results else ""})
         failures = [{"name": d.split()[0], "note": "Left out of this build: it doesn't apply."} for d in r["dropped"]]
         failures += [{"name": os.path.basename(f), "note": "This file didn't compile."} for f in dict.fromkeys(r["failed"])]
-        failures += [{"name": x["name"], "note": f"{x['passed']} of {x['total']} subtests pass."} for x in finished if x["passed"] < x["total"]]
+        failures += [{"name": x["name"], "note": f"{x['passed']} of {x['total']} subtests pass.", "at": x["at"]} for x in finished if x["passed"] < x["total"]]
         out = {"since": r["start"], "active": active, "log": log, "steps": steps, "failures": failures,
                "facts": [["Chromium", r["commit"]]], "next": [],
                "recent": [{"at": x["at"], "text": f"{x['name']}: {x['passed']} of {x['total']} subtests pass"} for x in finished]}
