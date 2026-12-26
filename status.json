@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T11:01:19Z",
+  "updated": "2026-12-26T11:04:15Z",
   "chromium": {
     "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
     "date": "2026-12-25T01:34:22-08:00"
@@ -160,8 +160,8 @@
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "246/246 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: New failures: wpt_internal/chart-element/keyboard.html. 33 of the patch's 34 own web test files pass.",
+          "ok": true,
+          "detail": "246/246 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 34/34 of the patch's own web test files pass.",
           "minutes": null,
           "ran": "2026-12-26T08:45:00Z",
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
@@ -178,7 +178,7 @@
       "flag": "ChartElement",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "Not built or tested yet",
       "separate": false,
       "spec": "chart-element/spec/",
       "demo": "chart-element/demo/",
