@@ -82,6 +82,38 @@ $original = [IO.File]::ReadAllText($suitesFile)
 function New-Suite($prefix, $bases, $switches) {
   [ordered]@{ prefix = $prefix; platforms = @('Linux', 'Mac', 'Win'); bases = @($bases | Select-Object -Unique); args = @($switches); expires = 'never'; owners = @('incubator@example.com') }
 }
+# Waits for run_web_tests itself, with its output in a file, not for its output pipe: a test browser that hangs on exit
+# (Windows can't end it) keeps holding the pipe, which stalled whole batches. Such a browser is logged, never hidden.
+# The arguments are joined with spaces, unquoted, so none may contain a space (an OutRoot with a space is refused).
+function Invoke-WebTests([string[]]$arguments, $dir) {
+  if ($arguments -match '\s') { throw "A run_web_tests argument has a space: $($arguments -match '\s')" }
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  $log = "$dir/run_web_tests.log"; $script:runStart = $t0 = Get-Date
+  $p = Start-Process vpython3 -ArgumentList (@('third_party/blink/tools/run_web_tests.py') + $arguments) -NoNewWindow -PassThru `
+    -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+  # While it runs, note each test browser's flags: a browser that hangs on exit may no longer show them.
+  $seen = @{}
+  $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
+  while (-not $p.WaitForExit(15000)) { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } }
+  $out = (Get-Content $log, "$log.err" -Raw -ErrorAction SilentlyContinue) -join "`n"
+  if ($out -match 'holding the OS lock') { return $out }   # another run's browsers aren't this run's
+  try {
+    $left = & $browsers
+    if ($left) { Start-Sleep 30; $left = & $browsers }   # browsers that close normally are gone by now
+    foreach ($c in $left) {
+      $line = $c.CommandLine ?? $seen[$c.ProcessId]
+      $suite = if ($line) { ([regex]::Matches($line, '--(enable|disable)-blink-features=\S+').Value -join ' ') } else { 'its flags are unknown' }
+      $note = "=== test browser hung on exit: content_shell $($c.ProcessId), started $($c.CreationDate.ToString('s')), $suite. Run: $dir"
+      Write-Host $note; Add-Content "$dir/hung-browsers.txt" $note
+    }
+  } catch { Write-Host "=== couldn't check for test browsers left running: $_" }
+  $out
+}
+# Missing, old or incomplete results count as not run, never as passed.
+function Assert-Complete($results, $out) {
+  $r = if ((Test-Path $results) -and (Get-Item $results).LastWriteTime -ge $script:runStart) { (Get-Content $results -Raw) -replace '^ADD_RESULTS\(|\);\s*$' | ConvertFrom-Json }
+  if (-not $r -or $r.interrupted) { throw "run_web_tests didn't run to the end: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
+}
 function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
   # Each patch and side is a virtual test suite with its own switches, all in one run: A on, A off, A on, A off and so on.
   $at = $original.LastIndexOf(']')
@@ -93,11 +125,12 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
     @(if ($jobs) { "--child-processes=$jobs" } elseif ($target -eq 'Asan') { "--child-processes=$AsanJobs" }) +
     @(if ($target -eq 'Asan' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" })
   do {
-    $out = vpython3 third_party/blink/tools/run_web_tests.py @arguments 2>&1 | Out-String
+    $out = Invoke-WebTests $arguments $dir
     $busy = $out -match 'holding the OS lock'
     if ($busy) { Start-Sleep 60 }
   } while ($busy)
-  if (-not (Test-Path $histories)) { throw "run_web_tests didn't run: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
+  Assert-Complete "$dir/layout-test-results/full_results.json" $out
+  if (-not (Test-Path $histories)) { throw "run_web_tests wrote no run histories: $(($out -split "`n" | Select-Object -Last 3) -join ' ')" }
   $histories
 }
 function Measure-Work($w) {
