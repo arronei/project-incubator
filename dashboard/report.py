@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-26.2"
+VERSION = "2026-12-26.3"
 
 WINDOWS = os.name == "nt"
 
@@ -790,12 +790,14 @@ class Jobs:
         if not jobs:
             return {"state": "idle", "headline": "Nothing has run yet"}
         active = self.activity.check(files)
-        now = jobs[0]
+        # When several run at once, a job that gives results comes before one that doesn't.
+        at_once = [j for j in jobs if not j["result"] and jobs[0]["at"] - j["at"] < 300]
+        now = jobs[0] if jobs[0]["result"] else min(at_once, key=lambda j: bool(j["trouble"]))
         out = {"active": active, "log": now["file"], "failures": now["failures"], "next": [],
                "recent": [{"at": j["at"], "text": f"{j['title']}: {j['result']}"} for j in jobs if j["result"]][:8]}
         if now["result"]:
             out.update(state="idle", headline="Nothing running", ended=now["at"], note=f"Last job: {now['title']}. {now['result']}")
-        elif running() or time.time() - now["at"] < 300:
+        elif running() or time.time() - now["at"] < (1800 if WINDOWS else 300):   # running() can't tell on Windows
             out.update(state="working", headline=now["title"], note=now["note"], trouble=now["trouble"])
             if now["elapsed"]:
                 out["since"] = now["at"] - now["elapsed"]
@@ -809,18 +811,19 @@ class Jobs:
         return out
 
     def job(self, path):
+        real, path = path, path.replace("\\", "/")
         for pattern, title in self.KINDS:
             if m := re.search(pattern, path):
                 break
         else:
             return None
         try:
-            with open_shared(path) as f:   # the end is enough, and some logs are large
-                f.seek(max(0, os.stat(path).st_size - 200_000))
-                text = f.read().decode("utf-8", "replace")
+            with open_shared(real) as f:   # the end is enough, and some logs are large
+                f.seek(max(0, os.stat(real).st_size - 200_000))
+                text = f.read().decode("utf-8", "replace").replace("\r\n", "\n")
         except OSError:
             return None
-        j = {"file": os.path.basename(path), "at": mtime(path), "title": title.format(*m.groups()), "note": "", "result": "",
+        j = {"file": os.path.basename(path), "at": mtime(real), "title": title.format(*m.groups()), "note": "", "result": "",
              "progress": None, "elapsed": None, "failures": [], "trouble": ""}
         ends = [e for e in self.END.finditer(text)]
         # A batch, and a one-off's web tests, print finish lines for each part: only the last kind counts for them.
@@ -868,6 +871,18 @@ class Jobs:
 
 
 SOURCES = {"full-build": FullBuild, "ninja-build": NinjaBuild, "jobs": Jobs}
+
+
+def standard(work):
+    """The logs of every kind of build and test, at the same places below a computer's work folder. The page can then
+    show the same work the same way on every computer. Returns (sources, steps)."""
+    at = lambda *names: os.path.join(os.path.expanduser(work), *names)
+    return [
+        {"kind": "full-build", "log": at("full*.log"), "next": at("next-build.txt"), "reruns": [at("*-rerun.log")],
+         "repeats": {"log": at("flaky-out", "repeat.log"), "times": at("flaky-out", "progress.log")}},
+        {"kind": "ninja-build", "log": at("build-full*.log"), "results": [at("results", "*.txt")]},
+        {"kind": "jobs", "logs": [at("logs", "*.log"), at("results", "batch.txt"), at("results", "pt", "*.txt"), at("results", "wt", "*", "log.txt")]},
+    ], {"log": at("steps.log"), "plan": at("steps-plan.txt")}
 
 
 class Sources:
@@ -960,9 +975,15 @@ def main():
         state = json.loads(read_text(state_file) or "{}")
     except ValueError:
         state = {}
-    source = Sources(cfg["source"] if isinstance(cfg["source"], list) else [cfg["source"]], state)
+    sources, steps = cfg.get("source", []), cfg.get("steps")
+    sources = sources if isinstance(sources, list) else [sources]
+    if cfg.get("work"):
+        more, usual = standard(cfg["work"])
+        sources = sources + [x for x in more if x["kind"] not in {y["kind"] for y in sources}]
+        steps = steps or usual
+    source = Sources(sources, state)
     cpu, live = Processor(), Steps()
-    chain = Chain(cfg["steps"]) if cfg.get("steps") else None
+    chain = Chain(steps) if steps else None
     cost = Cost(cfg["cost"], state) if cfg.get("cost") else None
 
     def build():

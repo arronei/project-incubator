@@ -75,7 +75,8 @@ computer's `report.local.json`.
 | --- | --- |
 | `name` | The computer's name on the page. |
 | `server` | The page's address, such as `http://dashboard-host:8787`. |
-| `source` | Which logs to read, and their `kind`. See below. |
+| `work` | The folder that holds the logs. Every kind of log in the list below is then read from its usual place there (`standard` in `report.py`), so the same work shows the same way on every computer. |
+| `source` | Logs at other places, and their `kind`. It replaces the usual place of that kind. See below. |
 | `disk` | The drive or folder whose free space to show. `/` if left out. |
 | `note` | Optional: a text file for work that has no log. |
 | `every` | Seconds between reports. 15 if left out. |
