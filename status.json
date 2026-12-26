@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T20:34:13Z",
+  "updated": "2026-12-26T20:35:02Z",
   "chromium": {
     "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
     "date": "2026-12-25T01:34:22-08:00"
@@ -1446,11 +1446,11 @@
           "minutes": null
         }
       },
-      "verified": null,
+      "verified": "2026-12-26T20:00:00Z",
       "flag": "ClearableAttribute",
       "needs": null,
       "changed": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "separate": false,
       "spec": "clearable-attribute/spec/",
       "demo": "clearable-attribute/demo/",
@@ -4293,11 +4293,11 @@
           "minutes": null
         }
       },
-      "verified": null,
+      "verified": "2026-12-26T20:00:00Z",
       "flag": "SelectFilterElement",
       "needs": null,
       "changed": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "separate": false,
       "spec": "filterable-select/spec/",
       "demo": "filterable-select/demo/",
@@ -19090,11 +19090,11 @@
           "minutes": null
         }
       },
-      "verified": null,
+      "verified": "2026-12-26T20:00:00Z",
       "flag": "IncludeElement",
       "needs": null,
       "changed": null,
-      "note": "Not built or tested yet",
+      "note": "",
       "separate": false,
       "spec": "include-element/spec/",
       "demo": "include-element/demo/",
