@@ -5,9 +5,11 @@
     "date": "2026-12-25T01:34:22-08:00"
   },
   "build": {
-    "state": "running",
-    "finished": null,
-    "note": "Built on Chromium dc3b9634bb; checks done for 44 of 63 patches"
+    "state": "ok",
+    "finished": "2026-12-26T07:01:06Z",
+    "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+    "minutes": 598,
+    "note": ""
   },
   "stack": {
     "state": "ok",
