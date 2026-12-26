@@ -89,7 +89,7 @@
   };
 
   // A note counts only until the next piece of work ends. After that it describes something that is over.
-  const fresh = c => c.hand?.at && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.busy || c.hand.at > (c.ended || 0));
+  const fresh = c => c.hand?.at && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.hand.at > (c.ended || 0));
   const noted = c => fresh(c) && c.hand.now && !/^(idle|nothing|none|paused|on hold|waiting)\b/i.test(c.hand.now);
 
   function status(c) {
@@ -105,7 +105,7 @@
   function work(c) {
     const out = [], byHand = c.state !== "working" && noted(c);
     if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
-    else if (c.busy) out.push(el("p", "headline", "Running something that has no log here"));
+    else if (c.busy) out.push(el("p", "headline", "Running tests or checks that have no log here"));
     out.push(el("p", byHand || c.busy ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
     if (!byHand && noted(c)) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
