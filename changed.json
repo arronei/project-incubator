@@ -1,6 +1,6 @@
 {
   "about": "Shown on the health page until status.json says it: what changed for each patch marked as older than its spec or tests (patches), and patches published after status.json was written (published). Removed with the run.ps1 change that writes what changed.",
-  "made": "2026-12-26T03:46:03Z",
+  "made": "2026-12-26T04:06:05Z",
   "until": "2026-12-28T03:35:59Z",
   "patches": {
     "autosave-attribute": {
@@ -16,8 +16,8 @@
       "changed": "spec and tests"
     },
     "clearable-attribute": {
-      "commit": "d41dc69adfc6c3af4f70071c40afcfc84044f467",
-      "changed": "spec and tests"
+      "commit": "b2beb387b62014315dbac65ecbe7c2a3c45a875d",
+      "changed": null
     },
     "enabledby-attribute": {
       "commit": "11eed082a3a8eb09723ac09e2587a1d06e5e5b2d",
@@ -40,12 +40,12 @@
       "changed": null
     },
     "line-numbers": {
-      "commit": "6ca0a989e2f132d025a809af0655ded0a72fa7d2",
-      "changed": "tests"
+      "commit": "f3994156ef62d7c438b44fe254c1f7a7b9de0c40",
+      "changed": null
     },
     "note-element": {
-      "commit": "f58bcbbcd129118c5f7b0286626a24b310710720",
-      "changed": "spec and tests"
+      "commit": "74c2ba782f2c1a6c82a4cfdb2af2d074ee50692a",
+      "changed": null
     },
     "pending-forms": {
       "commit": "58d37b990869f601c00d97c4148f6434d168dfcb",
@@ -72,12 +72,12 @@
       "changed": "spec and tests"
     },
     "event-state": {
-      "commit": "48d4d2f43af12aefef30db7d512ebbdcf24212e2",
-      "changed": "spec"
+      "commit": "867280c8ca6ed145433f33b7789b5c0c6b4d82b3",
+      "changed": null
     },
     "grid-decoration": {
-      "commit": "de52ada29e23ba524889079eef23428abd52b7ac",
-      "changed": "tests"
+      "commit": "f3e75a14cd9924ad452bbad0d075ddd8cd9bad6a",
+      "changed": null
     },
     "hit-area": {
       "commit": "543402335ec6e06cf74bdd8720e9cfeeb16b3c99",
@@ -100,8 +100,8 @@
       "changed": null
     },
     "truncated-text-copy": {
-      "commit": "7bda1df242051df920f624e82c538820bf31ddfa",
-      "changed": "spec and tests"
+      "commit": "9aa67809865b83a9b41e8dbf79efcb780b1abea1",
+      "changed": null
     },
     "visibility-visually-hidden": {
       "commit": "67db72d6cf1e5958d0ac526ab25949f3878df1b2",
