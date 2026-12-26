@@ -1,0 +1,24 @@
+{"time":"2026-12-26T18:47:51Z","platform":"windows","at_once":11,"first_try_passes":144,"build":"Default","feature":"on","label":"confirm-attribute-Default-on","patch_version":"84b8d809c5ba1d52","proposal":"confirm-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":1,"result":"FAIL","seconds":5.91,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":2,"result":"FAIL","seconds":5.07,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":3,"result":"FAIL","seconds":4.97,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":4,"result":"FAIL","seconds":5.1,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html","attempt":1,"result":"TIMEOUT","seconds":15.66,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":4.91,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The play() request was interrupted by a call to pause(). httpLdLk#"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":1.96,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"wpt_internal/confirm-attribute/new-tab.html","attempt":1,"result":"FAIL","seconds":1.14,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/new-tab.html","attempt":2,"result":"FAIL","seconds":2.14,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/new-tab.html","attempt":3,"result":"FAIL","seconds":2.17,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/new-tab.html","attempt":4,"result":"FAIL","seconds":2.1,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/prompt.html","attempt":1,"result":"FAIL","seconds":3.05,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/prompt.html","attempt":2,"result":"FAIL","seconds":4.14,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/prompt.html","attempt":3,"result":"FAIL","seconds":4.18,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/prompt.html","attempt":4,"result":"FAIL","seconds":4.07,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/reftests/backdrop.html","attempt":1,"result":"FAIL","seconds":3.54,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/confirm-attribute/reftests/backdrop.html","attempt":2,"result":"FAIL","seconds":1.97,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/confirm-attribute/reftests/backdrop.html","attempt":3,"result":"FAIL","seconds":1.9,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/confirm-attribute/reftests/backdrop.html","attempt":4,"result":"FAIL","seconds":1.99,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/confirm-attribute/styling.html","attempt":1,"result":"FAIL","seconds":2.8,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/styling.html","attempt":2,"result":"FAIL","seconds":1.7,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/styling.html","attempt":3,"result":"FAIL","seconds":1.61,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/confirm-attribute/styling.html","attempt":4,"result":"FAIL","seconds":1.66,"failure":"FAIL: asserts failed"}

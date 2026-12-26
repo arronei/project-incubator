@@ -1,0 +1,7 @@
+{"time":"2026-12-26T19:11:40Z","platform":"windows","at_once":6,"first_try_passes":334,"build":"Asan","feature":"on","label":"enabledby-attribute-Asan-on","patch_version":"b56a6b47dd014253","proposal":"enabledby-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/interaction/focus/document-level-focus-apis/document-has-system-focus.html","attempt":1,"result":"TIMEOUT","seconds":13.2,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":1,"result":"FAIL","seconds":4.79,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":2,"result":"FAIL","seconds":7.77,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":3,"result":"FAIL","seconds":7.54,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":4,"result":"FAIL","seconds":7.44,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/the-autofocus-attribute/update-the-rendering.html","attempt":1,"result":"FAIL","seconds":0.7,"failure":"FAIL: asserts failed"}
