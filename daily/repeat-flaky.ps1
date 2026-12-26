@@ -49,7 +49,7 @@ foreach ($repo in $ProposalRepos) {
     if ($Proposal -and $name -notin $Proposal) { continue }
     $results = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
     $latest = if ($results.attempt) { $results.attempt.gates } else { $results.gates }   # the attempt is the newer run
-    $found = $false; $version = Get-PatchVersion "$dir/$name.patch"
+    $found = $false; $foundVersion = $null; $version = Get-PatchVersion "$dir/$name.patch"
     foreach ($gate in $gateBuild.Keys) {
       $g = $latest[$gate]
       if (-not $g -or $g.chromium_revision -ne $revision) { continue }
@@ -64,14 +64,14 @@ foreach ($repo in $ProposalRepos) {
           $i.status = 'failed'; $i.recheck = $true; $i.legacy = $true
         }
         if (-not $i.recheck -and $i.status -ne 'unsteady proposal test') { continue }
-        $found = $true
+        $found = $true; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
                                      on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; alone = '' })
       }
     }
     if ($found) {
       $patches[$name] = [pscustomobject]@{ name = $name; repo = $repo; dir = $dir; file = $file.FullName; results = $results; family = (Split-Path $repo -Leaf) -replace '-Additions$'
-                                           meta = Get-Content "$dir/patch.json" -Raw | ConvertFrom-Json; version = ($g.patch_version ?? $version) }
+                                           meta = Get-Content "$dir/patch.json" -Raw | ConvertFrom-Json; version = ($foundVersion ?? $version) }
     }
   }
 }

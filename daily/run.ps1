@@ -174,7 +174,7 @@ if (-not $DetectOnly) {
     $quiet = (-not $Weekly) -and (-not $pendingMemory) -and (-not $pendingPerf) -and $previous.build.revision -and $previous.build.state -in 'ok', 'skipped' -and $previous.build.patches -eq $fingerprint
     if ($quiet) { git diff --quiet $previous.build.revision main -- @touched; $quiet = $LASTEXITCODE -eq 0 }
     if ($quiet) {
-      $build = [ordered]@{ state = 'skipped'; finished = $previous.build.finished; full = $previous.build.full; revision = $previous.build.revision; patches = $fingerprint
+      $build = [ordered]@{ state = 'skipped'; finished = $previous.build.finished; full = $previous.build.full; full_revision = $previous.build.full_revision; revision = $previous.build.revision; patches = $fingerprint
                            note = "Nothing to build: no Blink or patched-file changes since Chromium $($previous.build.revision.Substring(0,10))" }
       $stack = $previous.stack
       foreach ($a in $previous.attention | Where-Object { $_ -match ': not published|doesn''t build' }) { $attention.Add($a) }
@@ -189,8 +189,14 @@ if (-not $DetectOnly) {
     # Changed: its lines differ from the published patch's. A rebase onto a new Chromium alone doesn't count, so a
     # Chromium update doesn't make every patch rerun every check (the weekly run does those anyway).
     . "$PSScriptRoot/flaky.ps1"
-    $changedPatches = @($ready | Where-Object {
-      (Get-PatchVersion (Join-Path $staging "$($_.name).patch")) -ne (Get-PatchVersion (Join-Path $_.repo "$($_.name)/patch/$($_.name).patch")) } | ForEach-Object name)
+    # One that already built in this form on this Chromium (and failed its tests, so it isn't published) isn't changed again.
+    $changedPatches = @($ready | Where-Object { $file = Join-Path $staging "$($_.name).patch"; $last = Get-LastBuilt $_.name
+      (Get-PatchVersion $file) -ne (Get-PatchVersion (Join-Path $_.repo "$($_.name)/patch/$($_.name).patch")) -and
+      -not ($last -and (Get-FileHash $last).Hash -eq (Get-FileHash $file).Hash) } | ForEach-Object name)
+    # A Chromium that hasn't had every check on every patch yet (a weekly run that stopped early, or -NewChromium):
+    # today's run does them.
+    $fullRevision = $previous.build.full_revision ?? $previous.build.revision
+    $newBase = [bool]($fullRevision -and $revision -ne $fullRevision)
     $heldBack = [ordered]@{}   # name -> why
 
     # Leave a patch's new version out: its last version that built on this Chromium takes its place, if there is one.
@@ -266,7 +272,7 @@ if (-not $DetectOnly) {
       $ready = @($ready | Where-Object { -not $heldBack.Contains($_.name) })
       if ($built) { python3 $stackTree built --base main @($use.Values | Where-Object { $_ -and (Split-Path $_) -eq $staging }) }
       # The memory-safety check runs when a patch is new or changed (the Claude run) and weekly over every patch.
-      if ($built -and ($Weekly -or $pendingMemory -or $changedPatches)) { & "$PSScriptRoot/move-locked.ps1" -Out out/Asan | Out-Host; autoninja -C out/Asan blink_tests -j 16; $built = -not $LASTEXITCODE }   # -j 16: ASan runs out of memory at full parallelism
+      if ($built -and ($Weekly -or $newBase -or $pendingMemory -or $changedPatches)) { & "$PSScriptRoot/move-locked.ps1" -Out out/Asan | Out-Host; autoninja -C out/Asan blink_tests -j 16; $built = -not $LASTEXITCODE }   # -j 16: ASan runs out of memory at full parallelism
       $build.state = if ($built) { 'ok' } else { 'failed' }
       if ($built) { $build.revision = $revision; $build.patches = $fingerprint }
       if (-not $built) { $attention.Add('Chromium doesn''t build with the patches applied') }
@@ -278,8 +284,10 @@ if (-not $DetectOnly) {
       if ($LASTEXITCODE -ge 8) { $attention.Add("Couldn't refresh $TryDir. Close the Chromium running from it") }
     }
       # For the health page: the last run that did every check on every patch, and what this one did.
-      $build.full = if ($built -and $Weekly) { $now } else { $previous.build.full }
-      if ($built -and -not $Weekly) {
+      $fullRun = $built -and ($Weekly -or $newBase)
+      $build.full = if ($fullRun) { $now } else { $previous.build.full }
+      $build.full_revision = if ($fullRun) { $revision } else { $fullRevision }
+      if ($built -and -not $fullRun) {
         $n = @($ready | Where-Object name -in $changedPatches).Count
         $build.note = "$n $($n -eq 1 ? 'patch' : 'patches') changed and got every check. The other $(@($ready).Count - $n) reran only their own tests."
       }
@@ -293,7 +301,7 @@ if (-not $DetectOnly) {
       if (-not $built) { continue }
       # The weekly run does every check on every patch, except performance, which only reruns when the patch changed or
       # it has no result. Between them, a patch that didn't change runs its own tests; its other results carry over.
-      $whole = $Weekly -or $p.name -in $changedPatches
+      $whole = $Weekly -or $newBase -or $p.name -in $changedPatches
       $skip = @(if ($p.name -notin $changedPatches -and -not (Test-Pending $p 'performance')) { 'performance' }) +
               @(foreach ($g in 'memory', 'regressions') { if (-not $whole -and -not (Test-Pending $p $g)) { $g } })
       $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip -PatchFile (Join-Path $staging "$($p.name).patch")

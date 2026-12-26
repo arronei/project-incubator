@@ -13,9 +13,12 @@ cd "$INCUBATOR_CHROMIUM"
 # Nothing here moves the checkout: run.ps1 moves main itself on the weekly run and moves the checkout straight from the
 # last stack to the new one, so only files that differ compile again. Going to main here would write every patched file.
 weekly=false; if [[ ${WEEKLY:-} == true || $(date -u +%u) == 7 ]]; then weekly=true; fi
-git fetch -q origin main
+if [[ $weekly == true ]]; then git fetch -q origin main || echo "::warning::Couldn't fetch Chromium's main; counting on the checkout as it stands."; fi
 if [[ $weekly == true && $(git rev-parse main) != $(git rev-parse origin/main) ]]; then
   # A new Chromium: most of the build runs again (a week of upstream changes).
+  steps=$((threshold + 1))
+elif ! git merge-base --is-ancestor main HEAD; then
+  # The checkout isn't on main yet (a weekly run that moved main stopped early): the same.
   steps=$((threshold + 1))
 else
   # A dry run on the checkout as it stands: what's still to build (after a failed run, say). A changed patch adds its
