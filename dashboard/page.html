@@ -208,9 +208,20 @@
       }
     }
   }
+  // Load the page again when a newer version of it is on the server, so an open tab never keeps an old one.
+  let version;
+  async function renew() {
+    try {
+      const r = await fetch("./", { cache: "no-store", signal: AbortSignal.timeout(8000) }), text = r.ok && await r.text();
+      if (text && version && text !== version) location.reload();
+      version ||= text;
+    } catch {}
+  }
+  renew();
+  setInterval(() => document.hidden || renew(), 60000);
   tick();
   setInterval(() => document.hidden || tick(), 5000);
-  document.addEventListener("visibilitychange", () => document.hidden || tick());
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renew(); } });
 }
 </script>
 </body>
