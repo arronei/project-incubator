@@ -1,6 +1,6 @@
 {
   "about": "Shown on the health page until status.json says it: what changed for each patch marked as older than its spec or tests (patches), and patches published after status.json was written (published). Removed with the run.ps1 change that writes what changed.",
-  "made": "2026-12-26T05:42:13Z",
+  "made": "2026-12-26T05:53:13Z",
   "until": "2026-12-28T03:35:59Z",
   "patches": {
     "autosave-attribute": {
@@ -48,8 +48,8 @@
       "changed": null
     },
     "pending-forms": {
-      "commit": "58d37b990869f601c00d97c4148f6434d168dfcb",
-      "changed": "tests"
+      "commit": "5d09f3cf8ab2ad8da358f6bd6b2f72d4f712f2c0",
+      "changed": null
     },
     "range-multiple": {
       "commit": "f30e0beae2b2971f04ad69bbf18f5b2053570b91",
