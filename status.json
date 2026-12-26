@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T14:29:10Z",
+  "updated": "2026-12-26T16:28:25Z",
   "chromium": {
     "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
     "date": "2026-12-25T01:34:22-08:00"
@@ -14,9 +14,7 @@
     "conflicts": [],
     "note": "66 patches applied together"
   },
-  "attention": [
-    "richtext-attribute: spec and tests changed since its patch was made"
-  ],
+  "attention": [],
   "proposals": [
     {
       "family": "HTML",
@@ -3972,51 +3970,50 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 1690,
-        "total": 1690
+        "passed": 1927,
+        "total": 1927
       },
       "gates": {
         "works": {
           "ok": false,
-          "detail": "1,690/1,690 proposal tests on Chromium 82d80ef58c, in a one-off build together with the range-multiple-v2 patch, not alone. drag.html needs more than the runner's 60 seconds, so it ran with a longer limit. web_tests: 34 of the patch's 39 own test files passed; New failures: wpt_internal/richtext-attribute/drag.html, wpt_internal/richtext-attribute/editing.html, wpt_internal/richtext-attribute/keyboard.html, wpt_internal/richtext-attribute/links.html, wpt_internal/richtext-attribute/typing-markdown.html. These five pass in the full browser. Performance hasn't been run.",
+          "detail": "1,927/1,927 proposal tests on Chromium 82d80ef58c, in a one-off build together with the range-multiple-v2 patch, not alone. drag.html needs more than the runner's 60 seconds, so it ran with a longer limit. web_tests: 34 of the patch's 40 own test files passed; New failures: wpt_internal/richtext-attribute/drag.html, wpt_internal/richtext-attribute/editing.html, wpt_internal/richtext-attribute/keyboard.html, wpt_internal/richtext-attribute/links.html, wpt_internal/richtext-attribute/typing-markdown.html, wpt_internal/richtext-attribute/typing-beside-blocks.html. These six pass in the full browser. Performance hasn't been run.",
           "minutes": null,
-          "ran": "2026-12-26T04:16:00Z",
+          "ran": "2026-12-26T16:20:00Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
-          "passed": 1690,
-          "total": 1690
+          "passed": 1927,
+          "total": 1927
         },
         "memory": {
-          "ok": true,
-          "detail": "No memory errors under AddressSanitizer: 36 proposal test files, the patch's own 39 web test files and 3,849 of Chromium's editing and form tests. Leak checking was off, and so was the check for a class defined twice (Chromium itself has one in this kind of build, media::VaapiDmaBufVideoFrameMapper). It ran on the patch alone, in a content_shell with Chromium's debug checks (DCHECKs) on. In that build, 1,688 of 1,690 proposal tests passed (the other 2 need a clipboard permission that content_shell doesn't give), 34 of the 39 own files (the same five fail as under Works) and 3,828 of the 3,849 existing tests (the same 21 fail without the patch). Two debug checks failed, both also with the feature off: one in four of Chromium's input-events-get-target-ranges-deleting-in-list-items tests, which Chromium lists as expected crashes (crbug.com/1462168), and a font check (last_resort_fallback) as the browser closes.",
-          "minutes": 88,
-          "ran": "2026-12-26T13:40:08Z",
-          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e"
+          "ok": null,
+          "detail": "not run on this version. The previous version had no memory errors under AddressSanitizer (2026-12-26, with leak checking off).",
+          "minutes": null,
+          "ran": "2026-12-26T16:20:00Z"
         },
         "regressions": {
           "ok": true,
-          "detail": "Of the existing Chromium editing and form tests, 21 fail, with the same failing subtests as without the patch. The 2,642 C++ editing tests pass.",
+          "detail": "Of 3,849 existing Chromium editing and form tests, 21 fail, with the same failing subtests as without the patch. The 2,642 C++ editing tests pass.",
           "minutes": null,
-          "ran": "2026-12-26T04:16:00Z"
+          "ran": "2026-12-26T16:20:00Z"
         },
         "review": {
           "ok": true,
-          "detail": "Independent review, security included. The last changes had a review of their own, which found no new lost text or crash in them; what it found is in the list of what is not implemented yet.",
+          "detail": "Independent reviews, security included. Two reviews of the last changes found 11 problems, one of them a crash when a script turns richtext off during a drag, and all are fixed. A third one, of those fixes, found no crash and no lost text; what it left is in the list of what is not implemented yet.",
           "minutes": null,
-          "ran": "2026-12-26T04:16:00Z"
+          "ran": "2026-12-26T16:20:00Z"
         }
       },
-      "verified": "2026-12-26T04:16:00Z",
+      "verified": "2026-12-26T16:20:00Z",
       "flag": "RichTextAttribute",
-      "needs": "update",
-      "changed": "spec and tests",
-      "note": "Spec and tests changed since the patch was made",
+      "needs": null,
+      "changed": null,
+      "note": "",
       "separate": true,
       "spec": "richtext-attribute/spec/",
       "demo": "richtext-attribute/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Remote",
-      "written": "2026-12-26T04:10:00Z",
-      "tested": "2026-12-26T04:16:00Z"
+      "written": "2026-12-26T16:10:00Z",
+      "tested": "2026-12-26T16:20:00Z"
     },
     {
       "family": "HTML",
