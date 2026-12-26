@@ -64,6 +64,9 @@ On Windows, add or change Tailscale between test runs, because a new network con
 
 ## Settings
 
+The menu links to the public sites, and the button beside the time switches between light and dark. The first visit follows the
+device's setting. Idle is yellow and warnings are orange, so they are easy to tell apart.
+
 Times are in Pacific time. To change that, edit `timeZone` in `page.html`.
 
 `computers.local.json` lists the computers in the order the page shows them. Each `name` must match the `name` in that
