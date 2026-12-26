@@ -110,3 +110,26 @@ go in `config/order.txt` order. A check still Pending reruns in the next daily r
 Memory (ASan) runs for every new or changed patch (Claude run) and weekly (Sundays, `run.ps1 -Weekly`) over all
 patches; the daily refresh of unchanged patches skips it and builds only out\Default. Performance reruns only when a
 patch changes.
+### Flaky tests
+Chromium's test runner tries a failed test up to three more times. A pass on a retry doesn't clear a test here, because a patch
+can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by `gates.ps1`, `fast-pass.ps1` and `repeat-flaky.ps1`:
+- **unsteady**: failed, then passed. It counts against the patch until it's shown to be just as flaky without the patch.
+- A test that fails every time is a **known failure** only if it also fails four times out of four, in the same way, with every
+  proposal off, or passes with only this proposal on.
+- A crash, memory error or leak on any attempt is a failure, also when it happens with every proposal off, because the patches' code
+  is still in that build. The one exception is the same crash in plain Chromium, found by `repeat-flaky.ps1`. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
+- Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
+- "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
+  off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
+- `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it. **flaky in Chromium** (doesn't
+  count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
+  10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches
+  (`-PlainTarget`). Anything worse is **less steady**, which counts.
+- Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
+  at most. The scripts write it: don't add to it by hand.
+- Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run.
+
+`daily/web-tests.ps1` starts Chromium's test runner for all three scripts. It logs a test browser that hangs on exit instead of
+waiting for it, and missing, old or incomplete results count as not run, never as passed.
+
+After changing any of these scripts, run `pwsh tools/test-flaky.ps1`. It needs no Chromium.

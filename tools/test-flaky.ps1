@@ -1,0 +1,317 @@
+# Tests the flaky test rules (daily/flaky.ps1) and the scripts that use them, with a stand-in for Chromium's test runner
+# (tools/test-flaky/run_web_tests.py). No Chromium needed. Run: pwsh tools/test-flaky.ps1
+$ErrorActionPreference = 'Stop'
+$inc = Split-Path $PSScriptRoot
+$root = Join-Path ([IO.Path]::GetTempPath()) "incubator-test-flaky-$PID"
+$script:bad = 0; $script:count = 0
+function Check($what, $got, $want) {
+  $script:count++
+  if ("$got" -cne "$want") { $script:bad++; Write-Host "FAIL $what`n     got  $got`n     want $want" }
+}
+function Write-Text($path, $text) { New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null; [IO.File]::WriteAllText($path, $text) }
+function Q { git @args 2>&1 | Out-Null; if ($LASTEXITCODE) { throw "git $args failed" } }
+
+. "$inc/daily/flaky.ps1"
+# 1. The rules on their own.
+function M($failed, $runs, $sig = 'FAIL: a', [bool]$crashed) { [pscustomobject]@{ runs = $runs; failed = $failed; signatures = @(if ($failed) { $sig }); crashed = $crashed } }
+Check 'same rate, plain too' (Get-FlakyVerdict (M 5 100) (M 5 100) (M 5 100)) 'flaky'
+Check 'same rate, no plain build' (Get-FlakyVerdict (M 5 100) (M 5 100) $null) 'needs plain'
+Check 'steady in plain Chromium, 100 runs' (Get-FlakyVerdict (M 5 100) (M 5 100) (M 0 100)) 'undecided'
+Check 'steady in plain Chromium, 300 runs' (Get-FlakyVerdict (M 15 300) (M 15 300) (M 0 300)) 'less steady'
+Check 'much worse with the patch' (Get-FlakyVerdict (M 31 100) (M 4 100) (M 4 100)) 'less steady'
+Check 'never fails without the patch' (Get-FlakyVerdict (M 10 100) (M 0 100) (M 0 100)) 'less steady'
+Check 'one failure, none without' (Get-FlakyVerdict (M 1 100) (M 0 100) (M 0 100)) 'undecided'
+Check 'too few failures without the patch' (Get-FlakyVerdict (M 2 100) (M 2 100) (M 2 100)) 'undecided'
+Check 'a bit worse isn''t excused' (Get-FlakyVerdict (M 18 100) (M 10 100) (M 10 100)) 'undecided'
+Check 'better with the patch' (Get-FlakyVerdict (M 3 100) (M 20 100) (M 20 100)) 'flaky'
+Check 'a different failure' (Get-FlakyVerdict (M 5 100 'FAIL: b') (M 5 100) (M 5 100)) 'less steady'
+Check 'crash without the patch too' (Get-FlakyVerdict (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true)) 'crashes in Chromium'
+Check 'crash, no plain build' (Get-FlakyVerdict (M 100 100 'CRASH: x' $true) (M 100 100 'CRASH: x' $true) $null) 'crash'
+Check 'crash, not in plain Chromium' (Get-FlakyVerdict (M 100 100 'CRASH: x' $true) (M 100 100 'CRASH: x' $true) (M 0 100)) 'crash'
+Check 'crash, somewhere else in plain Chromium' (Get-FlakyVerdict (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: y' $true)) 'crash'
+Check 'crash, place unknown' (Get-FlakyVerdict (M 5 100 'CRASH' $true) (M 5 100 'CRASH' $true) (M 5 100 'CRASH' $true)) 'crash'
+Check 'leak without the patch too' (Get-FlakyVerdict (M 5 100 'LEAK: leak detected' $true) (M 5 100 'LEAK: leak detected' $true) (M 5 100 'LEAK: leak detected' $true)) 'crash'
+Check 'crash, more often' (Get-FlakyVerdict (M 50 100 'CRASH: x' $true) (M 50 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true)) 'crash'
+Check 'not seen again' (Get-FlakyVerdict (M 0 300) (M 0 300) (M 0 300)) 'not seen'
+Check 'no runs' (Get-FlakyVerdict (M 0 0) (M 0 0) $null) 'undecided'
+Check 'signature' (Get-FailureSignature 'FAIL' "expected 12 but got 3.5 at 0x00ab D:\src\x\foo.cc(12)`nmore") 'FAIL: expected # but got # at # foo.cc(#) more'
+$meta = [pscustomobject]@{ flag = 'Foo'; driver_flags = @('--disable-blink-features=Bar', '--enable-blink-features=Foo,Dep', '--other=1') }
+$ProposalFeatures = 'HTMLAdditions', 'Foo', 'Other'
+Check 'switches on' ((Get-FeatureArgs $meta On) -join ' ') '--enable-blink-features=Foo,Dep --disable-blink-features=Bar --other=1'
+Check 'switches off' ((Get-FeatureArgs $meta Off) -join ' ') '--disable-blink-features=Foo,HTMLAdditions,Other,Bar --other=1'
+Check 'switches own' ((Get-FeatureArgs $meta Own) -join ' ') '--enable-blink-features=Foo,Dep --disable-blink-features=HTMLAdditions,Other,Bar --other=1'
+Check 'switches off, no features read' $(try { $ProposalFeatures = @(); Get-FeatureArgs $meta Off } catch { 'refused' }) 'refused'
+Check 'switches, no driver_flags' (@(Get-FeatureArgs ([pscustomobject]@{ flag = 'Foo' }) On) -join '|') '--enable-blink-features=Foo'
+
+# 2. gates.ps1 and repeat-flaky.ps1 on a small Chromium and two proposals.
+$src = "$root/src"; $w = 'external/wpt/x'
+Write-Text "$src/third_party/blink/web_tests/VirtualTestSuites" "[`n  `"a comment`"`n]`n"
+Write-Text "$src/third_party/blink/web_tests/TestExpectations" "crbug.com/1 $w/listed-broken.html [ Failure Pass ]`n"
+Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.json5" @"
+{ data: [
+    {
+      name: "CSSAdditions",
+      status: "experimental",
+    },
+    {
+      name: "Foo",
+      status: "experimental",
+      implied_by: ["CSSAdditions"],
+    },
+    {
+      name: "Bar",
+      status: "experimental",
+      implied_by: ["HTMLAdditions"],
+    },
+    {
+      name: "Other",
+      implied_by: ["Elsewhere", "JavaScriptAdditions"],
+    },
+] }
+"@
+Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
+foreach ($t in 'Default', 'Asan', 'Plain') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
+Write-Text "$src/.gitignore" "out/`n"
+Q -C $src init -q -b main; Q -C $src config user.email t@example.com; Q -C $src config user.name t; Q -C $src add -A; Q -C $src commit -q -m base
+Q -C $src update-ref refs/remotes/origin/main HEAD
+$base = git -C $src rev-parse HEAD
+Q -C $src commit -q --allow-empty -m 'patch one'; Q -C $src commit -q --allow-empty -m 'patch two'
+Write-Text "$root/bin/vpython3" "#!/bin/sh`nexec python3 `"`$@`"`n"
+if ($IsWindows) { Write-Text "$root/bin/vpython3.cmd" "@python %*`r`n" } else { chmod +x "$root/bin/vpython3" }
+$env:PATH = "$root/bin$([IO.Path]::PathSeparator)$env:PATH"
+$repo = "$root/CSS-Additions"
+foreach ($n in 'one', 'two') {
+  Write-Text "$repo/$n/README.md" "# The $n proposal`n"; Write-Text "$repo/$n/spec/index.html" 'spec'
+  Write-Text "$repo/$n/patch/$n.patch" "diff --git a/f b/f`n--- a/f`n+++ b/f`n@@ -1 +1 @@`n-a`n+$n`n"
+  Write-Text "$repo/$n/patch/patch.json" (@{ flag = 'Foo'; summary = 's'; driver_flags = @(if ($n -eq 'one') { '--disable-blink-features=TestOnly' }); regression_tests = @($w)
+    chromium_revision = $base; written = '2026-12-25'; security_review = @{ ok = $true; notes = 'n' } } | ConvertTo-Json)
+}
+Write-Text "$repo/README.md" "# CSS`n"
+Q -C $repo init -q -b main
+$scenario = @{
+  _always_off = 'TestOnly'                                                      # proposal one's driver_flags must be on every side
+  'wpt_internal/one/good.html' = @{}
+  'wpt_internal/one/own-flaky.html' = @{ on = '10%' }
+  "$w/pass.html" = @{}
+  "$w/broken.html" = @{ on = 'FAIL'; off = 'PASS' }                             # the patch breaks it
+  "$w/broken-everywhere.html" = @{ on = 'FAIL'; off = 'FAIL' }
+  "$w/broken-differently.html" = @{ on = 'FAIL'; off = 'FAIL'; message = @{ on = 'red'; off = 'blue'; own = 'red' } }
+  "$w/broken-flaky-without.html" = @{ on = 'FAIL'; off = 'FAIL PASS' }           # one failure without the patch isn't an excuse
+  "$w/other-patch.html" = @{ on = 'FAIL'; off = 'PASS'; own = 'PASS' }
+  "$w/flaky-both.html" = @{ on = 'FAIL PASS PASS PASS PASS PASS PASS PASS PASS PASS FAIL PASS PASS PASS PASS FAIL PASS PASS PASS FAIL PASS'; off = '4%'; plain = '4%' }
+  "$w/flaky-with-patch.html" = @{ on = '50%'; off = 'PASS' }
+  "$w/slow.html" = @{ on = 'TIMEOUT PASS TIMEOUT PASS TIMEOUT PASS' }
+  "$w/crash-once.html" = @{ on = 'CRASH PASS' }
+  "$w/leak-once.html" = @{ on = 'LEAK PASS' }
+  "$w/crash-both.html" = @{ on = 'CRASH'; off = 'CRASH'; plain = 'PASS' }        # the patch's code crashes even with the feature off
+  "$w/crash-chromium.html" = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH' }
+  "$w/listed-ok.html" = @{ expected = 'FAIL PASS'; on = 'FAIL PASS'; off = 'PASS' }
+  "$w/listed-broken.html" = @{ expected = 'FAIL PASS'; on = 'FAIL'; off = 'FAIL PASS' }
+  "$w/listed-fails.html" = @{ expected = 'FAIL PASS'; on = 'FAIL'; off = 'FAIL' }
+  "$w/expected-fail.html" = @{ expected = 'FAIL'; on = 'FAIL' }
+}
+$scenario["$w/flaky-with-patch.html"].on = 'FAIL PASS FAIL PASS PASS FAIL FAIL PASS FAIL FAIL PASS FAIL'
+$scenario['wpt_internal/one/own-flaky.html'].on = 'FAIL PASS PASS PASS FAIL PASS'
+$env:FAKE_SCENARIO = "$root/scenario.json"
+Write-Text $env:FAKE_SCENARIO ($scenario | ConvertTo-Json -Depth 5)
+# The scripts write to config/ and data/ beside them, so run a copy.
+$copy = "$root/incubator"; New-Item -ItemType Directory $copy | Out-Null
+foreach ($d in 'daily', 'config', 'templates', 'tools') { Copy-Item "$inc/$d" $copy -Recurse }
+Write-Text "$copy/config/flaky-confirmed.json" '{ "entries": [] }'
+$gates = & "$copy/daily/gates.ps1" -Proposal one -Repo $repo -Chromium $src -Skip performance
+function Status($g, $name) { ($g.items | Where-Object { $_.test -like "*/$name.html" }).status }
+foreach ($g in 'regressions', 'memory') {
+  $r = $gates[$g]
+  Check "$g ok ($($r.detail))" $r.ok $false
+  Check "$g broken" (Status $r 'broken') 'failed'
+  Check "$g broken everywhere" (Status $r 'broken-everywhere') 'known failure'
+  Check "$g broken differently" (Status $r 'broken-differently') 'failed'
+  Check "$g broken, flaky without" (Status $r 'broken-flaky-without') 'failed'
+  Check "$g other patch" (Status $r 'other-patch') 'known failure'
+  Check "$g flaky both" (Status $r 'flaky-both') 'unsteady'
+  Check "$g flaky with the patch" (Status $r 'flaky-with-patch') 'unsteady'
+  Check "$g crash once" (Status $r 'crash-once') 'failed'
+  Check "$g leak once" (Status $r 'leak-once') 'failed'
+  Check "$g crash both" (Status $r 'crash-both') 'failed'
+  Check "$g crash in Chromium" (Status $r 'crash-chromium') 'failed'
+  Check "$g listed, passes sometimes" (Status $r 'listed-ok') 'expected failure'
+  Check "$g listed, broken by the patch" (Status $r 'listed-broken') 'unsteady'
+  Check "$g listed, fails either way" (Status $r 'listed-fails') 'expected failure'
+  Check "$g expected failure" (Status $r 'expected-fail') 'expected failure'
+  Check "$g pass" (Status $r 'pass') 'passed'
+}
+Check 'works fails on an unsteady own test' $gates.works.ok $false
+Check 'works own test' (Status $gates.works 'own-flaky') 'unsteady proposal test'
+Check 'works count' "$($gates.works.passed)/$($gates.works.total)" '1/2'
+Check 'review' $gates.review.ok $true
+$log = @(Get-Content "$env:FAKE_SCENARIO.log")
+Check 'feature-off reruns allow retries' (@($log | Where-Object { $_ -match 'feature-off' -and $_ -notmatch '--num-retries=3' }).Count) 0
+Check 'attempts recorded' (@(Get-ChildItem "$copy/data/attempts" -Recurse -File).Count) $log.Count
+$dir = "$repo/one/patch"
+& "$copy/daily/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $base -Ran ([datetime]::UtcNow.ToString('o'))
+& "$copy/daily/fill-readme.ps1" -PatchDir $dir -Proposal one -Family CSS
+$page = Get-Content "$dir/RESULTS.md" -Raw
+Check 'page counts' ($page -match '1 unsteady proposal test\b') $true
+Check 'page reason' ($page -match 'flaky-both\.html`: \*\*unsteady\*\* \(FAIL PASS\)\. Failed, then passed when run again') $true
+
+# A wrong patch version, Chromium or date never excuses anything; the right one does.
+$items = { @([ordered]@{ test = 't'; status = 'unsteady'; signatures = @('FAIL: a'); recheck = $true }) }
+$entry = { param($h) $e = [ordered]@{ test = 't'; build = 'Asan'; platform = Get-TestPlatform; proposal = 'one'; patch_version = 'v'; revision = 'r'; signatures = @('FAIL: a'); expires = '2030-01-01T00:00:00Z'; reason = 'ok' }
+  foreach ($k in $h.Keys) { $e[$k] = $h[$k] }; [pscustomobject]$e }
+foreach ($c in @(@{}, 'flaky in Chromium'), @(@{ revision = 'q' }, 'unsteady'), @(@{ patch_version = 'q' }, 'unsteady'), @(@{ expires = '2020-01-01T00:00:00Z' }, 'unsteady'),
+         @(@{ build = 'Default' }, 'unsteady'), @(@{ signatures = @('FAIL: b') }, 'unsteady'), @(@{ proposal = 'two' }, 'unsteady')) {
+  $i = @(& $items); Set-ConfirmedVerdicts $i 'one' 'v' 'Asan' 'r' @(& $entry $c[0]); Check "confirmed list: $($c[0].Keys)" $i[0].status $c[1]
+}
+
+# 3. Repeat them. One result is made to look like the ones saved before these rules.
+$old = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable
+$i = $old.gates.regressions.items | Where-Object { $_.test -like '*/flaky-both.html' }
+$i.status = 'flaky'; foreach ($k in 'signatures', 'recheck', 'listed', 'crashed_once') { $i.Remove($k) }
+foreach ($k in 'summary', 'patch_version') { $old.gates.regressions.Remove($k) }
+$i = $old.gates.regressions.items | Where-Object { $_.test -like '*/crash-both.html' }
+$i.status = 'known failure'; $i.reason = 'Also fails with the feature turned off in this build, so the patch didn''t cause it.'; $i.actual = 'CRASH CRASH CRASH CRASH'; $i.Remove('signatures')
+Write-Text "$dir/results.json" ($old | ConvertTo-Json -Depth 8)
+$suitesBefore = Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw
+& "$copy/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos $repo -PlainTarget Plain -OutRoot "$root/repeat" -NoPush | Out-Host
+$after = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json
+Check 'repeat: flaky both, Default' (Status $after.gates.regressions 'flaky-both') 'flaky in Chromium'
+Check 'repeat: flaky both, Asan has no plain build' (Status $after.gates.memory 'flaky-both') 'unsteady'
+Check 'repeat: flaky with the patch' (Status $after.gates.regressions 'flaky-with-patch') 'less steady'
+Check 'repeat: crash not in plain Chromium' (Status $after.gates.regressions 'crash-both') 'failed'
+Check 'repeat: crash in plain Chromium too' (Status $after.gates.regressions 'crash-chromium') 'known failure'
+Check 'repeat: no plain Asan build to clear a crash' (Status $after.gates.memory 'crash-chromium') 'failed'
+Check 'repeat: broken stays failed' (Status $after.gates.regressions 'broken') 'failed'
+Check 'repeat: listed, broken by the patch' (Status $after.gates.regressions 'listed-broken') 'less steady'
+Check 'repeat: own test never excused' (Status $after.gates.works 'own-flaky') 'unsteady proposal test'
+Check 'repeat: timeouts run alone too' (($after.gates.regressions.items | Where-Object { $_.test -like '*/slow.html' }).reason -match 'One test at a time: \d+ of 25 failed with the feature on, 0 of 25 with it off\.') $true
+Check 'repeat: old summary kept' ($after.gates.regressions.detail -match "^\d+ tests ran as expected, \d+ didn't:") $true
+Check 'repeat: gate' $after.gates.regressions.ok $false
+Check 'repeat: detail' ($after.gates.regressions.detail -match '1 is flaky in Chromium with or without the patch') $true
+Check 'suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
+$list = @(Read-Confirmed "$copy/config/flaky-confirmed.json")
+Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'crash-chromium.html Default True, flaky-both.html Default True'
+Check 'page after repeat' ((Get-Content "$dir/RESULTS.md" -Raw) -match 'flaky-both\.html`: \*\*flaky in Chromium\*\* \(FAIL PASS\)\. Fails now and then with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off, \d+ of \d+ in plain Chromium\. Checked') $true
+
+# 4. Nothing wrong anywhere: no reruns, empty lists, and everything passes.
+$clean = [ordered]@{ 'wpt_internal/two/good.html' = @{}; "$w/pass.html" = @{} }
+Write-Text $env:FAKE_SCENARIO ($clean | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"
+$gates = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance
+Check 'version from the published file' $gates.works.patch_version (Get-PatchVersion "$repo/two/patch/two.patch")
+foreach ($g in 'works', 'memory', 'regressions') { Check "clean $g ($($gates[$g].detail))" $gates[$g].ok $true }
+Check 'clean: one run a gate' (@(Get-Content "$env:FAKE_SCENARIO.log").Count) 3
+# A test browser that hangs on exit doesn't hold up the checks, and results that are missing, old or incomplete aren't a pass.
+$env:FAKE_HUNG = '300'; $clock = [Diagnostics.Stopwatch]::StartNew()
+$g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory, regressions
+$env:FAKE_HUNG = $null
+Check 'hung browser: results kept, no waiting' "$($g.works.ok) $($clock.Elapsed.TotalSeconds -lt 120)" 'True True'
+$hung = @(Get-Content "$env:FAKE_SCENARIO.hung" | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+Check 'hung browser: it was still running' ($hung.Count -gt 0) $true
+$hung | Stop-Process -Force; $hung | Wait-Process -ErrorAction SilentlyContinue   # Windows can't move the folder it runs in
+foreach ($k in 'FAKE_INTERRUPTED', 'FAKE_NO_RESULTS') {
+  Set-Item "env:$k" '1'
+  $g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory
+  Remove-Item "env:$k"
+  foreach ($n in 'works', 'regressions') { Check "$k $n isn't a pass" "$($null -eq $g.$n.ok) $($g.$n.detail -match "Couldn't run.*to the end")" 'True True' }
+}
+& "$copy/daily/save-results.ps1" -PatchDir "$repo/two/patch" -Gates $gates -Revision $base -Ran ([datetime]::UtcNow.ToString('o'))
+Check 'clean: nothing to repeat' (& "$copy/daily/repeat-flaky.ps1" -Proposal two -Chromium $src -ProposalRepos $repo -NoPush) 'Nothing to check: no unsteady tests in the results for this build.'
+
+# 5. fast-pass.ps1: the same results as gates.ps1 for several patches in one run, then published. Its paths are Local's, so
+#    test a copy with them pointed here. run.ps1 only makes the health page's data, so it's replaced with one that does nothing.
+$d = "$root/d"
+$fast = (Get-Content "$inc/daily/fast-pass.ps1" -Raw) -replace '(?<=[\w}])\\(?=[\w$]|\.tmp)', '/' -replace 'D:\\(?=\w)', 'D:/' -replace 'D:/src', $d
+# Get-NetTCPConnection is only on Windows: FAKE_PORT_HELD says whether another Chrome holds the port.
+$fast = $fast -replace '(?m)^\$ErrorActionPreference = ''Stop''', "function Get-NetTCPConnection { if (`$env:FAKE_PORT_HELD) { [pscustomobject]@{ OwningProcess = 1 } } }`n`$0"
+Write-Text "$copy/daily/fast-pass.ps1" $fast
+Write-Text "$copy/daily/run.ps1" 'param([switch]$DetectOnly, [switch]$NoClaude)'
+Write-Text "$copy/status.json" '{ "proposals": [] }'; Write-Text "$copy/config/flaky-confirmed.json" '{ "entries": [] }'
+Remove-Item -Recurse -Force "$copy/data"
+New-Item -ItemType Directory -Force "$d/chromium", "$d/pub", "$d/.tmp" | Out-Null
+Move-Item $src "$d/chromium/src"; $src = "$d/chromium/src"
+Remove-Item -Recurse -Force "$repo/.git"
+Remove-Item "$repo/*/patch/results.json", "$repo/*/patch/RESULTS.md"
+Move-Item $repo "$d/pub/CSS-Additions"; Move-Item $copy "$d/project-incubator"
+function New-Patch($family, $name, $regs, $under = "$d/pub/$family") {
+  Write-Text "$under/$name/README.md" "# The $name proposal`n"; Write-Text "$under/$name/spec/index.html" 'spec'
+  Write-Text "$under/$name/patch/$name.patch" "diff --git a/f b/f`n--- a/f`n+++ b/f`n@@ -1 +1 @@`n-a`n+$name`n"
+  Write-Text "$under/$name/patch/patch.json" (@{ flag = 'Bar'; summary = 's'; regression_tests = @($regs); chromium_revision = $base; written = '2026-12-25'; security_review = @{ ok = $true; notes = 'n' } } | ConvertTo-Json)
+}
+New-Patch HTML-Additions three @('external/wpt/y')
+New-Patch HTML-Additions none @()
+New-Patch CSS-Additions four @('external/wpt/y'); New-Patch CSS-Additions four @('external/wpt/y') "$d/.tmp/nb-CSS-Additions"
+Add-Content "$d/.tmp/nb-CSS-Additions/four/patch/four.patch" '+newer'
+Write-Text "$d/pub/HTML-Additions/README.md" "# HTML`n"
+Write-Text "$d/pub/HTML-Additions/tools/run-tests.mjs" "console.log('ok    a.html  2/2'); console.log('2/2 subtests passed');"
+foreach ($r in "$d/pub/CSS-Additions", "$d/pub/HTML-Additions", "$d/project-incubator") {
+  Q init -q --bare -b main "$r.git"; Q -C $r init -q -b main; Q -C $r config user.email t@example.com; Q -C $r config user.name t
+  Q -C $r add -A; Q -C $r commit -q -m start; Q -C $r remote add origin "$r.git"; Q -C $r push -q -u origin main
+}
+$scenario.Remove('_always_off')
+foreach ($n in 'two', 'three', 'four', 'none') { $scenario["wpt_internal/$n/good.html"] = @{} }
+$scenario['external/wpt/y/pass.html'] = @{}
+$scenario["$w/slow-asan.html"] = @{ on = @{ Asan = 'TIMEOUT TIMEOUT TIMEOUT TIMEOUT PASS'; Default = 'PASS' }; off = 'PASS' }
+function Run-Fast([string[]]$names, [string[]]$options = @()) {
+  Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts" -ErrorAction SilentlyContinue
+  $out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names ($names -join ',') -Total 2 -OutRoot "$root/fast" @options 2>&1 | Out-String
+  if ($LASTEXITCODE -or $out -match 'FAILED|Exception|Error:') { $script:bad++; Write-Host "FAIL fast-pass $names`n$out" }
+}
+$suitesBefore = Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw
+# Nothing wrong: one run a build and no reruns. This is where an empty list became a null argument on 2026-12-25.
+Write-Text $env:FAKE_SCENARIO (@{ 'wpt_internal/three/good.html' = @{}; 'wpt_internal/none/good.html' = @{}; 'external/wpt/y/pass.html' = @{} } | ConvertTo-Json -Depth 5)
+Run-Fast three, none
+Check 'fast, clean: one run a build' (@(Get-Content "$env:FAKE_SCENARIO.log").Count) 2
+$r = Get-Content "$d/pub/HTML-Additions/three/patch/results.json" -Raw | ConvertFrom-Json
+Check 'fast, clean: results' "$($r.gates.works.ok) $($r.gates.memory.ok) $($r.gates.regressions.ok)" 'True True True'
+Check 'fast, clean: patch version saved' ($r.gates.memory.patch_version -eq (Get-PatchVersion "$d/pub/HTML-Additions/three/patch/three.patch")) $true
+# Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
+$env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
+$g = Get-Content "$root/fast/three.json" -Raw | ConvertFrom-Json
+Check 'fast, port held: not run' "$($null -eq $g.works.ok) $($g.works.detail -match 'held by another Chrome')" 'True True'
+Remove-Item "$root/fast/three.json"; $env:FAKE_INTERRUPTED = '1'
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names three -Total 2 -OutRoot "$root/fast" -NoPublish 2>&1 | Out-String
+$env:FAKE_INTERRUPTED = $null
+Check 'fast, interrupted: stops, no results' "$($out -match 'run to the end') $(Test-Path "$root/fast/three.json")" 'True False'
+# Everything wrong at once, beside patches with nothing wrong, one of them from next-build.
+Write-Text $env:FAKE_SCENARIO ($scenario | ConvertTo-Json -Depth 5)
+$env:INCUBATOR_NEXT = 'four'
+Run-Fast one, two, three, four
+$env:INCUBATOR_NEXT = $null
+$css = "$d/pub/CSS-Additions"
+$r = (Get-Content "$css/one/patch/results.json" -Raw | ConvertFrom-Json).attempt.gates
+$want = [ordered]@{ 'pass' = 'passed'; 'broken' = 'failed'; 'broken-everywhere' = 'known failure'; 'broken-differently' = 'failed'; 'broken-flaky-without' = 'failed'
+  'other-patch' = 'known failure'; 'flaky-both' = 'unsteady'; 'flaky-with-patch' = 'unsteady'; 'slow' = 'unsteady'; 'crash-once' = 'failed'; 'leak-once' = 'failed'; 'crash-both' = 'failed'; 'crash-chromium' = 'failed'
+  'listed-ok' = 'expected failure'; 'listed-broken' = 'unsteady'; 'listed-fails' = 'expected failure'; 'expected-fail' = 'expected failure' }
+foreach ($g in 'regressions', 'memory') { foreach ($t in $want.Keys) { Check "fast $g $t" (Status $r.$g $t) $want[$t] } }
+Check 'fast: timed out together, passed alone' (Status $r.memory 'slow-asan') 'unsteady'
+Check 'fast: that one is checked again' ($r.memory.items | Where-Object { $_.test -like '*/slow-asan.html' }).recheck $true
+Check 'fast: own test' (Status $r.works 'own-flaky') 'unsteady proposal test'
+Check 'fast: gates' "$($r.works.ok) $($r.memory.ok) $($r.regressions.ok)" 'False False False'
+$log = @(Get-Content "$env:FAKE_SCENARIO.log")
+Check 'fast: runs' $log.Count 6
+Check 'fast: Asan runs limited to 8 at a time' (@($log | Where-Object { $_ -match '"Asan"' -and $_ -notmatch '--child-processes=8' }).Count) 0
+Check 'fast: next-build patch published' ((Get-Content "$css/four/patch/four.patch" -Raw) -match '\+newer') $true
+Check 'fast: suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
+Check 'fast: results pushed' (git -C $css rev-list --count origin/main..main) 0
+Check 'fast: every patch committed' (@(git -C "$css.git" log --format=%s main | Where-Object { $_ -like 'Full build and checks*' }).Count) 3
+Check 'fast: attempts pushed' (@(git -C "$d/project-incubator.git" ls-tree -r --name-only main | Where-Object { $_ -like 'data/attempts/*one-Asan-off*' }).Count) 1
+# A confirmed entry for this patch, build and Chromium stops counting against it; repeat-flaky.ps1 reads what fast-pass.ps1 saved.
+& "$d/project-incubator/daily/repeat-flaky.ps1" -Proposal one -Chromium $src -ProposalRepos $css -PlainTarget Plain -OutRoot "$root/repeat" | Out-Host
+$list = @(Read-Confirmed "$d/project-incubator/config/flaky-confirmed.json")
+Check 'fast then repeat: confirmed' ($list.test -contains "$w/flaky-both.html") $true
+Check 'fast then repeat: pushed' "$(git -C $css rev-list --count origin/main..main) $(git -C "$d/project-incubator" rev-list --count origin/main..main) $(git -C $css status --short)" '0 0 '
+Run-Fast one -NoPublish
+$g = Get-Content "$root/fast/one.json" -Raw | ConvertFrom-Json
+Check 'fast, next run: confirmed test' (Status $g.regressions 'flaky-both') 'flaky in Chromium'
+Check 'fast, next run: confirmed crash' "$(Status $g.regressions 'crash-chromium') $(Status $g.memory 'crash-chromium') $(Status $g.regressions 'crash-both')" 'known failure failed failed'
+Check 'fast, next run: not in Asan' (Status $g.memory 'flaky-both') 'unsteady'
+
+# While a patch is being written, its version comes from its branch, and matches the file exported from it.
+Q -C $src checkout -q -b incubator/two; Write-Text "$src/new.txt" "a`nb`n"; Q -C $src add new.txt; Q -C $src commit -q -m 'two, newer'
+$gates = & "$d/project-incubator/daily/gates.ps1" -Proposal two -Repo $css -Chromium $src -Skip performance, memory, regressions
+Check 'version from the branch' ($gates.works.patch_version -ne (Get-PatchVersion "$css/two/patch/two.patch")) $true
+Q -C $src format-patch -1 "--output=$root/two.patch" incubator/two
+Check 'same version once exported' $gates.works.patch_version (Get-PatchVersion "$root/two.patch")
+
+if ($env:KEEP) { "kept $root" } else { Remove-Item -Recurse -Force $root }
+"$($script:count - $script:bad) of $($script:count) checks passed"
+exit [int]($script:bad -gt 0)
