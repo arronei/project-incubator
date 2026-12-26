@@ -89,7 +89,8 @@
   };
 
   // A note counts only until the next piece of work ends. After that it describes something that is over.
-  const noted = c => c.hand?.now && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.busy || c.hand.at > (c.ended || 0));
+  const fresh = c => c.hand?.at && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.busy || c.hand.at > (c.ended || 0));
+  const noted = c => fresh(c) && c.hand.now && !/^(idle|nothing|none|paused|on hold|waiting)\b/i.test(c.hand.now);
 
   function status(c) {
     if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
@@ -130,7 +131,7 @@
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
     else out.push(...list("To look at", "fails", fails));
-    const next = [...(noted(c) && c.hand.next || []), ...(c.next || [])];
+    const next = [...(fresh(c) && c.hand.next || []), ...(c.next || [])];
     out.push(...list("Up next", "", next.map(n => el("li", "", n))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;
