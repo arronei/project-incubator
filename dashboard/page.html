@@ -106,11 +106,12 @@
     const out = [], byHand = c.state !== "working" && noted(c);
     if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
     else if (c.busy) out.push(el("p", "headline", "Running tests or checks that have no log here"));
-    out.push(el("p", byHand || c.busy ? "soft" : "headline", c.headline || ""));
+    const hands = byHand || c.busy;   // then "Nothing running" would only be about the logs
+    if (!hands || c.headline !== "Nothing running") out.push(el("p", hands ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
     if (!byHand && noted(c)) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
     if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
-    if (c.state !== "working" && c.ended) out.push(el("p", "soft", `Ended ${at(c.ended)}`));
+    if (c.state !== "working" && c.ended) out.push(el("p", "soft", `${hands ? "That ended" : "Ended"} ${at(c.ended)}`));
     const p = c.progress;
     if (p?.total && c.state === "working") {
       const share = Math.min(100, 100 * p.done / p.total), fill = el("i");
