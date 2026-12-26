@@ -1,0 +1,107 @@
+# Full build, fast version: sync Chromium, stack every full-build patch, build Default + Asan, then test with
+# fast-pass.ps1 in batches (each batch publishes its patches). A patch that doesn't apply, or whose files break the
+# build, is dropped from this build and reported (the coordinator: one patch must not hold up the build).
+param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild)
+$ErrorActionPreference = 'Stop'
+$env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'; $env:VPYTHON_VIRTUALENV_ROOT='D:\src\.vpython-root'
+$env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\pub\JavaScript-Additions'
+$inc='D:\src\project-incubator'; $src='D:\src\chromium\src'
+$started = (Get-Date).ToUniversalTime()
+$dropped = [ordered]@{}
+
+function Set-Health($state, $note, $stackNote) {
+  Push-Location $inc
+  try {
+    git pull -q --rebase --autostash
+    & "$inc\daily\run.ps1" -DetectOnly -NoClaude *> $null
+    $f = "$inc\status.json"; $s = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
+    $s.build = [ordered]@{ state = $state; finished = $null; note = $note }
+    if ($stackNote) { $s.stack = [ordered]@{ state = $(if ($dropped.Count) { 'conflicts' } else { 'ok' }); conflicts = @($dropped.Keys); note = $stackNote } }
+    [IO.File]::WriteAllText($f, (($s | ConvertTo-Json -Depth 12) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+    git add status.json; git commit -q -m "Full build: $note" 2>$null; git pull -q --rebase --autostash; git push -q
+  } finally { Pop-Location }
+}
+
+"=== full build $(Get-Date -Format s)"
+foreach ($r in 'HTML', 'CSS', 'JavaScript') { git -C "D:\src\pub\$r-Additions" pull -q --rebase --autostash }
+git -C $inc pull -q --rebase --autostash
+Push-Location $src
+try {
+  if (-not $NoSync) {
+    "=== sync $(Get-Date -Format s)"
+    # Yesterday's build fixes sit uncommitted in the tree; every one is in the published patches (checked 2026-12-25).
+    git am --abort 2>$null; git reset -q --hard HEAD
+    git checkout -q main; if ($LASTEXITCODE) { throw 'checkout main failed' }
+    git pull -q --rebase origin main; if ($LASTEXITCODE) { throw 'pull failed' }
+    gclient sync -D --no-history; if ($LASTEXITCODE) { throw 'gclient sync failed' }
+  }
+  if ($NextBuild) {
+    # Build each repo's next-build branch copy of a patch where it has one (fast-pass.ps1 publishes it with its results).
+    # The patches to take from next-build are listed in D:\src\.tmp\next-build.txt (the branch also holds main's
+    # copies of every other patch, some older than main's).
+    foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') {
+      git -C "D:\src\.tmp\nb-$r" fetch -q origin next-build; git -C "D:\src\.tmp\nb-$r" reset -q --hard FETCH_HEAD
+    }
+    $env:INCUBATOR_NEXT = @(Get-Content D:\src\.tmp\next-build.txt | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' }) -join ','
+    "=== next-build patches: $env:INCUBATOR_NEXT"
+  }
+  $rev = git rev-parse main; $short = $rev.Substring(0, 10)
+  $sep = @(Get-Content "$inc\config\separate-builds.txt" | % Trim | ? { $_ -and $_ -notlike '#*' })
+  $all = foreach ($n in Get-Content "$inc\config\order.txt" | % Trim | ? { $_ -and $_ -notlike '#*' -and $_ -notin $sep }) {
+    foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') { $f = "D:\src\pub\$r\$n\patch\$n.patch"; if ($NextBuild -and $n -in ($env:INCUBATOR_NEXT -split ',') -and (Test-Path "D:\src\.tmp\nb-$r\$n\patch\$n.patch")) { $f = "D:\src\.tmp\nb-$r\$n\patch\$n.patch" }; if (Test-Path $f) { [pscustomobject]@{ name = $n; file = $f }; break } } }
+
+  for ($attempt = 1; $attempt -le 6; $attempt++) {
+    $list = @($all | ? { $_.name -notin $dropped.Keys })
+    "=== stack $($list.Count) patches on $short (attempt $attempt) $(Get-Date -Format s)"
+    git am --abort 2>$null
+    git checkout -q -- ui/platform_window/win/win_window.cc
+    git checkout -q -B incubator/_batch $rev; if ($LASTEXITCODE) { throw 'checkout failed' }
+    $out = python "$inc\tools\apply-patches.py" @($list.file) 2>&1 | Out-String
+    if ($LASTEXITCODE) {
+      git am --abort 2>$null
+      $applied = [int](git rev-list --count "$rev..HEAD")
+      $bad = $list[$applied]
+      "patch $($bad.name) doesn't apply: $(($out -split "`n" | ? { $_ -match 'conflict|error' } | select -Last 2) -join ' ')"
+      $dropped[$bad.name] = "doesn't apply on Chromium $short"
+      continue
+    }
+    # Local test machine only: web tests mustn't move the real mouse (left uncommitted, so HEAD~N is still the base).
+    git apply "$inc\config\local-tree\no-cursor-warp.diff"; if ($LASTEXITCODE) { 'no-cursor-warp.diff did not apply' }
+    Set-Health 'running' "Building $($list.Count) patches together on Chromium $short, started $($started.ToString('u'))" "$($list.Count) patches applied together"
+    "=== build Default $(Get-Date -Format s)"
+    $log = autoninja -C out/Default chrome blink_tests 2>&1 | Tee-Object -Append -FilePath D:\src\.tmp\full3-build.log | Out-String
+    if ($LASTEXITCODE) {
+      # Map each file with a compile error back to the patches that change it.
+      $files = @([regex]::Matches($log, '(?m)\.\.[\\/]\.\.[\\/]([^\s(]+?)\(\d+,\d+\): (?:fatal )?error') | % { $_.Groups[1].Value -replace '\\', '/' } | Select-Object -Unique)
+      $culprits = @(foreach ($f in $files) { foreach ($p in $list) { if (Select-String -Path $p.file -SimpleMatch "+++ b/$f" -Quiet) { $p.name } } }) | Select-Object -Unique
+      "build failed in: $($files -join ', ') -> $($culprits -join ', ')"
+      if (-not $culprits) { Set-Health 'failed' "The all-patches build failed on Chromium $short" "$($list.Count) patches applied together"; throw 'build failed, no patch to drop' }
+      foreach ($c in $culprits) { $dropped[$c] = "breaks the build on Chromium $short ($($files -join ', '))" }
+      continue
+    }
+    break
+  }
+  "=== dropped: $(($dropped.GetEnumerator() | % { "$($_.Key): $($_.Value)" }) -join '; ')"
+  "=== build Asan $(Get-Date -Format s)"
+  autoninja -C out/Asan blink_tests -j 16 2>&1 | Select-Object -Last 5
+  if ($LASTEXITCODE) { "ASan build failed" }
+} finally { Pop-Location }
+
+Set-Health 'running' "Built on Chromium $short; running each patch's checks" "$($list.Count) patches applied together"
+$names = @($list.name)
+for ($i = 0; $i -lt $names.Count; $i += $Batch) {
+  $chunk = $names[$i..([Math]::Min($i + $Batch, $names.Count) - 1)]
+  pwsh -NoProfile -File D:\src\.tmp\fast-pass.ps1 -Names ($chunk -join ',') -OutRoot "D:\src\.tmp\fast-run3\b$([math]::Floor($i / 10) + 1)" -Offset $i -Total $names.Count
+}
+$mins = [math]::Round(((Get-Date).ToUniversalTime() - $started).TotalMinutes)
+Push-Location $inc
+try {
+  git pull -q --rebase --autostash
+  & "$inc\daily\run.ps1" -DetectOnly -NoClaude *> $null
+  $f = "$inc\status.json"; $s = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
+  $s.build = [ordered]@{ state = 'ok'; finished = (Get-Date).ToUniversalTime().ToString('o'); revision = $rev; minutes = $mins; note = '' }
+  $s.chromium = [ordered]@{ revision = $rev; date = git -C $src log -1 --format=%cI $rev }
+  [IO.File]::WriteAllText($f, (($s | ConvertTo-Json -Depth 12) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+  git add status.json; git commit -q -m "Full build finished"; git pull -q --rebase --autostash; git push -q
+} finally { Pop-Location }
+"=== done $(Get-Date -Format s)"

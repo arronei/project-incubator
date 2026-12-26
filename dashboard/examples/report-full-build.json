@@ -6,7 +6,11 @@
   "source": {
     "kind": "full-build",
     "log": "D:\\builds\\full*.log",
+    "out": "D:\\chromium\\src\\out",
     "next": "D:\\builds\\next-build.txt",
-    "watch": ["D:\\builds", "D:\\chromium\\src\\out\\Default\\siso_metrics.json", "D:\\chromium\\src\\out\\Asan\\siso_metrics.json"]
-  }
+    "watch": ["D:\\builds", "D:\\chromium\\src\\out\\Default\\siso_metrics.json", "D:\\chromium\\src\\out\\Asan\\siso_metrics.json"],
+    "reruns": ["D:\\builds\\*-rerun.log"],
+    "repeats": { "log": "D:\\builds\\flaky-out\\repeat.log", "times": "D:\\builds\\flaky-out\\progress.log" }
+  },
+  "steps": { "log": "D:\\builds\\steps.log", "plan": "D:\\builds\\steps-plan.txt" }
 }

@@ -72,3 +72,7 @@ Stacking (found by the 2026-12-23 dry run of every patch, not by a compile):
 - **New members on HTMLInputElement.** Its constructor static_asserts that `input_type_` sits 8 bytes after `size_`: `size_` plus one full 32-bit word of bit-fields. Adding any member or bit-field between `size_` and `input_type_` breaks the build; put new members at the end of the class.
 
 - **A switch case that falls through to its neighbor.** Another patch can insert its own case between them, with no merge conflict and no compile error, and the first case then runs the other patch's code. Seen when line-numbers' `::marked-line()` in `css_selector.cc` fell through to `::highlight()` and highlight-attribute's `::token()` landed between them, so reading `selectorText` crashed. Give every case a patch adds its own body (or `break`/`return`), and never rely on falling through into a case the patch didn't write. (line-numbers + highlight-attribute, 2026-12-25)
+
+- **A heap collection of a forward-declared type in a header.** A header with a HeapVector, HeapHashSet or HeapHashMap of Member<T> where T is only forward-declared fails with "sizeof of an incomplete type", often in a generated v8_*.cc. Include T's header. (selector-observer, 2026-12-25)
+
+- **`IsDescendantOf()` while nodes are being inserted.** `Node::IsDescendantOf()` returns false when the two nodes' `isConnected()` differs. During `InsertedInto()`, later nodes of the same inserted subtree still have the old value, so it says false for them. Walk `parentNode()` instead. (toggle-button, 2026-12-25)

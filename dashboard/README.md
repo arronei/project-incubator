@@ -79,18 +79,43 @@ computer's `report.local.json`.
 | `disk` | The drive or folder whose free space to show. `/` if left out. |
 | `note` | Optional: a text file for work that has no log. |
 | `every` | Seconds between reports. 15 if left out. |
+| `steps` | Optional, for a script that does many things in a row: `log` and `plan` files. See below. |
 | `cost` | Optional, for a rented Linux computer: shows a rough cost. See below. |
 
 There are three kinds of `source`:
 
 | Kind | Reads |
 | --- | --- |
-| `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on. |
-| `ninja-build` | One build log with ninja's `[done/total]` lines, and a folder of test results. |
+| `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on.`reruns` (a list of patterns) names logs of batches that were tested again, and `repeats` the two logs of the unsteady tests' repeat runs: `log` has the counts and `times` the start and end. The newest of these takes the build's place on the card once the build is over. |
+| `ninja-build` | A build log with ninja's `[done/total]` lines, and a folder of test results. `log` and `results` can be lists of files or patterns. The log that changed last is used. |
 | `jobs` | Many logs, one per job. The one that changed last is the current job. |
+
+Each kind can also have `out`, the folder that holds Chromium's build folders (`chromium/src/out`). The reporter then
+asks a running build for its live step count, as `siso ps` does, so the page shows its progress even when the build prints
+nothing or writes to a log that isn't listed here. In that last case the page leaves out the steps and failures of the
+older log.
 
 The parsers in `report.py` expect the lines that this project's own build scripts print. For other logs, add a class
 beside them and name it in `SOURCES`.
+
+`steps` shows a bar and a list for a whole chain of work, such as builds, tests and speed checks. The script adds a line to
+the `log` file when each step starts and ends:
+
+```
+STEP web-tests START 2026-01-01T17:00:00Z
+STEP web-tests END rc=0 2026-01-01T17:20:00Z
+```
+
+The `plan` file names every step in order, with the text to show for it. A run begins at the first one.
+
+```
+web-tests = Chromium's web tests, 38 patches
+speed = Speed check
+```
+
+A step whose text ends in a count, like the first one, gets a bar of its own: the script adds a line that starts with
+`RESULT <patch>` or `WT <patch>` to the log as each one is done. `watch` can list more files that change while the script
+works. Write the finish line when a step fails too (`rc=1`). When none of them has changed for 20 minutes, the page says that the computer has gone quiet.
 
 `cost` turns the time that the computer has been on into an estimate, for the current run and for the month so far. It
 reads the computer's own list of starts (`journalctl --list-boots`), so it needs no billing access. Take the prices from
@@ -105,7 +130,9 @@ your provider's price list, and check the estimate against the real bill.
 | `bill` | A link to the provider's billing page. |
 | `timezone` | Where the billing month starts at midnight. Google's `America/Los_Angeles` if left out. |
 
-The note file has lines that start with `now:` or `next:`. It is ignored once it is 12 hours old.
+The note file has lines that start with `now:` or `next:`. It is ignored once it is 12 hours old, or when work that the
+logs show has ended after it was written. A `now:` line that starts with "idle", "paused" or "waiting" doesn't count as
+work.
 
 ```
 now: Checking a patch by hand

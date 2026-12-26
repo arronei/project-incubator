@@ -79,7 +79,7 @@ for t in tests:
     for x in parts[:-1]: node = node.setdefault(x, {})
     node[parts[-1]] = item; history += runs[t[0]]
 out = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results'); os.makedirs(out, exist_ok=True)
-json.dump({'tests': tree}, open(os.path.join(out, 'full_results.json'), 'w'))
+json.dump({'tests': tree, 'interrupted': bool(os.environ.get('FAKE_INTERRUPTED'))}, open(os.path.join(out, 'full_results.json'), 'w'))
 if a.write_run_histories_to: json.dump({'version': 1, 'run_histories': history}, open(a.write_run_histories_to, 'w'))
 json.dump(counts, open(counts_file, 'w'))
 print(f'{len(tests) - bad} tests ran as expected, {bad} didn\'t:' if bad else f'All {len(tests)} tests ran as expected.')

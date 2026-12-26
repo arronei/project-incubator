@@ -58,18 +58,21 @@ $proposals = foreach ($repo in $ProposalRepos) {
     # editing it (or a link in it) doesn't make the patch out of date. Neither does a commit whose message has the line
     # "No-Design-Change: true", for edits that change nothing a browser does, such as the license.
     $notDesign = '--invert-grep', '--grep=^No-Design-Change: true$'
-    $designPaths = "$name/spec", "$name/tests", ":(exclude)$name/tests/README.md"
-    $designChange = if ($meta.proposal_commit) { git -C $repo log -1 --format=%H @notDesign "$($meta.proposal_commit)..HEAD" -- $designPaths }
-                    else { git -C $repo log -1 --format=%H @notDesign -- $designPaths }
+    # proposal_commit is the spec the patch matches, and tests_commit, if there, the tests it last passed
+    # (record-spec-version.ps1), so a change to the tests is told apart from a change to the spec.
+    $since = @($meta.proposal_commit, $meta.tests_commit | Where-Object { $_ } | ForEach-Object { "^$_" })
+    $specChange = git -C $repo log -1 --format=%H @notDesign HEAD @($since | Select-Object -First 1) -- "$name/spec"
+    $testChange = git -C $repo log -1 --format=%H @notDesign HEAD @since -- "$name/tests" ":(exclude)$name/tests/README.md"
+    $changed = if ($specChange -and $testChange) { 'spec and tests' } elseif ($specChange) { 'spec' } elseif ($testChange) { 'tests' }
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
-                     tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; note = ''
+                     tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; changed = $null; note = ''
                      separate = $name -in $separateBuilds }
     # Where the dashboard links the proposal's name: its spec on GitHub Pages, or the proposal's own page if it has none there.
     $p.spec = if (Test-Path "$dir/spec/index.html") { "$name/spec/" } else { "$name/" }
     # The native-only demo (no polyfill), which the dashboard links after Diff, when the proposal has one.
     $p.demo = if (Test-Path "$dir/demo/index.html") { "$name/demo/" }
     if (Test-Path "$incubator/work/$name.md") { $attention.Add("$($name): the last attempt didn't pass every check; see work/$name.md") }
-    if (-not $meta -and "$repoName/$($dir.Name)" -in $level2) { $p.note = 'Level 2: no patch yet' }
+    if (-not $meta -and "$repoName/$($dir.Name)" -in $level2) { $p.note = 'Level 2: no patch' }
     elseif (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {
       $p.patch = "$name.patch"; $p.applies = $meta.applies; $p.builds = $meta.builds; $p.tests = $meta.tests
@@ -90,8 +93,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
         $failed = @($a.gates.PSObject.Properties | Where-Object { $_.Value.ok -eq $false } | ForEach-Object Name)
         if ($failed) { $p.note = "Failed $($failed -join ', ') on the latest run" }
       }
-      # proposal_commit is the last commit to the spec or tests when the patch was last written.
-      if ($designChange) { $p.needs = 'update'; $p.note = 'Spec or tests changed since the patch was made' }
+      # changed says what: 'spec', 'tests' or 'spec and tests'.
+      if ($changed) { $p.needs = 'update'; $p.changed = $changed; $p.note = "$($changed.Substring(0, 1).ToUpper() + $changed.Substring(1)) changed since the patch was made" }
     }
     $p
   }
@@ -263,7 +266,7 @@ if (-not $DetectOnly) {
 $new = @($proposals | Where-Object needs -eq 'patch').Count
 $stale = @($proposals | Where-Object needs -eq 'update')
 if ($new) { $attention.Add("$new proposals need a patch") }
-foreach ($p in $stale) { $attention.Add("$($p.name): spec or tests changed since its patch was made") }
+foreach ($p in $stale) { $attention.Add("$($p.name): $($p.changed) changed since its patch was made") }
 Save-Json "$incubator/status.json" ([ordered]@{
   updated = $now
   chromium = [ordered]@{ revision = $revision; date = git -C $Chromium log -1 --format=%cI $revision }

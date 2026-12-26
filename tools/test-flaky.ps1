@@ -206,6 +206,8 @@ Check 'clean: nothing to repeat' (& "$copy/daily/repeat-flaky.ps1" -Proposal two
 #    test a copy with them pointed here. run.ps1 only makes the health page's data, so it's replaced with one that does nothing.
 $d = "$root/d"
 $fast = (Get-Content "$inc/daily/fast-pass.ps1" -Raw) -replace '(?<=[\w}])\\(?=[\w$]|\.tmp)', '/' -replace 'D:\\(?=\w)', 'D:/' -replace 'D:/src', $d
+# Get-NetTCPConnection is only on Windows: FAKE_PORT_HELD says whether another Chrome holds the port.
+$fast = $fast -replace '(?m)^\$ErrorActionPreference = ''Stop''', "function Get-NetTCPConnection { if (`$env:FAKE_PORT_HELD) { [pscustomobject]@{ OwningProcess = 1 } } }`n`$0"
 Write-Text "$copy/daily/fast-pass.ps1" $fast
 Write-Text "$copy/daily/run.ps1" 'param([switch]$DetectOnly, [switch]$NoClaude)'
 Write-Text "$copy/status.json" '{ "proposals": [] }'; Write-Text "$copy/config/flaky-confirmed.json" '{ "entries": [] }'
@@ -247,6 +249,14 @@ Check 'fast, clean: one run a build' (@(Get-Content "$env:FAKE_SCENARIO.log").Co
 $r = Get-Content "$d/pub/HTML-Additions/three/patch/results.json" -Raw | ConvertFrom-Json
 Check 'fast, clean: results' "$($r.gates.works.ok) $($r.gates.memory.ok) $($r.gates.regressions.ok)" 'True True True'
 Check 'fast, clean: patch version saved' ($r.gates.memory.patch_version -eq (Get-PatchVersion "$d/pub/HTML-Additions/three/patch/three.patch")) $true
+# Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
+$env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
+$g = Get-Content "$root/fast/three.json" -Raw | ConvertFrom-Json
+Check 'fast, port held: not run' "$($null -eq $g.works.ok) $($g.works.detail -match 'held by another Chrome')" 'True True'
+Remove-Item "$root/fast/three.json"; $env:FAKE_INTERRUPTED = '1'
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names three -Total 2 -OutRoot "$root/fast" -NoPublish 2>&1 | Out-String
+$env:FAKE_INTERRUPTED = $null
+Check 'fast, interrupted: stops, no results' "$($out -match 'run to the end') $(Test-Path "$root/fast/three.json")" 'True False'
 # Everything wrong at once, beside patches with nothing wrong, one of them from next-build.
 Write-Text $env:FAKE_SCENARIO ($scenario | ConvertTo-Json -Depth 5)
 $env:INCUBATOR_NEXT = 'four'
