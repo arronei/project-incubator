@@ -184,10 +184,13 @@ if (-not $DetectOnly) {
 
     # What goes in the build: each patch's file, or $null for a patch held back, whose names stay in the shared lists.
     $use = [ordered]@{}; foreach ($p in $ready) { $use[$p.name] = Join-Path $staging "$($p.name).patch" }
-    # Changed since it last built on this Chromium (after a Chromium update, that's every patch).
+    # The last version that built on this Chromium: what a patch held back falls back to.
     function Get-LastBuilt($name) { $f = python3 $stackTree last-built --base main $name 2>$null; if (-not $LASTEXITCODE) { $f } }
-    $changedPatches = @($ready | Where-Object { $last = Get-LastBuilt $_.name
-      -not $last -or (Get-FileHash $last).Hash -ne (Get-FileHash $use[$_.name]).Hash } | ForEach-Object name)
+    # Changed: its lines differ from the published patch's. A rebase onto a new Chromium alone doesn't count, so a
+    # Chromium update doesn't make every patch rerun every check (the weekly run does those anyway).
+    . "$PSScriptRoot/flaky.ps1"
+    $changedPatches = @($ready | Where-Object {
+      (Get-PatchVersion (Join-Path $staging "$($_.name).patch")) -ne (Get-PatchVersion (Join-Path $_.repo "$($_.name)/patch/$($_.name).patch")) } | ForEach-Object name)
     $heldBack = [ordered]@{}   # name -> why
 
     # Leave a patch's new version out: its last version that built on this Chromium takes its place, if there is one.
@@ -293,7 +296,7 @@ if (-not $DetectOnly) {
       $whole = $Weekly -or $p.name -in $changedPatches
       $skip = @(if ($p.name -notin $changedPatches -and -not (Test-Pending $p 'performance')) { 'performance' }) +
               @(foreach ($g in 'memory', 'regressions') { if (-not $whole -and -not (Test-Pending $p $g)) { $g } })
-      $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip
+      $p.gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.name -Repo $p.repo -Chromium $Chromium -Skip $skip -PatchFile (Join-Path $staging "$($p.name).patch")
       if ($null -ne $p.gates.works.ok) { $p.tested = $now }
       $p.tests = if ($p.gates.works.total) { [ordered]@{ passed = $p.gates.works.passed; total = $p.gates.works.total } }
       # Publish early: a patch goes out once it builds and its own tests pass (works). A later check that fails is

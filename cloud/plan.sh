@@ -10,13 +10,18 @@ size=$(curl -fs -H 'Metadata-Flavor: Google' \
   http://metadata.google.internal/computeMetadata/v1/instance/machine-type | sed 's/.*-//')
 
 cd "$INCUBATOR_CHROMIUM"
-git checkout -q main
-git pull -q --rebase origin main
-gclient sync -D --no-history
-
-# A dry run lists every step the build would run. Counted on main: the patches touch the same files every day, so
-# their share of the work is close to constant.
-steps=$(autoninja -C out/Default -n chrome blink_tests 2>&1 | grep -oE '[0-9,]+/[0-9,]+' | tail -1 | cut -d/ -f2 | tr -d , || true)
+# Nothing here moves the checkout: run.ps1 moves main itself on the weekly run and moves the checkout straight from the
+# last stack to the new one, so only files that differ compile again. Going to main here would write every patched file.
+weekly=false; if [[ ${WEEKLY:-} == true || $(date -u +%u) == 7 ]]; then weekly=true; fi
+git fetch -q origin main
+if [[ $weekly == true && $(git rev-parse main) != $(git rev-parse origin/main) ]]; then
+  # A new Chromium: most of the build runs again (a week of upstream changes).
+  steps=$((threshold + 1))
+else
+  # A dry run on the checkout as it stands: what's still to build (after a failed run, say). A changed patch adds its
+  # own files on top, which is rarely much.
+  steps=$(autoninja -C out/Default -n chrome blink_tests 2>&1 | grep -oE '[0-9,]+/[0-9,]+' | tail -1 | cut -d/ -f2 | tr -d , || true)
+fi
 if [[ -z $steps ]]; then
   echo "::warning::Couldn't read a step count from the dry run; staying at $size."
   echo "size=$size" >> "$out"; exit 0

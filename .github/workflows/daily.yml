@@ -95,6 +95,8 @@ jobs:
       - run: git -C "$HOME/GitHub/project-incubator" pull -q --ff-only
       - id: count
         run: ~/GitHub/project-incubator/cloud/plan.sh
+        env:
+          WEEKLY: ${{ inputs.weekly }}
 
   resize:
     needs: [wake, plan]

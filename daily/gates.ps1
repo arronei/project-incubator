@@ -22,6 +22,7 @@ param(
   [Parameter(Mandatory)][string]$Proposal,
   [Parameter(Mandatory)][string]$Repo,        # the proposal repo, e.g. D:\GitHub\HTML-Additions
   [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
+  [string]$PatchFile,                          # the patch being built, when it isn't the published one yet
   [string[]]$Skip = @(),                       # e.g. 'performance' on the daily refresh of an unchanged patch
   [int]$PerfRounds = 3,
   [double]$PerfThreshold = 0.10                # 10% on a PC that's also in use; tighten on a dedicated perf machine
@@ -33,7 +34,7 @@ Set-ProposalFeatures $Chromium
 $own = "wpt_internal/$Proposal"
 # The version that's built here. While a patch is being written, its branch is checked out and the published file is older.
 git -C $Chromium merge-base --is-ancestor "incubator/$Proposal" HEAD 2>$null
-$patchVersion = if ($LASTEXITCODE -eq 0) { Get-PatchTextVersion (git -C $Chromium format-patch -1 --stdout "incubator/$Proposal") } else { Get-PatchVersion "$Repo/$Proposal/patch/$Proposal.patch" }
+$patchVersion = if ($PatchFile) { Get-PatchVersion $PatchFile } elseif ($LASTEXITCODE -eq 0) { Get-PatchTextVersion (git -C $Chromium format-patch -1 --stdout "incubator/$Proposal") } else { Get-PatchVersion "$Repo/$Proposal/patch/$Proposal.patch" }
 $revision = git -C $Chromium merge-base HEAD origin/main   # the Chromium commit under the patches
 $result = [ordered]@{}
 $chrome = Join-Path $Chromium 'out' 'Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
