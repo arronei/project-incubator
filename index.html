@@ -246,11 +246,13 @@ const isChange = /^spec (or|and) tests changed|^(spec|tests) changed/i;       //
 
 // Until the daily script writes `changed` in status.json, changed.json says it. An entry counts only while the patch's
 // patch.json still records the same proposal_commit, and until the file's own end date. A patch with nothing changed
-// loses its mark only until status.json is next written.
+// loses its mark only until status.json is next written. It also holds patches published after status.json was written,
+// which count until status.json has a patch for them.
 async function nameChanges(s) {
   const get = async url => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url); return r.json(); };
   try {
     const known = await get('changed.json');
+    s.proposals = s.proposals.map(p => p.patch ? p : known.published[p.name] ?? p);
     if (new Date() < new Date(known.until)) await Promise.all(s.proposals.map(async p => {
       const entry = known.patches[p.name];
       if (p.needs !== 'update' || p.changed || !entry) return;

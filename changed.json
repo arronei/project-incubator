@@ -1,5 +1,5 @@
 {
-  "about": "What changed for each patch marked as older than its spec or tests, until run.ps1 writes it in status.json. Removed with that change.",
+  "about": "Shown on the health page until status.json says it: what changed for each patch marked as older than its spec or tests (patches), and patches published after status.json was written (published). Removed with the run.ps1 change that writes what changed.",
   "made": "2026-12-26T03:35:59Z",
   "until": "2026-12-28T03:35:59Z",
   "patches": {
@@ -110,6 +110,148 @@
     "z-index": {
       "commit": "159cf67abac4435b316d79bd0a3406982241bf07",
       "changed": "spec and tests"
+    }
+  },
+  "published": {
+    "calmer-events": {
+      "family": "JavaScript",
+      "name": "calmer-events",
+      "patch": "calmer-events.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 9,
+        "total": 9
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "9/9 web test files (the proposal's 7 and the patch's 2) and 4/4 unit tests on Chromium dc3b9634bb, built with every other patch, with every experimental feature on. The unit tests ran with a local edit that isn't in this patch: it sets the network state before the test page starts, because of a startup crash that comes from another patch.",
+          "minutes": null,
+          "ran": "2026-12-26T02:36:32Z",
+          "passed": 9,
+          "total": 9,
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
+        "memory": {
+          "ok": null,
+          "detail": "The AddressSanitizer check hasn't been run yet. It comes with a later full build.",
+          "minutes": null,
+          "ran": null
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "434 existing Chromium tests (DOM events, touch events, the navigate event and form submission) give the same results with every proposal on and with every proposal off. In both, 8 fail that Chromium expects to pass, and 1 passes that it expects to fail.",
+          "minutes": null,
+          "ran": "2026-12-26T02:43:10Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
+        "performance": {
+          "ok": true,
+          "detail": "blink_perf.events, 3 pages: -0.1% overall with the feature on, medians of 5 runs of each, in the same build. The runs with it off also had every other JavaScript Additions feature off. Not compared with a build without the patch.",
+          "minutes": null,
+          "ran": "2026-12-26T03:08:13Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
+        "review": {
+          "ok": true,
+          "detail": "- No new IPC, mojom or browser-process code.\n- **Shadow trees:** a delayed call sees the retargeted target, path and touch lists that the listener would have seen at once, so it reveals nothing more. The event is put back after the call.\n- **Lifetime:** all state is garbage collected. The timer's task holds the listener strongly only while a call waits, and is cancelled when the context is destroyed or the listener removed.\n- **Script in a call:** the timer and the listener's removal are handled before the callback runs, so a callback can remove itself, dispatch events or remove its frame.\n- **Callbacks from a document that is gone** or in the back/forward cache don't run.\n- Two independent reviews, both by reading: no compile error, crash or leak found in the feature code. Their findings are fixed or listed as gaps.",
+          "minutes": null,
+          "ran": null
+        }
+      },
+      "verified": "2026-12-26T02:36:32Z",
+      "flag": "CalmerEvents",
+      "needs": null,
+      "changed": null,
+      "note": "",
+      "separate": false,
+      "spec": "calmer-events/spec/",
+      "demo": "calmer-events/demo/",
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-25T22:32:17Z",
+      "tested": "2026-12-26T02:36:32Z"
+    },
+    "selector-observer": {
+      "family": "JavaScript",
+      "name": "selector-observer",
+      "patch": "selector-observer.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 84,
+        "total": 84
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "84/84 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. The patch's 7 web test files, with its own `edge-cases.html`, passed too; subtests of passing files weren't counted. The build had two late fixes, missing includes, as uncommitted edits. That its code equals this patch was worked out afterwards, not recorded at the time.",
+          "minutes": null,
+          "ran": "2026-12-25T23:54:31Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 84,
+          "total": 84
+        },
+        "review": {
+          "ok": true,
+          "detail": "Independent review by reading, in two passes. The last small fixes came after the second pass and had no second reviewer.",
+          "minutes": null,
+          "ran": null
+        }
+      },
+      "verified": "2026-12-26T03:32:54Z",
+      "flag": "SelectorObserver",
+      "needs": null,
+      "changed": null,
+      "note": "",
+      "separate": false,
+      "spec": "selector-observer/spec/",
+      "demo": "selector-observer/demo/",
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-26T00:26:10Z",
+      "tested": "2026-12-26T03:32:54Z"
+    },
+    "watch-selector": {
+      "family": "JavaScript",
+      "name": "watch-selector",
+      "patch": "watch-selector.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 117,
+        "total": 117
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "117/117 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. The patch's 11 web test files, with its own `edge-cases.html`, passed too; subtests of passing files weren't counted. The build had two late fixes, missing includes, as uncommitted edits. That its code equals this patch was worked out afterwards, not recorded at the time.",
+          "minutes": null,
+          "ran": "2026-12-25T23:54:56Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 117,
+          "total": 117
+        },
+        "review": {
+          "ok": true,
+          "detail": "Independent review by reading, in two passes. The last small fixes came after the second pass and had no second reviewer.",
+          "minutes": null,
+          "ran": null
+        }
+      },
+      "verified": "2026-12-26T03:32:54Z",
+      "flag": "WatchSelector",
+      "needs": null,
+      "changed": null,
+      "note": "",
+      "separate": false,
+      "spec": "watch-selector/spec/",
+      "demo": "watch-selector/demo/",
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-26T03:09:21Z",
+      "tested": "2026-12-26T03:32:54Z"
     }
   }
 }
