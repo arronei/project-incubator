@@ -141,3 +141,10 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 waiting for it, and missing, old or incomplete results count as not run, never as passed.
 
 After changing any of these scripts, run `pwsh tools/test-flaky.ps1`. It needs no Chromium.
+### Results from other computers
+A computer that tests without push access to the proposal repos sends its results with `tools/send-results.py` to
+`arronei/incubator-results`, the only repo its key can write to. GitHub jobs do the rest: each proposal repo runs
+`daily/publish-results.ps1` (from `templates/publish-results-caller.yml`), and this repo runs `daily/refresh-status.ps1` for
+`status.json`. A result is published only for the newest version of a patch, and only over an older run: an older Chromium, or
+the same one and an earlier time. A `next-build` version goes to main with its results when its own tests pass. Failures are
+published as they are. After changing any of these scripts, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.

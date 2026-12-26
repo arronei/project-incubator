@@ -1,0 +1,43 @@
+# Publishes the test results that other computers sent to arronei/incubator-results. Each proposal repo calls this from a
+# small workflow of its own, so it writes to that repo with GitHub's built-in access, and no key can reach the repo.
+# daily/publish-results.ps1 decides what's new enough to publish.
+name: Publish results
+on:
+  workflow_call:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-results-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          path: ${{ github.event.repository.name }}
+      - uses: actions/checkout@v4
+        with:
+          repository: arronei/project-incubator
+          ref: main
+          path: project-incubator
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: arronei/incubator-results
+          ref: main
+          path: incubator-results
+          persist-credentials: false
+      - shell: pwsh
+        env:
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          git config --global user.name "Arron Eicholz"
+          git config --global user.email "4141737+arronei@users.noreply.github.com"
+          ./project-incubator/daily/publish-results.ps1 -Repo $env:REPO -Inbox incubator-results -Push

@@ -1,0 +1,111 @@
+# Tests tools/send-results.py and daily/publish-results.ps1 on toy repos in a temporary folder. Needs git and python3; no
+# Chromium, no network, and it pushes nothing outside that folder.
+$ErrorActionPreference = 'Stop'
+$inc = Split-Path $PSScriptRoot
+$d = Join-Path ([IO.Path]::GetTempPath()) "test-publish-$([guid]::NewGuid())"; New-Item -ItemType Directory $d | Out-Null
+$env:GIT_CONFIG_GLOBAL = "$d/gitconfig"
+git config --global user.name Tester; git config --global user.email tester@example.com; git config --global init.defaultBranch main
+$old = 'a' * 40; $new = 'b' * 40
+$dates = @{ $old = [datetime]'2026-01-01'; $new = [datetime]'2026-02-01' }
+$script:bad = 0
+function Check($what, $got, $want) { if ("$got" -eq "$want") { "ok    $what" } else { $script:bad++; "FAIL  $what`n      got:  $got`n      want: $want" } }
+function Patch($line, $test = 't') { "From x`n---`ndiff --git a/a.cc b/a.cc`n--- a/a.cc`n+++ b/a.cc`n@@ -1 +1 @@`n+$line`ndiff --git a/third_party/blink/web_tests/wpt_internal/one/t.html b/third_party/blink/web_tests/wpt_internal/one/t.html`n--- /dev/null`n+++ b/t.html`n@@ -0,0 +1 @@`n+$test`n-- `n2.0`n" }
+function At([int]$minutes) { [datetime]::UtcNow.AddHours(-10).AddMinutes($minutes).ToString('yyyy-MM-ddTHH:mm:ssZ') }
+
+git init -q --bare "$d/origin.git"; git init -q --bare "$d/results.git"
+git clone -q "$d/origin.git" "$d/work" 2>$null; $w = "$d/work"
+foreach ($n in 'one', 'two') {
+  New-Item -ItemType Directory "$w/$n/spec", "$w/$n/tests", "$w/$n/patch" | Out-Null
+  Set-Content "$w/$n/README.md" "# $n"; Set-Content "$w/$n/spec/index.html" spec; Set-Content "$w/$n/tests/t.html" t
+  [IO.File]::WriteAllText("$w/$n/patch/$n.patch", (Patch 'first'))
+}
+Set-Content "$w/README.md" "# Repo`n`n| Proposal | What it adds | Details |`n| --- | --- | --- |`n| [one](one/) | One | [Spec](one/spec/) |`n| [two](two/) | Two | [Spec](two/spec/) |"
+git -C $w add -A; git -C $w commit -q -m specs; $spec = git -C $w rev-parse HEAD
+foreach ($n in 'one', 'two') {
+  @{ flag = 'F'; summary = 's'; gaps = 'g'; changes = 'c'; proposal_commit = $spec; written = (At -100); chromium_revision = $old; security_review = @{ ok = $true; notes = 'fine' } } |
+    ConvertTo-Json -Depth 5 | Set-Content "$w/$n/patch/patch.json"
+}
+git -C $w add -A; git -C $w commit -q -m patches; git -C $w push -q origin HEAD:main HEAD:next-build
+git clone -q "$d/results.git" "$d/pcA" 2>$null; Set-Content "$d/pcA/README.md" results; git -C "$d/pcA" add -A; git -C "$d/pcA" commit -q -m start; git -C "$d/pcA" push -q origin HEAD:main 2>$null
+git clone -q "$d/results.git" "$d/pcB"; git clone -q "$d/results.git" "$d/inbox"
+git clone -q "$d/origin.git" "$d/HTML-Additions"; $r = "$d/HTML-Additions"
+
+function Send($pc, $builtOn, $proposal, $patch, $chromium, $ran, $gates) {
+  [IO.File]::WriteAllText("$d/p.patch", $patch); $gates | ConvertTo-Json -Depth 8 | Set-Content "$d/g.json"
+  $env:INCUBATOR_RESULTS = "$d/$pc"
+  python3 "$inc/tools/send-results.py" --family HTML --proposal $proposal --gates "$d/g.json" --patch "$d/p.patch" --tested (git -C $w rev-parse HEAD) --chromium $chromium --built-on $builtOn --ran $ran 2>&1 | Out-String
+}
+function Works($passed, $total) {
+  @{ ok = ($passed -eq $total); detail = "$passed/$total"; passed = $passed; total = $total
+     items = @(@{ test = 'one/tests/t.html'; status = $(if ($passed -eq $total) { 'passed' } else { 'failed' }); actual = "$passed/$total subtests" }) }
+}
+function Memory([bool]$ok) { @{ ok = $ok; detail = "memory $ok"; items = @(@{ test = 'x/m.html'; status = $(if ($ok) { 'passed' } else { 'failed' }) }) } }
+function Publish { git -C "$d/inbox" pull -q; & "$inc/daily/publish-results.ps1" -Repo $r -Inbox "$d/inbox" -ChromiumDates $dates -Push *>&1 | Out-String }
+function Json($proposal, $file) { git -C $r fetch -q; (git -C $r show "origin/main:$proposal/patch/$file") -join "`n" | ConvertFrom-Json }
+function Head { git -C "$d/origin.git" rev-parse main }
+
+try {
+  # Two computers, one after the other without pulling: the second's push needs the first's commit.
+  Send pcA Cloud one (Patch 'first') $new (At 0) @{ works = (Works 3 3); memory = (Memory $true) } | Out-Null
+  $out = Send pcB Remote two (Patch 'first') $new (At 1) @{ works = (Works 2 3) }
+  Check 'second computer''s push goes through' ($out -match 'sent') $true
+  $out = Publish
+  Check 'passing result published' "$((Json one patch.json).tests.passed) $((Json one patch.json).built_on) $((Json one results.json).gates.memory.ok)" '3 Cloud True'
+  Check 'its page is written' ((git -C $r show origin/main:one/patch/README.md) -join "`n" -match 'passed 3 of 3 tests') $true
+  $m = Json two patch.json
+  Check 'failure published as it is' "$($m.gates.works.ok) $($m.tests.passed)/$($m.tests.total) $($null -eq $m.verified) $($out -match 'two, Remote.*NOT PASSED')" 'False 2/3 True True'
+  Check 'author' (git -C "$d/origin.git" log -1 --format='%an|%b' main) 'Tester|'
+  $h = Head; $out = Publish
+  Check 'running again changes nothing' "$(Head) $($out -match 'Nothing new')" "$h True"
+
+  Send pcA Cloud one (Patch 'first') $new (At -30) @{ works = (Works 1 3) } | Out-Null
+  Send pcA Cloud one (Patch 'first') $old (At 30) @{ works = (Works 1 3) } | Out-Null
+  Send pcA Cloud one (Patch 'never pushed') $new (At 31) @{ works = (Works 3 3) } | Out-Null
+  $out = Publish
+  Check 'older run, older Chromium and unknown patch are left out' "$(Head) $(([regex]::Matches($out, 'one, Cloud.*left out')).Count)" "$h 4"
+
+  Send pcB Remote one (Patch 'first') $new (At 40) @{ memory = (Memory $false) } | Out-Null
+  Publish | Out-Null
+  $m = Json one patch.json
+  Check 'a memory check alone changes only memory' "$($m.gates.memory.ok) $($m.tests.passed) $($m.built_on) $((Json one results.json).gates.works.ok)" 'False 3 Cloud True'
+
+  # A new version on next-build.
+  $clone = "$d/nb"; git clone -q -b next-build "$d/origin.git" $clone
+  function Next($n, $text) { [IO.File]::WriteAllText("$clone/$n/patch/$n.patch", $text); git -C $clone commit -qam "$n $([guid]::NewGuid())"; git -C $clone push -q }
+  Next one (Patch 'second'); Next two (Patch 'second')
+  Send pcA Cloud one (Patch 'second') $old (At 50) @{ works = (Works 4 5) } | Out-Null
+  Publish | Out-Null
+  Check 'a candidate that fails leaves the patch alone, and shows' "$((git -C $r show origin/main:one/patch/one.patch) -contains '+first') $((Json one results.json).attempt.gates.works.passed)$((Json one results.json).attempt.gates.works.detail) $((Json one patch.json).tests.passed)" 'True 4/5 3'
+  Send pcA Cloud one (Patch 'second') $new (At 60) @{ works = (Works 5 5) } | Out-Null
+  Publish | Out-Null
+  $m = Json one patch.json; $res = Json one results.json
+  Check 'and counts as verified' ($null -ne $m.verified) $true
+  Check 'a candidate that passes is published with its patch' "$((git -C $r show origin/main:one/patch/one.patch) -contains '+second') $($m.tests.total) $($null -eq $res.attempt)" 'True 5 True'
+  Check 'checks of the old code are pending again' "$($null -eq $m.gates.memory) $($null -eq $res.gates.memory) $($m.gates.review.ok)" 'True True True'
+  $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
+
+  # The published patch is newer than next-build's copy.
+  git -C $w pull -q origin main; [IO.File]::WriteAllText("$w/two/patch/two.patch", (Patch 'third')); git -C $w commit -qam third; git -C $w push -q origin HEAD:main; $h = Head
+  Send pcA Cloud two (Patch 'second') $new (At 70) @{ works = (Works 3 3) } | Out-Null
+  $out = Publish
+  Check 'an older next-build copy never replaces a newer patch' "$(Head) $($out -match 'can''t tell')" "$h True"
+
+  # Damaged or hostile files don't stop the others.
+  $x = "$d/pcA/results/HTML/two"; New-Item -ItemType Directory -Force $x, "$d/pcA/results/HTML/evil" | Out-Null
+  Set-Content "$x/broken.json" '{ not json'
+  $good = Get-ChildItem $x -Filter *Z-Cloud-works.json | Select-Object -Last 1 | Get-Content -Raw | ConvertFrom-Json -AsHashtable
+  $evil = $good.Clone(); $evil.proposal = '../../one'; $evil | ConvertTo-Json -Depth 8 | Set-Content "$d/pcA/results/HTML/evil/a.json"
+  $lie = $good.Clone(); $lie.gates = @{ works = @{ ok = $true; passed = 1; total = 3; items = @() } }; $lie | ConvertTo-Json -Depth 8 | Set-Content "$x/lie.json"
+  git -C "$d/pcA" add -A; git -C "$d/pcA" commit -q -m bad
+  Send pcA Cloud two (Patch 'third') $new (At 80) @{ works = (Works 3 3) } | Out-Null
+  $out = Publish
+  Check 'bad files are named and the good one is published' "$(([regex]::Matches($out, 'can''t be used')).Count) $((Json two patch.json).tests.passed) $($null -eq (Json two results.json).attempt)" '3 3 True'
+
+  # Someone else pushes to main in the middle: the first push is refused, and nothing of theirs is lost.
+  $hook = "$d/origin.git/hooks/pre-receive"
+  Set-Content $hook "#!/bin/sh`n[ -e $d/raced ] && exit 0`ntouch $d/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $w && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"; chmod +x $hook
+  Send pcA Cloud one (Patch 'second') $new (At 90) @{ memory = (Memory $true) } | Out-Null
+  $out = Publish
+  Check 'a push race starts again and keeps both' "$($out -match 'starting again') $((git -C "$d/origin.git" show main:theirs.txt)) $((Json one patch.json).gates.memory.ok)" 'True theirs True'
+} finally { Remove-Item -Recurse -Force $d }
+if ($script:bad) { "$($script:bad) failed"; exit 1 } else { 'All passed.' }

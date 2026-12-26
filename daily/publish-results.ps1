@@ -1,0 +1,228 @@
+<#
+.SYNOPSIS
+  Publishes test results that another computer sent (tools/send-results.py) to one proposal repo. It runs in a GitHub job
+  (.github/workflows/publish-results.yml), so the computers that test never write to a proposal repo themselves.
+
+.DESCRIPTION
+  -Inbox is a checkout of the results repo: results/<family>/<proposal>/<time>-<built on>.json, one file for each run.
+  Files are never changed after they're sent, so running this again changes nothing, and nothing has to be marked as done.
+
+  A result is published only if it's for the newest version of the patch:
+  - the version on main: its checks replace the ones on the patch's page, each only if it's newer than what's there;
+  - the version on next-build, when that's a later version of the patch than main's: published together with its results if
+    its own tests pass. If they don't, main keeps its patch and shows the failed run, as fast-pass.ps1 does.
+  Newer means on a newer Chromium, or on the same Chromium and run later. Anything else is left out, with the reason.
+
+  Failures are published as they are: the patch's page and the health page show them. Nothing here judges a failure.
+  With -Push, a push that's refused because someone else pushed first starts again from the new main.
+#>
+param([Parameter(Mandatory)][string]$Repo,       # a checkout of the proposal repo with its whole history
+      [Parameter(Mandatory)][string]$Inbox,
+      [hashtable]$ChromiumDates = @{},           # Chromium commit -> date, for tests; otherwise read from Chromium's site
+      [int]$Days = 14,                           # older result files are ignored
+      [switch]$Push)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/flaky.ps1"
+. "$PSScriptRoot/patch-code.ps1"
+$family = (Split-Path (Resolve-Path $Repo) -Leaf) -replace '-Additions$'
+$checks = 'works', 'memory', 'regressions', 'performance'
+$statuses = 'passed', 'failed', 'known failure', 'expected failure', 'unexpected pass', 'unsteady', 'less steady', 'unsteady proposal test', 'flaky in Chromium', 'optional', 'skipped', 'slower'
+
+function Invoke-Git { git -C $Repo @args; if ($LASTEXITCODE) { throw "git $args failed" } }
+function Read-Json($path) { Get-Content $path -Raw | ConvertFrom-Json -AsHashtable }
+function Save-Json($path, $value) {
+  [IO.File]::WriteAllText($path, ($value | ConvertTo-Json -Depth 8).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+}
+# ConvertFrom-Json turns times into dates by itself.
+function Get-Time($time) {
+  if ($time -is [datetime]) { return $time.ToUniversalTime() }
+  [DateTimeOffset]::Parse($time, [Globalization.CultureInfo]::InvariantCulture, 'AssumeUniversal').UtcDateTime
+}
+
+# When a Chromium commit landed. Two runs on different commits can't be put in order without it, so no date is an error.
+function Get-ChromiumDate([string]$revision) {
+  if (-not $ChromiumDates[$revision]) {
+    $page = Invoke-RestMethod "https://chromium.googlesource.com/chromium/src/+/${revision}?format=JSON" -MaximumRetryCount 3 -RetryIntervalSec 5
+    $time = ($page -replace "^\)\]\}'\s*" | ConvertFrom-Json).committer.time   # Thu Dec 25 01:34:22 2026 -0800, or without a zone (UTC)
+    $m = [regex]::Match($time, '^\w+ (\w+ \d+ [\d:]+ \d+)(?: ([+-]\d\d)(\d\d))?$')
+    if (-not $m.Success) { throw "can't read the date of Chromium $revision" }
+    $zone = if ($m.Groups[2].Success) { "$($m.Groups[2].Value):$($m.Groups[3].Value)" } else { '+00:00' }
+    $ChromiumDates[$revision] = [DateTimeOffset]::ParseExact("$($m.Groups[1].Value) $zone", 'MMM d HH:mm:ss yyyy zzz', [Globalization.CultureInfo]::InvariantCulture).UtcDateTime
+  }
+  $ChromiumDates[$revision]
+}
+
+# Whether run $a beats run $b: both have ran and chromium_revision.
+function Test-Newer($a, $b) {
+  if (-not $b -or -not $b.ran) { return $true }
+  if ($b.chromium_revision -and $a.chromium_revision -ne $b.chromium_revision) {
+    $x, $y = (Get-ChromiumDate $a.chromium_revision), (Get-ChromiumDate $b.chromium_revision)
+    if ($x -ne $y) { return $x -gt $y }
+  }
+  (Get-Time $a.ran) -gt (Get-Time $b.ran)
+}
+
+# Reads one result file. The file comes from outside, so everything used as a path, a commit or a value is checked here.
+function Read-Result($file) {
+  if ($file.Length -gt 20MB) { throw 'larger than 20 MB' }
+  $r = Read-Json $file.FullName
+  if ($r.format -ne 1) { throw "unknown format $($r.format)" }
+  if ($r.family -cne $family -or $r.proposal -cnotmatch '^[a-z0-9][a-z0-9-]*$' -or $r.proposal -cne $file.Directory.Name) { throw 'the proposal doesn''t match its folder' }
+  if ($r.built_on -cnotin 'Cloud', 'Remote') { throw 'unknown built_on' }
+  if ($r.chromium_revision -cnotmatch '^[0-9a-f]{40}$') { throw 'no full Chromium commit' }
+  if ($r.patch_version -cnotmatch '^[0-9a-f]{16}$') { throw 'no patch version' }
+  if ($r.tested -and $r.tested -cnotmatch '^[0-9a-f]{40}$') { throw 'tested isn''t a full commit' }
+  if ((Get-Time $r.ran) -gt [datetime]::UtcNow.AddMinutes(10)) { throw 'its time is in the future' }
+  $r.ran = (Get-Time $r.ran).ToString('yyyy-MM-ddTHH:mm:ssZ')
+  if (-not $r.gates -or @($r.gates.Keys | Where-Object { $_ -cnotin $checks })) { throw 'no checks, or an unknown one' }
+  foreach ($g in $r.gates.Values) {
+    if ($null -ne $g.ok -and $g.ok -isnot [bool]) { throw 'a check''s ok isn''t true, false or null' }
+    foreach ($k in 'passed', 'total', 'minutes') { if ($null -ne $g[$k] -and $g[$k] -isnot [ValueType]) { throw "$k isn't a number" } }
+    foreach ($i in @($g.items | Where-Object { $_ })) {
+      if ($i.test -notmatch '^[^`<>\r\n]+$' -or $i.status -cnotin $statuses) { throw 'a test has a bad name or status' }
+      if ("$($i.actual)" -match '[`<>\r\n]') { throw "a test's result has characters it can't have" }
+    }
+    # A check can't pass with a test that counts against it.
+    if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test', 'slower' })) { throw 'a check says it passed, but one of its tests didn''t' }
+    if ($g.ok -and $null -ne $g.total -and ($g.passed -ne $g.total -or $g.total -lt 1)) { throw 'a check says it passed, but not every test did' }
+  }
+  $r.file = $file.Name
+  $r
+}
+
+# The versions of a patch file on a branch, newest first, one for each commit that changed it.
+function Get-Versions([string]$ref, [string]$path) {
+  foreach ($commit in git -C $Repo log --format=%H $ref -- $path) {
+    $text = git -C $Repo show "${commit}:$path" 2>$null
+    if (-not $LASTEXITCODE) { Get-PatchTextVersion $text }
+  }
+}
+
+# Publishes one result into the checkout. Returns what it did, starting with "published" when it changed something.
+function Publish-Result($r) {
+  $name = $r.proposal; $dir = "$Repo/$name/patch"; $path = "$name/patch/$name.patch"
+  if (-not (Test-Path "$Repo/$name/README.md")) { return "left out: there's no proposal $name" }
+  $mainVersion = Get-PatchVersion "$dir/$name.patch"
+  $candidate = $false
+  if ($r.patch_version -ne $mainVersion) {
+    $next = @(if ($hasNext) { Get-Versions 'origin/next-build' $path })
+    if (-not $next -or $next[0] -ne $r.patch_version) { return 'left out: it''s for an older version of the patch, or one that was never pushed' }
+    # next-build also holds copies older than main's, so main's version has to come before the tested one there.
+    if ($mainVersion -and $next.IndexOf($mainVersion) -lt 1) { return 'left out: can''t tell that this version is newer than the published one' }
+    $candidate = $true
+  }
+  $meta = if (Test-Path "$dir/patch.json") { Read-Json "$dir/patch.json" }
+  $saved = if (Test-Path "$dir/results.json") { Read-Json "$dir/results.json" } else { @{} }
+  $works = $r.gates.works
+  $gates = [ordered]@{}; foreach ($k in $checks) { if ($r.gates[$k]) { $gates[$k] = $r.gates[$k] } }
+
+  # The latest failed run, which the page shows first, counts too. If it was for another version of the patch, only the
+  # time matters: a new version isn't held back because the old one failed on a newer Chromium.
+  $attempt = $saved.attempt
+  if ($attempt) {
+    $version = @($attempt.gates.Values.patch_version | Where-Object { $_ })[0]
+    $newer = if ($version -and $version -ne $r.patch_version) { (Get-Time $r.ran) -gt (Get-Time $attempt.ran) } else { Test-Newer $r $attempt }
+    if (-not $newer) { return 'left out: a newer run is already on the page' }
+  }
+
+  if ($candidate) {
+    if ($null -eq $works.ok) { return 'left out: a new version of the patch needs a run of its own tests' }
+    if (-not $works.ok) {
+      if (-not $meta) { return 'left out: no version is published yet, and this one''s own tests didn''t pass' }
+      $there = Get-Published $meta $saved 'works'
+      if ($there.ran -and (Get-Time $r.ran) -le (Get-Time $there.ran)) { return 'left out: a newer run is already on the page' }
+    }
+  } else {
+    if (-not $meta) { return 'left out: the patch has no patch.json' }
+    foreach ($k in @($gates.Keys)) {
+      $there = Get-Published $meta $saved $k
+      if ($null -eq $gates[$k].ok -and $there.ran) { $gates.Remove($k); continue }   # couldn't run: keep the last result
+      # A result for another version of the patch says nothing about this one.
+      if ($there.patch_version -and $there.patch_version -ne $r.patch_version) { continue }
+      if (-not (Test-Newer $r $there)) { $gates.Remove($k) }
+    }
+    if (-not $gates.Count) { return 'left out: nothing in it is newer than the page' }
+  }
+
+  if ($candidate -and $works.ok) {
+    $temp = Join-Path ([IO.Path]::GetTempPath()) "next-$([guid]::NewGuid())"
+    Invoke-Git worktree add -q --detach $temp origin/next-build
+    try {
+      $file = "$temp/$path"
+      $old = if ($mainVersion) { [IO.File]::ReadAllText("$dir/$name.patch") } else { '' }
+      $newCode = (Get-PatchCode $old) -ne (Get-PatchCode ([IO.File]::ReadAllText($file)))
+      New-Item -ItemType Directory -Force $dir | Out-Null
+      Copy-Item $file "$dir/$name.patch" -Force
+      if (-not $meta) { $meta = [ordered]@{} }
+      if (Test-Path "$temp/$name/patch/patch.json") {
+        $new = Read-Json "$temp/$name/patch/patch.json"
+        foreach ($k in 'flag', 'summary', 'gaps', 'changes', 'regression_tests', 'perf_benchmarks', 'security_review', 'test_changes', 'written', 'driver_flags', 'depends_on') { if ($new.Contains($k)) { $meta[$k] = $new[$k] } }
+        if (-not $meta.proposal_commit) { $meta.proposal_commit = $new.proposal_commit }
+      }
+      if ($newCode) {
+        # The other checks ran on the older code: they're pending again until they run on this one.
+        foreach ($k in $checks) { if (-not $gates[$k]) { if ($meta.gates) { $meta.gates.Remove($k) }; if ($saved.gates) { $saved.gates.Remove($k) } } }
+        if (Test-Path "$dir/results.json") { Save-Json "$dir/results.json" $saved }
+      }
+      if ($r.tested) { & "$PSScriptRoot/record-spec-version.ps1" -Repo $Repo -Proposal $name -Meta $meta -Tested $r.tested -Candidate $(if ($newCode) { $file }) }
+    } finally { git -C $Repo worktree remove --force $temp }
+    $review = $meta.security_review
+    $gates.review = @{ ok = [bool]$review.ok; detail = ($review.notes ?? 'No security review recorded') }
+  } elseif ($gates.works.ok -and $r.tested) {
+    & "$PSScriptRoot/record-spec-version.ps1" -Repo $Repo -Proposal $name -Meta $meta -Tested $r.tested
+  }
+  # The page's own facts are about the last run of the patch's own tests, so a memory check alone doesn't change them.
+  $failed = $candidate -and -not $works.ok   # a failed candidate leaves main's patch and its results as they were
+  if ($gates.works -and $null -ne $works.ok) {
+    if ($works.total) { $meta.tests = [ordered]@{ passed = $works.passed; total = $works.total } }
+    $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $r.chromium_revision; $meta.built_on = $r.built_on
+    $meta.verified = $(if ($works.ok) { $r.ran })   # empty when the published version's own tests don't all pass
+    if (-not $failed) { Save-Json "$dir/patch.json" $meta }
+  }
+  foreach ($g in $gates.Values) { $g.patch_version = $r.patch_version }
+  & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $r.chromium_revision -Ran $r.ran -Attempt:$failed
+  if ($attempt -and -not $gates.works) {
+    # save-results drops the last attempt when it saves a published run. Only a run of the patch's own tests replaces it.
+    $now = Read-Json "$dir/results.json"; $now.attempt = $attempt; Save-Json "$dir/results.json" $now
+  }
+  & "$PSScriptRoot/fill-readme.ps1" -PatchDir $dir -Proposal $name -Family $family | Out-Null
+  "published: $(($gates.Keys | Where-Object { $_ -ne 'review' } | ForEach-Object { "$_ $(if ($null -eq $gates[$_].ok) { 'pending' } elseif ($gates[$_].ok) { 'passed' } else { 'NOT PASSED' })" }) -join ', ')$(if ($failed) { ' (new version, not published)' } elseif ($candidate) { ', with a new version of the patch' })"
+}
+
+# What the page shows now for one check. Older results lack a time or a version of their own.
+function Get-Published($meta, $saved, [string]$check) {
+  $a = $saved.gates.$check; $b = $meta.gates.$check
+  if (-not $a -and -not $b) { return $null }
+  @{ ran = $(if ($null -eq ($a ?? $b).ok) { $null } else { $a.ran ?? $b.ran ?? $meta.verified })
+     chromium_revision = $a.chromium_revision ?? $b.chromium_revision ?? $meta.chromium_revision; patch_version = $a.patch_version }
+}
+
+for ($try = 1; $try -le 5; $try++) {
+  if ($Push) { Invoke-Git fetch -q origin; Invoke-Git reset -q --hard origin/main }
+  git -C $Repo rev-parse -q --verify origin/next-build *> $null; $hasNext = -not $LASTEXITCODE
+  $done = [Collections.Generic.List[string]]::new()
+  $results = foreach ($f in Get-ChildItem "$Inbox/results/$family" -Filter *.json -Recurse -Depth 1 -ErrorAction SilentlyContinue) {
+    try { $r = Read-Result $f; if ((Get-Time $r.ran) -gt [datetime]::UtcNow.AddDays(-$Days)) { $r } }
+    catch { Write-Host "::warning::$($f.Directory.Name)/$($f.Name) can't be used: $("$_" -replace '\s+', ' ')" }
+  }
+  # Oldest first, so that when several wait, the page ends on the newest.
+  foreach ($r in $results | Sort-Object { Get-Time $_.ran }, { $_.file }) {
+    try {
+      $said = Publish-Result $r
+      Write-Host "$($r.proposal), $($r.built_on), $($r.ran): $said"
+      if ($said -like 'published*') { Invoke-Git add -A; if ($done -notcontains $r.proposal) { $done.Add($r.proposal) } }
+    } catch {
+      # One bad result mustn't stop or damage the others: put back what's staged so far, which is all the earlier ones.
+      Write-Host "::warning::$($r.proposal), $($r.ran): not published: $("$_" -replace '\s+', ' ')"
+      git -C $Repo checkout -q -- .; git -C $Repo clean -qfd
+    }
+  }
+  git -C $Repo diff --cached --quiet
+  if (-not $LASTEXITCODE) { Write-Host 'Nothing new to publish.'; return }
+  if (-not $Push) { Write-Host "Not pushed: $($done -join ', ')"; return }
+  Invoke-Git commit -q -m "Test results: $($done -join ', ')"
+  git -C $Repo push -q origin HEAD:main
+  if (-not $LASTEXITCODE) { Write-Host "Pushed: $($done -join ', ')"; return }
+  Write-Host "Someone else pushed first; starting again from the new main (try $try)"
+}
+throw 'Couldn''t push after 5 tries'

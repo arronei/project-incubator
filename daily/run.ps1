@@ -108,7 +108,7 @@ $proposals = foreach ($repo in $ProposalRepos) {
 $previous = if (Test-Path "$incubator/status.json") { Get-Content "$incubator/status.json" -Raw | ConvertFrom-Json }
 $build = [ordered]@{ state = 'not-run'; finished = $null; note = 'Skipped: detect-only run' }
 $stack = [ordered]@{ state = 'not-run'; conflicts = @(); note = 'Skipped: detect-only run' }
-$revision = git -C $Chromium rev-parse origin/main
+$revision = if (Test-Path $Chromium) { git -C $Chromium rev-parse origin/main }
 # A detect-only run (publish-written runs one) keeps the last build's tiles: it didn't build anything itself.
 if ($DetectOnly -and $previous.build) {
   $build = $previous.build; $stack = $previous.stack; if ($previous.chromium.revision) { $revision = $previous.chromium.revision }
@@ -351,7 +351,7 @@ if ($new) { $attention.Add("$new proposals need a patch") }
 foreach ($p in $stale) { $attention.Add("$($p.name): $($p.changed) changed since its patch was made") }
 Save-Json "$incubator/status.json" ([ordered]@{
   updated = $now
-  chromium = [ordered]@{ revision = $revision; date = git -C $Chromium log -1 --format=%cI $revision }
+  chromium = [ordered]@{ revision = $revision; date = $(if (Test-Path $Chromium) { git -C $Chromium log -1 --format=%cI $revision } else { $previous.chromium.date }) }   # the refresh job on GitHub has no Chromium
   build = $build; stack = $stack; attention = @($attention)
   proposals = @($proposals | ForEach-Object { $_.Remove('repo'); $_ })
 })

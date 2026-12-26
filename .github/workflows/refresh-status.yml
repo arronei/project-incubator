@@ -1,0 +1,30 @@
+# Keeps the health page's data (status.json) in step with the proposal repos when results are published without the PC.
+# It only reads the repos: it builds and tests nothing, and keeps the last build's tiles as they are.
+name: Refresh health page
+on:
+  schedule:
+    - cron: '17,37,57 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-status
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: project-incubator
+      - shell: pwsh
+        run: |
+          git config --global user.name "Arron Eicholz"
+          git config --global user.email "4141737+arronei@users.noreply.github.com"
+          foreach ($r in 'HTML', 'CSS', 'JavaScript') { git clone -q "https://github.com/arronei/$r-Additions"; if ($LASTEXITCODE) { exit 1 } }
+          ./project-incubator/daily/refresh-status.ps1 -ProposalRepos HTML-Additions, CSS-Additions, JavaScript-Additions -Push
