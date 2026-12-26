@@ -249,6 +249,9 @@ class Chain:
             return r   # finished, or it stopped long ago
         building = r["state"] == "working" and r.get("progress", {}).get("unit") == "build steps"
         r["steps"], r["since"] = steps, begun[0]["start"]
+        ended = [{"at": x["end"], "text": f"{x['label']}: " + ("ended with failures" if x["state"] == "failed" else "finished")} for x in begun if x["end"]]
+        ours = [e for e in r.get("recent", []) if e["at"] >= r["since"] and not e["text"].startswith("Build ")]
+        r["recent"] = sorted(ours + ended, key=lambda e: e["at"], reverse=True)[:8]
         if not building:
             for key in ("eta", "eta_note", "ended"):
                 r.pop(key, None)
@@ -550,6 +553,7 @@ class NinjaBuild:
             r["passes"].append({"start": when(m[1]), "end": None, "code": None})
             self.samples.clear()
             r["done"] = r["total"] = 0
+            r["failed"] = []   # this pass tries them again
         elif m := re.match(r"BUILD2? ENDED exit (\d+) after (\d+) minutes", line):
             if r["passes"]:
                 p = r["passes"][-1]
@@ -561,8 +565,10 @@ class NinjaBuild:
 
     def results(self):
         out = []
+        # Results from before the last build began are about an older build.
+        since = self.r["passes"][-1]["start"] if self.r["passes"] else self.r["start"] or 0
         for f in sorted(glob(os.path.expanduser(self.cfg.get("results", ""))), key=mtime):
-            if mtime(f) < (self.r["start"] or 0):
+            if mtime(f) < since:
                 continue
             text = read_text(f)
             m = re.search(r"^(\d+)/(\d+) subtests passed", text, re.M)
@@ -596,10 +602,11 @@ class NinjaBuild:
         failures += [{"name": x["name"], "note": f"{x['passed']} of {x['total']} subtests pass."} for x in finished if x["passed"] < x["total"]]
         out = {"since": r["start"], "active": active, "log": log, "steps": steps, "failures": failures,
                "facts": [["Chromium", r["commit"]]], "next": [],
-               "recent": [{"at": x["at"], "text": f"{x['name']}: {x['passed']} of {x['total']} subtests pass"} for x in reversed(finished)][:8]}
+               "recent": [{"at": x["at"], "text": f"{x['name']}: {x['passed']} of {x['total']} subtests pass"} for x in finished]}
         for p in r["passes"]:
             if p["end"]:
                 out["recent"].append({"at": p["end"], "text": "Build finished" if p["code"] == 0 else "Build ended with errors"})
+        out["recent"] = sorted(out["recent"], key=lambda e: e["at"], reverse=True)[:8]
         if building:
             out.update(state="working", headline=f"Building {plural(n, 'patch', 'patches')} together",
                        progress={"done": r["done"], "total": r["total"], "unit": "build steps"})
