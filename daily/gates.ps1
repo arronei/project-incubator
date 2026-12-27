@@ -63,7 +63,10 @@ function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [strin
 function Get-Items([string]$dir) { @(& "$PSScriptRoot/web-test-items.ps1" -Dir "$dir/layout-test-results" -Chromium $Chromium) }
 function By-Test($list) { $h = @{}; foreach ($i in $list) { $h[$i.test] = $i }; $h }
 function WebTests([string]$target, [string[]]$paths) {
-  $summary = Invoke-WebTests $target "out/$target" $paths 'On'
+  # run_web_tests retries failures 3 times when its tests come from a file. A gate that names only single tests never retried
+  # them, and still doesn't: there, one failure is a failure.
+  $folders = @($paths | Where-Object { $_ -and (Test-Path -LiteralPath "third_party/blink/web_tests/$($_ -replace '\?.*$')" -PathType Container) })
+  $summary = Invoke-WebTests $target "out/$target" $paths 'On' @(if (-not $folders) { '--num-retries=0' })
   # Every test, with why it didn't pass or didn't run, for the patch's results page (daily/web-test-items.ps1).
   $items = @(Get-Items "out/$target")
   # The patch's own tests (wpt_internal/<proposal>) fail with the feature off by design, so they're never excused.

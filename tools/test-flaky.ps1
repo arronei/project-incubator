@@ -81,6 +81,7 @@ Write-Text "$root/bin/vpython3" "#!/bin/sh`nexec python3 `"`$@`"`n"
 if ($IsWindows) { Write-Text "$root/bin/vpython3.cmd" "@python %*`r`n" } else { chmod +x "$root/bin/vpython3" }
 $env:PATH = "$root/bin$([IO.Path]::PathSeparator)$env:PATH"
 $repo = "$root/CSS-Additions"
+New-Item -ItemType Directory -Force "$src/third_party/blink/web_tests/$w", "$src/third_party/blink/web_tests/wpt_internal/one", "$src/third_party/blink/web_tests/wpt_internal/two" | Out-Null
 foreach ($n in 'one', 'two') {
   Write-Text "$repo/$n/README.md" "# The $n proposal`n"; Write-Text "$repo/$n/spec/index.html" 'spec'
   Write-Text "$repo/$n/patch/$n.patch" "diff --git a/f b/f`n--- a/f`n+++ b/f`n@@ -1 +1 @@`n-a`n+$n`n"
@@ -200,6 +201,15 @@ $gates = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Ski
 Check 'version from the published file' $gates.works.patch_version (Get-PatchVersion "$repo/two/patch/two.patch")
 foreach ($g in 'works', 'memory', 'regressions') { Check "clean $g ($($gates[$g].detail))" $gates[$g].ok $true }
 Check 'clean: one run a gate' (@(Get-Content "$env:FAKE_SCENARIO.log").Count) 3
+# Folders are retried, and a gate that names only single tests isn't: one failure there is a failure.
+$file = "$repo/two/patch/patch.json"; $saved = Get-Content $file -Raw
+Write-Text $env:FAKE_SCENARIO (@{ 'wpt_internal/two/good.html' = @{}; "$w/once.html" = @{ on = 'FAIL PASS'; off = 'PASS' } } | ConvertTo-Json -Depth 5)
+$got = foreach ($tests in $w, "$w/once.html") {
+  Write-Text $file ($saved | ConvertFrom-Json -AsHashtable | ForEach-Object { $_.regression_tests = @($tests); $_ } | ConvertTo-Json); Remove-Item "$env:FAKE_SCENARIO.counts"
+  Status (& "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory, works).regressions 'once'
+}
+Check 'retries: a folder, and a single test' "$got" 'unsteady failed'
+Write-Text $file $saved; Write-Text $env:FAKE_SCENARIO ($clean | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.counts"
 # A test browser that hangs on exit doesn't hold up the checks, and results that are missing, old or incomplete aren't a pass.
 $env:FAKE_HUNG = '300'; $clock = [Diagnostics.Stopwatch]::StartNew()
 $g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory, regressions
