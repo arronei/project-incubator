@@ -15,6 +15,7 @@ import sys
 # A diff3 conflict whose base section is empty: both sides only inserted lines at the same spot.
 INSERT_CONFLICT = re.compile(
     r"^<<<<<<< [^\n]*\n(.*?)^\|\|\|\|\|\|\| [^\n]*\n^=======\n(.*?)^>>>>>>> [^\n]*\n", re.M | re.S)
+LIST_ENTRY = re.compile(r"^(?=(?:interface|namespace|html element|svg element) )", re.M)   # each has indented lines under it
 MARKER = re.compile(r"^(<<<<<<<|\|\|\|\|\|\|\||=======|>>>>>>>)( |$)", re.M)
 
 
@@ -28,12 +29,34 @@ def is_shared(theirs, ours):
             any(len(line.strip()) >= 12 for line in theirs.splitlines()))
 
 
+def merge_blocks(text):
+    # Keep ours, then theirs, except that a block already in ours (a hunk two patches share byte for byte, such as the
+    # switch code or a shared feature) is kept once.
+    return INSERT_CONFLICT.sub(lambda m: m.group(1) if is_shared(m.group(2), m.group(1)) else m.group(1) + m.group(2), text)
+
+
+def merge_list(ours, theirs):
+    # Chromium's lists of exposed names (web_tests/webexposed/) are sorted, and the tests compare them line by line.
+    if not LIST_ENTRY.search(ours + theirs):
+        return "".join(sorted({*ours.splitlines(True), *theirs.splitlines(True)}))
+    if not (LIST_ENTRY.match(ours) and LIST_ENTRY.match(theirs)):
+        # Part of one entry and the start of another: the order may be wrong, which the test shows. Stopping would leave
+        # the whole patch out of the build.
+        return ours if is_shared(theirs, ours) else ours + theirs
+    entries = {}
+    for entry in filter(None, LIST_ENTRY.split(ours) + LIST_ENTRY.split(theirs)):
+        if entries.setdefault(entry.split("\n")[0], entry) != entry:
+            return None  # the same entry with other lines
+    return "".join(entries[name] for name in sorted(entries))
+
+
 def resolve_insertions(path):
     with open(path, encoding="utf-8", newline="") as f:
         text = f.read()
-    # Keep ours, then theirs, except that a block already in ours (a hunk two patches share byte for byte, such as the
-    # switch code or a shared feature) is kept once.
-    merged = INSERT_CONFLICT.sub(lambda m: m.group(1) if is_shared(m.group(2), m.group(1)) else m.group(1) + m.group(2), text)
+    if re.search(r"/webexposed/.*-expected\.txt$", path):
+        merged = INSERT_CONFLICT.sub(lambda m: m.group(0) if (b := merge_list(*m.groups())) is None else b, text)
+    else:
+        merged = merge_blocks(text)
     if MARKER.search(merged):
         return False  # a conflict that isn't two plain insertions: leave it to a person
     with open(path, "w", encoding="utf-8", newline="") as f:
