@@ -1,0 +1,21 @@
+{"time":"2026-12-26T23:59:08Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"openable-attribute-Default-listed-off","patch_version":"dd1d032e65f8edd8","proposal":"openable-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":1,"result":"FAIL","seconds":2.07,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":2,"result":"FAIL","seconds":1.81,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":3,"result":"FAIL","seconds":1.37,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":4,"result":"FAIL","seconds":1.38,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":1,"result":"FAIL","seconds":2.03,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":2,"result":"FAIL","seconds":1.64,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":3,"result":"FAIL","seconds":1.48,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":4,"result":"FAIL","seconds":1.26,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":1,"result":"FAIL","seconds":1.59,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":2,"result":"FAIL","seconds":1.93,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":3,"result":"FAIL","seconds":1.52,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":4,"result":"FAIL","seconds":1.34,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":1,"result":"PASS","seconds":4.23,"failure":null}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":2,"result":"FAIL","seconds":3.85,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The play() request was interrupted by a call to pause(). httpLdLk#"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":3,"result":"PASS","seconds":3.31,"failure":null}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":4,"result":"PASS","seconds":2.89,"failure":null}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":3.77,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":2,"result":"FAIL","seconds":3.01,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":3,"result":"FAIL","seconds":2.67,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":4,"result":"FAIL","seconds":2.09,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}

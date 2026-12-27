@@ -1,0 +1,5 @@
+{"time":"2026-12-26T23:57:48Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"off","label":"connectors-Default-off","patch_version":"fa866d6e216f7061","proposal":"connectors","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":1,"result":"FAIL","seconds":2.46,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":2,"result":"FAIL","seconds":2.37,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":3,"result":"FAIL","seconds":2.55,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":4,"result":"FAIL","seconds":2.45,"failure":"FAIL: reference mismatch"}

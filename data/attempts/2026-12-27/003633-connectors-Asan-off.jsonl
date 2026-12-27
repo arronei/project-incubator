@@ -1,0 +1,5 @@
+{"time":"2026-12-27T00:36:33Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"off","label":"connectors-Asan-off","patch_version":"fa866d6e216f7061","proposal":"connectors","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":1,"result":"FAIL","seconds":5.92,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":2,"result":"FAIL","seconds":5.24,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":3,"result":"FAIL","seconds":6.09,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":4,"result":"FAIL","seconds":5.91,"failure":"FAIL: reference mismatch"}
