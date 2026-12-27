@@ -21,7 +21,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          path: ${{ github.event.repository.name }}
+          path: ${{ github.repository }}   # its folder name says which family it is
       - uses: actions/checkout@v4
         with:
           repository: arronei/project-incubator
@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - shell: pwsh
         env:
-          REPO: ${{ github.event.repository.name }}
+          REPO: ${{ github.repository }}
         run: |
           git config --global user.name "Arron Eicholz"
           git config --global user.email "4141737+arronei@users.noreply.github.com"
