@@ -1,0 +1,2 @@
+{"time":"2026-12-27T01:45:05Z","platform":"windows","at_once":4,"first_try_passes":0,"build":"Asan","feature":"off","label":"linked-form-controls-Asan-repeat-off","patch_version":"c72f79dc799a9ef6","proposal":"linked-form-controls","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html","runs":25,"failed":24,"seconds":15.68,"failures":["TIMEOUT: test timed out"]}

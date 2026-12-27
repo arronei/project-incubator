@@ -1,0 +1,2 @@
+{"time":"2026-12-27T01:56:37Z","platform":"windows","at_once":7,"first_try_passes":0,"build":"Asan","feature":"off","label":"json-templates-Asan-repeat-off","patch_version":"1fe2678feefca8c5","proposal":"json-templates","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/scripting-1/the-template-element/template-for/template-for-complexity.html","runs":25,"failed":25,"seconds":15.8,"failures":["TIMEOUT: test timed out"]}
