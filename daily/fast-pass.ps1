@@ -36,7 +36,7 @@ $list = foreach ($n in $Names) {
       [pscustomobject]@{ name = $n; repo = "D:\src\pub\$r"; family = $r -replace '-Additions$'; dir = $d; meta = $m
                          prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @($m.regression_tests | Where-Object { $_ }); cand = $cand; draft = $draft
                          version = $stacked[$n] ? $stacked[$n].built : (Get-PatchVersion $(if ($cand) { $cand } else { "$d\$n.patch" }))
-                         published = $stacked[$n] ? $stacked[$n].published : (Get-PatchVersion "$d\$n.patch"); skipped = $false }   # main's version then
+                         published = $stacked[$n] ? $stacked[$n].published : (Get-PatchVersion "$d\$n.patch")}   # main's version then
       break
     }
   }
@@ -110,9 +110,9 @@ function Proposal-Tests($p) {
   if ($held = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {   # taken since: not run
     return @{ error = "port $port is held by another Chrome (pid $(@($held)[0].OwningProcess)), so the tests would run without this feature" }
   }
-  $job = Start-ThreadJob { node "$using:repo/tools/run-tests.mjs" $using:name 2>&1 | Out-String }
+  $job = Start-ThreadJob { node "$using:repo/tools/run-tests.mjs" "$using:name/" 2>&1 | Out-String }
   if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
-    Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*\b$([regex]::Escape($name))\b" |
+    Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*[\s`"]$([regex]::Escape($name))/" |
       ForEach-Object { taskkill /T /F /PID $_.ProcessId | Out-Null }
     $out = Receive-Job $job; $out += "`nTimed out after 20 minutes."
   }
@@ -149,7 +149,7 @@ function Proposal-Tests($p) {
 }
 
 Push-Location $src
-$clock = [Diagnostics.Stopwatch]::StartNew()
+$clock = [Diagnostics.Stopwatch]::StartNew(); $finished = $null
 try {
   # 1. Proposal tests in Chrome, one patch at a time (each starts its own browser).
   $prop = @{}
@@ -260,6 +260,7 @@ try {
   [IO.File]::WriteAllText($vts, $original, [Text.UTF8Encoding]::new($false))
   Pop-Location
 }
+if (-not $finished) { throw "The tests didn't run to the end, so nothing is published." }
 if ($NoPublish) { "=== done (not published) $(Get-Date -Format s)"; return }
 
 # 5. Publish each patch's results as run-full2.ps1 does.
@@ -289,7 +290,7 @@ foreach ($p in $list) {
       # one, and a next-build copy mustn't go over it.
       $there = Get-PatchVersion "$patchDir/$($p.name).patch"
       if ($there -ne $p.version -and ($there -ne $p.published -or -not $p.cand -or (Get-PatchVersion $p.cand) -ne $p.version)) {
-        "not published: $($p.name) has another version now than the one built and tested here"; $p.skipped = $true; break
+        "FAILED $($p.name): left out, because main has another version now than the one built and tested here"; break
       }
       if ($p.cand) {
         # A next-build patch is published together with its results only once it built and its own tests pass;
@@ -331,7 +332,8 @@ foreach ($p in $list) {
       if (-not $LASTEXITCODE) { break }
     }
   } catch { "FAILED $($p.name): $_" }
-  "=== $(if ($p.skipped) { 'left out' } else { 'published' }) [$k/$Total] $($p.name) $(Get-Date -Format s)"
+  # Said for every patch, also one that failed or was left out: the status page counts these lines.
+  "=== published [$k/$Total] $($p.name) $(Get-Date -Format s)"
 }
 Set-Health "Built on Chromium $short; checks done for $k of $Total patches"
 "=== done $(Get-Date -Format s)"

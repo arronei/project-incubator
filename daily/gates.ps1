@@ -120,7 +120,7 @@ $env:CHROME_PORT = $port = Get-FreePort   # its own port: the runner attaches to
 $job = Start-ThreadJob { node "$using:Repo/tools/run-tests.mjs" "$using:Proposal/" 2>&1 | Out-String }
 if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
   if (-not $IsWindows) { pkill -KILL -f "run-tests\.mjs $([regex]::Escape($Proposal))/" }
-  else { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*\b$([regex]::Escape($Proposal))\b" |
+  else { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*[\s`"]$([regex]::Escape($Proposal))/" |
     ForEach-Object { taskkill /T /F /PID $_.ProcessId | Out-Null } }
   $out = Receive-Job $job; $out += "`nTimed out after 20 minutes."
 }

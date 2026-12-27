@@ -302,17 +302,23 @@ Write-Text $runner ("import { execFileSync } from 'child_process'; execFileSync(
 $ranBefore = "$((Get-Content "$d/pub/HTML-Additions/three/patch/results.json" -Raw | ConvertFrom-Json).gates.works.ran)"
 $out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names three -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
 Write-Text $runner $runnerBefore
-Check 'fast: a version published meanwhile stays' "$((git -C "$d/pub/HTML-Additions.git" show main:three/patch/three.patch) -contains '+from another computer') $($out -match 'left out \[1/2\] three')" 'True True'
+Check 'fast: a version published meanwhile stays' "$((git -C "$d/pub/HTML-Additions.git" show main:three/patch/three.patch) -contains '+from another computer') $($out -match 'FAILED three: left out')" 'True True'
 Check 'fast: and gets no results of the old one' "$(((git -C "$d/pub/HTML-Additions.git" show main:three/patch/results.json) -join "`n" | ConvertFrom-Json).gates.works.ran)" $ranBefore
 # Main got another version after the build but before this batch started: only run-full3.ps1's list can tell.
 $version = Get-PatchVersion "$d/pub/HTML-Additions/none/patch/none.patch"
 $env:INCUBATOR_STACK = "$root/stack.json"; Write-Text $env:INCUBATOR_STACK (@{ none = @{ built = 'feedfeedfeedfeed'; published = 'feedfeedfeedfeed' } } | ConvertTo-Json)
 $out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names none -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
-Check 'fast: changed between build and batch, left out' ($out -match 'left out \[1/2\] none') $true
+Check 'fast: changed between build and batch, left out' ($out -match 'FAILED none: left out[\s\S]*=== published \[1/2\] none') $true
+# A test run that breaks off publishes nothing.
+$stub = "$src/third_party/blink/tools/run_web_tests.py"; $stubBefore = Get-Content $stub -Raw; $head = git -C "$d/pub/HTML-Additions.git" rev-parse main
+Write-Text $stub "import sys`nsys.exit(1)`n"
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names none -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
+Check 'fast: a test run that broke off publishes nothing' "$(git -C "$d/pub/HTML-Additions.git" rev-parse main) $($out -match '=== published')" "$head False"
+Write-Text $stub $stubBefore
 Write-Text $env:INCUBATOR_STACK (@{ none = @{ built = $version; published = $version } } | ConvertTo-Json)
 $out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names none -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
 $env:INCUBATOR_STACK = $null
-Check 'fast: the version that was built, published' ($out -match 'published \[1/2\] none') $true
+Check 'fast: the version that was built, published' "$($out -match 'published \[1/2\] none') $($out -match 'FAILED')" 'True False'
 # A confirmed entry for this patch, build and Chromium stops counting against it; repeat-flaky.ps1 reads what fast-pass.ps1 saved.
 & "$d/project-incubator/daily/repeat-flaky.ps1" -Proposal one -Chromium $src -ProposalRepos $css -PlainTarget Plain -OutRoot "$root/repeat" | Out-Host
 $list = @(Read-Confirmed "$d/project-incubator/config/flaky-confirmed.json")
