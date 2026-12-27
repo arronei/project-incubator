@@ -187,7 +187,10 @@ function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDi
   foreach ($i in $Items) {
     $o = $Off[$i.test]
     if ($i.status -eq 'failed' -and -not $i.crashed_once) {
-      if ($i.features -and -not ((Test-Crash $i.signatures) -and (Test-Crash $o.signatures))) {
+      if ($i.features -and (Test-Crash $i.signatures) -and -not (Test-Crash $o.signatures)) {
+        # A pass in the Own rerun says whose names a file lacks, not whose code crashed, so it never excuses a crash.
+        $i.recheck = $true; $i.reason = 'Crashed or leaked memory. That counts until the same crash is seen in plain Chromium, whatever the reruns with other features did.'
+      } elseif ($i.features -and -not (Test-Crash $i.signatures)) {
         # Its expected file has other patches' names too, so failing with every proposal off says nothing, and never excuses it.
         $with = "with only $($i.features -join ', ') on, the features whose patches change this test's expected results and this patch's own"
         if ($Own[$i.test].status -in 'passed', 'expected failure') {
