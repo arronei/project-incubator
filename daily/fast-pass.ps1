@@ -291,6 +291,17 @@ function Set-Health($note) {
     git push -q
   } finally { Pop-Location }
 }
+# Moves a proposal repo to main when its own commits don't fit there. What never got to GitHub is kept first: commits on a
+# branch unpublished-<time>, changes that aren't committed as a stash. A person has to look at those.
+function Reset-ToMain([string]$repo) {
+  git -C $repo fetch -q origin main
+  if (git -C $repo status --porcelain --untracked-files=no) { git -C $repo stash push -q -m 'kept by fast-pass.ps1'; if ($LASTEXITCODE) { throw "couldn't keep the changes in $repo" }; "=== kept in ${repo}: a stash" }
+  if ([int](git -C $repo rev-list --count origin/main..HEAD)) {
+    $name = "unpublished-$(Get-Date -Format yyyyMMdd-HHmmss-fff)"; git -C $repo branch $name; if ($LASTEXITCODE) { throw "couldn't keep the commits in $repo" }
+    "=== kept in ${repo}: commits that couldn't be published, on the branch $name"
+  }
+  git -C $repo reset -q --hard origin/main
+}
 $short = $rev.Substring(0, 10)
 $k = $Offset
 foreach ($p in $list) {
@@ -298,7 +309,7 @@ foreach ($p in $list) {
   try {
     for ($try = 1; $try -le 3; $try++) {
       git -C $p.repo pull -q --rebase --autostash
-      if ($LASTEXITCODE) { git -C $p.repo rebase --abort 2>$null; git -C $p.repo fetch -q origin main; git -C $p.repo reset -q --hard origin/main }
+      if ($LASTEXITCODE) { git -C $p.repo rebase --abort 2>$null; Reset-ToMain $p.repo }
       git -C $inc pull -q --rebase --autostash
       if ($LASTEXITCODE) { git -C $inc rebase --abort 2>$null }
       # Someone may have published another version of this patch while it was tested here. These results aren't for that
@@ -341,12 +352,16 @@ foreach ($p in $list) {
       & "$inc\daily\fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
       $gates.Keys | % { "{0,-12} {1,-6} {2}" -f $_, $gates[$_].ok, ("$($gates[$_].detail)" -replace '\s+',' ').Substring(0, [Math]::Min(200, "$($gates[$_].detail)".Length)) }
       git -C $p.repo add "$($p.name)/patch/*" README.md
-      git -C $p.repo commit -q -m "Full build and checks: $($p.name)" -- "$($p.name)/patch" README.md
+      git -C $p.repo commit -q -m "Full build and checks: $($p.name)" -- "$($p.name)/patch" README.md; $committed = -not $LASTEXITCODE
       git -C $p.repo pull -q --rebase --autostash
-      if ($LASTEXITCODE) { "pull conflict for $($p.name), try $try"; git -C $p.repo rebase --abort 2>$null; git -C $p.repo fetch -q origin main; git -C $p.repo reset -q --hard origin/main; continue }
+      if ($LASTEXITCODE) { "pull conflict for $($p.name), try $try"; git -C $p.repo rebase --abort 2>$null
+        # This commit is made again on the new main. Earlier ones that never got to GitHub stay for the pull above.
+        if ($committed) { git -C $p.repo reset -q --keep HEAD~1; if ($LASTEXITCODE) { Reset-ToMain $p.repo } }
+        continue }
       git -C $p.repo push -q
       if (-not $LASTEXITCODE) { break }
     }
+    if ($try -gt 3) { "FAILED $($p.name): its results couldn't be pushed" }
   } catch { "FAILED $($p.name): $_" }
   # Said for every patch, also one that failed or was left out: the status page counts these lines.
   "=== published [$k/$Total] $($p.name) $(Get-Date -Format s)"

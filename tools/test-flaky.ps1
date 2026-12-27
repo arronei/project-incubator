@@ -520,6 +520,29 @@ Write-Text "$html/note.txt" 'n'; Q -C $html add note.txt; Q -C $html commit -q -
 $out = Publish-RegressionTests $broken @($html)
 Check 'add a test: a commit that waited goes out too' "$(Tests-On adds) $(git -C "$html.git" show main:note.txt) | $(State)" 'webexposed,theirs,webexposed2/new.html,webexposed2/newer.html n |  0 False'
 
+# The publishing loop: a commit that never got to GitHub and conflicts with main, and a change that isn't committed, are kept.
+function Race($n, $text, $file = 'README.md') { Q -C $racer fetch -q; Q -C $racer reset -q --hard origin/main; Write-Text "$racer/$n/patch/$file" "$text`
+"; Q -C $racer add -A; Q -C $racer commit -q -m "theirs $n" }
+$env:INCUBATOR_STACK = $null
+Write-Text "$html/adds/patch/README.md" "never pushed`
+"; Q -C $html commit -q -a -m 'never pushed'; $kept = git -C $html rev-parse HEAD; Add-Content "$html/README.md" 'not committed'
+Race adds one; Q -C $racer push -q
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names none -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
+$branch = git -C $html branch --list 'unpublished-*' --format '%(refname:short)'
+Check 'publish: unpublished work that conflicts is kept' "$((git -C $html rev-parse "$branch") -eq $kept) $(@(git -C $html stash list).Count) $([regex]::Matches($out, '=== kept in').Count) $($out -match 'FAILED') $(State)" 'True 1 2 False  0 False'
+Check 'publish: and the results still go out' "$(git -C "$html.git" log -1 --format=%s main)" 'Full build and checks: none'
+Check 'publish: over nothing of theirs' (git -C "$html.git" show main:adds/patch/README.md) 'one'
+# Someone pushes the same patch's page between the commit and the pull. An earlier commit that waits for a push goes out too.
+Write-Text "$html/waits.txt" 'w'; Q -C $html add waits.txt; Q -C $html commit -q -m waits
+Race none '{ "gates": {} }' results.json; $hook = "$html/.git/hooks/post-commit"
+Write-Text $hook "#!/bin/sh`
+rm -f '$($hook -replace '\\', '/')'`
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE`
+git -C '$($racer -replace '\\', '/')' push -q origin HEAD:main`
+"; if (-not $IsWindows) { chmod +x $hook }
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names none -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
+Check 'publish: a conflict with a push at the same moment' "$($out -match 'pull conflict for none, try 1') $($out -match 'FAILED|kept in') $(git -C "$html.git" show main:waits.txt) $(@(git -C "$html.git" log --format=%s main | Where-Object { $_ -in 'theirs none', 'waits' }).Count) $(git -C "$html.git" log -1 --format=%s main) $(State)" 'True False w 2 Full build and checks: none  0 False'
+
 # What run-full3.ps1 says a patch will run.
 function Put($where, $line, $meta) { Write-Text "$root/list/$where/p.patch" "diff --git a/f b/f`
 +$line`
