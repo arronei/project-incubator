@@ -4,7 +4,7 @@
 scenario.json (FAKE_SCENARIO) maps a test to its results on each side: on, off, own or plain. "FAIL PASS" is what the first
 attempts give, in turn, and the last one repeats; "10%" fails one run in ten, evenly. "expected" is Chromium's expectation,
 "message" the failure's message (or one per side). Like the real one, it retries unexpected failures 3 times when
-given folders or virtual suites, and not at all when every test is named.
+given folders, virtual suites or a --test-list, and not at all when every test is named on the command line.
 
 A test with "names" lists the build's features, as Chromium's webexposed tests do: names maps a feature to what the test
 prints while it's on, and "file" is the features whose names its expected file has. It fails unless they match, and then
@@ -18,12 +18,13 @@ p.add_argument('--results-directory', default=''); p.add_argument('--write-run-h
 p.add_argument('--additional-driver-flag', action='append', default=[]); p.add_argument('--child-processes', type=int, default=4)
 p.add_argument('--iterations', type=int, default=1); p.add_argument('--num-retries', type=int)
 p.add_argument('--fully-parallel', action='store_true'); p.add_argument('--exit-after-n-failures', type=int); p.add_argument('--exit-after-n-crashes-or-timeouts', type=int)
-p.add_argument('paths', nargs='+')
+p.add_argument('--test-list'); p.add_argument('paths', nargs='*')
 a = p.parse_args()   # an unknown switch, or an empty path, stops here
-if any(not x.strip() for x in a.paths): sys.exit('empty path')
+if a.test_list: a.paths += [x.split('#')[0].strip() for x in open(a.test_list).read().splitlines()]
+if not a.paths or any(not x.strip() for x in a.paths): sys.exit('empty path')
 scenario = json.load(open(os.environ['FAKE_SCENARIO']))
 suites = {s['prefix']: s for s in json.load(open('third_party/blink/web_tests/VirtualTestSuites')) if isinstance(s, dict)}
-with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\n')
+with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sys.argv[1:] + (a.paths if a.test_list else [])) + '\n')
 
 experimental = re.findall(r'name: "(\w+)"', open('third_party/blink/renderer/platform/runtime_enabled_features.json5').read())
 def on_now(flags):
@@ -49,7 +50,7 @@ for path in a.paths:
         found = [(f'virtual/{s["prefix"]}/{t}', t, side(s['args'] + a.additional_driver_flag), on_now(s['args'] + a.additional_driver_flag)) for b in s['bases'] for t in expand(b)]
     else: found = [(t, t, side(a.additional_driver_flag), on_now(a.additional_driver_flag)) for t in expand(path)]
     tests += [t for t in found if t not in tests]
-retries = a.num_retries if a.num_retries is not None else (3 if len(a.paths) < len(tests) else 0)
+retries = a.num_retries if a.num_retries is not None else (3 if a.test_list or len(a.paths) < len(tests) else 0)
 counts_file = os.environ['FAKE_SCENARIO'] + '.counts'
 counts = json.load(open(counts_file)) if os.path.exists(counts_file) else {}
 

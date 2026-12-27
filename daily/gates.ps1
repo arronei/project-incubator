@@ -55,7 +55,7 @@ function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [strin
   # tests time out with the features on or off.
   $out = Invoke-TestRunner $target $dir (@(Get-FeatureArgs $meta $side $features | ForEach-Object { "--additional-driver-flag=$_" }) +
     @(if ($target -eq 'Asan' -and $IsWindows) { '--additional-driver-flag=--no-sandbox', "--child-processes=$($env:INCUBATOR_ASAN_JOBS ?? 4)" }) +
-    @($options | Where-Object { $_ }) + @($tests | Where-Object { $_ }))
+    @($options | Where-Object { $_ })) @($tests | Where-Object { $_ })
   Save-Attempts (Read-Attempts "$dir/layout-test-results/run_histories.json") @{ label = "$Proposal-$target-$side"; proposal = $Proposal; build = $target
     feature = $side.ToLower(); revision = $revision; patch_version = $patchVersion; options = "$options"; features = $features }
   "$($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)".Trim()

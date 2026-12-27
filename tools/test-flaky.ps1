@@ -599,6 +599,21 @@ Check 'version from the branch' ($gates.works.patch_version -ne (Get-PatchVersio
 Q -C $src format-patch -1 "--output=$root/two.patch" incubator/two
 Check 'same version once exported' $gates.works.patch_version (Get-PatchVersion "$root/two.patch")
 
+# Test names reach run_web_tests whole, whatever is in them, and however many there are: on Windows vpython3 is a .cmd, run by
+# cmd.exe, which splits at &, replaces %PATH% and refuses more than 8,191 characters.
+. "$inc/daily/web-tests.ps1"; Push-Location $src
+$names = @('fast/pass.html?a=1&b=2', 'fast/pass.html?%PATH%^|<>"', 'fast\') + @(1..400 | ForEach-Object { "fast/pass.html?variant-number-$_" })
+Start-TestRunner @('-t', 'Default', "--results-directory=$root/amp") "$root/amp" $names | Out-Null
+Check 'test names reach run_web_tests whole' ((@(Get-Content "$env:FAKE_SCENARIO.log" -Tail 1 | ConvertFrom-Json) | Select-Object -Last $names.Count) -join ' ') ($names -join ' ')
+function Refused($arguments, $tests) { try { Start-TestRunner $arguments "$root/amp" $tests | Out-Null; 'ran' } catch { $_.Exception.Message -replace ':.*' } }
+Check 'a name that a list would cut is refused' (Refused @('-t', 'Default') @('fast/pass.html?a#b')) "A test name has a space or #, so it can't be listed for run_web_tests"
+Check 'an argument that cmd.exe would change is refused' (Refused @('-t', 'Default', '--results-directory=a&b') @('fast/pass.html')) 'A run_web_tests argument has a space or another character that a command line changes'
+Pop-Location
+# A rerun that left a test out never excuses it.
+$i = [pscustomobject]@{ test = 'a.html'; status = 'failed'; crashed_once = $false; features = @(); signatures = @('FAIL: x'); reason = ''; recheck = $false }
+Set-RerunVerdicts @($i) @{} @{ 'a.html' = [pscustomobject]@{ status = 'passed' } }
+Check 'no result with every feature off: not excused' $i.status 'failed'
+
 if ($env:KEEP) { "kept $root" } else { Remove-Item -Recurse -Force $root }
 "$($script:count - $script:bad) of $($script:count) checks passed"
 exit [int]($script:bad -gt 0)
