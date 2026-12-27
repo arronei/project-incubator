@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T01:42:03Z",
+  "updated": "2026-12-27T03:24:56Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -15107,7 +15107,7 @@
         },
         "memory": {
           "ok": false,
-          "detail": "432 tests ran as expected, 9 didn't: 7 of them also fail without the feature. Unsteady: external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html, wpt_internal/json-enctype/json-values.https.html.",
+          "detail": "433 tests ran as expected, 8 didn't: 7 of them also fail without the feature. Unsteady: external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html. The patch's own tests ran again on 2026-12-26, in this build and in the Default one, after a fix in the test files. Chromium's tests ran on the version before; the engine code is the same.",
           "minutes": null
         },
         "regressions": {
@@ -15154,7 +15154,7 @@
         },
         "memory": {
           "ok": false,
-          "detail": "328 tests ran as expected, 2 didn't: Unsteady: external/wpt/html/semantics/scripting-1/the-template-element/template-for/template-for-complexity.html, wpt_internal/json-templates/security.html.",
+          "detail": "329 tests ran as expected, 1 didn't: Unsteady: external/wpt/html/semantics/scripting-1/the-template-element/template-for/template-for-complexity.html. The patch's own tests ran again on 2026-12-26, in this build and in the Default one, after a fix in the test files. Chromium's tests ran on the version before; the engine code is the same.",
           "minutes": null
         },
         "regressions": {
@@ -55569,8 +55569,8 @@
           "total": 234
         },
         "memory": {
-          "ok": false,
-          "detail": "333 tests ran as expected, 7 didn't: 6 of them also fail without the feature. Unsteady: wpt_internal/rating-input/dragging.html.",
+          "ok": true,
+          "detail": "334 tests ran as expected, 6 didn't: 6 of them also fail without the feature. The patch's own tests ran again on 2026-12-26, in this build and in the Default one, after a fix in the test files. Chromium's tests ran on the version before; the engine code is the same.",
           "minutes": null
         },
         "review": {
@@ -177005,13 +177005,13 @@
         },
         "memory": {
           "ok": false,
-          "detail": "252 tests ran as expected, 6 didn't: 4 of them also fail without the feature. New failures: webexposed/element-instance-property-listing.html, webexposed/global-interface-listing.html",
-          "minutes": null
+          "detail": "252 tests ran as expected (251 passed, 1 didn't), 6 didn't: 5 of them also fail without the feature. Unsteady: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html.",
+          "minutes": 6.9
         },
         "regressions": {
-          "ok": false,
-          "detail": "245 tests ran as expected, 6 didn't: 3 of them also fail without the feature. Unsteady: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html. New failures: webexposed/global-interface-listing.html, webexposed/element-instance-property-listing.html",
-          "minutes": null
+          "ok": true,
+          "detail": "246 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+          "minutes": 1.4
         }
       },
       "verified": "2026-12-27T01:05:53.6521658Z",
@@ -177051,14 +177051,14 @@
           "minutes": null
         },
         "memory": {
-          "ok": false,
-          "detail": "256 tests ran as expected, 6 didn't: 4 of them also fail without the feature. New failures: webexposed/element-instance-property-listing.html, webexposed/global-interface-listing.html",
-          "minutes": null
+          "ok": true,
+          "detail": "256 tests ran as expected (255 passed, 1 didn't), 6 didn't: 6 of them also fail without the feature.",
+          "minutes": 7.3
         },
         "regressions": {
-          "ok": false,
-          "detail": "245 tests ran as expected, 6 didn't: 4 of them also fail without the feature. New failures: webexposed/element-instance-property-listing.html, webexposed/global-interface-listing.html",
-          "minutes": null
+          "ok": true,
+          "detail": "246 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+          "minutes": 1.4
         }
       },
       "verified": "2026-12-27T01:05:50.1763147Z",
