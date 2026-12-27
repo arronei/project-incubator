@@ -1,0 +1,5 @@
+{"time":"2026-12-26T19:21:40Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"off","label":"enabledby-attribute-Asan-off","patch_version":"b56a6b47dd014253","proposal":"enabledby-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":1,"result":"FAIL","seconds":7.85,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":2,"result":"FAIL","seconds":7.24,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":3,"result":"FAIL","seconds":7.37,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":4,"result":"FAIL","seconds":7.36,"failure":"FAIL: text diff by newlines only"}

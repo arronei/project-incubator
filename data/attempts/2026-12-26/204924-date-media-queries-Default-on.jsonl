@@ -1,0 +1,12 @@
+{"time":"2026-12-26T20:49:24Z","platform":"windows","at_once":7,"first_try_passes":284,"build":"Default","feature":"on","label":"date-media-queries-Default-on","patch_version":"7ec3a0bd5b46223c","proposal":"date-media-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/mediaqueries/at-custom-media-basic.html","attempt":1,"result":"FAIL","seconds":0.52,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/mediaqueries/mq-non-matching-lazy-load.tentative.html","attempt":1,"result":"FAIL","seconds":1.16,"failure":"FAIL: asserts failed"}
+{"test":"fast/media/mq-color-gamut-picture.html","attempt":1,"result":"TIMEOUT","seconds":61.79,"failure":"TIMEOUT: test timed out"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":1,"result":"FAIL","seconds":0.66,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":2,"result":"FAIL","seconds":2.42,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":3,"result":"FAIL","seconds":2.24,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":4,"result":"FAIL","seconds":2.25,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":1,"result":"FAIL","seconds":1.85,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":2,"result":"FAIL","seconds":3.69,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":3,"result":"FAIL","seconds":3.99,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":4,"result":"FAIL","seconds":3.82,"failure":"FAIL: text diff by newlines only"}

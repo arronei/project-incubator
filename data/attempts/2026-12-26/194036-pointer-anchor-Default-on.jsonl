@@ -1,0 +1,18 @@
+{"time":"2026-12-26T19:40:36Z","platform":"windows","at_once":7,"first_try_passes":581,"build":"Default","feature":"on","label":"pointer-anchor-Default-on","patch_version":"032bbe536ced4d73","proposal":"pointer-anchor","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-anchor-position/anchor-abspos-to-fixedpos-002.html","attempt":1,"result":"FAIL","seconds":0.28,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/anchor-abspos-to-fixedpos-003.html","attempt":1,"result":"FAIL","seconds":0.21,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-anchor-match-parent-dynamic.html","attempt":1,"result":"FAIL","seconds":0.47,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-anchor-match-parent-rendering.html","attempt":1,"result":"FAIL","seconds":0.5,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-anchor-match-parent-shadow.html","attempt":1,"result":"FAIL","seconds":0.24,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-006-ltr.html","attempt":1,"result":"FAIL","seconds":0.3,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-006-rtl.html","attempt":1,"result":"FAIL","seconds":0.22,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-007-ltr.html","attempt":1,"result":"FAIL","seconds":0.32,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-007-rtl.html","attempt":1,"result":"FAIL","seconds":0.2,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-008-ltr.html","attempt":1,"result":"FAIL","seconds":0.44,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-008-rtl.html","attempt":1,"result":"FAIL","seconds":0.32,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-visibility-anchor-valid.tentative.html","attempt":1,"result":"FAIL","seconds":0.25,"failure":"FAIL: reference mismatch"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":1,"result":"FAIL","seconds":1.5,"failure":"FAIL: text diff"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":1,"result":"FAIL","seconds":2.63,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":2,"result":"FAIL","seconds":5.14,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":3,"result":"FAIL","seconds":4.58,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":4,"result":"FAIL","seconds":4.76,"failure":"FAIL: asserts failed"}

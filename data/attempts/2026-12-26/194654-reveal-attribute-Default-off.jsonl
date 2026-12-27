@@ -1,0 +1,76 @@
+{"time":"2026-12-26T19:46:54Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Default","feature":"off","label":"reveal-attribute-Default-off","patch_version":"8fb5940ee962e81f","proposal":"reveal-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":1,"result":"FAIL","seconds":1.41,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":2,"result":"FAIL","seconds":1.54,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":3,"result":"FAIL","seconds":1.54,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":4,"result":"FAIL","seconds":1.67,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":1,"result":"TIMEOUT","seconds":61.13,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":2,"result":"TIMEOUT","seconds":62.78,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":3,"result":"TIMEOUT","seconds":62.62,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":4,"result":"TIMEOUT","seconds":62.97,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":1,"result":"FAIL","seconds":4.29,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":2,"result":"FAIL","seconds":5.08,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":3,"result":"PASS","seconds":5.03,"failure":null}
+{"test":"fast/forms/search/search-display-none-cancel-button.html","attempt":1,"result":"FAIL","seconds":2.71,"failure":"FAIL: image diff"}
+{"test":"fast/forms/search/search-display-none-cancel-button.html","attempt":2,"result":"FAIL","seconds":2.31,"failure":"FAIL: image diff"}
+{"test":"fast/forms/search/search-display-none-cancel-button.html","attempt":3,"result":"FAIL","seconds":2.76,"failure":"FAIL: image diff"}
+{"test":"fast/forms/search/search-display-none-cancel-button.html","attempt":4,"result":"FAIL","seconds":2.94,"failure":"FAIL: image diff"}
+{"test":"fast/forms/search/search-rtl.html","attempt":1,"result":"FAIL","seconds":0.46,"failure":"FAIL: image diff"}
+{"test":"fast/forms/search/search-rtl.html","attempt":2,"result":"FAIL","seconds":3.04,"failure":"FAIL: image diff"}
+{"test":"fast/forms/search/search-rtl.html","attempt":3,"result":"FAIL","seconds":2.77,"failure":"FAIL: image diff"}
+{"test":"fast/forms/search/search-rtl.html","attempt":4,"result":"FAIL","seconds":3.2,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-bkcolor.html","attempt":1,"result":"FAIL","seconds":2.64,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-bkcolor.html","attempt":2,"result":"FAIL","seconds":2.42,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-bkcolor.html","attempt":3,"result":"FAIL","seconds":3.39,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-bkcolor.html","attempt":4,"result":"FAIL","seconds":3.21,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-default-bkcolor.html","attempt":1,"result":"FAIL","seconds":0.28,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-default-bkcolor.html","attempt":2,"result":"FAIL","seconds":2.14,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-default-bkcolor.html","attempt":3,"result":"FAIL","seconds":1.77,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-default-bkcolor.html","attempt":4,"result":"FAIL","seconds":2.05,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-focus.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-focus.html","attempt":2,"result":"FAIL","seconds":1.62,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-focus.html","attempt":3,"result":"FAIL","seconds":1.45,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-focus.html","attempt":4,"result":"FAIL","seconds":1.44,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-preventDefault.html","attempt":1,"result":"FAIL","seconds":0.45,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-preventDefault.html","attempt":2,"result":"FAIL","seconds":1.55,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-preventDefault.html","attempt":3,"result":"FAIL","seconds":1.43,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-preventDefault.html","attempt":4,"result":"FAIL","seconds":1.49,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-selection.html","attempt":1,"result":"FAIL","seconds":0.57,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-selection.html","attempt":2,"result":"FAIL","seconds":1.56,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-selection.html","attempt":3,"result":"FAIL","seconds":1.54,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-appearance-selection.html","attempt":4,"result":"FAIL","seconds":1.4,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-no-renderer.html","attempt":1,"result":"FAIL","seconds":0.47,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-no-renderer.html","attempt":2,"result":"FAIL","seconds":3.0,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-no-renderer.html","attempt":3,"result":"FAIL","seconds":3.06,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-no-renderer.html","attempt":4,"result":"FAIL","seconds":3.1,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-click-inside.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-click-inside.html","attempt":2,"result":"FAIL","seconds":1.56,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-click-inside.html","attempt":3,"result":"FAIL","seconds":1.44,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-click-inside.html","attempt":4,"result":"FAIL","seconds":1.51,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-click-outside.html","attempt":1,"result":"FAIL","seconds":0.31,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-click-outside.html","attempt":2,"result":"FAIL","seconds":1.48,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-click-outside.html","attempt":3,"result":"FAIL","seconds":1.44,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-click-outside.html","attempt":4,"result":"FAIL","seconds":1.42,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-scroll-left-on-blur.html","attempt":1,"result":"FAIL","seconds":0.35,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-scroll-left-on-blur.html","attempt":2,"result":"FAIL","seconds":1.64,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-scroll-left-on-blur.html","attempt":3,"result":"FAIL","seconds":1.49,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-scroll-left-on-blur.html","attempt":4,"result":"FAIL","seconds":1.61,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-self-emptying-click.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-self-emptying-click.html","attempt":2,"result":"FAIL","seconds":2.79,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-self-emptying-click.html","attempt":3,"result":"FAIL","seconds":3.14,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/input-text-self-emptying-click.html","attempt":4,"result":"FAIL","seconds":3.25,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-font-height-mismatch.html","attempt":1,"result":"FAIL","seconds":0.33,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-font-height-mismatch.html","attempt":2,"result":"FAIL","seconds":1.56,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-font-height-mismatch.html","attempt":3,"result":"FAIL","seconds":1.38,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-font-height-mismatch.html","attempt":4,"result":"FAIL","seconds":1.44,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-autofilled.html","attempt":1,"result":"FAIL","seconds":0.57,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-autofilled.html","attempt":2,"result":"FAIL","seconds":2.24,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-autofilled.html","attempt":3,"result":"FAIL","seconds":2.16,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-autofilled.html","attempt":4,"result":"FAIL","seconds":2.57,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-vertical-lr.html","attempt":1,"result":"FAIL","seconds":0.44,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-vertical-lr.html","attempt":2,"result":"FAIL","seconds":1.86,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-vertical-lr.html","attempt":3,"result":"FAIL","seconds":1.63,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-vertical-lr.html","attempt":4,"result":"FAIL","seconds":1.72,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-vertical-rl.html","attempt":1,"result":"FAIL","seconds":0.27,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-vertical-rl.html","attempt":2,"result":"FAIL","seconds":1.62,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-vertical-rl.html","attempt":3,"result":"FAIL","seconds":1.55,"failure":"FAIL: image diff"}
+{"test":"fast/forms/text/text-input-vertical-rl.html","attempt":4,"result":"FAIL","seconds":1.58,"failure":"FAIL: image diff"}

@@ -1,0 +1,15 @@
+{"time":"2026-12-26T22:43:26Z","platform":"windows","at_once":8,"first_try_passes":499,"build":"Default","feature":"on","label":"line-count-queries-Default-on","patch_version":"92cc7daf62552bea","proposal":"line-count-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-conditional/container-queries/query-style-color.html","attempt":1,"result":"FAIL","seconds":0.4,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-transitions/properties-value-inherit-001.html","attempt":1,"result":"FAIL","seconds":1.95,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/edge-cases.html","attempt":1,"result":"FAIL","seconds":1.06,"failure":"FAIL: harness_status.status = # , harness_status.message = ResizeObserver loop completed with undelivered notifications."}
+{"test":"wpt_internal/line-count-queries/edge-cases.html","attempt":2,"result":"FAIL","seconds":1.96,"failure":"FAIL: harness_status.status = # , harness_status.message = ResizeObserver loop completed with undelivered notifications."}
+{"test":"wpt_internal/line-count-queries/edge-cases.html","attempt":3,"result":"FAIL","seconds":1.91,"failure":"FAIL: harness_status.status = # , harness_status.message = ResizeObserver loop completed with undelivered notifications."}
+{"test":"wpt_internal/line-count-queries/edge-cases.html","attempt":4,"result":"FAIL","seconds":2.08,"failure":"FAIL: harness_status.status = # , harness_status.message = ResizeObserver loop completed with undelivered notifications."}
+{"test":"wpt_internal/line-count-queries/line-count-animations.html","attempt":1,"result":"FAIL","seconds":1.41,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-animations.html","attempt":2,"result":"FAIL","seconds":3.19,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-animations.html","attempt":3,"result":"FAIL","seconds":3.2,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-animations.html","attempt":4,"result":"FAIL","seconds":2.89,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-changes.html","attempt":1,"result":"FAIL","seconds":1.68,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-changes.html","attempt":2,"result":"FAIL","seconds":2.53,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-changes.html","attempt":3,"result":"FAIL","seconds":2.53,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-count-queries/line-count-changes.html","attempt":4,"result":"FAIL","seconds":2.64,"failure":"FAIL: asserts failed"}

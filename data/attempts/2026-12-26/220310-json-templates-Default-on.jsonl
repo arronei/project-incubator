@@ -1,0 +1,2 @@
+{"time":"2026-12-26T22:03:10Z","platform":"windows","at_once":14,"first_try_passes":329,"build":"Default","feature":"on","label":"json-templates-Default-on","patch_version":"1fe2678feefca8c5","proposal":"json-templates","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/dom/elements/global-attributes/dir-auto-form-associated.window.html","attempt":1,"result":"CRASH","seconds":3.75,"failure":"CRASH"}

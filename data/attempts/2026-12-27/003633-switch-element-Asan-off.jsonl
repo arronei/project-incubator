@@ -1,0 +1,5 @@
+{"time":"2026-12-27T00:36:33Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Asan","feature":"off","label":"switch-element-Asan-off","patch_version":"0011d4f270aca9dc","proposal":"switch-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":1,"result":"TIMEOUT","seconds":15.42,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":2,"result":"TIMEOUT","seconds":15.2,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":3,"result":"TIMEOUT","seconds":15.29,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":4,"result":"TIMEOUT","seconds":15.41,"failure":"TIMEOUT: test timed out"}

@@ -1,0 +1,13 @@
+{"time":"2026-12-26T23:59:08Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"select-multiple-Default-listed-off","patch_version":"aaed93810cc1b5f2","proposal":"select-multiple","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":1,"result":"PASS","seconds":4.37,"failure":null}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":2,"result":"PASS","seconds":3.45,"failure":null}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":3,"result":"PASS","seconds":3.27,"failure":null}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":4,"result":"PASS","seconds":2.62,"failure":null}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":3.52,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":2,"result":"FAIL","seconds":3.33,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":3,"result":"FAIL","seconds":2.81,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":4,"result":"FAIL","seconds":2.31,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":1,"result":"FAIL","seconds":2.15,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":2,"result":"FAIL","seconds":2.5,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":3,"result":"FAIL","seconds":2.71,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":4,"result":"FAIL","seconds":2.04,"failure":"FAIL: image diff"}

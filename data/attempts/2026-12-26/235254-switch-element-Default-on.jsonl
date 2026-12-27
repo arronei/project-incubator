@@ -1,0 +1,11 @@
+{"time":"2026-12-26T23:52:54Z","platform":"windows","at_once":10,"first_try_passes":264,"build":"Default","feature":"on","label":"switch-element-Default-on","patch_version":"0011d4f270aca9dc","proposal":"switch-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-transitions/properties-value-inherit-001.html","attempt":1,"result":"FAIL","seconds":2.36,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/dragging.html","attempt":1,"result":"FAIL","seconds":22.93,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/dragging.html","attempt":2,"result":"FAIL","seconds":24.83,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/dragging.html","attempt":3,"result":"FAIL","seconds":25.02,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/dragging.html","attempt":4,"result":"FAIL","seconds":25.25,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/switch-position.html","attempt":1,"result":"FAIL","seconds":0.25,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/switch-position.html","attempt":2,"result":"FAIL","seconds":0.86,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/switch-position.html","attempt":3,"result":"FAIL","seconds":0.85,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/switch-position.html","attempt":4,"result":"FAIL","seconds":1.0,"failure":"FAIL: asserts failed"}

@@ -1,0 +1,15 @@
+{"time":"2026-12-26T22:03:08Z","platform":"windows","at_once":16,"first_try_passes":397,"build":"Default","feature":"on","label":"include-element-Default-on","patch_version":"3eb1d9fc42a650f5","proposal":"include-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-display/display-contents-inline-002.html","attempt":1,"result":"FAIL","seconds":0.45,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-display/display-contents-svg-tspan-text-fill.html","attempt":1,"result":"FAIL","seconds":0.65,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-display/display-contents-text-line-height-quirks.html","attempt":1,"result":"FAIL","seconds":0.21,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-display/display-contents-text-line-height.html","attempt":1,"result":"FAIL","seconds":0.78,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-display/display-visibility/tentative/display-visibility-none-rendering.html","attempt":1,"result":"FAIL","seconds":0.71,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/dom/elements/global-attributes/dir-auto-form-associated.window.html","attempt":1,"result":"CRASH","seconds":2.86,"failure":"CRASH"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":1,"result":"FAIL","seconds":0.57,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":2,"result":"FAIL","seconds":1.67,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":3,"result":"FAIL","seconds":1.61,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":4,"result":"FAIL","seconds":1.78,"failure":"FAIL: image diff"}
+{"test":"wpt_internal/include-element/fragment-navigation.tentative.https.html","attempt":1,"result":"FAIL","seconds":4.35,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/include-element/fragment-navigation.tentative.https.html","attempt":2,"result":"FAIL","seconds":5.38,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/include-element/fragment-navigation.tentative.https.html","attempt":3,"result":"FAIL","seconds":5.54,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/include-element/fragment-navigation.tentative.https.html","attempt":4,"result":"FAIL","seconds":5.83,"failure":"FAIL: asserts failed"}

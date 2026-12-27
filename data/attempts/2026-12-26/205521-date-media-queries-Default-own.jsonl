@@ -1,0 +1,9 @@
+{"time":"2026-12-26T20:55:21Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Default","feature":"own","label":"date-media-queries-Default-own","patch_version":"7ec3a0bd5b46223c","proposal":"date-media-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":1,"result":"FAIL","seconds":0.48,"failure":"FAIL: Unexpected Diff (+got, -want): + holiday(lunar-new-year): false - holiday(lunar-new-year): true"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":2,"result":"FAIL","seconds":3.47,"failure":"FAIL: Unexpected Diff (+got, -want): + holiday(lunar-new-year): false - holiday(lunar-new-year): true"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":3,"result":"FAIL","seconds":3.11,"failure":"FAIL: Unexpected Diff (+got, -want): + holiday(lunar-new-year): false - holiday(lunar-new-year): true"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":4,"result":"FAIL","seconds":2.7,"failure":"FAIL: Unexpected Diff (+got, -want): + holiday(lunar-new-year): false - holiday(lunar-new-year): true"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":1,"result":"FAIL","seconds":4.7,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":2,"result":"FAIL","seconds":3.97,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":3,"result":"FAIL","seconds":5.01,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":4,"result":"FAIL","seconds":4.99,"failure":"FAIL: text diff by newlines only"}

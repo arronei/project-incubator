@@ -1,0 +1,26 @@
+{"time":"2026-12-27T00:58:47Z","platform":"windows","at_once":6,"first_try_passes":251,"build":"Asan","feature":"on","label":"selector-observer-Asan-on","patch_version":"7254175d4f18606c","proposal":"selector-observer","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":1,"result":"TIMEOUT","seconds":13.23,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":1,"result":"FAIL","seconds":0.8,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":2,"result":"FAIL","seconds":3.67,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":3,"result":"FAIL","seconds":3.51,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":4,"result":"FAIL","seconds":3.54,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":1,"result":"FAIL","seconds":1.5,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":2,"result":"FAIL","seconds":3.6,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":3,"result":"FAIL","seconds":3.68,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":4,"result":"FAIL","seconds":3.65,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":1,"result":"FAIL","seconds":1.18,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":2,"result":"FAIL","seconds":2.18,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":3,"result":"FAIL","seconds":2.19,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":4,"result":"FAIL","seconds":2.17,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":1,"result":"FAIL","seconds":5.17,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":2,"result":"FAIL","seconds":6.1,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":3,"result":"FAIL","seconds":5.82,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":4,"result":"FAIL","seconds":6.24,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":1,"result":"FAIL","seconds":4.29,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":2,"result":"FAIL","seconds":3.47,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":3,"result":"FAIL","seconds":3.74,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":4,"result":"FAIL","seconds":3.52,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":18.27,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":11.96,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":11.68,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":11.92,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}

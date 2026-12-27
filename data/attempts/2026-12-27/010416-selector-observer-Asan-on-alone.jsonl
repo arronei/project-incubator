@@ -1,0 +1,2 @@
+{"time":"2026-12-27T01:04:16Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"on-alone","label":"selector-observer-Asan-on-alone","patch_version":"7254175d4f18606c","proposal":"selector-observer","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":1,"result":"TIMEOUT","seconds":15.45,"failure":"TIMEOUT: test timed out"}

@@ -1,0 +1,5 @@
+{"time":"2026-12-26T22:29:11Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"off","label":"include-element-Asan-off","patch_version":"3eb1d9fc42a650f5","proposal":"include-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":1,"result":"FAIL","seconds":3.8,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":2,"result":"FAIL","seconds":3.77,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":3,"result":"FAIL","seconds":3.76,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":4,"result":"FAIL","seconds":3.73,"failure":"FAIL: image diff"}

@@ -1,0 +1,21 @@
+{"time":"2026-12-26T23:18:57Z","platform":"windows","at_once":6,"first_try_passes":359,"build":"Asan","feature":"on","label":"note-presentations-Asan-on","patch_version":"de2f15bb7d8420a3","proposal":"note-presentations","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-7.html","attempt":1,"result":"FAIL","seconds":1.25,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-8.html","attempt":1,"result":"FAIL","seconds":1.35,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-9.html","attempt":1,"result":"FAIL","seconds":1.31,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule3-outside-left-002.xht","attempt":1,"result":"FAIL","seconds":1.34,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule3-outside-right-002.xht","attempt":1,"result":"FAIL","seconds":1.37,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule7-outside-left-001.xht","attempt":1,"result":"FAIL","seconds":1.46,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule7-outside-right-001.xht","attempt":1,"result":"FAIL","seconds":1.48,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-006.xht","attempt":1,"result":"FAIL","seconds":1.73,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-006.tentative.html","attempt":1,"result":"FAIL","seconds":1.28,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-007.tentative.html","attempt":1,"result":"FAIL","seconds":1.1,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-008.tentative.html","attempt":1,"result":"FAIL","seconds":1.29,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-009.tentative.html","attempt":1,"result":"FAIL","seconds":1.33,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":1,"result":"FAIL","seconds":0.86,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":2,"result":"FAIL","seconds":3.75,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":3,"result":"FAIL","seconds":3.47,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":4,"result":"FAIL","seconds":3.64,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":1,"result":"FAIL","seconds":1.56,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":2,"result":"FAIL","seconds":5.68,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":3,"result":"FAIL","seconds":5.22,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":4,"result":"FAIL","seconds":5.33,"failure":"FAIL: text diff by newlines only"}

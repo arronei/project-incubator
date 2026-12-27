@@ -1,0 +1,18 @@
+{"time":"2026-12-27T00:27:29Z","platform":"windows","at_once":7,"first_try_passes":261,"build":"Asan","feature":"on","label":"switch-element-Asan-on","patch_version":"0011d4f270aca9dc","proposal":"switch-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":1,"result":"TIMEOUT","seconds":13.26,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":2,"result":"TIMEOUT","seconds":15.32,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":3,"result":"TIMEOUT","seconds":15.53,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/crashtests/interrupted-currentcolor-transition.html","attempt":4,"result":"TIMEOUT","seconds":15.53,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-transitions/properties-value-inherit-001.html","attempt":1,"result":"FAIL","seconds":10.09,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/form-submission-0/text-plain.window.html","attempt":1,"result":"TIMEOUT","seconds":13.24,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html","attempt":1,"result":"TIMEOUT","seconds":13.01,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html","attempt":2,"result":"PASS","seconds":13.79,"failure":null}
+{"test":"external/wpt/html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html","attempt":1,"result":"FAIL","seconds":0.85,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/dragging.html","attempt":1,"result":"FAIL","seconds":25.57,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/dragging.html","attempt":2,"result":"FAIL","seconds":27.87,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/dragging.html","attempt":3,"result":"FAIL","seconds":28.14,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/dragging.html","attempt":4,"result":"FAIL","seconds":28.19,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/switch-position.html","attempt":1,"result":"FAIL","seconds":0.93,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/switch-position.html","attempt":2,"result":"FAIL","seconds":2.72,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/switch-position.html","attempt":3,"result":"FAIL","seconds":2.64,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/switch-element/switch-position.html","attempt":4,"result":"FAIL","seconds":2.61,"failure":"FAIL: asserts failed"}

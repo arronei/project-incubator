@@ -1,0 +1,16 @@
+{"time":"2026-12-26T20:49:25Z","platform":"windows","at_once":5,"first_try_passes":280,"build":"Default","feature":"on","label":"astronomy-holiday-media-queries-Default-on","patch_version":"6c3ecbeedeaf13f1","proposal":"astronomy-holiday-media-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/mediaqueries/at-custom-media-basic.html","attempt":1,"result":"FAIL","seconds":0.61,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/mediaqueries/mq-non-matching-lazy-load.tentative.html","attempt":1,"result":"FAIL","seconds":1.21,"failure":"FAIL: asserts failed"}
+{"test":"fast/media/mq-color-gamut-picture.html","attempt":1,"result":"TIMEOUT","seconds":61.48,"failure":"TIMEOUT: test timed out"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":1,"result":"FAIL","seconds":0.88,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":2,"result":"FAIL","seconds":2.62,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":3,"result":"FAIL","seconds":2.4,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/astronomy-holiday-media-queries.js","attempt":4,"result":"FAIL","seconds":2.52,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":1,"result":"FAIL","seconds":1.86,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":2,"result":"FAIL","seconds":3.56,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":3,"result":"FAIL","seconds":3.0,"failure":"FAIL: text diff by newlines only"}
+{"test":"inspector-protocol/emulation/set-date-media-query-instant.js","attempt":4,"result":"FAIL","seconds":3.16,"failure":"FAIL: text diff by newlines only"}
+{"test":"wpt_internal/astronomy-holiday-media-queries/edge-cases.html","attempt":1,"result":"FAIL","seconds":0.45,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/astronomy-holiday-media-queries/edge-cases.html","attempt":2,"result":"FAIL","seconds":1.39,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/astronomy-holiday-media-queries/edge-cases.html","attempt":3,"result":"FAIL","seconds":2.14,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/astronomy-holiday-media-queries/edge-cases.html","attempt":4,"result":"FAIL","seconds":2.27,"failure":"FAIL: asserts failed"}

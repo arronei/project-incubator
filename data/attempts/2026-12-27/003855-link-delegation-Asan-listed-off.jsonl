@@ -1,0 +1,29 @@
+{"time":"2026-12-27T00:38:55Z","platform":"windows","at_once":4,"first_try_passes":0,"build":"Asan","feature":"listed-off","label":"link-delegation-Asan-listed-off","patch_version":"27bc3fb318bdfb6e","proposal":"link-delegation","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":1,"result":"TIMEOUT","seconds":15.23,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":2,"result":"TIMEOUT","seconds":15.53,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":3,"result":"TIMEOUT","seconds":15.74,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":4,"result":"TIMEOUT","seconds":15.51,"failure":"TIMEOUT: test timed out"}
+{"test":"fast/events/context-no-deselect.html","attempt":1,"result":"FAIL","seconds":3.84,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":2,"result":"FAIL","seconds":4.59,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":3,"result":"FAIL","seconds":4.21,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":4,"result":"FAIL","seconds":4.55,"failure":"FAIL: image diff"}
+{"test":"fast/events/platform-wheelevent-paging-x-in-scrolling-div.html","attempt":1,"result":"FAIL","seconds":4.73,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-x-in-scrolling-div.html","attempt":2,"result":"FAIL","seconds":4.84,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-x-in-scrolling-div.html","attempt":3,"result":"FAIL","seconds":4.59,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-x-in-scrolling-div.html","attempt":4,"result":"FAIL","seconds":4.24,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":1,"result":"FAIL","seconds":4.68,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":2,"result":"FAIL","seconds":4.86,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":3,"result":"FAIL","seconds":5.3,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":4,"result":"FAIL","seconds":4.73,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":1,"result":"FAIL","seconds":9.73,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":2,"result":"FAIL","seconds":10.77,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":3,"result":"FAIL","seconds":10.35,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":4,"result":"FAIL","seconds":9.86,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/pointer-event-consumed-touchstart-in-slop-region.html","attempt":1,"result":"PASS","seconds":3.88,"failure":null}
+{"test":"fast/events/pointerevents/pointer-event-consumed-touchstart-in-slop-region.html","attempt":2,"result":"PASS","seconds":4.01,"failure":null}
+{"test":"fast/events/pointerevents/pointer-event-consumed-touchstart-in-slop-region.html","attempt":3,"result":"FAIL","seconds":4.55,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/pointerevents/pointer-event-consumed-touchstart-in-slop-region.html","attempt":4,"result":"FAIL","seconds":4.28,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":1,"result":"FAIL","seconds":4.56,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":2,"result":"FAIL","seconds":4.59,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":3,"result":"FAIL","seconds":4.54,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":4,"result":"FAIL","seconds":4.67,"failure":"FAIL: asserts failed"}

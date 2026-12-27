@@ -1,0 +1,30 @@
+{"time":"2026-12-26T22:03:07Z","platform":"windows","at_once":6,"first_try_passes":298,"build":"Default","feature":"on","label":"autosave-attribute-Default-on","patch_version":"1e1e32292b7359e7","proposal":"autosave-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":1,"result":"FAIL","seconds":0.76,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":2,"result":"FAIL","seconds":1.4,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":3,"result":"FAIL","seconds":1.43,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":4,"result":"FAIL","seconds":1.41,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":1,"result":"TIMEOUT","seconds":61.26,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":2,"result":"TIMEOUT","seconds":62.15,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":3,"result":"TIMEOUT","seconds":62.03,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":4,"result":"TIMEOUT","seconds":62.03,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":1,"result":"FAIL","seconds":1.34,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":2,"result":"FAIL","seconds":1.96,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":3,"result":"FAIL","seconds":1.96,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":4,"result":"FAIL","seconds":2.02,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/range-tick-marks-02.html","attempt":1,"result":"FAIL","seconds":0.26,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/autosave-attribute/restore-values.html","attempt":1,"result":"FAIL","seconds":2.43,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore-values.html","attempt":2,"result":"FAIL","seconds":1.58,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore-values.html","attempt":3,"result":"FAIL","seconds":1.56,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore-values.html","attempt":4,"result":"FAIL","seconds":1.6,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore.html","attempt":1,"result":"FAIL","seconds":5.17,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore.html","attempt":2,"result":"FAIL","seconds":5.92,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore.html","attempt":3,"result":"FAIL","seconds":5.85,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore.html","attempt":4,"result":"FAIL","seconds":5.9,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/saving.html","attempt":1,"result":"FAIL","seconds":8.89,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/saving.html","attempt":2,"result":"FAIL","seconds":6.66,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/saving.html","attempt":3,"result":"FAIL","seconds":6.76,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/saving.html","attempt":4,"result":"FAIL","seconds":6.65,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/stale.html","attempt":1,"result":"FAIL","seconds":1.19,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/stale.html","attempt":2,"result":"FAIL","seconds":1.27,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/stale.html","attempt":3,"result":"FAIL","seconds":1.19,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/stale.html","attempt":4,"result":"FAIL","seconds":1.23,"failure":"FAIL: asserts failed"}

@@ -1,0 +1,216 @@
+{"time":"2026-12-26T20:12:40Z","platform":"windows","at_once":6,"first_try_passes":377,"build":"Asan","feature":"on","label":"iframe-poster-Asan-on","patch_version":"7c29346ab130e33c","proposal":"iframe-poster","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":1,"result":"TIMEOUT","seconds":13.27,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/bad-src-means-about-blank.html","attempt":1,"result":"FAIL","seconds":3.63,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/bad-src-means-about-blank.html","attempt":2,"result":"FAIL","seconds":6.57,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/bad-src-means-about-blank.html","attempt":3,"result":"FAIL","seconds":6.4,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/bad-src-means-about-blank.html","attempt":4,"result":"FAIL","seconds":6.64,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":1,"result":"TIMEOUT","seconds":13.28,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":2,"result":"TIMEOUT","seconds":15.27,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":3,"result":"TIMEOUT","seconds":15.22,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":4,"result":"TIMEOUT","seconds":15.3,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_iframe_pdf_viewer.html","attempt":1,"result":"FAIL","seconds":0.95,"failure":"FAIL: reference mismatch didn't happen"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-form-submit.html","attempt":1,"result":"FAIL","seconds":1.56,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-link-click-fragment.html","attempt":1,"result":"TIMEOUT","seconds":13.23,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-meta-refresh.optional.html","attempt":1,"result":"FAIL","seconds":1.68,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-reload-navigation-reload.html","attempt":1,"result":"CRASH","seconds":3.45,"failure":"CRASH"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":1,"result":"FAIL","seconds":4.13,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/activation-trigger-pointerevent.html?pen","attempt":1,"result":"FAIL","seconds":1.06,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/activation-trigger-pointerevent.html?touch","attempt":1,"result":"FAIL","seconds":0.93,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/detached-iframe.html","attempt":1,"result":"FAIL","seconds":0.83,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/iframe-recreated-by-traversal.https.html?no-store","attempt":1,"result":"FAIL","seconds":2.21,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/iframe-recreated-by-traversal.https.html?no-store","attempt":2,"result":"FAIL","seconds":3.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/iframe-recreated-by-traversal.https.html?no-store","attempt":3,"result":"FAIL","seconds":3.06,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/iframe-recreated-by-traversal.https.html?no-store","attempt":4,"result":"FAIL","seconds":3.07,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/iframe-recreated-by-traversal.https.html?store","attempt":1,"result":"FAIL","seconds":1.97,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/iframe-recreated-by-traversal.https.html?store","attempt":2,"result":"FAIL","seconds":5.9,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/iframe-recreated-by-traversal.https.html?store","attempt":3,"result":"FAIL","seconds":5.5,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/iframe-recreated-by-traversal.https.html?store","attempt":4,"result":"FAIL","seconds":5.13,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-initiated-by-crossorigin.html","attempt":1,"result":"FAIL","seconds":1.47,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-initiated-by-crossorigin.html","attempt":2,"result":"FAIL","seconds":2.84,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-initiated-by-crossorigin.html","attempt":3,"result":"FAIL","seconds":2.82,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-initiated-by-crossorigin.html","attempt":4,"result":"FAIL","seconds":2.91,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-sameorigin-chain.html","attempt":1,"result":"FAIL","seconds":1.59,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-sameorigin-chain.html","attempt":2,"result":"FAIL","seconds":4.2,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-sameorigin-chain.html","attempt":3,"result":"FAIL","seconds":3.48,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-sameorigin-chain.html","attempt":4,"result":"FAIL","seconds":3.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin-redirect.html?cross-site","attempt":1,"result":"FAIL","seconds":1.63,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin-redirect.html?cross-site","attempt":2,"result":"FAIL","seconds":4.44,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin-redirect.html?cross-site","attempt":3,"result":"FAIL","seconds":4.56,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin-redirect.html?cross-site","attempt":4,"result":"FAIL","seconds":4.55,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin-redirect.html?same-site","attempt":1,"result":"FAIL","seconds":1.96,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin-redirect.html?same-site","attempt":2,"result":"FAIL","seconds":2.94,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin-redirect.html?same-site","attempt":3,"result":"FAIL","seconds":3.02,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin-redirect.html?same-site","attempt":4,"result":"FAIL","seconds":2.91,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin.html","attempt":1,"result":"FAIL","seconds":1.46,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin.html","attempt":2,"result":"FAIL","seconds":4.42,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin.html","attempt":3,"result":"FAIL","seconds":4.7,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-crossorigin.html","attempt":4,"result":"FAIL","seconds":4.54,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-csp-sandboxed-document.html","attempt":1,"result":"FAIL","seconds":1.36,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-csp-sandboxed-document.html","attempt":2,"result":"FAIL","seconds":4.58,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-csp-sandboxed-document.html","attempt":3,"result":"FAIL","seconds":4.55,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-csp-sandboxed-document.html","attempt":4,"result":"FAIL","seconds":4.7,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-javascript-url.html","attempt":1,"result":"FAIL","seconds":1.28,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-javascript-url.html","attempt":2,"result":"FAIL","seconds":4.07,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-javascript-url.html","attempt":3,"result":"FAIL","seconds":4.22,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-javascript-url.html","attempt":4,"result":"FAIL","seconds":4.23,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-to-sameorigin-redirect.html","attempt":1,"result":"FAIL","seconds":1.71,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-sameorigin-redirect.html","attempt":2,"result":"FAIL","seconds":3.04,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-sameorigin-redirect.html","attempt":3,"result":"FAIL","seconds":3.06,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-sameorigin-redirect.html","attempt":4,"result":"FAIL","seconds":3.08,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-sameorigin.html","attempt":1,"result":"FAIL","seconds":1.87,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-sameorigin.html","attempt":2,"result":"FAIL","seconds":3.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-sameorigin.html","attempt":3,"result":"FAIL","seconds":2.99,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-to-sameorigin.html","attempt":4,"result":"FAIL","seconds":2.96,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigate-top-initiated-by-crossorigin-iframe.html","attempt":1,"result":"FAIL","seconds":1.82,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-top-initiated-by-crossorigin-iframe.html","attempt":2,"result":"FAIL","seconds":4.79,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-top-initiated-by-crossorigin-iframe.html","attempt":3,"result":"FAIL","seconds":4.26,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-top-initiated-by-crossorigin-iframe.html","attempt":4,"result":"FAIL","seconds":4.18,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":1,"result":"TIMEOUT","seconds":13.17,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":2,"result":"TIMEOUT","seconds":14.36,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":3,"result":"TIMEOUT","seconds":14.33,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":4,"result":"TIMEOUT","seconds":14.36,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?go-zero","attempt":1,"result":"FAIL","seconds":1.71,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?go-zero","attempt":2,"result":"FAIL","seconds":5.14,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?go-zero","attempt":3,"result":"FAIL","seconds":5.3,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?go-zero","attempt":4,"result":"FAIL","seconds":4.87,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?navigate","attempt":1,"result":"FAIL","seconds":1.95,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?navigate","attempt":2,"result":"FAIL","seconds":3.33,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?navigate","attempt":3,"result":"FAIL","seconds":3.48,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?navigate","attempt":4,"result":"FAIL","seconds":3.3,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?reload","attempt":1,"result":"FAIL","seconds":5.62,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?reload","attempt":2,"result":"FAIL","seconds":5.02,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?reload","attempt":3,"result":"FAIL","seconds":5.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?reload","attempt":4,"result":"FAIL","seconds":5.44,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?traverse","attempt":1,"result":"FAIL","seconds":2.33,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?traverse","attempt":2,"result":"FAIL","seconds":3.26,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?traverse","attempt":3,"result":"FAIL","seconds":3.47,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?traverse","attempt":4,"result":"FAIL","seconds":3.51,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?traverse-to","attempt":1,"result":"FAIL","seconds":1.85,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?traverse-to","attempt":2,"result":"FAIL","seconds":5.03,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?traverse-to","attempt":3,"result":"FAIL","seconds":5.01,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-api-entry-points.html?traverse-to","attempt":4,"result":"FAIL","seconds":5.03,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/navigation-state-reset-crossorigin.sub.html","attempt":1,"result":"FAIL","seconds":1.15,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-initiated-entry.html?history-go-zero","attempt":1,"result":"FAIL","seconds":1.2,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-initiated-entry.html?history-go-zero","attempt":2,"result":"FAIL","seconds":2.95,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-initiated-entry.html?history-go-zero","attempt":3,"result":"FAIL","seconds":2.78,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-initiated-entry.html?history-go-zero","attempt":4,"result":"FAIL","seconds":3.03,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-initiated-entry.html?location-reload","attempt":1,"result":"FAIL","seconds":1.62,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-initiated-entry.html?location-reload","attempt":2,"result":"FAIL","seconds":4.47,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-initiated-entry.html?location-reload","attempt":3,"result":"FAIL","seconds":4.42,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-initiated-entry.html?location-reload","attempt":4,"result":"FAIL","seconds":3.98,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-redirected-entry.html","attempt":1,"result":"FAIL","seconds":1.75,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-redirected-entry.html","attempt":2,"result":"FAIL","seconds":2.95,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-redirected-entry.html","attempt":3,"result":"FAIL","seconds":2.94,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-of-crossorigin-redirected-entry.html","attempt":4,"result":"FAIL","seconds":3.0,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-sameorigin.html","attempt":1,"result":"FAIL","seconds":1.38,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-sameorigin.html","attempt":2,"result":"FAIL","seconds":4.46,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-sameorigin.html","attempt":3,"result":"FAIL","seconds":3.68,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-sameorigin.html","attempt":4,"result":"FAIL","seconds":3.91,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-through-crossorigin-redirect.html","attempt":1,"result":"FAIL","seconds":1.33,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-through-crossorigin-redirect.html","attempt":2,"result":"FAIL","seconds":4.33,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-through-crossorigin-redirect.html","attempt":3,"result":"FAIL","seconds":4.45,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-through-crossorigin-redirect.html","attempt":4,"result":"FAIL","seconds":4.18,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/reload-to-crossorigin.html","attempt":1,"result":"FAIL","seconds":1.47,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-to-crossorigin.html","attempt":2,"result":"FAIL","seconds":5.13,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-to-crossorigin.html","attempt":3,"result":"FAIL","seconds":4.63,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/reload-to-crossorigin.html","attempt":4,"result":"FAIL","seconds":4.9,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/replace-sameorigin.html","attempt":1,"result":"FAIL","seconds":1.28,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/replace-sameorigin.html","attempt":2,"result":"FAIL","seconds":2.74,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/replace-sameorigin.html","attempt":3,"result":"FAIL","seconds":2.81,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/replace-sameorigin.html","attempt":4,"result":"FAIL","seconds":2.95,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-aborted-by-204.https.html","attempt":1,"result":"FAIL","seconds":1.75,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-aborted-by-204.https.html","attempt":2,"result":"FAIL","seconds":3.13,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-aborted-by-204.https.html","attempt":3,"result":"FAIL","seconds":3.0,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-aborted-by-204.https.html","attempt":4,"result":"FAIL","seconds":3.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-after-crossorigin-redirect.https.html?no-store","attempt":1,"result":"FAIL","seconds":2.48,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-after-crossorigin-redirect.https.html?no-store","attempt":2,"result":"FAIL","seconds":5.42,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-after-crossorigin-redirect.https.html?no-store","attempt":3,"result":"FAIL","seconds":5.35,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-after-crossorigin-redirect.https.html?no-store","attempt":4,"result":"FAIL","seconds":5.23,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-after-crossorigin-redirect.https.html?store","attempt":1,"result":"FAIL","seconds":1.9,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-after-crossorigin-redirect.https.html?store","attempt":2,"result":"FAIL","seconds":3.26,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-after-crossorigin-redirect.https.html?store","attempt":3,"result":"FAIL","seconds":3.22,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-after-crossorigin-redirect.https.html?store","attempt":4,"result":"FAIL","seconds":3.53,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-carry-over-before-pageshow.https.html?no-store","attempt":1,"result":"FAIL","seconds":2.44,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-carry-over-before-pageshow.https.html?no-store","attempt":2,"result":"FAIL","seconds":3.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-carry-over-before-pageshow.https.html?no-store","attempt":3,"result":"FAIL","seconds":3.2,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-carry-over-before-pageshow.https.html?no-store","attempt":4,"result":"FAIL","seconds":3.16,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-carry-over-before-pageshow.https.html?store","attempt":1,"result":"FAIL","seconds":1.86,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-carry-over-before-pageshow.https.html?store","attempt":2,"result":"FAIL","seconds":3.25,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-carry-over-before-pageshow.https.html?store","attempt":3,"result":"FAIL","seconds":3.25,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-carry-over-before-pageshow.https.html?store","attempt":4,"result":"FAIL","seconds":3.26,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-forward-to-entry-initiated-by-crossorigin.html","attempt":1,"result":"FAIL","seconds":2.74,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-forward-to-entry-initiated-by-crossorigin.html","attempt":2,"result":"FAIL","seconds":3.63,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-forward-to-entry-initiated-by-crossorigin.html","attempt":3,"result":"FAIL","seconds":3.77,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-forward-to-entry-initiated-by-crossorigin.html","attempt":4,"result":"FAIL","seconds":3.75,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-keeps-own-activation.https.html?no-store","attempt":1,"result":"FAIL","seconds":1.88,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-keeps-own-activation.https.html?no-store","attempt":2,"result":"FAIL","seconds":2.98,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-keeps-own-activation.https.html?no-store","attempt":3,"result":"FAIL","seconds":2.96,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-keeps-own-activation.https.html?no-store","attempt":4,"result":"FAIL","seconds":2.89,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-keeps-own-activation.https.html?store","attempt":1,"result":"FAIL","seconds":1.57,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-keeps-own-activation.https.html?store","attempt":2,"result":"FAIL","seconds":2.84,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-keeps-own-activation.https.html?store","attempt":3,"result":"FAIL","seconds":2.86,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-keeps-own-activation.https.html?store","attempt":4,"result":"FAIL","seconds":2.94,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-refetch-through-crossorigin-redirect.https.html","attempt":1,"result":"FAIL","seconds":2.11,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-refetch-through-crossorigin-redirect.https.html","attempt":2,"result":"FAIL","seconds":3.35,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-refetch-through-crossorigin-redirect.https.html","attempt":3,"result":"FAIL","seconds":3.23,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-refetch-through-crossorigin-redirect.https.html","attempt":4,"result":"FAIL","seconds":3.45,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-same-document-keeps-activation.html","attempt":1,"result":"FAIL","seconds":1.56,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-same-document-keeps-activation.html","attempt":2,"result":"FAIL","seconds":3.08,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-same-document-keeps-activation.html","attempt":3,"result":"FAIL","seconds":2.96,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-same-document-keeps-activation.html","attempt":4,"result":"FAIL","seconds":3.16,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-started-by-crossorigin-iframe.html","attempt":1,"result":"FAIL","seconds":2.79,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-started-by-crossorigin-iframe.html","attempt":2,"result":"FAIL","seconds":3.21,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-started-by-crossorigin-iframe.html","attempt":3,"result":"FAIL","seconds":3.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-started-by-crossorigin-iframe.html","attempt":4,"result":"FAIL","seconds":3.3,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-crossorigin.html","attempt":1,"result":"FAIL","seconds":2.25,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-crossorigin.html","attempt":2,"result":"FAIL","seconds":3.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-crossorigin.html","attempt":3,"result":"FAIL","seconds":3.42,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-crossorigin.html","attempt":4,"result":"FAIL","seconds":3.21,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?no-store","attempt":1,"result":"FAIL","seconds":1.75,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?no-store","attempt":2,"result":"FAIL","seconds":3.15,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?no-store","attempt":3,"result":"FAIL","seconds":3.3,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?no-store","attempt":4,"result":"FAIL","seconds":3.44,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?store","attempt":1,"result":"FAIL","seconds":1.59,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?store","attempt":2,"result":"FAIL","seconds":2.89,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?store","attempt":3,"result":"FAIL","seconds":2.98,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-entry-initiated-by-crossorigin.https.html?store","attempt":4,"result":"FAIL","seconds":3.16,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-pushed-entry.https.html?no-store","attempt":1,"result":"FAIL","seconds":2.19,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-pushed-entry.https.html?no-store","attempt":2,"result":"FAIL","seconds":3.85,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-pushed-entry.https.html?no-store","attempt":3,"result":"FAIL","seconds":3.49,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-pushed-entry.https.html?no-store","attempt":4,"result":"FAIL","seconds":3.52,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-pushed-entry.https.html?store","attempt":1,"result":"FAIL","seconds":2.2,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-pushed-entry.https.html?store","attempt":2,"result":"FAIL","seconds":3.54,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-pushed-entry.https.html?store","attempt":3,"result":"FAIL","seconds":3.66,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-pushed-entry.https.html?store","attempt":4,"result":"FAIL","seconds":3.66,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-sameorigin.https.html?no-store","attempt":1,"result":"FAIL","seconds":2.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-sameorigin.https.html?no-store","attempt":2,"result":"FAIL","seconds":5.82,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-sameorigin.https.html?no-store","attempt":3,"result":"FAIL","seconds":5.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-sameorigin.https.html?no-store","attempt":4,"result":"FAIL","seconds":5.28,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/user-activation/traverse-to-sameorigin.https.html?store","attempt":1,"result":"FAIL","seconds":2.16,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-sameorigin.https.html?store","attempt":2,"result":"FAIL","seconds":3.53,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-sameorigin.https.html?store","attempt":3,"result":"FAIL","seconds":3.43,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/user-activation/traverse-to-sameorigin.https.html?store","attempt":4,"result":"FAIL","seconds":3.53,"failure":"FAIL: text diff"}
+{"test":"wpt_internal/iframe-poster/activation-features.html","attempt":1,"result":"FAIL","seconds":11.99,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/activation-features.html","attempt":2,"result":"FAIL","seconds":11.06,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/activation-features.html","attempt":3,"result":"FAIL","seconds":11.22,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/activation-features.html","attempt":4,"result":"FAIL","seconds":11.24,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/activation.html","attempt":1,"result":"FAIL","seconds":11.84,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/activation.html","attempt":2,"result":"FAIL","seconds":12.75,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/activation.html","attempt":3,"result":"FAIL","seconds":12.56,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/activation.html","attempt":4,"result":"FAIL","seconds":12.96,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/edge-cases.html","attempt":1,"result":"TIMEOUT","seconds":12.53,"failure":"TIMEOUT: test timed out; asserts failed"}
+{"test":"wpt_internal/iframe-poster/edge-cases.html","attempt":2,"result":"TIMEOUT","seconds":15.4,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/edge-cases.html","attempt":3,"result":"TIMEOUT","seconds":15.42,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/edge-cases.html","attempt":4,"result":"TIMEOUT","seconds":15.36,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object-activation.html","attempt":1,"result":"FAIL","seconds":12.44,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/embed-object-activation.html","attempt":2,"result":"FAIL","seconds":11.87,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/embed-object-activation.html","attempt":3,"result":"FAIL","seconds":11.05,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/embed-object-activation.html","attempt":4,"result":"FAIL","seconds":10.85,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":1,"result":"TIMEOUT","seconds":61.19,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":2,"result":"TIMEOUT","seconds":63.55,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":3,"result":"TIMEOUT","seconds":63.62,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":4,"result":"TIMEOUT","seconds":63.19,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/target-activation.html","attempt":1,"result":"FAIL","seconds":5.88,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/target-activation.html","attempt":2,"result":"FAIL","seconds":8.2,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/target-activation.html","attempt":3,"result":"FAIL","seconds":8.41,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/iframe-poster/target-activation.html","attempt":4,"result":"FAIL","seconds":8.4,"failure":"FAIL: asserts failed"}

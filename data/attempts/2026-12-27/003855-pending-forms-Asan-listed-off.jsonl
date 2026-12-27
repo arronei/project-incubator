@@ -1,0 +1,5 @@
+{"time":"2026-12-27T00:38:55Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"listed-off","label":"pending-forms-Asan-listed-off","patch_version":"521501674960409a","proposal":"pending-forms","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":1,"result":"TIMEOUT","seconds":15.68,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":2,"result":"TIMEOUT","seconds":15.49,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":3,"result":"TIMEOUT","seconds":15.68,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":4,"result":"TIMEOUT","seconds":15.52,"failure":"TIMEOUT: test timed out"}

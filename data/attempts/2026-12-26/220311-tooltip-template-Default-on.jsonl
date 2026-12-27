@@ -1,0 +1,25 @@
+{"time":"2026-12-26T22:03:11Z","platform":"windows","at_once":9,"first_try_passes":214,"build":"Default","feature":"on","label":"tooltip-template-Default-on","patch_version":"fbaed70aac15faea","proposal":"tooltip-template","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":1,"result":"FAIL","seconds":0.48,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":2,"result":"FAIL","seconds":1.76,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":3,"result":"FAIL","seconds":1.81,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":4,"result":"FAIL","seconds":1.85,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":1,"result":"FAIL","seconds":0.45,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":2,"result":"FAIL","seconds":1.19,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":3,"result":"FAIL","seconds":1.12,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":4,"result":"FAIL","seconds":1.08,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-host.html","attempt":1,"result":"FAIL","seconds":0.14,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-host.html","attempt":2,"result":"FAIL","seconds":0.67,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-host.html","attempt":3,"result":"FAIL","seconds":0.67,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-host.html","attempt":4,"result":"FAIL","seconds":0.68,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-inert.html","attempt":1,"result":"FAIL","seconds":4.24,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-inert.html","attempt":2,"result":"FAIL","seconds":4.75,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-inert.html","attempt":3,"result":"FAIL","seconds":4.75,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-inert.html","attempt":4,"result":"FAIL","seconds":4.81,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-resources.html","attempt":1,"result":"FAIL","seconds":26.8,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-resources.html","attempt":2,"result":"FAIL","seconds":28.15,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-resources.html","attempt":3,"result":"FAIL","seconds":28.07,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-resources.html","attempt":4,"result":"FAIL","seconds":28.04,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-slot.html","attempt":1,"result":"FAIL","seconds":0.2,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-slot.html","attempt":2,"result":"FAIL","seconds":0.69,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-slot.html","attempt":3,"result":"FAIL","seconds":0.71,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/tooltip-template/tooltip-template-slot.html","attempt":4,"result":"FAIL","seconds":0.7,"failure":"FAIL: asserts failed"}

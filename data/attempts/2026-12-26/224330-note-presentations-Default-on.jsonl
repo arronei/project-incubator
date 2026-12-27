@@ -1,0 +1,21 @@
+{"time":"2026-12-26T22:43:30Z","platform":"windows","at_once":7,"first_try_passes":359,"build":"Default","feature":"on","label":"note-presentations-Default-on","patch_version":"de2f15bb7d8420a3","proposal":"note-presentations","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-7.html","attempt":1,"result":"FAIL","seconds":0.36,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-8.html","attempt":1,"result":"FAIL","seconds":0.36,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-9.html","attempt":1,"result":"FAIL","seconds":0.47,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule3-outside-left-002.xht","attempt":1,"result":"FAIL","seconds":0.37,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule3-outside-right-002.xht","attempt":1,"result":"FAIL","seconds":0.74,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule7-outside-left-001.xht","attempt":1,"result":"FAIL","seconds":0.55,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule7-outside-right-001.xht","attempt":1,"result":"FAIL","seconds":0.52,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-006.xht","attempt":1,"result":"FAIL","seconds":0.34,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-006.tentative.html","attempt":1,"result":"FAIL","seconds":0.31,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-007.tentative.html","attempt":1,"result":"FAIL","seconds":0.53,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-008.tentative.html","attempt":1,"result":"FAIL","seconds":0.36,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-009.tentative.html","attempt":1,"result":"FAIL","seconds":0.29,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":1,"result":"FAIL","seconds":0.26,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":2,"result":"FAIL","seconds":1.37,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":3,"result":"FAIL","seconds":1.41,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":4,"result":"FAIL","seconds":1.41,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":1,"result":"FAIL","seconds":1.25,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":2,"result":"FAIL","seconds":2.44,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":3,"result":"FAIL","seconds":2.18,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":4,"result":"FAIL","seconds":2.1,"failure":"FAIL: text diff by newlines only"}

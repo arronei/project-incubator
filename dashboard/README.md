@@ -101,7 +101,8 @@ A bar has an estimated finish time once there is enough progress to go by: at le
 work it out themselves; `server.py` does it for the rest. A bar that counts the steps of a script has none, because the
 steps can take very different times.
 
-The card turns yellow when a job runs but its test files all end without a result, or nearly every web test fails. It also
+The card shows a warning when a job runs but its test files all end without a result, none has given one after 5 minutes, or
+nearly every web test fails. While a script with `steps` runs, only results from that run are listed. It also
 says when a computer's reporter is older than another's: change `VERSION` in `report.py` with every change to it.
 
 Each kind can also have `out`, the folder that holds Chromium's build folders (`chromium/src/out`). The reporter then

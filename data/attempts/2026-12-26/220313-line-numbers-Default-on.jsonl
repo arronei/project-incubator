@@ -1,0 +1,81 @@
+{"time":"2026-12-26T22:03:13Z","platform":"windows","at_once":16,"first_try_passes":530,"build":"Default","feature":"on","label":"line-numbers-Default-on","patch_version":"1e5b1113079ce283","proposal":"line-numbers","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-pseudo/active-selection-027.html","attempt":1,"result":"FAIL","seconds":0.34,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/active-selection-043.html","attempt":1,"result":"FAIL","seconds":0.32,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/active-selection-045.html","attempt":1,"result":"FAIL","seconds":0.27,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/active-selection-057.html","attempt":1,"result":"FAIL","seconds":0.3,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/active-selection-063.html","attempt":1,"result":"FAIL","seconds":0.27,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/file-selector-button-inherit.html","attempt":1,"result":"FAIL","seconds":0.09,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-pseudo/file-selector-button-inherit.html","attempt":2,"result":"FAIL","seconds":1.06,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-pseudo/file-selector-button-inherit.html","attempt":3,"result":"FAIL","seconds":1.69,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-pseudo/file-selector-button-inherit.html","attempt":4,"result":"FAIL","seconds":2.01,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-pseudo/first-letter-001.html","attempt":1,"result":"FAIL","seconds":0.2,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/first-letter-c0.tentative.html","attempt":1,"result":"FAIL","seconds":0.22,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/first-letter-digraph-document-lang-dynamic.html","attempt":1,"result":"FAIL","seconds":0.64,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/first-letter-digraph-dynamic.html","attempt":1,"result":"FAIL","seconds":0.32,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/first-letter-digraph.html","attempt":1,"result":"FAIL","seconds":0.23,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/first-line-opacity-001.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/grammar-error-001.html","attempt":1,"result":"FAIL","seconds":0.79,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/grammar-spelling-errors-001.html","attempt":1,"result":"FAIL","seconds":0.4,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/grammar-spelling-errors-002.html","attempt":1,"result":"FAIL","seconds":0.65,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html","attempt":1,"result":"FAIL","seconds":0.34,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html","attempt":2,"result":"PASS","seconds":2.06,"failure":null}
+{"test":"external/wpt/css/css-pseudo/selection-overlay-and-grammar-001.html","attempt":1,"result":"FAIL","seconds":0.34,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/selection-overlay-and-spelling-001.html","attempt":1,"result":"FAIL","seconds":0.91,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/slider/slider-fill-001.html","attempt":1,"result":"FAIL","seconds":0.51,"failure":"FAIL: reference mismatch didn't happen"}
+{"test":"external/wpt/css/css-pseudo/slider/slider-fill-002.html","attempt":1,"result":"FAIL","seconds":0.36,"failure":"FAIL: reference mismatch didn't happen"}
+{"test":"external/wpt/css/css-pseudo/slider/slider-fill-003.html","attempt":1,"result":"FAIL","seconds":9.51,"failure":"FAIL: reference mismatch didn't happen"}
+{"test":"external/wpt/css/css-pseudo/slider/slider-thumb-001.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: reference mismatch didn't happen"}
+{"test":"external/wpt/css/css-pseudo/slider/slider-track-001.html","attempt":1,"result":"FAIL","seconds":0.32,"failure":"FAIL: reference mismatch didn't happen"}
+{"test":"external/wpt/css/css-pseudo/slider/slider-track-002.html","attempt":1,"result":"FAIL","seconds":0.36,"failure":"FAIL: reference mismatch didn't happen"}
+{"test":"external/wpt/css/css-pseudo/slider/slider-track-003.html","attempt":1,"result":"FAIL","seconds":0.3,"failure":"FAIL: reference mismatch didn't happen"}
+{"test":"external/wpt/css/css-pseudo/spelling-error-001.html","attempt":1,"result":"FAIL","seconds":0.25,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/svg-text-selection-002.html","attempt":1,"result":"FAIL","seconds":0.6,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/grouping-content/the-li-element/grouping-li-reftest-007.html","attempt":1,"result":"FAIL","seconds":0.59,"failure":"FAIL: reference mismatch"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":1,"result":"FAIL","seconds":0.52,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":2,"result":"FAIL","seconds":1.71,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":3,"result":"FAIL","seconds":1.7,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":4,"result":"FAIL","seconds":1.71,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":1,"result":"FAIL","seconds":0.4,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":2,"result":"FAIL","seconds":1.34,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":3,"result":"FAIL","seconds":1.28,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":4,"result":"FAIL","seconds":1.38,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"wpt_internal/line-numbers/edge-cases.html","attempt":1,"result":"FAIL","seconds":1.01,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-numbers/edge-cases.html","attempt":2,"result":"FAIL","seconds":2.0,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-numbers/edge-cases.html","attempt":3,"result":"FAIL","seconds":2.28,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-numbers/edge-cases.html","attempt":4,"result":"FAIL","seconds":2.3,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/line-numbers/reftests/marks-cascade.html","attempt":1,"result":"FAIL","seconds":0.83,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-cascade.html","attempt":2,"result":"FAIL","seconds":0.91,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-cascade.html","attempt":3,"result":"FAIL","seconds":0.92,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-cascade.html","attempt":4,"result":"FAIL","seconds":0.88,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-image.html","attempt":1,"result":"FAIL","seconds":0.58,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-image.html","attempt":2,"result":"FAIL","seconds":0.87,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-image.html","attempt":3,"result":"FAIL","seconds":0.87,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-image.html","attempt":4,"result":"FAIL","seconds":0.85,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-inline.html","attempt":1,"result":"FAIL","seconds":0.91,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-inline.html","attempt":2,"result":"FAIL","seconds":1.36,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-inline.html","attempt":3,"result":"FAIL","seconds":1.28,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-inline.html","attempt":4,"result":"FAIL","seconds":1.33,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-text-style.html","attempt":1,"result":"FAIL","seconds":0.61,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-text-style.html","attempt":2,"result":"FAIL","seconds":0.9,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-text-style.html","attempt":3,"result":"FAIL","seconds":0.97,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/marks-text-style.html","attempt":4,"result":"FAIL","seconds":1.04,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-scroll.html","attempt":1,"result":"FAIL","seconds":0.7,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-scroll.html","attempt":2,"result":"FAIL","seconds":0.99,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-scroll.html","attempt":3,"result":"FAIL","seconds":0.98,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-scroll.html","attempt":4,"result":"FAIL","seconds":0.94,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-style.html","attempt":1,"result":"FAIL","seconds":0.67,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-style.html","attempt":2,"result":"FAIL","seconds":0.86,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-style.html","attempt":3,"result":"FAIL","seconds":0.85,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-style.html","attempt":4,"result":"FAIL","seconds":0.87,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-vertical.html","attempt":1,"result":"FAIL","seconds":0.57,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-vertical.html","attempt":2,"result":"FAIL","seconds":1.0,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-vertical.html","attempt":3,"result":"FAIL","seconds":1.08,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers-vertical.html","attempt":4,"result":"FAIL","seconds":1.0,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers.html","attempt":1,"result":"FAIL","seconds":0.61,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers.html","attempt":2,"result":"FAIL","seconds":0.94,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers.html","attempt":3,"result":"FAIL","seconds":0.98,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/numbers.html","attempt":4,"result":"FAIL","seconds":0.99,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/target-inline.html","attempt":1,"result":"FAIL","seconds":0.67,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/target-inline.html","attempt":2,"result":"FAIL","seconds":2.1,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/target-inline.html","attempt":3,"result":"FAIL","seconds":2.0,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/line-numbers/reftests/target-inline.html","attempt":4,"result":"FAIL","seconds":1.8,"failure":"FAIL: reference mismatch"}

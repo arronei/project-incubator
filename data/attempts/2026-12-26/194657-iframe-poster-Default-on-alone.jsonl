@@ -1,0 +1,14 @@
+{"time":"2026-12-26T19:46:57Z","platform":"windows","at_once":7,"first_try_passes":0,"build":"Default","feature":"on-alone","label":"iframe-poster-Default-on-alone","patch_version":"7c29346ab130e33c","proposal":"iframe-poster","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":1,"result":"TIMEOUT","seconds":13.83,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":2,"result":"TIMEOUT","seconds":14.72,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":3,"result":"TIMEOUT","seconds":14.68,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe_sandbox_allow_top_navigation_by_user_activation_with_user_gesture.html","attempt":4,"result":"TIMEOUT","seconds":15.41,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-nav-link-click-fragment.html","attempt":1,"result":"TIMEOUT","seconds":14.71,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":1,"result":"TIMEOUT","seconds":14.83,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":2,"result":"TIMEOUT","seconds":15.0,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":3,"result":"TIMEOUT","seconds":14.69,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/user-activation/navigate-with-coop-group-switch.https.html","attempt":4,"result":"TIMEOUT","seconds":14.65,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":1,"result":"TIMEOUT","seconds":62.74,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":2,"result":"TIMEOUT","seconds":62.57,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":3,"result":"TIMEOUT","seconds":62.38,"failure":"TIMEOUT: test timed out"}
+{"test":"wpt_internal/iframe-poster/embed-object.html","attempt":4,"result":"TIMEOUT","seconds":62.84,"failure":"TIMEOUT: test timed out"}

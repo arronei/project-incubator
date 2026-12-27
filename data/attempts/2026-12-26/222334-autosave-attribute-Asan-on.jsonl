@@ -1,0 +1,31 @@
+{"time":"2026-12-26T22:23:34Z","platform":"windows","at_once":6,"first_try_passes":297,"build":"Asan","feature":"on","label":"autosave-attribute-Asan-on","patch_version":"1e1e32292b7359e7","proposal":"autosave-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/form-submission-0/text-plain.window.html","attempt":1,"result":"TIMEOUT","seconds":12.56,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":1,"result":"FAIL","seconds":1.84,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":2,"result":"FAIL","seconds":3.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":3,"result":"FAIL","seconds":3.12,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":4,"result":"FAIL","seconds":3.14,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":1,"result":"TIMEOUT","seconds":61.29,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":2,"result":"TIMEOUT","seconds":63.24,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":3,"result":"TIMEOUT","seconds":63.28,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":4,"result":"TIMEOUT","seconds":63.23,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":1,"result":"FAIL","seconds":2.86,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":2,"result":"FAIL","seconds":5.19,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":3,"result":"FAIL","seconds":5.2,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":4,"result":"FAIL","seconds":5.5,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/range-tick-marks-02.html","attempt":1,"result":"FAIL","seconds":1.25,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/autosave-attribute/restore-values.html","attempt":1,"result":"FAIL","seconds":9.28,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore-values.html","attempt":2,"result":"FAIL","seconds":10.03,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore-values.html","attempt":3,"result":"FAIL","seconds":9.03,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore-values.html","attempt":4,"result":"FAIL","seconds":9.67,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore.html","attempt":1,"result":"FAIL","seconds":11.76,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore.html","attempt":2,"result":"FAIL","seconds":13.55,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore.html","attempt":3,"result":"FAIL","seconds":13.32,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/restore.html","attempt":4,"result":"FAIL","seconds":14.15,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/saving.html","attempt":1,"result":"FAIL","seconds":16.13,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/saving.html","attempt":2,"result":"FAIL","seconds":13.56,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/saving.html","attempt":3,"result":"FAIL","seconds":13.61,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/saving.html","attempt":4,"result":"FAIL","seconds":13.4,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/stale.html","attempt":1,"result":"FAIL","seconds":4.43,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/stale.html","attempt":2,"result":"FAIL","seconds":6.2,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/stale.html","attempt":3,"result":"FAIL","seconds":6.58,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/autosave-attribute/stale.html","attempt":4,"result":"FAIL","seconds":6.78,"failure":"FAIL: asserts failed"}

@@ -1,0 +1,15 @@
+{"time":"2026-12-26T22:23:39Z","platform":"windows","at_once":6,"first_try_passes":563,"build":"Asan","feature":"on","label":"scroll-sync-Asan-on","patch_version":"f8f323c4bdf491ae","proposal":"scroll-sync","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-scroll-snap/snap-events/snap-events-with-nested-pseudo-target.tentative.html","attempt":1,"result":"FAIL","seconds":0.74,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/cssom-geometryutils-connected-callback.html","attempt":1,"result":"TIMEOUT","seconds":13.24,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/cssom-view/cssom-geometryutils-connected-callback.html","attempt":2,"result":"TIMEOUT","seconds":14.92,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/cssom-view/cssom-geometryutils-connected-callback.html","attempt":3,"result":"TIMEOUT","seconds":14.73,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/cssom-view/cssom-geometryutils-connected-callback.html","attempt":4,"result":"TIMEOUT","seconds":15.22,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":1,"result":"FAIL","seconds":1.0,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/scroll-sync/scroll-sync-examples.html","attempt":1,"result":"FAIL","seconds":1.31,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/scroll-sync/scroll-sync-examples.html","attempt":2,"result":"FAIL","seconds":3.51,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/scroll-sync/scroll-sync-examples.html","attempt":3,"result":"FAIL","seconds":3.34,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/scroll-sync/scroll-sync-examples.html","attempt":4,"result":"FAIL","seconds":4.06,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/scroll-sync/scroll-sync-held-user-input.html","attempt":1,"result":"FAIL","seconds":8.07,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/scroll-sync/scroll-sync-held-user-input.html","attempt":2,"result":"FAIL","seconds":10.25,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/scroll-sync/scroll-sync-held-user-input.html","attempt":3,"result":"FAIL","seconds":10.28,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/scroll-sync/scroll-sync-held-user-input.html","attempt":4,"result":"FAIL","seconds":10.46,"failure":"FAIL: asserts failed"}
