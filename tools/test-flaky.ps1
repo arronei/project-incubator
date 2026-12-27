@@ -450,6 +450,12 @@ foreach ($c in @(@('Bar', 'Foo'), 'flaky in Chromium'), @(@('Foo'), 'unsteady'),
 $i = @([ordered]@{ test = 'webexposed/listing.html'; status = 'failed'; signatures = @('CRASH: x'); features = @('Foo') })
 Set-RerunVerdicts $i @{ 'webexposed/listing.html' = @{ status = 'failed'; signatures = @('CRASH: x') } } @{ 'webexposed/listing.html' = @{ status = 'passed' } }
 Check 'expected files: a crash with the features off too' "$($i[0].status) $($i[0].recheck)" 'failed True'
+# And when it doesn't crash there, whether that run fails or passes, although the rerun with the editors' features passes.
+foreach ($sig in 'CRASH: x', 'LEAK: leak detected') { foreach ($o in @{ status = 'failed'; signatures = @('FAIL: text diff') }, @{ status = 'passed' }) {
+  $i = @([ordered]@{ test = 'webexposed/listing.html'; status = 'failed'; signatures = @($sig); features = @('Foo') })
+  Set-RerunVerdicts $i @{ 'webexposed/listing.html' = $o } @{ 'webexposed/listing.html' = @{ status = 'passed' } }
+  Check "expected files: $sig, $($o.status) with the features off" "$($i[0].status) $($i[0].recheck)" 'failed True'
+} }
 $env:INCUBATOR_STACK = $null
 
 # While a patch is being written, its version comes from its branch, and matches the file exported from it, also where
