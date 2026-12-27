@@ -44,15 +44,17 @@ function Get-FeatureArgs($meta, [ValidateSet('On', 'Off', 'Own')][string]$Side, 
 # $INCUBATOR_STACK lists what's in the build: { "<proposal>": { "file": "<the patch file that was stacked>", ... } }.
 # Save-Stack writes it. A patch that was held back isn't in it. Without the list no test is treated this way.
 $ExpectedEditors = @{}   # a path under web_tests, without "-expected.txt" -> the patches that edit it
-$StackedPatches = @()    # name, features, and lines: what the patch adds outside web_tests
+$StackedPatches = @()    # name, features, the names it declares, and lines: what the patch adds outside web_tests
 $ExpectedRoot = ''
+$StackBase = ''          # the Chromium commit under the patches
 # $Entries: name -> @{ built; file; ... }. The files are copied beside the list, because their checkouts move on before the tests.
 function Save-Stack([string]$Path, $Entries) {
   $dir = "$Path.patches"; Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $dir | Out-Null
   foreach ($name in @($Entries.Keys)) { Copy-Item $Entries[$name].file "$dir/$name.patch"; $Entries[$name].file = "$dir/$name.patch" }
   $Entries | ConvertTo-Json | Set-Content $Path
 }
-function Set-ExpectedEditors([string]$Chromium, [string]$Stack = $env:INCUBATOR_STACK) {
+function Set-ExpectedEditors([string]$Chromium, [string]$Stack = $env:INCUBATOR_STACK, [string]$Base = 'origin/main') {
+  $script:StackBase = $Base; $script:NewNames = @{}
   $script:ExpectedEditors = @{}; $script:StackedPatches = @(); $script:ExpectedRoot = "$Chromium/third_party/blink/web_tests"
   if (-not $Stack -or -not (Test-Path $Stack)) { return }
   $list = Get-Content $Stack -Raw | ConvertFrom-Json -AsHashtable
@@ -61,7 +63,7 @@ function Set-ExpectedEditors([string]$Chromium, [string]$Stack = $env:INCUBATOR_
     $text = [IO.File]::ReadAllLines($list[$name].file)
     if ($list[$name].built -and (Get-PatchTextVersion $text) -ne $list[$name].built) { throw "$($list[$name].file) isn't the version that was built" }
     $path = ''; $edits = [Collections.Generic.List[string]]::new(); $names = [Collections.Generic.List[string]]::new()
-    $idl = [Collections.Generic.List[string]]::new(); $code = [Collections.Generic.List[string]]::new()
+    $idl = [Collections.Generic.List[string]]::new(); $code = [Collections.Generic.List[string]]::new(); $declared = [Collections.Generic.HashSet[string]]::new()
     foreach ($line in $text) {
       if ($line.StartsWith('+++ ')) {
         $path = ($line.Substring(4) -replace '^b/').TrimEnd("`t")
@@ -69,10 +71,11 @@ function Set-ExpectedEditors([string]$Chromium, [string]$Stack = $env:INCUBATOR_
       } elseif ($line.StartsWith('diff --git ')) { $path = ''
       } elseif ($line.StartsWith('+') -and $path -and $path -notlike 'third_party/blink/web_tests/*') {
         if ($path -like '*/runtime_enabled_features.json5' -and $line -match '^\+\s*(?:\{\s*)?name:\s*"(\w+)"') { $names.Add($Matches[1]) }
+        if ($path -match '\.(idl|json5)$') { foreach ($m in [regex]::Matches(($line.Substring(1) -replace '//.*'), '[A-Za-z_][\w-]+')) { [void]$declared.Add($m.Value) } }
         if ($path -like '*.idl') { $idl.Add($line.Substring(1)) } else { $code.Add($line.Substring(1)) }
       }
     }
-    $patch = [pscustomobject]@{ name = $name; idl = $idl; code = $code
+    $patch = [pscustomobject]@{ name = $name; idl = $idl; code = $code; declared = @($declared | Sort-Object)
       features = @($names | Where-Object { $_ -in $ProposalFeatures -and $_ -notmatch '^(HTML|CSS|JavaScript)Additions$' } | Select-Object -Unique) }
     foreach ($e in $edits | Select-Object -Unique) { $script:ExpectedEditors[$e] = @($script:ExpectedEditors[$e] | Where-Object { $_ }) + $patch }
     $patch
@@ -111,6 +114,32 @@ function Get-OwnGroups($Items) {
     [pscustomobject]@{ tests = @($g.Group.test); features = @($g.Name -split ',' | Where-Object { $_ }) }
   }
 }
+# What a test printed with every proposal off that only a stacked patch can have put there: a name that the patch declares in
+# an .idl or .json5 file (an interface, attribute, event, CSS property and so on), that no such file of plain Chromium has,
+# and that the test itself doesn't mention. The patch's code then runs with its feature off.
+$NewNames = @{}   # name -> whether plain Chromium lacks it
+function Get-LeakedNames([string]$Results, [string]$Test) {
+  if (-not $StackedPatches) { return }
+  $file = "$Results/$($Test -replace '\.[^./]+$')"
+  # Only what's wrong: the lines its expected file doesn't have, or everything but the passes when it has none.
+  $lines = if (Test-Path -LiteralPath "$file-diff.txt") { @(Get-Content -LiteralPath "$file-diff.txt" | Where-Object { $_ -match '^\+(?!\+\+ )' }) }
+    elseif (Test-Path -LiteralPath "$file-actual.txt") { @(Get-Content -LiteralPath "$file-actual.txt" | Where-Object { $_ -notmatch '^(\[PASS\]|PASS )' }) }
+  $words = [Collections.Generic.HashSet[string]]::new([string[]]@([regex]::Matches(($lines -join "`n"), '[A-Za-z_][\w-]+').Value))
+  if (-not $words.Count) { return }
+  $source = $Test -replace '^virtual/[^/]+/' -replace '\?.*$' -replace '\.(window|any|worker)\..*html$', '.$1.js'
+  $source = if (Test-Path -LiteralPath "$ExpectedRoot/$source") { [IO.File]::ReadAllText("$ExpectedRoot/$source") } else { '' }
+  foreach ($p in $StackedPatches) {
+    $names = @($p.declared | Where-Object { $words.Contains($_) -and $source -cnotmatch "(?<![\w-])$([regex]::Escape($_))(?![\w-])" } | Where-Object {
+      if (-not $NewNames.ContainsKey($_)) {
+        git -C "$ExpectedRoot/../../.." grep -q -w -F -e $_ $StackBase -- 'third_party/blink/renderer/*.idl' 'third_party/blink/renderer/*.json5' 2>&1 | Out-Null
+        if ($LASTEXITCODE -gt 1) { throw "Couldn't look for $_ in Chromium at $StackBase" }
+        $NewNames[$_] = $LASTEXITCODE -eq 1
+      }
+      $NewNames[$_] })
+    if ($names) { [pscustomobject]@{ patch = $p.name; names = $names } }
+  }
+}
+
 # Which patches added the names that a test printed and its expected file lacks, from the run's own diff
 # (<test>-diff.txt in layout-test-results): the fewest patches that explain them, those that add them in an .idl file first.
 function Get-UnlistedNames([string]$Results, [string]$Test) {
@@ -182,8 +211,8 @@ function Test-SameFailure($a, $b) {
 # What the items of the feature-off and own-feature reruns say about the tests that didn't pass with the feature on.
 # Both reruns must allow 3 retries, so that "failed" means it failed four times out of four.
 function Test-Crash($Signatures) { [bool]@($Signatures | Where-Object { $_ -match '^(CRASH|LEAK)\b' }).Count }
-# $OnDir and $OwnDir (test -> folder): the layout-test-results of the first run and of the Own reruns, to name the patches whose names are missing from an expected file.
-function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDir = @{}) {
+# $OnDir and $OwnDir (test -> folder): the layout-test-results of the first run and of the Own reruns, and $OffDir of the Off rerun, to name the patches whose names are missing from an expected file.
+function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDir = @{}, [string]$OffDir) {
   foreach ($i in $Items) {
     $o = $Off[$i.test]
     if ($i.status -eq 'failed' -and -not $i.crashed_once) {
@@ -202,7 +231,10 @@ function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDi
         # The patches' code is still in the build with every feature off, so this can be a patch's crash all the same.
         $i.recheck = $true; $i.reason = 'Crashed or leaked memory, also with every proposal feature turned off. The patches'' code is still in that build, so it counts until the same crash is seen in plain Chromium.'
       } elseif ($o.status -in 'failed', 'known failure' -and -not $o.crashed_once) {
-        if (Test-SameFailure $i.signatures $o.signatures) {
+        if ($leaked = @(if ($OffDir) { Get-LeakedNames $OffDir $i.test })) {
+          $i.reason = 'Also fails with every proposal feature turned off, but its output there has what only a patch can have put there: ' +
+            "$(@($leaked | ForEach-Object { "$(@($_.names | Select-Object -First 5) -join ', ') from $($_.patch)" }) -join '; '). That patch's code runs with its feature off, so this counts."
+        } elseif (Test-SameFailure $i.signatures $o.signatures) {
           $i.status = 'known failure'; $i.reason = 'Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.'
         } else { $i.reason = 'Failed. It also fails with every proposal feature turned off, but in a different way, so it still counts against this patch.' }
       } elseif ($o.status -eq 'unsteady') {
