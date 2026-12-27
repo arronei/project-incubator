@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-26.3"
+VERSION = "2026-12-27.1"
 
 WINDOWS = os.name == "nt"
 
@@ -268,6 +268,14 @@ class Chain:
                 step.update(state="failed" if re.search(r"rc=[1-9]", rest) else "done", end=at)
         return list(steps.values())
 
+    def only_this_run(self, r, begun):
+        """Leave out results and failures from before this run, and add how its steps ended."""
+        since = begun[0]["start"]
+        ended = [{"at": x["end"], "text": f"{x['label']}: " + ("ended with failures" if x["state"] == "failed" else "finished")} for x in begun if x["end"]]
+        ours = [e for e in r.get("recent", []) if e["at"] >= since and not e["text"].startswith("Build ")]
+        r["recent"] = sorted(ours + ended, key=lambda e: e["at"], reverse=True)[:8]
+        r["failures"] = [f for f in r.get("run_failures", r.get("failures", [])) if f.get("at", 0) >= since]
+
     def add(self, r):
         """Put the steps on the card, and a bar for them unless a build has its own."""
         steps = self.read()
@@ -280,7 +288,7 @@ class Chain:
         if not now and not (left and time.time() - last < 300):   # finished, or it stopped between two steps
             if r["state"] == "idle" and last > (r.get("ended") or 0):
                 end = max(begun, key=lambda x: x["end"] or 0)
-                r["failures"] = [f for f in r.get("failures", []) if f.get("at", 0) >= begun[0]["start"]]
+                self.only_this_run(r, begun)
                 r.update(headline="Nothing running", ended=last,
                          note=f"Last job: {end['label']}. " + ("Ended with failures." if end["state"] == "failed" else "Finished."))
             return r
@@ -291,15 +299,14 @@ class Chain:
         building = r["state"] == "working" and r.get("progress", {}).get("unit") == "build steps"
         r["steps"], r["since"] = steps, begun[0]["start"]
         r["log"] = os.path.basename(self.log)
-        ended = [{"at": x["end"], "text": f"{x['label']}: " + ("ended with failures" if x["state"] == "failed" else "finished")} for x in begun if x["end"]]
-        ours = [e for e in r.get("recent", []) if e["at"] >= r["since"] and not e["text"].startswith("Build ")]
-        r["recent"] = sorted(ours + ended, key=lambda e: e["at"], reverse=True)[:8]
-        r["failures"] = [f for f in r.get("failures", []) if f.get("at", 0) >= r["since"]]
+        self.only_this_run(r, begun)
         r["active"] = max([r.get("active") or 0, mtime(self.log)] + [mtime(f) for w in self.watch for f in glob(w)])
         if not building:
             for key in ("eta", "eta_note", "ended"):
                 r.pop(key, None)
             detail = r["headline"] if r["state"] == "working" and r["headline"].startswith("Testing ") else ""
+            if r["state"] == "working" and (p := r.get("progress")) and p["unit"] != "steps":
+                detail = f"{p['done']:,} of {p['total']:,} {p['unit']} in this step"
             r.update(state="working", headline=now["label"] if now else "Between steps", note=detail,
                      progress={"done": sum(x["state"] in ("done", "failed") for x in steps), "total": len(steps), "unit": "steps"})
             if part := now and self.within(now):
@@ -779,14 +786,14 @@ class Jobs:
              (r"build-baseline\.log$", "Building plain Chromium"), (r"([^/]+)-direct\.log$", "Compiling the changed files of {}"),
              (r"batch\.txt$", "Running a batch of tests"), (r"pt/(.+)\.txt$", "Testing {}"), (r"wt/(.+)/log\.txt$", "Running Chromium's tests ({})")]
     END = re.compile(r"^(?:\S+ )?(RESULT \{.*|(?:SHELL BUILD )?EXIT \d+.*|ALL DONE.*|== BATCH DONE.*|\d+/\d+ subtests passed in.*|"
-                     r"All \d+ tests ran as expected.*|\d+ tests ran as expected.*)$", re.M)
+                     r"All \d+ tests ran as expected.*|(?:The|\d+) tests? ran as expected.*)$", re.M)
 
     def __init__(self, cfg, state):
-        self.cfg, self.activity = cfg, Activity()
+        self.cfg, self.activity, self.empty = cfg, Activity(), {}
 
     def report(self):
         files = [f for g in self.cfg["logs"] for f in glob(os.path.expanduser(g))]
-        jobs = [j for j in (self.job(f) for f in sorted(files, key=mtime, reverse=True)[:12]) if j]
+        jobs = [j for j in (self.job(f) for f in sorted(files, key=mtime, reverse=True)[:30]) if j]
         if not jobs:
             return {"state": "idle", "headline": "Nothing has run yet"}
         active = self.activity.check(files)
@@ -794,7 +801,9 @@ class Jobs:
         at_once = [j for j in jobs if not j["result"] and jobs[0]["at"] - j["at"] < 300]
         now = jobs[0] if jobs[0]["result"] else min(at_once, key=lambda j: bool(j["trouble"]))
         out = {"active": active, "log": now["file"], "failures": now["failures"], "next": [],
-               "recent": [{"at": j["at"], "text": f"{j['title']}: {j['result']}"} for j in jobs if j["result"]][:8]}
+               "recent": [{"at": j["at"], "text": f"{j['title']}: {j['result']}"} for j in jobs if j["result"]][:8],
+               # For a script's run, which has many logs. What fails again without the features isn't theirs.
+               "run_failures": [{**f, "at": j["at"]} for j in jobs if not j["off"] for f in j["failures"]]}
         if now["result"]:
             out.update(state="idle", headline="Nothing running", ended=now["at"], note=f"Last job: {now['title']}. {now['result']}")
         elif running() or time.time() - now["at"] < (1800 if WINDOWS else 300):   # running() can't tell on Windows
@@ -823,8 +832,10 @@ class Jobs:
                 text = f.read().decode("utf-8", "replace").replace("\r\n", "\n")
         except OSError:
             return None
-        j = {"file": os.path.basename(path), "at": mtime(real), "title": title.format(*m.groups()), "note": "", "result": "",
+        j = {"file": os.path.basename(path), "at": mtime(real), "title": title.format(*m.groups()), "note": "", "result": "", "off": "/wt/" in path and path.endswith("-off/log.txt"),
              "progress": None, "elapsed": None, "failures": [], "trouble": ""}
+        if j["off"]:
+            j["title"] = f"Failed tests again, with the features off ({m[1][:-4]})"
         ends = [e for e in self.END.finditer(text)]
         # A batch, and a one-off's web tests, print finish lines for each part: only the last kind counts for them.
         last = r"== BATCH DONE" if path.endswith("batch.txt") else r"RESULT" if "one-off-" in path else r""
@@ -845,6 +856,12 @@ class Jobs:
                 j["progress"] = {"done": min(len(tried), int(m[-1])), "total": int(m[-1]), "unit": "test files"}
             if len(tried) >= 3 and not files:
                 j["trouble"] = f"{plural(len(tried), 'test file has', 'test files have')} ended without a result."
+            elif not tried and "FILES " in text:   # a browser that crashes at every start leaves it like this
+                quiet = time.time() - self.empty.setdefault(path, j["at"])
+                if quiet >= 300:
+                    j["trouble"] = f"No test has given a result in {plural(int(quiet / 60), 'minute')}."
+        if files or ends:
+            self.empty.pop(path, None)
         if m := re.findall(r"^== (\S+) \d\d:", text, re.M):
             j["note"] = f"Step: {m[-1]}"
         if "TESTS START" in text:
@@ -867,7 +884,10 @@ class Jobs:
             except ValueError:
                 bad = []
             return "Failed: " + ", ".join(bad) + "." if bad else "Passed."
-        return line.rstrip(".:") + "." if "tests ran" in line else "Finished."
+        if m := re.match(r"(?:The|(\d+)) tests? ran as expected(?: \(.*?\))?, (\d+) didn't", line):
+            bad = int(m[2])
+            return f"{bad:,} of {int(m[1] or 1) + bad:,} tests gave another result than Chromium expects."
+        return line.rstrip(".:") + "." if " ran as expected" in line else "Finished."
 
 
 SOURCES = {"full-build": FullBuild, "ninja-build": NinjaBuild, "jobs": Jobs}
@@ -995,6 +1015,7 @@ def main():
                 r = chain.add(r)
         except Exception as e:   # a log in an unexpected shape mustn't stop the reports
             r = {"state": "unknown", "headline": "Couldn't read the logs", "note": f"{type(e).__name__}: {e}"}
+        r.pop("run_failures", None)
         r.update(name=cfg["name"], version=VERSION, sent=time.time(), cpu=cpu.percent())
         # A build or test program that keeps at least half a core in use, so one that got stuck doesn't count.
         busy = (r["cpu"] or 0) >= 50 / (os.cpu_count() or 1) and running()
