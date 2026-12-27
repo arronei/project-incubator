@@ -24,7 +24,7 @@ param(
   [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
   [string[]]$ProposalRepos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions', 'D:\GitHub\JavaScript-Additions') }),
   [string]$PlainTarget = '',
-  [int]$AsanJobs = 8,
+  [int]$AsanJobs = ($env:INCUBATOR_ASAN_JOBS ?? $(if ($IsWindows) { 4 } else { 8 })),   # as in the run that it repeats
   [int]$Turn = 25,
   [string]$OutRoot = (Join-Path ([IO.Path]::GetTempPath()) 'incubator-repeat'),
   [string]$ConfirmedList,      # default: config/flaky-confirmed.json

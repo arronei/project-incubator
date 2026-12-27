@@ -2,8 +2,9 @@
 # run in one run_web_tests call per build (out\Default, out\Asan), each patch in its own virtual test suite with only its
 # flag on (what gates.ps1 passes as --additional-driver-flag). Failing tests outside a patch's own folder are rerun with
 # the feature off, again in one call per build. Results are split back per patch and published as run-full2.ps1 does.
+# Asan tests run 4 at a time: with 8, slow ones time out with the features on or off (2026-12-26).
 # -NoPublish writes each patch's gates to $OutRoot\<name>.json instead (for comparing with an earlier run).
-param([Parameter(Mandatory)][string[]]$Names, [int]$AsanJobs = 8, [switch]$NoPublish, [string]$OutRoot = 'D:\src\.tmp\fast',
+param([Parameter(Mandatory)][string[]]$Names, [int]$AsanJobs = ($env:INCUBATOR_ASAN_JOBS ?? 4), [switch]$NoPublish, [string]$OutRoot = 'D:\src\.tmp\fast',
       [string]$Total = '56', [int]$Offset = 0)
 $ErrorActionPreference = 'Stop'
 $Names = @($Names | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
@@ -351,16 +352,6 @@ foreach ($p in $list) {
   "=== published [$k/$Total] $($p.name) $(Get-Date -Format s)"
 }
 # Tests that a patch's code breaks with its feature off, and that it doesn't run yet.
-try {
-  $repos = $env:INCUBATOR_REPOS -split ';'
-  foreach ($repo in $repos) { git -C $repo pull -q --rebase --autostash }
-  $changed = @(Add-RegressionTests @($items.Values | ForEach-Object { $_ }) $repos)
-  foreach ($repo in $repos) {
-    $mine = @($changed | Where-Object { $_.StartsWith("$repo/") }); if (-not $mine) { continue }
-    git -C $repo commit -q -m "Regression tests that these patches break with their features off: $(@($mine | ForEach-Object { Split-Path (Split-Path (Split-Path $_)) -Leaf }) -join ', ')" -- $mine
-    for ($try = 1; $try -le 3; $try++) { git -C $repo pull -q --rebase --autostash; git -C $repo push -q; if (-not $LASTEXITCODE) { break } }
-    if ($LASTEXITCODE) { "Couldn't push the regression tests added in $repo" }
-  }
-} catch { "Couldn't add regression tests: $_" }
+try { Publish-RegressionTests @($items.Values | ForEach-Object { $_ }) ($env:INCUBATOR_REPOS -split ';') } catch { "Couldn't add regression tests: $_" }
 Set-Health "Built on Chromium $short; checks done for $k of $Total patches"
 "=== done $(Get-Date -Format s)"

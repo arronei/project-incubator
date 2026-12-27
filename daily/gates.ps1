@@ -51,9 +51,10 @@ function Gate($name, [scriptblock]$check) {
 function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [string]$side, [string[]]$options = @(), [string[]]$features = @()) {
   # One run_web_tests run. Its results are in $dir/layout-test-results, with every attempt in run_histories.json.
   # ASan builds on Windows fail to start sandboxed child processes (ICU won't load), so they run unsandboxed, and with
-  # a worker per core every ASan content_shell crashes at startup, so they run 8 at a time.
+  # a worker per core every ASan content_shell crashes at startup, so they run 4 at a time: with 8, slow
+  # tests time out with the features on or off.
   $out = Invoke-TestRunner $target $dir (@(Get-FeatureArgs $meta $side $features | ForEach-Object { "--additional-driver-flag=$_" }) +
-    @(if ($target -eq 'Asan' -and $IsWindows) { '--additional-driver-flag=--no-sandbox', '--child-processes=8' }) +
+    @(if ($target -eq 'Asan' -and $IsWindows) { '--additional-driver-flag=--no-sandbox', "--child-processes=$($env:INCUBATOR_ASAN_JOBS ?? 4)" }) +
     @($options | Where-Object { $_ }) + @($tests | Where-Object { $_ }))
   Save-Attempts (Read-Attempts "$dir/layout-test-results/run_histories.json") @{ label = "$Proposal-$target-$side"; proposal = $Proposal; build = $target
     feature = $side.ToLower(); revision = $revision; patch_version = $patchVersion; options = "$options"; features = $features }

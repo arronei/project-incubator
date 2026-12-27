@@ -12,6 +12,7 @@ function Write-Text($path, $text) { New-Item -ItemType Directory -Force (Split-P
 function Q { git @args 2>&1 | Out-Null; if ($LASTEXITCODE) { throw "git $args failed" } }
 
 . "$inc/daily/flaky.ps1"
+. "$inc/daily/patch-code.ps1"
 # 1. The rules on their own.
 function M($failed, $runs, $sig = 'FAIL: a', [bool]$crashed) { [pscustomobject]@{ runs = $runs; failed = $failed; signatures = @(if ($failed) { $sig }); crashed = $crashed } }
 Check 'same rate, plain too' (Get-FlakyVerdict (M 5 100) (M 5 100) (M 5 100)) 'flaky'
@@ -288,7 +289,7 @@ Check 'fast: own test' (Status $r.works 'own-flaky') 'unsteady proposal test'
 Check 'fast: gates' "$($r.works.ok) $($r.memory.ok) $($r.regressions.ok)" 'False False False'
 $log = @(Get-Content "$env:FAKE_SCENARIO.log")
 Check 'fast: runs' $log.Count 6
-Check 'fast: Asan runs limited to 8 at a time' (@($log | Where-Object { $_ -match '"Asan"' -and $_ -notmatch '--child-processes=8' }).Count) 0
+Check 'fast: Asan runs limited to 4 at a time' (@($log | Where-Object { $_ -match '"Asan"' -and $_ -notmatch '--child-processes=4' }).Count) 0
 Check 'fast: next-build patch published' ((Get-Content "$css/four/patch/four.patch" -Raw) -match '\+newer') $true
 Check 'fast: suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
 Check 'fast: results pushed' (git -C $css rev-list --count origin/main..main) 0
@@ -489,6 +490,48 @@ $OutputSince = (Get-Date).AddMinutes(1); Check 'left-over output says nothing' "
 Write-Text "$root/judge/webexposed/one-diff.txt" "+A1`
 "; (Get-Item "$root/judge/webexposed/one-diff.txt").LastWriteTime = (Get-Date).AddDays(-1); $OutputSince = (Get-Date).AddHours(-1)
 Check 'left-over diff beside new output' "$((Judge 'C1' x).caused_by)" 'c d'
+
+# Adding a regression test while someone else changes the same line of the same file: a hook pushes theirs just before ours.
+$StackedPatches = @(); $file = "$html/adds/patch/patch.json"
+$broken = @([ordered]@{ test = 'webexposed2/new.html'; status = 'failed'; caused_by = @('adds') }, [ordered]@{ test = 'webexposed2/known.html'; status = 'known failure'; caused_by = @('adds') })
+function Tests-On($n) { ((git -C "$html.git" show "main:$n/patch/patch.json") -join "`
+" | ConvertFrom-Json).regression_tests -join ',' }
+function State { "$(git -C $html status --porcelain --untracked-files=no) $(git -C $html rev-list --count origin/main..HEAD) $(Test-Path "$html/.git/rebase-merge")" }
+$racer = "$root/racer"; Q clone -q "$html.git" $racer; Q -C $racer config user.email t@example.com; Q -C $racer config user.name t
+$m = Get-Content "$racer/adds/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable; $m.regression_tests = @('webexposed', 'theirs'); Write-Text "$racer/adds/patch/patch.json" ($m | ConvertTo-Json -Depth 8); Q -C $racer commit -q -a -m theirs
+$hook = "$html/.git/hooks/pre-push"; Write-Text $hook "#!/bin/sh`
+rm -f '$($hook -replace '\\', '/')'`
+unset GIT_DIR`
+git -C '$($racer -replace '\\', '/')' push -q origin HEAD:main`
+"; if (-not $IsWindows) { chmod +x $hook }
+$out = Publish-RegressionTests $broken @($html, $css)
+Check 'add a test: someone changed the same file' "$(Tests-On adds) | $(State) | $out" 'webexposed,theirs,webexposed2/new.html |  0 False | === regression tests added: adds'
+Check 'add a test: again changes nothing' "$(Publish-RegressionTests $broken @($html, $css)) $(State)" '  0 False'
+# A commit that never reached GitHub, and that conflicts with main, stays; so does a change that isn't committed.
+$broken[0].test = 'webexposed2/newer.html'
+Q -C $racer pull -q --rebase; $m = Get-Content "$racer/adds/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable; $m.summary = 'theirs'; Write-Text "$racer/adds/patch/patch.json" ($m | ConvertTo-Json -Depth 8); Q -C $racer commit -q -a -m theirs; Q -C $racer push -q
+$m = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable; $m.summary = 'not pushed'; Write-Text $file ($m | ConvertTo-Json -Depth 8); Q -C $html commit -q -a -m unpublished; $head = git -C $html rev-parse HEAD
+Add-Content "$html/README.md" 'not committed'
+$out = Publish-RegressionTests $broken @($html)
+Check 'add a test: unpublished work is kept' "$($out -match "couldn't add") $((git -C $html rev-parse HEAD) -eq $head) $(Get-Content "$html/README.md" -Tail 1) $(Test-Path "$html/.git/rebase-merge") $(git -C $html stash list)" 'True True not committed False '
+Q -C $html reset -q --hard origin/main
+# One that only waits for a push goes out with it.
+Write-Text "$html/note.txt" 'n'; Q -C $html add note.txt; Q -C $html commit -q -m waiting
+$out = Publish-RegressionTests $broken @($html)
+Check 'add a test: a commit that waited goes out too' "$(Tests-On adds) $(git -C "$html.git" show main:note.txt) | $(State)" 'webexposed,theirs,webexposed2/new.html,webexposed2/newer.html n |  0 False'
+
+# What run-full3.ps1 says a patch will run.
+function Put($where, $line, $meta) { Write-Text "$root/list/$where/p.patch" "diff --git a/f b/f`
++$line`
+"; Write-Text "$root/list/$where/patch.json" ($meta | ConvertTo-Json) }
+Put main old @{ written = '2026-12-20'; regression_tests = @('m') }; Put nb new @{ regression_tests = @('nb') }; Put same old @{ regression_tests = @('older') }
+Write-Text "$root/list/new.json" (@{ written = '2026-12-25'; regression_tests = @('m', 'draft') } | ConvertTo-Json); Write-Text "$root/list/old.json" (@{ written = '2026-12-10'; regression_tests = @('gone') } | ConvertTo-Json)
+$l = "$root/list"
+Check 'stacked tests: main''s own version' ((Get-StackedRegressions "$l/main/p.patch" "$l/main/p.patch" '') -join ',') 'm'
+Check 'stacked tests: a new version and its draft' ((Get-StackedRegressions "$l/main/p.patch" "$l/nb/p.patch" "$l/new.json") -join ',') 'm,draft,nb'
+Check 'stacked tests: a new version without a draft' ((Get-StackedRegressions "$l/main/p.patch" "$l/nb/p.patch" "$l/none.json") -join ',') 'm,nb'
+Check 'stacked tests: the same version, an old draft' ((Get-StackedRegressions "$l/main/p.patch" "$l/same/p.patch" "$l/old.json") -join ',') 'm'
+Check 'stacked tests: not on main yet' ((Get-StackedRegressions '' "$l/nb/p.patch" "$l/new.json") -join ',') 'm,draft,nb'
 
 # The list of failures that were excused before this rule: from a run without the list of patches.
 $env:INCUBATOR_STACK = $null; Remove-Item "$env:FAKE_SCENARIO.counts"; Remove-Item -Recurse -Force "$root/fast"; Run-Fast lists-a, lists-b, adds @('-NoPublish'); $env:INCUBATOR_STACK = "$root/stacked.json"

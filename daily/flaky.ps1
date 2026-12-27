@@ -138,6 +138,34 @@ function Add-RegressionTests($Items, [string[]]$Repos) {
   }
 }
 
+# Adds them in clean clones of the proposal repos and pushes. Someone may change the same file at any moment, so a push that's
+# refused takes its own commit back and starts again on the new main. What isn't on GitHub yet (another commit whose push
+# failed, or a change that isn't committed) is never thrown away: where that's in the way, nothing is added, and the failure
+# goes on counting where it was found.
+function Publish-RegressionTests($Items, [string[]]$Repos) {
+  if (-not @($Items.caused_by | Where-Object { $_ })) { return }
+  foreach ($repo in $Repos) {
+    for ($try = 1; $try -le 3; $try++) {
+      $done = $false
+      git -C $repo fetch -q origin main
+      git -C $repo merge -q --ff-only origin/main 2>&1 | Out-Null
+      if ($LASTEXITCODE) {
+        git -C $repo pull -q --rebase --autostash 2>&1 | Out-Null
+        if ($LASTEXITCODE) { git -C $repo rebase --abort 2>&1 | Out-Null; break }
+      }
+      $files = @(Add-RegressionTests $Items $repo)
+      if (-not $files) { $done = $true; break }
+      $names = @($files | ForEach-Object { Split-Path (Split-Path (Split-Path $_)) -Leaf }) -join ', '
+      git -C $repo commit -q -m "Regression tests that these patches break with their features off: $names" -- $files
+      if ($LASTEXITCODE) { git -C $repo checkout -q HEAD -- $files; break }
+      git -C $repo push -q 2>&1 | Out-Null
+      if (-not $LASTEXITCODE) { "=== regression tests added: $names"; $done = $true; break }
+      git -C $repo reset -q --keep HEAD~1   # only the commit just made
+    }
+    if (-not $done) { "=== couldn't add regression tests in $(Split-Path $repo -Leaf); the next run tries again" }
+  }
+}
+
 # What a test printed with every proposal off that only a stacked patch can have put there: a name that the patch declares in
 # an .idl or .json5 file (an interface, attribute, event, CSS property and so on), that no such file of plain Chromium has,
 # and that the test itself doesn't mention. The patch's code then runs with its feature off.

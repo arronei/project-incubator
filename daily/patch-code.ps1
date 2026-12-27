@@ -13,6 +13,18 @@ function Get-WrittenTime($meta) {
   [void][datetime]::TryParse("$($meta.written)", [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal', [ref]$time)
   $time
 }
+# The regression tests that fast-pass.ps1 runs for a patch in a build: main's, the draft's as it would merge it, and those beside
+# the next-build version when that's a new one. $Main and $File are patch files; $Draft is a next-build patch's, if there is one.
+# Needs flaky.ps1 too.
+function Get-StackedRegressions([string]$Main, [string]$File, [string]$Draft) {
+  function Facts($path) { if ($path -and (Test-Path $path)) { Get-Content $path -Raw | ConvertFrom-Json -AsHashtable } }
+  $same = $Main -and (Get-PatchVersion $Main) -eq (Get-PatchVersion $File)
+  $meta = $(if ($Main) { Facts "$(Split-Path $Main)/patch.json" }) ?? [ordered]@{}
+  $tests = @($meta.regression_tests)
+  if ($new = Facts $Draft) { Merge-Draft $meta $new $same; $tests += $meta.regression_tests }
+  if (-not $same) { $tests += (Facts "$(Split-Path $File)/patch.json").regression_tests }
+  @($tests | Where-Object { $_ } | Select-Object -Unique)
+}
 function Merge-Draft($Meta, $Draft, [bool]$SamePatch) {
   $keep = $SamePatch -and (Get-WrittenTime $Draft) -le (Get-WrittenTime $Meta)
   foreach ($k in $DraftKeys) { if ($Draft.Contains($k) -and -not ($keep -and $Meta.Contains($k))) { $Meta[$k] = $Draft[$k] } }

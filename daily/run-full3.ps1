@@ -8,7 +8,8 @@ $env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\
 $inc='D:\src\project-incubator'; $src='D:\src\chromium\src'
 $started = (Get-Date).ToUniversalTime()
 $dropped = [ordered]@{}
-. "$inc\daily\flaky.ps1"   # Get-PatchVersion
+. "$inc\daily\flaky.ps1"   # Get-PatchVersion, Save-Stack
+. "$inc\daily\patch-code.ps1"   # Get-StackedRegressions
 
 function Set-Health($state, $note, $stackNote) {
   Push-Location $inc
@@ -63,10 +64,9 @@ try {
     foreach ($p in $list) {
       $main = 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions' | % { "D:\src\pub\$_\$($p.name)\patch\$($p.name).patch" } | ? { Test-Path $_ } | select -First 1
       $entry = @{ built = Get-PatchVersion $p.file; file = $p.file; published = $(if ($main) { Get-PatchVersion $main }) }
-      # The regression tests that fast-pass.ps1 will run for it: main's, and those of the version on next-build when that's
-      # a new one. None for a patch whose tests are skipped, so that no other patch's failure is left to it.
-      $facts = @($main; if ($entry.built -ne $entry.published) { $p.file }) | % { if ($_) { "$(Split-Path $_)\patch.json" } } | ? { Test-Path $_ }
-      $entry.regression_tests = @(if ($p.name -notin $skipTests) { $facts | % { (Get-Content $_ -Raw | ConvertFrom-Json).regression_tests } | ? { $_ } | select -Unique })
+      # None for a patch whose tests are skipped, so that no other patch's failure is left to it.
+      $draft = if ($p.file -like 'D:\src\.tmp\nb-*') { "D:\src\.tmp\$($p.name).patch.json" }
+      $entry.regression_tests = @(if ($p.name -notin $skipTests) { Get-StackedRegressions $main $p.file $draft })
       $versions[$p.name] = $entry
     }
     $env:INCUBATOR_STACK = 'D:\src\.tmp\stack-versions.json'
