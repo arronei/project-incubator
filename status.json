@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T06:42:58Z",
+  "updated": "2026-12-27T07:22:33Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -25246,12 +25246,8 @@
         },
         "memory": {
           "ok": false,
-          "detail": "1414 tests ran as expected, 13 didn't: 6 of them also fail without the feature. Unsteady: fast/events/middleClickAutoscroll-click.html, wpt_internal/link-delegation/events.html, external/wpt/html/semantics/links/following-hyperlinks/activation-behavior.window.html. New failures: fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html, fast/events/pointerevents/synthesized-middle-click-area-use-counter.html, wpt_internal/link-delegation/delegation.html, wpt_internal/link-delegation/edge-cases.html",
-          "minutes": null,
-          "summary": "1414 tests ran as expected, 13 didn't:",
-          "patch_version": "27bc3fb318bdfb6e",
-          "ran": "2026-12-27T00:39:19.4465318Z",
-          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"
+          "detail": "1418 tests ran as expected (1396 passed, 22 didn't), 9 didn't: 6 of them also fail without the feature. New failures: fast/events/pointerevents/synthesized-middle-click-use-counter.html Run with main's own test files for this version; its engine code is the same as the build's.",
+          "minutes": 11.1
         },
         "regressions": {
           "ok": false,
@@ -32972,12 +32968,8 @@
         },
         "memory": {
           "ok": false,
-          "detail": "287 tests ran as expected, 2 didn't: New failures: inspector-protocol/emulation/astronomy-holiday-media-queries.js, inspector-protocol/emulation/set-date-media-query-instant.js",
-          "minutes": null,
-          "summary": "287 tests ran as expected, 2 didn't:",
-          "patch_version": "7ec3a0bd5b46223c",
-          "ran": "2026-12-26T21:54:18.7494553Z",
-          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"
+          "detail": "288 tests ran as expected (285 passed, 3 didn't), 1 didn't: New failures: inspector-protocol/emulation/astronomy-holiday-media-queries.js Run with main's own test files for this version; its engine code is the same as the build's.",
+          "minutes": 11.2
         },
         "regressions": {
           "ok": true,
