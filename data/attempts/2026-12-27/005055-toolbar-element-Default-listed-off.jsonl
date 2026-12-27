@@ -1,0 +1,13 @@
+{"time":"2026-12-27T00:50:55Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"toolbar-element-Default-listed-off","patch_version":"1bf83af8040c5fe9","proposal":"toolbar-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":1,"result":"FAIL","seconds":0.91,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":2,"result":"FAIL","seconds":0.99,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":3,"result":"FAIL","seconds":0.75,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":4,"result":"FAIL","seconds":0.75,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":1,"result":"FAIL","seconds":0.97,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":2,"result":"FAIL","seconds":0.87,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":3,"result":"FAIL","seconds":0.74,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":4,"result":"FAIL","seconds":0.82,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":1,"result":"FAIL","seconds":0.89,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":2,"result":"FAIL","seconds":0.97,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":3,"result":"FAIL","seconds":0.75,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":4,"result":"FAIL","seconds":0.78,"failure":"FAIL: asserts failed"}

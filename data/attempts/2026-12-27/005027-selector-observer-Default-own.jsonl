@@ -1,0 +1,13 @@
+{"time":"2026-12-27T00:50:27Z","platform":"windows","at_once":1,"first_try_passes":2,"build":"Default","feature":"own","label":"selector-observer-Default-own","patch_version":"7254175d4f18606c","proposal":"selector-observer","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":1,"result":"FAIL","seconds":0.69,"failure":"FAIL: text diff"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":2,"result":"FAIL","seconds":1.57,"failure":"FAIL: text diff"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":3,"result":"FAIL","seconds":1.66,"failure":"FAIL: text diff"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":4,"result":"FAIL","seconds":1.53,"failure":"FAIL: text diff"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":1,"result":"FAIL","seconds":1.85,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":2,"result":"FAIL","seconds":1.68,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":3,"result":"FAIL","seconds":1.5,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":4,"result":"FAIL","seconds":1.92,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":2.68,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":4.0,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":4.21,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":4.31,"failure":"FAIL: text diff"}

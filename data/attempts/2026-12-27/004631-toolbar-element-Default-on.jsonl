@@ -1,0 +1,20 @@
+{"time":"2026-12-27T00:46:31Z","platform":"windows","at_once":15,"first_try_passes":808,"build":"Default","feature":"on","label":"toolbar-element-Default-on","patch_version":"1bf83af8040c5fe9","proposal":"toolbar-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":1,"result":"FAIL","seconds":0.09,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/customizable-select-option-element-removed-crash.html","attempt":1,"result":"CRASH","seconds":1.55,"failure":"CRASH"}
+{"test":"accessibility/customizable-select-option-hidden-text-replaced-crash.html","attempt":1,"result":"CRASH","seconds":2.65,"failure":"CRASH"}
+{"test":"accessibility/customizable-select-option-text-replaced-crash.html","attempt":1,"result":"CRASH","seconds":0.99,"failure":"CRASH"}
+{"test":"accessibility/notification-listeners.html","attempt":1,"result":"FAIL","seconds":0.12,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":1,"result":"FAIL","seconds":0.11,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":1,"result":"FAIL","seconds":0.09,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/slot-poison.html","attempt":1,"result":"FAIL","seconds":0.15,"failure":"FAIL: -expected.png was missing"}
+{"test":"external/wpt/html/interaction/focus/document-level-focus-apis/document-has-system-focus.html","attempt":1,"result":"TIMEOUT","seconds":16.18,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":1,"result":"FAIL","seconds":3.02,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":2,"result":"FAIL","seconds":4.23,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":3,"result":"FAIL","seconds":4.08,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":4,"result":"FAIL","seconds":4.08,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/the-autofocus-attribute/update-the-rendering.html","attempt":1,"result":"FAIL","seconds":0.21,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html","attempt":1,"result":"FAIL","seconds":0.25,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/toolbar-element/more-menu.html","attempt":1,"result":"FAIL","seconds":4.35,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/toolbar-element/more-menu.html","attempt":2,"result":"FAIL","seconds":5.61,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/toolbar-element/more-menu.html","attempt":3,"result":"FAIL","seconds":5.33,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/toolbar-element/more-menu.html","attempt":4,"result":"FAIL","seconds":5.43,"failure":"FAIL: asserts failed"}

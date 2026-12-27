@@ -1,0 +1,17 @@
+{"time":"2026-12-27T01:04:16Z","platform":"windows","at_once":4,"first_try_passes":2,"build":"Asan","feature":"own","label":"selector-observer-Asan-own","patch_version":"7254175d4f18606c","proposal":"selector-observer","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":1,"result":"FAIL","seconds":2.92,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":2,"result":"FAIL","seconds":3.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":3,"result":"FAIL","seconds":3.12,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":4,"result":"FAIL","seconds":3.27,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":1,"result":"FAIL","seconds":2.63,"failure":"FAIL: text diff"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":2,"result":"FAIL","seconds":3.92,"failure":"FAIL: text diff"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":3,"result":"FAIL","seconds":3.88,"failure":"FAIL: text diff"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":4,"result":"FAIL","seconds":3.97,"failure":"FAIL: text diff"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":1,"result":"FAIL","seconds":0.56,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":2,"result":"FAIL","seconds":2.11,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":3,"result":"FAIL","seconds":2.07,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/event-handler-content-attributes.html","attempt":4,"result":"FAIL","seconds":2.15,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":16.43,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":14.95,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":14.92,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":15.63,"failure":"FAIL: text diff"}
