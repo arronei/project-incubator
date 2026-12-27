@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T01:22:04Z",
+  "updated": "2026-12-27T01:42:03Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -16,9 +16,7 @@
     "conflicts": [],
     "note": "66 patches applied together"
   },
-  "attention": [
-    "z-index: spec changed since its patch was made"
-  ],
+  "attention": [],
   "proposals": [
     {
       "family": "HTML",
@@ -125122,7 +125120,7 @@
       "demo": "image-fallback/demo/",
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
-      "written": "2026-12-22T18:06:58Z",
+      "written": "2026-12-26T09:34:10Z",
       "tested": "2026-12-26T19:26:52.601547Z"
     },
     {
@@ -176823,15 +176821,15 @@
       },
       "verified": "2026-12-26T21:50:57.9030528Z",
       "flag": "RelativeZIndex",
-      "needs": "update",
-      "changed": "spec",
-      "note": "Spec changed since the patch was made",
+      "needs": null,
+      "changed": null,
+      "note": "",
       "separate": false,
       "spec": "z-index/spec/",
       "demo": "z-index/demo/",
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
-      "written": "2026-12-17T08:16:10Z",
+      "written": "2026-12-26T04:05:44Z",
       "tested": "2026-12-26T21:50:57.9030528Z"
     },
     {
