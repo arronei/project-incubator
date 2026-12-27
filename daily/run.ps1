@@ -221,6 +221,9 @@ if (-not $DetectOnly) {
         $stack.conflicts = @($stack.conflicts) + $clash
         Hold-Back $clash 'conflicts with another patch'
       }
+      # For gates.ps1: what's in the build. A patch held back isn't, unless its last version that built is.
+      $entries = [ordered]@{}; foreach ($n in $names | Where-Object { $use[$_] }) { $entries[$n] = @{ built = Get-PatchVersion $use[$n]; file = $use[$n] } }
+      $env:INCUBATOR_STACK = Join-Path $staging 'stack.json'; Save-Stack $env:INCUBATOR_STACK $entries
       $stack.state = if ($stack.conflicts) { 'conflicts' } else { 'ok' }
       $stack.note = "$(@($names | Where-Object { $use[$_] }).Count) patches applied together"
       python3 $stackTree cost | Out-Host
@@ -333,6 +336,7 @@ if (-not $DetectOnly) {
       try { & "$PSScriptRoot/repeat-flaky.ps1" -Chromium $Chromium -ProposalRepos $ProposalRepos -NoPush | Out-Host }
       catch { $attention.Add("Couldn't repeat the unsteady tests: $_") }
     }
+    $env:INCUBATOR_STACK = $null   # the Claude run's builds are its own
     # The checkout stays on the stack: the next run moves straight from it to the next one.
     foreach ($repo in $ProposalRepos) {
       git -C $repo add '*/patch/*' README.md

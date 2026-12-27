@@ -126,6 +126,13 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   proposal off, or passes with only this proposal on.
 - A crash, memory error or leak on any attempt is a failure, also when it happens with every proposal off, because the patches' code
   is still in that build. The one exception is the same crash in plain Chromium, found by `repeat-flaky.ps1`. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
+- A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
+  apart, because that file holds the names of every patch that edits it. Its "only this proposal on" rerun also turns on the
+  features of every patch that edits the same file. It's a **known failure** only if it passes then; failing with every proposal
+  off never excuses it, and neither does `repeat-flaky.ps1`, except for a crash in plain Chromium. A patch that adds names without
+  editing the file fails, and the reason says which patch added them. The item, its attempts and the confirmed list record the
+  switches as `features`. The scripts find these tests from the patch files that were stacked, listed in the file
+  `$INCUBATOR_STACK` names (`Save-Stack`); without that list, no test gets this treatment.
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
 - "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
   off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.

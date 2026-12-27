@@ -62,10 +62,10 @@ try {
     $versions = [ordered]@{}
     foreach ($p in $list) {
       $main = 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions' | % { "D:\src\pub\$_\$($p.name)\patch\$($p.name).patch" } | ? { Test-Path $_ } | select -First 1
-      $versions[$p.name] = @{ built = Get-PatchVersion $p.file; published = $(if ($main) { Get-PatchVersion $main }) }
+      $versions[$p.name] = @{ built = Get-PatchVersion $p.file; file = $p.file; published = $(if ($main) { Get-PatchVersion $main }) }
     }
     $env:INCUBATOR_STACK = 'D:\src\.tmp\stack-versions.json'
-    $versions | ConvertTo-Json | Set-Content $env:INCUBATOR_STACK
+    Save-Stack $env:INCUBATOR_STACK $versions
     "=== stack $($list.Count) patches on $short (attempt $attempt) $(Get-Date -Format s)"
     # A dropped patch stays in the list as --absent: its names stay in the shared lists, so they don't change.
     $absent = @($dropped.Keys | % { '--absent'; $_ })

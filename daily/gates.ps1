@@ -31,6 +31,7 @@ $meta = Get-Content "$Repo/$Proposal/patch/patch.json" -Raw | ConvertFrom-Json
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/web-tests.ps1"
 Set-ProposalFeatures $Chromium
+Set-ExpectedEditors $Chromium   # what else is in a combined build: $INCUBATOR_STACK
 $own = "wpt_internal/$Proposal"
 # The version that's built here. While a patch is being written, its branch is checked out and the published file is older.
 git -C $Chromium merge-base --is-ancestor "incubator/$Proposal" HEAD 2>$null
@@ -45,15 +46,15 @@ function Gate($name, [scriptblock]$check) {
   $result[$name].minutes = [math]::Round($clock.Elapsed.TotalMinutes, 1)
   $result[$name].patch_version = $patchVersion
 }
-function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [string]$side, [string[]]$options = @()) {
+function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [string]$side, [string[]]$options = @(), [string[]]$features = @()) {
   # One run_web_tests run. Its results are in $dir/layout-test-results, with every attempt in run_histories.json.
   # ASan builds on Windows fail to start sandboxed child processes (ICU won't load), so they run unsandboxed, and with
   # a worker per core every ASan content_shell crashes at startup, so they run 8 at a time.
-  $out = Invoke-TestRunner $target $dir (@(Get-FeatureArgs $meta $side | ForEach-Object { "--additional-driver-flag=$_" }) +
+  $out = Invoke-TestRunner $target $dir (@(Get-FeatureArgs $meta $side $features | ForEach-Object { "--additional-driver-flag=$_" }) +
     @(if ($target -eq 'Asan' -and $IsWindows) { '--additional-driver-flag=--no-sandbox', '--child-processes=8' }) +
     @($options | Where-Object { $_ }) + @($tests | Where-Object { $_ }))
   Save-Attempts (Read-Attempts "$dir/layout-test-results/run_histories.json") @{ label = "$Proposal-$target-$side"; proposal = $Proposal; build = $target
-    feature = $side.ToLower(); revision = $revision; patch_version = $patchVersion; options = "$options" }
+    feature = $side.ToLower(); revision = $revision; patch_version = $patchVersion; options = "$options"; features = $features }
   "$($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)".Trim()
 }
 function Get-Items([string]$dir) { @(& "$PSScriptRoot/web-test-items.ps1" -Dir "$dir/layout-test-results" -Chromium $Chromium) }
@@ -64,6 +65,7 @@ function WebTests([string]$target, [string[]]$paths) {
   $items = @(Get-Items "out/$target")
   # The patch's own tests (wpt_internal/<proposal>) fail with the feature off by design, so they're never excused.
   Set-OwnTestVerdicts $items $own
+  Set-SharedFeatures $items $meta $own
   $others = @($items | Where-Object { $_.status -eq 'failed' -and $_.test -notlike "$own/*" })
   if ($others) {
     # Rerun just those tests with the feature off, in the same build: a test that fails either way isn't caused by
@@ -73,13 +75,15 @@ function WebTests([string]$target, [string[]]$paths) {
     $off = By-Test (Get-Items "out/$target/feature-off")
     # Every proposal is off at once there, so a test that passes then may still be another patch's
     # in a combined build: rerun those with every proposal off but this one.
-    $passOff = @($others | Where-Object { $off[$_.test].status -notin 'failed', 'known failure' })
-    $alone = @{}
-    if ($passOff) {
-      Invoke-WebTests $target "out/$target/feature-own" $passOff.test 'Own' '--num-retries=3' | Out-Null
-      $alone = By-Test (Get-Items "out/$target/feature-own")
+    # A test whose expected file patches edit always fails with them off, so it's rerun too, with their features on.
+    $passOff = @($others | Where-Object { $_.features -or $off[$_.test].status -notin 'failed', 'known failure' })
+    $alone = @{}; $ownDir = @{}; $n = 0
+    foreach ($group in Get-OwnGroups $passOff) {
+      $dir = "out/$target/feature-own$(if ($group.features) { $n++; "-$n" })"
+      Invoke-WebTests $target $dir $group.tests 'Own' '--num-retries=3' $group.features | Out-Null
+      foreach ($i in Get-Items $dir) { $alone[$i.test] = $i; $ownDir[$i.test] = "$dir/layout-test-results" }
     }
-    Set-RerunVerdicts $others $off $alone
+    Set-RerunVerdicts $others $off $alone "out/$target/layout-test-results" $ownDir
   }
   $listed = @($items | Where-Object { $_.listed -and $_.test -notlike "$own/*" })
   if ($listed) {

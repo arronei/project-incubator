@@ -31,7 +31,7 @@ import argparse, datetime, hashlib, json, os, re, socket, subprocess, sys, time
 
 CHECKS = ('works', 'memory', 'regressions', 'performance')
 NAME = {'NAME': 'Arron Eicholz', 'EMAIL': '4141737+arronei@users.noreply.github.com'}
-ITEM = ('test', 'status', 'expected', 'actual', 'reason', 'log')
+ITEM = ('test', 'status', 'expected', 'actual', 'reason', 'log', 'features')
 
 
 def patch_version(path):
@@ -114,7 +114,7 @@ def main():
         g = given[k]
         gates[k] = {x: g[x] for x in ('ok', 'detail', 'minutes', 'passed', 'total', 'summary') if g.get(x) is not None}
         gates[k].setdefault('ok', None)
-        gates[k]['items'] = [{x: i.get(x) for x in ITEM} for i in g.get('items') or []]
+        gates[k]['items'] = [{x: i.get(x) for x in ITEM if x != 'features' or i.get(x)} for i in g.get('items') or []]
     if not gates:
         sys.exit(f'{o.gates} has no checks in it')
     utc = datetime.timezone.utc

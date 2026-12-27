@@ -5,6 +5,10 @@ scenario.json (FAKE_SCENARIO) maps a test to its results on each side: on, off, 
 attempts give, in turn, and the last one repeats; "10%" fails one run in ten, evenly. "expected" is Chromium's expectation,
 "message" the failure's message (or one per side). Like the real one, it retries unexpected failures 3 times when
 given folders or virtual suites, and not at all when every test is named.
+
+A test with "names" lists the build's features, as Chromium's webexposed tests do: names maps a feature to what the test
+prints while it's on, and "file" is the features whose names its expected file has. It fails unless they match, and then
+gives the results of its side, "some" when only some proposals are on. Only such a test may be run with only some on.
 """
 import argparse, json, os, re, subprocess, sys
 
@@ -22,6 +26,9 @@ suites = {s['prefix']: s for s in json.load(open('third_party/blink/web_tests/Vi
 with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\n')
 
 experimental = re.findall(r'name: "(\w+)"', open('third_party/blink/renderer/platform/runtime_enabled_features.json5').read())
+def on_now(flags):
+    off = ([f.split('=', 1)[1].split(',') for f in flags if f.startswith('--disable-blink-features=')] or [[]])[-1]
+    return [] if a.t == 'Plain' else [f for f in experimental if f not in off]
 def side(flags):
     def last(switch): return ([f.split('=', 1)[1].split(',') for f in flags if f.startswith(switch + '=')] or [[]])[-1]   # Chrome keeps the last
     on, off = last('--enable-blink-features'), last('--disable-blink-features')
@@ -31,29 +38,34 @@ def side(flags):
     if need and need not in off: return 'unfair'
     if a.t == 'Plain': return 'plain'
     left = [f for f in experimental if f not in off]   # the real one turns on every experimental feature
-    if any(f in left for f in on): return 'own' if len(left) == 1 else 'on'
+    if any(f in left for f in on): return 'own' if len(left) == 1 else 'on' if len(left) == len(experimental) else 'some'
     return 'off' if not left else 'another proposal still on'
 
-tests = []   # (name, base name, side)
+tests = []   # (name, base name, side, features on)
 def expand(path): return [t for t in scenario if not t.startswith('_') and (t == path or t.startswith(path.rstrip('/') + '/'))]
 for path in a.paths:
     if path.startswith('virtual/'):
         s = suites[path.split('/')[1]]
-        found = [(f'virtual/{s["prefix"]}/{t}', t, side(s['args'] + a.additional_driver_flag)) for b in s['bases'] for t in expand(b)]
-    else: found = [(t, t, side(a.additional_driver_flag)) for t in expand(path)]
+        found = [(f'virtual/{s["prefix"]}/{t}', t, side(s['args'] + a.additional_driver_flag), on_now(s['args'] + a.additional_driver_flag)) for b in s['bases'] for t in expand(b)]
+    else: found = [(t, t, side(a.additional_driver_flag), on_now(a.additional_driver_flag)) for t in expand(path)]
     tests += [t for t in found if t not in tests]
 retries = a.num_retries if a.num_retries is not None else (3 if len(a.paths) < len(tests) else 0)
 counts_file = os.environ['FAKE_SCENARIO'] + '.counts'
 counts = json.load(open(counts_file)) if os.path.exists(counts_file) else {}
 
-def attempt(name, base, sd, retry):
-    if sd not in ('on', 'off', 'own', 'plain'): sys.exit(f'{base}: wrong switches: {sd}')
+def attempt(name, base, sd, now, retry):
+    if sd not in ('on', 'off', 'own', 'plain') + (('some',) if 'names' in scenario[base] else ()): sys.exit(f'{base}: wrong switches: {sd}')
     t = scenario[base]; spec = t.get(sd, t.get('off' if sd == 'plain' else 'on', 'PASS'))
     if isinstance(spec, dict): spec = spec.get(a.t, 'PASS')
     key = f'{a.t}|{base}|{sd}'; n = counts.get(key, 0); counts[key] = n + 1
     if spec.endswith('%'):
         rate = float(spec[:-1]) / 100; kind = 'FAIL' if int((n + 1) * rate) > int(n * rate) else 'PASS'
     else: seq = spec.split(); kind = seq[min(n, len(seq) - 1)]
+    names = t.get('names', {}); printed = [f for f in names if f in now]
+    if set(printed) != set(t.get('file', [])):
+        kind = 'FAIL'; diff = [f'+{names[f]}' for f in printed if f not in t['file']] + [f'-{names[f]}' for f in t['file'] if f not in printed]
+        file = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results', os.path.splitext(name)[0] + '-diff.txt')
+        os.makedirs(os.path.dirname(file), exist_ok=True); open(file, 'w').write('\n'.join(['--- expected', '+++ actual', '@@ -1 +1 @@', ' other'] + diff) + '\n')
     message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
     failures = [] if kind == 'PASS' else [{'message': 'leak detected: {"numberOfLiveNodes":[4,9]}'}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
     r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,

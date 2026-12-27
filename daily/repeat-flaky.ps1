@@ -9,6 +9,8 @@
   in turns of 25 in the same run, so that a busy moment on the computer affects both. If that doesn't settle it, up to 300 times.
   With -PlainTarget (a build folder under out\ of the same Chromium with no patches), Default tests run there too.
   Proposal tests run only with the feature on.
+  A test whose expected file several patches edit can't pass with their features off, or in plain Chromium. Its other side has
+  the features on that its results name ("features"), and it's never excused as flaky.
 
   Only a test that's about as flaky with the feature off, fails in the same way, and is flaky in plain Chromium too is
   excused (Get-FlakyVerdict in flaky.ps1). It goes in config/flaky-confirmed.json for 14 days or until the next Chromium.
@@ -84,6 +86,18 @@ $original = [IO.File]::ReadAllText($suitesFile)
 function New-Suite($prefix, $bases, $switches) {
   [ordered]@{ prefix = $prefix; platforms = @('Linux', 'Mac', 'Win'); bases = @($bases | Select-Object -Unique); args = @($switches); expires = 'never'; owners = @('incubator@example.com') }
 }
+# One patch's suites for these tests, feature on and off. $about says what each suite is: its side, its patch and its features.
+$about = @{}
+function New-Sides($name, $mine, $compare) {
+  $about["inc-on-$name"] = @{ side = 'on'; name = $name }
+  New-Suite "inc-on-$name" $mine.test @(Get-FeatureArgs $patches[$name].meta 'On')
+  $n = 0
+  foreach ($group in Get-OwnGroups @($compare | ForEach-Object item)) {
+    $prefix = "inc-off$(if ($group.features) { $n++; $n })-$name"
+    $about[$prefix] = @{ side = 'off'; name = $name; features = $group.features }
+    New-Suite $prefix $group.tests @(if ($group.features) { Get-FeatureArgs $patches[$name].meta 'Own' $group.features } else { Get-FeatureArgs $patches[$name].meta 'Off' })
+  }
+}
 function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
   # Each patch and side is a virtual test suite with its own switches, all in one run: A on, A off, A on, A off and so on.
   $at = $original.LastIndexOf(']')
@@ -96,6 +110,10 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
 }
 function Measure-Work($w) {
   $plain = if ($PlainTarget -and $w.build -eq 'Default') { Measure-Attempts $w.plain }
+  if ($w.item.features) {
+    $on = Measure-Attempts $w.on
+    if ($on.failed -and -not $on.crashed) { return 'shared file' }
+  }
   if (-not $w.own) { return Get-FlakyVerdict (Measure-Attempts $w.on) (Measure-Attempts $w.off) $plain }
   $on = Measure-Attempts $w.on
   if ($on.crashed) { 'crash' } elseif ($on.failed) { 'own' } elseif ($on.runs -lt $FlakyRepeats) { 'undecided' } else { 'own clean' }
@@ -114,18 +132,16 @@ try {
       if (-not $here) { continue }
       $suites = foreach ($name in $here.proposal | Select-Object -Unique) {
         $mine = @($here | Where-Object proposal -eq $name); $meta = $patches[$name].meta
-        if ($target -eq $PlainTarget) { New-Suite "inc-plain-$name" $mine.test @(Get-FeatureArgs $meta 'Off'); continue }
-        New-Suite "inc-on-$name" $mine.test @(Get-FeatureArgs $meta 'On')
-        $compare = @($mine | Where-Object { -not $_.own })
-        if ($compare) { New-Suite "inc-off-$name" $compare.test @(Get-FeatureArgs $meta 'Off') }
+        if ($target -eq $PlainTarget) { $about["inc-plain-$name"] = @{ side = 'plain'; name = $name }; New-Suite "inc-plain-$name" $mine.test @(Get-FeatureArgs $meta 'Off'); continue }
+        New-Sides $name $mine @($mine | Where-Object { -not $_.own })
       }
       $suites = @($suites)
       $histories = Invoke-Turn $target $suites $Turn
       foreach ($s in $suites) {
-        $null, $side, $name = $s.prefix -split '-', 3
+        $side, $name = $about[$s.prefix].side, $about[$s.prefix].name
         $attempts = Read-Attempts $histories $s.prefix
         Save-Attempts $attempts @{ label = "$name-$target-repeat-$side"; proposal = $name; build = $(if ($side -eq 'plain') { 'plain' } else { $target }); feature = $side; revision = $revision
-          patch_version = $patches[$name].version; repeats = $Turn }
+          patch_version = $patches[$name].version; repeats = $Turn; features = $about[$s.prefix].features }
         foreach ($w in $here | Where-Object proposal -eq $name) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ })) { $w.$side.Add($a) } }
       }
     }
@@ -141,17 +157,17 @@ try {
     $slow = @($work | Where-Object { $_.build -eq $target -and $_.on.type -contains 'TIMEOUT' -and -not @($_.on.type | Where-Object { $_ -notin 'PASS', 'TIMEOUT' }).Count })
     if (-not $slow) { continue }
     $suites = @(foreach ($name in $slow.proposal | Select-Object -Unique) {
-      $tests = @($slow | Where-Object proposal -eq $name).test
-      foreach ($side in 'on', 'off') { New-Suite "inc-$side-$name" $tests @(Get-FeatureArgs $patches[$name].meta $side) }
+      $mine = @($slow | Where-Object proposal -eq $name)
+      New-Sides $name $mine $mine
     })
     $histories = Invoke-Turn $target $suites $Turn 1
     foreach ($s in $suites) {
-      $null, $side, $name = $s.prefix -split '-', 3
+      $side, $name = $about[$s.prefix].side, $about[$s.prefix].name
       $attempts = Read-Attempts $histories $s.prefix
-      Save-Attempts $attempts @{ label = "$name-$target-alone-$side"; proposal = $name; build = $target; feature = $side; revision = $revision; patch_version = $patches[$name].version; repeats = $Turn }
-      foreach ($w in $slow | Where-Object proposal -eq $name) {
+      Save-Attempts $attempts @{ label = "$name-$target-alone-$side"; proposal = $name; build = $target; feature = $side; revision = $revision; patch_version = $patches[$name].version; repeats = $Turn; features = $about[$s.prefix].features }
+      foreach ($w in $slow | Where-Object { $_.proposal -eq $name -and $attempts[$_.test] }) {
         $m = Measure-Attempts $attempts[$w.test]
-        $w.alone += if ($side -eq 'on') { " One test at a time: $($m.failed) of $($m.runs) failed with the feature on" } else { ", $($m.failed) of $($m.runs) with it off." }
+        $w.alone += if ($side -eq 'on') { " One test at a time: $($m.failed) of $($m.runs) failed with the feature on" } else { ", $($m.failed) of $($m.runs) $(if ($w.item.features) { "with only $($w.item.features -join ', ') on" } else { 'with it off' })." }
       }
     }
   }
@@ -169,7 +185,7 @@ foreach ($e in Read-Confirmed) {
 }
 foreach ($w in $work) {
   $on = Measure-Attempts $w.on; $off = Measure-Attempts $w.off; $plain = Measure-Attempts $w.plain; $i = $w.item
-  $rates = "$($on.failed) of $($on.runs) runs with the feature on, $($off.failed) of $($off.runs) with it off$(if ($plain.runs) { ", $($plain.failed) of $($plain.runs) in plain Chromium" })"
+  $rates = "$($on.failed) of $($on.runs) runs with the feature on, $($off.failed) of $($off.runs) $(if ($i.features) { "with only $($i.features -join ', ') on" } else { 'with it off' })$(if ($plain.runs) { ", $($plain.failed) of $($plain.runs) in plain Chromium" })"
   $checked = "$checkedOn$($w.alone)"
   $i.recheck = $false
   switch ($w.verdict) {
@@ -185,7 +201,7 @@ foreach ($w in $work) {
     'crashes in Chromium' {
       $i.reason = "Crashes in the same place in plain Chromium: $rates. $checked"
       if ($i.legacy -or -not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
-      $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
+      $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true; features = @($i.features | Where-Object { $_ })
         signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
@@ -193,6 +209,7 @@ foreach ($w in $work) {
     'crash' { $i.status = 'failed'; $i.reason = "Crashed or leaked memory when repeated ($($on.failed) of $($on.runs) runs failed with the feature on). $checked" }
     'own' { $i.reason = "This proposal's own test doesn't pass every time: $($on.failed) of $($on.runs) runs failed. $checked" }
     'own clean' { $i.reason = "This proposal's own test failed once and then passed $($on.runs) times in a row. It counts until the next full run passes. $checked" }
+    'shared file' { $i.reason = "Doesn't pass every time: $rates. Its expected results hold several patches' names, so it can't be compared with those features off or with plain Chromium, and it counts. $checked" }
     'needs plain' { $i.reason = "About as unsteady with the feature on and off: $rates. Not yet compared with plain Chromium, so it still counts. $checked"; $i.recheck = $true }
     'not seen' { $i.reason = "Failed, then passed when run again. It didn't fail again: $rates. It counts until the next full run passes. $checked" }
     default { $i.reason = "Unsteady, and the runs don't show why: $rates. $checked"; $i.recheck = $true }
