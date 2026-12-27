@@ -306,7 +306,7 @@ function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDi
         } else { $i.reason = 'Failed. It also fails with every proposal feature turned off, but in a different way, so it still counts against this patch.' }
       } elseif ($o.status -eq 'unsteady') {
         $i.recheck = $true; $i.reason = 'Failed every time with this patch, and only some of the time with every proposal feature turned off. It still counts against this patch.'
-      } elseif ($Own[$i.test].status -in 'passed', 'expected failure') {
+      } elseif ($o -and $Own[$i.test].status -in 'passed', 'expected failure') {   # not without a result with every feature off
         $i.status = 'known failure'; $i.reason = 'Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.'
       }
     }

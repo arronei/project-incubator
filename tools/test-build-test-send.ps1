@@ -30,6 +30,7 @@ import json, os, sys
 a = sys.argv[2:]; opt = {x.split('=')[0]: x.split('=', 1)[1] for x in a if '=' in x}
 out = opt['--results-directory'] + '/layout-test-results'; os.makedirs(out, exist_ok=True)
 paths = [x for i, x in enumerate(a) if not x.startswith('-') and a[i - 1] != '-t']
+if '--test-list' in opt: paths += open(opt['--test-list']).read().split()
 tests, runs = {}, []
 for p in paths:
     full = 'third_party/blink/web_tests/' + p

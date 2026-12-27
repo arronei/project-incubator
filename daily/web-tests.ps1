@@ -3,10 +3,18 @@
 
 # Waits for run_web_tests itself, with its output in a file, not for its output pipe: a test browser that hangs on exit
 # (Windows can't end it) keeps holding the pipe, which stalled whole batches. Such a browser is logged, never hidden.
-# The arguments are joined with spaces, unquoted, so none may contain a space (a results folder with a space is refused).
-function Start-TestRunner([string[]]$arguments, [string]$dir) {
-  if ($arguments -match '\s') { throw "A run_web_tests argument has a space: $($arguments -match '\s')" }
+# The arguments are joined with spaces, unquoted, and on Windows vpython3 is a .bat, so cmd.exe reads them too. None may
+# contain what either would change (a results folder with a space is refused). Test names can (?pointerType=mouse&preventDefault=),
+# and there can be more of them than a command line holds, so $tests go in a file.
+function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests) {
+  if ($arguments -match '[\s"&|<>^%]') { throw "A run_web_tests argument has a space or another character that a command line changes: $($arguments -match '[\s"&|<>^%]')" }
+  # In the file, # starts a comment, and spaces are trimmed or joined.
+  if ($tests -match '[\s#]') { throw "A test name has a space or #, so it can't be listed for run_web_tests: $($tests -match '[\s#]')" }
   New-Item -ItemType Directory -Force $dir | Out-Null
+  if ($tests) {
+    $list = [IO.Path]::GetFullPath("$dir/tests.txt", $PWD.Path)
+    [IO.File]::WriteAllText($list, ($tests -join "`n") + "`n"); $arguments += "--test-list=$list"
+  }
   $t0 = Get-Date
   # A browser left from an earlier run in this folder may still hold that run's log, so then use another name.
   $log = "$dir/run_web_tests.log"; Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
@@ -42,7 +50,7 @@ function Start-TestRunner([string[]]$arguments, [string]$dir) {
 # Runs the tests, after any other web test run has finished (they share server ports), and returns the runner's output.
 # Results are in $dir/layout-test-results, with every attempt in run_histories.json. Missing, old or incomplete results
 # throw: they count as not run, never as passed.
-function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments) {
+function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, [string[]]$tests) {
   $res = "$dir/layout-test-results"
   # Without the two limits, the runner stops early after many failures, and its results are incomplete.
   $all = @('-t', $target, '--no-show-results', '--enable-leak-detection', '--exit-after-n-failures=1000000', '--exit-after-n-crashes-or-timeouts=1000000',
@@ -50,7 +58,7 @@ function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments) 
   Remove-Item -Recurse -Force $res -ErrorAction SilentlyContinue
   do {
     $start = Get-Date
-    $out = Start-TestRunner $all $dir
+    $out = Start-TestRunner $all $dir $tests
     $busy = $out -match 'holding the OS lock'
     if ($busy) { Start-Sleep 60 }
   } while ($busy)
