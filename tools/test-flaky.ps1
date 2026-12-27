@@ -350,8 +350,8 @@ $env:INCUBATOR_NEXT = $null; Remove-Item $draft
 
 # 7. Tests whose expected file several patches edit. Foo and Bar's patches edit the listing's; Other's adds a name and doesn't.
 $tests = 'third_party/blink/web_tests'; $html = "$d/pub/HTML-Additions"
-function New-ListPatch($name, $feature, $interface, [string[]]$expected) {
-  New-Patch HTML-Additions $name @('webexposed')
+function New-ListPatch($name, $feature, $interface, [string[]]$expected, [string[]]$regressions = 'webexposed') {
+  New-Patch HTML-Additions $name $regressions
   $m = Get-Content "$html/$name/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable; $m.flag = $feature; Write-Text "$html/$name/patch/patch.json" ($m | ConvertTo-Json)
   $text = "diff --git a/x/runtime_enabled_features.json5 b/x/runtime_enabled_features.json5`
 --- a/x/runtime_enabled_features.json5`
@@ -381,10 +381,11 @@ function New-ListPatch($name, $feature, $interface, [string[]]$expected) {
 New-ListPatch lists-a Foo FooEvent @('webexposed/listing', 'webexposed/solo', 'webexposed/shaky')
 New-ListPatch lists-b Bar BarEvent @('webexposed/listing', 'webexposed/shaky', 'webexposed/sometimes', 'platform/win/webexposed/special', 'platform/linux/webexposed/special', 'platform/mac/webexposed/special', 'webexposed/q_a=b', 'virtual/v/webexposed/listing')
 New-ListPatch adds Other OtherEvent @()
+New-ListPatch quiet Other QuietEvent @() @('external/wpt/y')   # breaks a test with its feature off, and doesn't run it
 Write-Text "$src/$tests/webexposed/special-expected.txt" "a`
 "
-$files = [ordered]@{}; foreach ($n in 'lists-a', 'lists-b', 'adds') { $files[$n] = "$html/$n/patch/$n.patch" }
-function Use-Stack([string[]]$names) { $s = [ordered]@{}; foreach ($n in $names) { $v = Get-PatchVersion $files[$n]; $s[$n] = @{ built = $v; published = $v; file = $files[$n] } }; Save-Stack "$root/stacked.json" $s; $env:INCUBATOR_STACK = "$root/stacked.json" }
+$files = [ordered]@{}; foreach ($n in 'lists-a', 'lists-b', 'adds', 'quiet') { $files[$n] = "$html/$n/patch/$n.patch" }
+function Use-Stack([string[]]$names) { $s = [ordered]@{}; foreach ($n in $names) { $v = Get-PatchVersion $files[$n]; $s[$n] = @{ built = $v; published = $v; file = $files[$n]; regression_tests = @((Get-Content "$html/$n/patch/patch.json" -Raw | ConvertFrom-Json).regression_tests) } }; Save-Stack "$root/stacked.json" $s; $env:INCUBATOR_STACK = "$root/stacked.json" }
 function Editors($test) { (Get-ExpectedEditors $test).name -join ' ' }
 Use-Stack lists-a, lists-b, adds; Set-ProposalFeatures $src; Set-ExpectedEditors $src
 Check 'expected files: who edits them' "$(Editors 'webexposed/listing.html'), $(Editors 'webexposed/solo.html'), $(Editors "$w/pass.html")" 'lists-a lists-b, lists-a, '
@@ -400,10 +401,10 @@ Check 'expected files: no list, no rule' (Editors 'webexposed/listing.html') ''
 Use-Stack lists-a, lists-b, adds; Add-Content "$root/stacked.json.patches/adds.patch" '+other'
 Check 'expected files: another version than was built' $(try { Set-ExpectedEditors $src } catch { 'refused' }) 'refused'
 Q -C $html add -A; Q -C $html commit -q -m lists; Q -C $html pull -q --rebase; Q -C $html push -q
-Use-Stack lists-a, lists-b, adds
+Use-Stack lists-a, lists-b, adds, quiet
 $prints = @{ Foo = 'interface FooEvent : Event'; Bar = 'interface BarEvent : Event'; Other = 'interface OtherEvent : Event' }
 Write-Text $env:FAKE_SCENARIO (@{
-  'wpt_internal/lists-a/good.html' = @{}; 'wpt_internal/lists-b/good.html' = @{}; 'wpt_internal/adds/good.html' = @{}
+  'wpt_internal/lists-a/good.html' = @{}; 'wpt_internal/lists-b/good.html' = @{}; 'wpt_internal/adds/good.html' = @{}; 'wpt_internal/quiet/good.html' = @{}; 'external/wpt/y/pass.html' = @{}
   'webexposed/listing.html' = @{ names = $prints; file = @('Foo', 'Bar') }
   'webexposed/solo.html' = @{ names = @{ Foo = $prints.Foo; Other = $prints.Other }; file = @('Foo') }
   'webexposed/shaky.html' = @{ names = @{ Foo = $prints.Foo; Bar = $prints.Bar }; file = @('Foo', 'Bar'); on = 'FAIL PASS FAIL PASS FAIL PASS FAIL PASS PASS'; some = '4%' }
@@ -413,6 +414,7 @@ Write-Text $env:FAKE_SCENARIO (@{
   # Patch code that runs with every feature off: adds declares OtherEvent, plain Chromium has "implied_by", and "Bar" is a pass.
   'webexposed/leaks.html' = @{ on = 'FAIL'; off = 'FAIL'; prints = @{ off = @('[PASS] BarEvent', '[FAIL] every event', '  got ["OtherEvent", "implied_by"]') } }
   'webexposed/leaks-diff.html' = @{ on = 'FAIL'; off = 'FAIL'; to = '-diff.txt'; prints = @{ off = @('--- x', '+++ y', ' FooEvent', '-BarEvent', '+OtherEvent here') } }
+  'webexposed/quiet.html' = @{ on = 'FAIL'; off = 'FAIL'; prints = @{ off = @('[FAIL] QuietEvent') } }
   'webexposed/no-leak.html' = @{ on = 'FAIL'; off = 'FAIL'; prints = @{ on = @('[FAIL] OtherEvent'); off = @('[PASS] OtherEvent', '[FAIL] implied_by OtherEvents x-OtherEvent') } }
   'webexposed/asks.html' = @{ on = 'FAIL'; off = 'FAIL'; prints = @{ off = @('[FAIL] OtherEvent is in the test itself') } }
 } | ConvertTo-Json -Depth 5)
@@ -431,10 +433,14 @@ function Check-Lists($what, $r) {
   Check "$what one editor, tested by itself" "$((& $item 'lists-a' 'solo').status) $((& $item 'lists-a' 'solo').features -join ',')" 'known failure Foo'
   $i = & $item 'lists-a' 'sometimes'
   Check "$what passes only sometimes with them" "$($i.status) $($i.reason -match 'only some of the time with only Bar, Foo on')" 'failed True'
-  foreach ($n in 'lists-a', 'adds') { foreach ($t in 'leaks', 'leaks-diff') {
-    $i = & $item $n $t
-    Check "$what ${n}, ${t}: a patch's code with every feature off" "$($i.status) $($i.reason -match 'put there: OtherEvent from adds\. That')" 'failed True'
-  } }
+  foreach ($t in 'leaks', 'leaks-diff') {
+    $i = & $item 'lists-a' $t
+    Check "$what ${t}: another patch's code with every feature off, and that patch runs the test" "$($i.status) $($i.reason -match 'has OtherEvent from adds\. It counts on that patch''s page')" 'known failure True'
+    $i = & $item 'adds' $t
+    Check "$what ${t}: this patch's code with every feature off" "$($i.status) $($i.reason -match 'has OtherEvent from adds\. That''s this patch, so it counts')" 'failed True'
+  }
+  $i = & $item 'lists-a' 'quiet'
+  Check "$what the other patch doesn't run the test: it counts here" "$($i.status) $($i.caused_by) $($i.reason -match 'counts here until quiet runs this test too')" 'failed quiet True'
   Check "$what not from a patch, or in the test itself" "$((& $item 'adds' 'no-leak').status), $((& $item 'adds' 'asks').status)" 'known failure, known failure'
   Check "$what other tests as before" "$((& $item 'adds' 'plain').status) $((& $item 'adds' 'plain').features) $((& $item 'adds' 'off-too').status)" 'known failure  known failure'
 }
@@ -444,11 +450,55 @@ Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"; Remove-Item -
 Run-Fast @($files.Keys)
 $got = @{}; foreach ($n in $files.Keys) { $got[$n] = Get-Content "$html/$n/patch/results.json" -Raw | ConvertFrom-Json -AsHashtable | ForEach-Object gates }
 Check-Lists 'fast:' $got
-# The list of failures that were excused before this rule: from a run without the list of patches.
-$env:INCUBATOR_STACK = $null; Remove-Item "$env:FAKE_SCENARIO.counts"; Run-Fast @($files.Keys) @('-NoPublish'); $env:INCUBATOR_STACK = "$root/stacked.json"
-$out = & "$inc/tools/list-leaked-names.ps1" -Results $root -Stack $env:INCUBATOR_STACK -Base $base -Chromium $src | Out-String
-Check 'list: what the rule would change' "$([regex]::Matches($out, 'webexposed/leaks(-diff)?\.html +adds +OtherEvent').Count) $($out -match "$(12) wouldn't be excused now, in 3 patches")" '12 True'
 $heads = @(Get-ChildItem "$d/project-incubator/data/attempts" -Recurse -Filter '*lists-a-Default-own*' | ForEach-Object { Get-Content $_ -TotalCount 1 | ConvertFrom-Json })
+# The patch that broke it runs the test from now on, and gets the failure on its own page instead.
+Check 'fast: the test is added to that patch, once' "$(((git -C "$html.git" show main:quiet/patch/patch.json) -join "`n" | ConvertFrom-Json).regression_tests -join ',') $(@(git -C "$html.git" log --format=%s main | Where-Object { $_ -like 'Regression tests that*' }) -join '|')" 'external/wpt/y,webexposed/quiet.html Regression tests that these patches break with their features off: quiet'
+Check 'fast: and to no other' "$((Get-Content "$html/adds/patch/patch.json" -Raw | ConvertFrom-Json).regression_tests)" 'webexposed'
+Use-Stack lists-a, lists-b, adds, quiet; Remove-Item "$env:FAKE_SCENARIO.counts"
+Run-Fast lists-a, quiet
+$next = @{}; foreach ($n in 'lists-a', 'quiet') { $next[$n] = (Get-Content "$html/$n/patch/results.json" -Raw | ConvertFrom-Json).gates }
+foreach ($g in 'regressions', 'memory') { Check "fast, next run, ${g}: it counts on the page of the patch that causes it" "$(Status $next['lists-a'].$g 'quiet'), $(Status $next.quiet.$g 'quiet')" 'known failure, failed' }
+# A newer version's regression tests, from next-build, run and are published with it.
+$s = Get-Content "$root/stacked.json" -Raw | ConvertFrom-Json -AsHashtable; $s.quiet.regression_tests += 'webexposed/plain.html'; Write-Text "$root/stacked.json" ($s | ConvertTo-Json -Depth 5)
+Run-Fast quiet
+Check 'fast: the stacked version''s regression tests' "$(Status (Get-Content "$html/quiet/patch/results.json" -Raw | ConvertFrom-Json).gates.regressions 'plain') $((Get-Content "$html/quiet/patch/patch.json" -Raw | ConvertFrom-Json).regression_tests -join ',')" 'known failure external/wpt/y,webexposed/quiet.html,webexposed/plain.html'
+$gates = & "$d/project-incubator/daily/gates.ps1" -Proposal quiet -Repo $html -Chromium $src -Skip performance, memory
+Check 'gates: the stacked version''s regression tests' "$(Status $gates.regressions 'plain') $(Status $gates.regressions 'quiet')" 'known failure failed'
+
+# The rule on its own: several causes, a name that two patches share, and crashes.
+$StackedPatches = @(foreach ($p in @('a', 'A1 A2 Shared', 'webexposed'), @('b', 'Shared', ''), @('c', 'C1', 'webexposed/two.html'), @('d', 'C1', 'webexposed')) { [pscustomobject]@{ name = $p[0]; declared = -split $p[1]; tests = -split $p[2]; idl = @(); code = @() } })
+$ExpectedRoot = "$src/$tests"; $StackBase = $base; $NewNames = @{}
+function Judge($text, $proposal, $test = 'webexposed/one.html', $sig = 'FAIL: x', $offSig = 'FAIL: x') {
+  Write-Text "$root/judge/$($test -replace '\.html')-actual.txt" "[FAIL] $text`
+"
+  $i = @([ordered]@{ test = $test; status = 'failed'; signatures = @($sig) })
+  Set-RerunVerdicts $i @{ $test = @{ status = 'failed'; signatures = @($offSig) } } @{} '' @{} "$root/judge" $proposal; $i[0]
+}
+Check 'causes: one patch explains a shared name' "$((Judge 'A1 Shared' x).caused_by) $((Judge 'A1 Shared' x).status)" 'a known failure'
+Check 'causes: the other isn''t blamed' (Judge 'A1 Shared' b).status 'known failure'
+Check 'causes: only the shared name, so both' "$((Judge 'Shared' x).caused_by) $((Judge 'Shared' x).status) $((Judge 'Shared' b).status)" 'a b failed failed'
+$i = Judge 'A1 C1' x
+Check 'causes: several, not all of them run the test' "$($i.caused_by) $($i.status) $($i.reason -match 'here until c runs this test too')" 'a c d failed True'
+Check 'causes: several, all of them run it' (Judge 'A1 C1' x 'webexposed/two.html').status 'known failure'
+Check 'causes: several, this patch is one' (Judge 'A1 C1' a 'webexposed/two.html').status 'failed'
+Check 'causes: a different failure without the features' (Judge 'A1' x 'webexposed/one.html' 'FAIL: y').status 'failed'
+foreach ($c in 'CRASH: z', 'LEAK: leak detected') { $i = Judge 'A1' x 'webexposed/one.html' $c $c; Check "causes: $c" "$($i.status) $($i.recheck) $($i.caused_by)" 'failed True ' }
+
+# Output left over from an earlier run is never read.
+$OutputSince = (Get-Date).AddMinutes(1); Check 'left-over output says nothing' "$((Judge 'A1' x).status) $((Judge 'A1' x).caused_by)" 'known failure '
+Write-Text "$root/judge/webexposed/one-diff.txt" "+A1`
+"; (Get-Item "$root/judge/webexposed/one-diff.txt").LastWriteTime = (Get-Date).AddDays(-1); $OutputSince = (Get-Date).AddHours(-1)
+Check 'left-over diff beside new output' "$((Judge 'C1' x).caused_by)" 'c d'
+
+# The list of failures that were excused before this rule: from a run without the list of patches.
+$env:INCUBATOR_STACK = $null; Remove-Item "$env:FAKE_SCENARIO.counts"; Remove-Item -Recurse -Force "$root/fast"; Run-Fast lists-a, lists-b, adds @('-NoPublish'); $env:INCUBATOR_STACK = "$root/stacked.json"
+$out = & "$inc/tools/list-leaked-names.ps1" -Results $root -Stack $env:INCUBATOR_STACK -Base $base -Chromium $src | Out-String
+Check 'list: what the rule would change' "$([regex]::Matches($out, 'webexposed/leaks(-diff)?\.html +adds \(OtherEvent\)').Count) $([regex]::Matches($out, 'quiet\.html +quiet \(QuietEvent\)').Count) $($out -match '\b18 are a patch''s code.* in 3 patches')" '12 6 True'
+foreach ($f in Get-ChildItem "$root/fast" -Recurse -File | Where-Object { $_.FullName -match '[\\/](lists-b\.json$|Default-off-split[\\/]adds[\\/])' }) { $f.LastWriteTime = [datetime]'2020-01-01' }
+$out = & "$inc/tools/list-leaked-names.ps1" -Results $root -Stack $env:INCUBATOR_STACK -Base $base -Chromium $src -Since '2021-01-01' | Out-String
+Check 'list: older results are skipped' "$($out -match '\b9 are a patch''s code') $($out -match '\b3 results files from before 2021-01-01')" 'True True'
+$out = & "$inc/tools/list-leaked-names.ps1" -Results $root -Stack $env:INCUBATOR_STACK -Base $base -Chromium $src -Since (Get-Date).AddDays(1) | Out-String
+Check 'list: nothing new enough' ($out -match 'Nothing else was found') $true
 Check 'fast: attempts say which features were on' ((@($heads | ForEach-Object { "[$($_.features -join ',')]" }) | Sort-Object) -join ' ') '[] [Bar,Foo] [Foo]'
 $i = $got['lists-a'].regressions.items | Where-Object test -like '*/shaky.html'
 Check 'fast: unsteady one has its switches too' "$($i.status) $($i.features -join ',')" 'unsteady Bar,Foo'

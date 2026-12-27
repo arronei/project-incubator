@@ -57,13 +57,15 @@ $patches = @(foreach ($p in $list) {
   $f, $n = $p -split '/'; $r = "$Repos/$f-Additions"; $path = "$n/patch/$n.patch"; $file = "$run/$n.patch"; $from = 'origin/main'
   if ($NextBuild) { git -C $r cat-file -e "origin/next-build:$path" 2>$null; if (-not $LASTEXITCODE) { $from = 'origin/next-build' } }
   git -C $r show "${from}:$path" > $file; if ($LASTEXITCODE) { throw "$p has no patch on $from" }
-  [ordered]@{ family = $f; proposal = $n; file = "$n.patch"; from = $from; patch_version = Get-PatchVersion $file; sha256 = (Get-FileHash $file).Hash.ToLower() }
+  [ordered]@{ family = $f; proposal = $n; file = "$n.patch"; from = $from; patch_version = Get-PatchVersion $file; sha256 = (Get-FileHash $file).Hash.ToLower()
+    # Main's, and those of the version that's built.
+    regression_tests = @(foreach ($ref in 'origin/main', $from | Select-Object -Unique) { if ($facts = Read-Git '-C', $r, 'show', "${ref}:$n/patch/patch.json") { ($facts -join "`n" | ConvertFrom-Json).regression_tests } }) | Where-Object { $_ } | Select-Object -Unique }
 })
 $revision = git -C $Chromium rev-parse --verify --quiet "$Base^{commit}"; if ($LASTEXITCODE) { throw "$Base isn't in $Chromium" }
 $record = [ordered]@{ started = $started.ToString('s') + 'Z'; chromium_revision = $revision; patches = $patches; tested = $tested; memory = [bool]$Memory }
 $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json"
 # For gates.ps1: what's built together.
-$stacked = [ordered]@{}; foreach ($p in $patches) { $stacked[$p.proposal] = @{ built = $p.patch_version; file = "$run/$($p.file)" } }
+$stacked = [ordered]@{}; foreach ($p in $patches) { $stacked[$p.proposal] = @{ built = $p.patch_version; file = "$run/$($p.file)"; regression_tests = @($p.regression_tests) } }
 $env:INCUBATOR_STACK = "$run/stack.json"; Save-Stack $env:INCUBATOR_STACK $stacked
 
 # What run_web_tests.py needs, content_shell included. blink_tests is this and the unit tests, which gates.ps1 doesn't run.

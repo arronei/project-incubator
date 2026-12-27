@@ -59,10 +59,15 @@ try {
     $list = @($all | ? { $_.name -notin $dropped.Keys })
     # Which version of each patch goes in this build, and which one main has now: the tests start hours later, and
     # fast-pass.ps1 mustn't take a version published meanwhile for the one that's built.
-    $versions = [ordered]@{}
+    $versions = [ordered]@{}; $skipTests = @(Get-Content D:\src\.tmp\skip-tests.txt -ErrorAction SilentlyContinue | % Trim)
     foreach ($p in $list) {
       $main = 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions' | % { "D:\src\pub\$_\$($p.name)\patch\$($p.name).patch" } | ? { Test-Path $_ } | select -First 1
-      $versions[$p.name] = @{ built = Get-PatchVersion $p.file; file = $p.file; published = $(if ($main) { Get-PatchVersion $main }) }
+      $entry = @{ built = Get-PatchVersion $p.file; file = $p.file; published = $(if ($main) { Get-PatchVersion $main }) }
+      # The regression tests that fast-pass.ps1 will run for it: main's, and those of the version on next-build when that's
+      # a new one. None for a patch whose tests are skipped, so that no other patch's failure is left to it.
+      $facts = @($main; if ($entry.built -ne $entry.published) { $p.file }) | % { if ($_) { "$(Split-Path $_)\patch.json" } } | ? { Test-Path $_ }
+      $entry.regression_tests = @(if ($p.name -notin $skipTests) { $facts | % { (Get-Content $_ -Raw | ConvertFrom-Json).regression_tests } | ? { $_ } | select -Unique })
+      $versions[$p.name] = $entry
     }
     $env:INCUBATOR_STACK = 'D:\src\.tmp\stack-versions.json'
     Save-Stack $env:INCUBATOR_STACK $versions

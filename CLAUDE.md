@@ -125,7 +125,9 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - A test that fails every time is a **known failure** only if it also fails four times out of four, in the same way, with every
   proposal off, or passes with only this proposal on.
 - Failing with every proposal off doesn't excuse a test whose output there has a name that only a stacked patch declares (in an
-  `.idl` or `.json5` file): that patch's code runs with its feature off. The reason names the patch. It needs `$INCUBATOR_STACK` (below).
+  `.idl` or `.json5` file): that patch's code runs with its feature off. The failure counts on that patch's page if its `regression_tests` include the
+  test, and is a known failure on the other pages, which name the patch. Otherwise it counts where it was found, and
+  `fast-pass.ps1` adds the test to that patch's `regression_tests` for the next run. It needs `$INCUBATOR_STACK` (below).
 - A crash, memory error or leak on any attempt is a failure, also when it happens with every proposal off, because the patches' code
   is still in that build. The one exception is the same crash in plain Chromium, found by `repeat-flaky.ps1`. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
 - A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
