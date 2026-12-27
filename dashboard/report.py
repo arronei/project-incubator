@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-27.1"
+VERSION = "2026-12-27.2"
 
 WINDOWS = os.name == "nt"
 
@@ -296,6 +296,8 @@ class Chain:
             return r   # it stopped long ago
         if now and now["start"] < started_up():
             return r   # the computer was turned off in the middle of it
+        if r["state"] == "working" and r.get("steps") and (r.get("since") or 0) >= begun[0]["start"] - 300:
+            return r   # the run's own log says more, such as each batch of tests
         building = r["state"] == "working" and r.get("progress", {}).get("unit") == "build steps"
         r["steps"], r["since"] = steps, begun[0]["start"]
         r["log"] = os.path.basename(self.log)
@@ -348,8 +350,8 @@ class FullBuild:
 
     def report(self):
         # The run that started last, by the log's own first line: an older log that is touched again doesn't take over.
-        logs = [f for f in glob(self.cfg["log"]) if "-build" not in os.path.basename(f)]
-        runs = [(f, self.parse(read_text(f))) for f in sorted(logs, key=mtime, reverse=True)[:5]]
+        runs = [(f, self.parse(read_text(f))) for f in sorted(glob(self.cfg["log"]), key=mtime, reverse=True)[:8]]
+        runs = [x for x in runs if x[1]["start"]]   # the others are the build program's own output
         if not runs:
             return {"state": "idle", "headline": "No build log found"}
         log, run = max(runs, key=lambda x: (x[1]["start"] or 0, mtime(x[0])))
