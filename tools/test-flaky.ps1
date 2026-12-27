@@ -410,7 +410,13 @@ Write-Text $env:FAKE_SCENARIO (@{
   'webexposed/sometimes.html' = @{ names = @{ Bar = $prints.Bar; Other = $prints.Other }; file = @('Bar'); some = 'FAIL PASS'; own = 'PASS' }
   'webexposed/plain.html' = @{ on = 'FAIL'; off = 'PASS'; own = 'PASS' }        # nobody edits its file: the stand-in refuses other switches
   'webexposed/off-too.html' = @{ on = 'FAIL'; off = 'FAIL' }
+  # Patch code that runs with every feature off: adds declares OtherEvent, plain Chromium has "implied_by", and "Bar" is a pass.
+  'webexposed/leaks.html' = @{ on = 'FAIL'; off = 'FAIL'; prints = @{ off = @('[PASS] BarEvent', '[FAIL] every event', '  got ["OtherEvent", "implied_by"]') } }
+  'webexposed/leaks-diff.html' = @{ on = 'FAIL'; off = 'FAIL'; to = '-diff.txt'; prints = @{ off = @('--- x', '+++ y', ' FooEvent', '-BarEvent', '+OtherEvent here') } }
+  'webexposed/no-leak.html' = @{ on = 'FAIL'; off = 'FAIL'; prints = @{ on = @('[FAIL] OtherEvent'); off = @('[PASS] OtherEvent', '[FAIL] implied_by OtherEvents x-OtherEvent') } }
+  'webexposed/asks.html' = @{ on = 'FAIL'; off = 'FAIL'; prints = @{ off = @('[FAIL] OtherEvent is in the test itself') } }
 } | ConvertTo-Json -Depth 5)
+Write-Text "$src/$tests/webexposed/asks.html" "new OtherEvent('x')"
 Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts" -ErrorAction SilentlyContinue
 function Check-Lists($what, $r) {
   $item = { param($n, $t) $r[$n].regressions.items | Where-Object { $_.test -like "*/$t.html" } }
@@ -425,6 +431,11 @@ function Check-Lists($what, $r) {
   Check "$what one editor, tested by itself" "$((& $item 'lists-a' 'solo').status) $((& $item 'lists-a' 'solo').features -join ',')" 'known failure Foo'
   $i = & $item 'lists-a' 'sometimes'
   Check "$what passes only sometimes with them" "$($i.status) $($i.reason -match 'only some of the time with only Bar, Foo on')" 'failed True'
+  foreach ($n in 'lists-a', 'adds') { foreach ($t in 'leaks', 'leaks-diff') {
+    $i = & $item $n $t
+    Check "$what ${n}, ${t}: a patch's code with every feature off" "$($i.status) $($i.reason -match 'put there: OtherEvent from adds\. That')" 'failed True'
+  } }
+  Check "$what not from a patch, or in the test itself" "$((& $item 'adds' 'no-leak').status), $((& $item 'adds' 'asks').status)" 'known failure, known failure'
   Check "$what other tests as before" "$((& $item 'adds' 'plain').status) $((& $item 'adds' 'plain').features) $((& $item 'adds' 'off-too').status)" 'known failure  known failure'
 }
 $got = @{}; foreach ($n in $files.Keys) { $got[$n] = & "$d/project-incubator/daily/gates.ps1" -Proposal $n -Repo $html -Chromium $src -Skip performance, memory }
@@ -433,6 +444,10 @@ Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"; Remove-Item -
 Run-Fast @($files.Keys)
 $got = @{}; foreach ($n in $files.Keys) { $got[$n] = Get-Content "$html/$n/patch/results.json" -Raw | ConvertFrom-Json -AsHashtable | ForEach-Object gates }
 Check-Lists 'fast:' $got
+# The list of failures that were excused before this rule: from a run without the list of patches.
+$env:INCUBATOR_STACK = $null; Remove-Item "$env:FAKE_SCENARIO.counts"; Run-Fast @($files.Keys) @('-NoPublish'); $env:INCUBATOR_STACK = "$root/stacked.json"
+$out = & "$inc/tools/list-leaked-names.ps1" -Results $root -Stack $env:INCUBATOR_STACK -Base $base -Chromium $src | Out-String
+Check 'list: what the rule would change' "$([regex]::Matches($out, 'webexposed/leaks(-diff)?\.html +adds +OtherEvent').Count) $($out -match "$(12) wouldn't be excused now, in 3 patches")" '12 True'
 $heads = @(Get-ChildItem "$d/project-incubator/data/attempts" -Recurse -Filter '*lists-a-Default-own*' | ForEach-Object { Get-Content $_ -TotalCount 1 | ConvertFrom-Json })
 Check 'fast: attempts say which features were on' ((@($heads | ForEach-Object { "[$($_.features -join ',')]" }) | Sort-Object) -join ' ') '[] [Bar,Foo] [Foo]'
 $i = $got['lists-a'].regressions.items | Where-Object test -like '*/shaky.html'

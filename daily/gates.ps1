@@ -31,12 +31,12 @@ $meta = Get-Content "$Repo/$Proposal/patch/patch.json" -Raw | ConvertFrom-Json
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/web-tests.ps1"
 Set-ProposalFeatures $Chromium
-Set-ExpectedEditors $Chromium   # what else is in a combined build: $INCUBATOR_STACK
 $own = "wpt_internal/$Proposal"
 # The version that's built here. While a patch is being written, its branch is checked out and the published file is older.
 git -C $Chromium merge-base --is-ancestor "incubator/$Proposal" HEAD 2>$null
 $patchVersion = if ($PatchFile) { Get-PatchVersion $PatchFile } elseif ($LASTEXITCODE -eq 0) { Get-PatchTextVersion (Read-Git '-C', $Chromium, 'format-patch', '-1', '--stdout', "incubator/$Proposal") } else { Get-PatchVersion "$Repo/$Proposal/patch/$Proposal.patch" }
 $revision = git -C $Chromium merge-base HEAD origin/main   # the Chromium commit under the patches
+Set-ExpectedEditors $Chromium -Base $revision   # what else is in a combined build: $INCUBATOR_STACK
 $result = [ordered]@{}
 $chrome = Join-Path $Chromium 'out' 'Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
 function Gate($name, [scriptblock]$check) {
@@ -83,7 +83,7 @@ function WebTests([string]$target, [string[]]$paths) {
       Invoke-WebTests $target $dir $group.tests 'Own' '--num-retries=3' $group.features | Out-Null
       foreach ($i in Get-Items $dir) { $alone[$i.test] = $i; $ownDir[$i.test] = "$dir/layout-test-results" }
     }
-    Set-RerunVerdicts $others $off $alone "out/$target/layout-test-results" $ownDir
+    Set-RerunVerdicts $others $off $alone "out/$target/layout-test-results" $ownDir "out/$target/feature-off/layout-test-results"
   }
   $listed = @($items | Where-Object { $_.listed -and $_.test -notlike "$own/*" })
   if ($listed) {

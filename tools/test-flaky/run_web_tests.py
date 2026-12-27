@@ -66,6 +66,9 @@ def attempt(name, base, sd, now, retry):
         kind = 'FAIL'; diff = [f'+{names[f]}' for f in printed if f not in t['file']] + [f'-{names[f]}' for f in t['file'] if f not in printed]
         file = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results', os.path.splitext(name)[0] + '-diff.txt')
         os.makedirs(os.path.dirname(file), exist_ok=True); open(file, 'w').write('\n'.join(['--- expected', '+++ actual', '@@ -1 +1 @@', ' other'] + diff) + '\n')
+    if kind == 'FAIL' and sd in t.get('prints', {}):   # what the test prints on that side
+        file = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results', os.path.splitext(name)[0] + t.get('to', '-actual.txt'))
+        os.makedirs(os.path.dirname(file), exist_ok=True); open(file, 'w').write('\n'.join(t['prints'][sd]) + '\n')
     message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
     failures = [] if kind == 'PASS' else [{'message': 'leak detected: {"numberOfLiveNodes":[4,9]}'}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
     r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,

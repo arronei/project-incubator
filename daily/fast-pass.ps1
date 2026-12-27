@@ -17,7 +17,7 @@ $inc = 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
 $rev = $env:INCUBATOR_BASE ?? (git -C $src rev-parse "HEAD~$Total"); if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
 Set-ProposalFeatures $src
-Set-ExpectedEditors $src
+Set-ExpectedEditors $src -Base $rev
 . "$inc/daily/web-tests.ps1"
 Enter-BatchJob $PSCommandPath   # nothing this batch starts outlives it
 . "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
@@ -218,7 +218,7 @@ try {
           $split = "$OutRoot\$target-own-split\$($group.prefix)"
           foreach ($i in (Split-Results "$OutRoot\$target-off" $group.prefix $split $p $target 'own' $group.features)) { $own[$i.test] = $i; $ownDir[$i.test] = $split }
         }
-        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot\$target-on-split\$($p.name)" $ownDir
+        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot\$target-on-split\$($p.name)" $ownDir "$OutRoot\$target-off-split\$($p.name)"
       }
     }
     # Tests that Chromium lists as sometimes failing, and that didn't pass: four more runs each with the feature on and off.
