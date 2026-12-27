@@ -74,6 +74,17 @@ try {
   $m = Json one patch.json
   Check 'a memory check alone changes only memory' "$($m.gates.memory.ok) $($m.tests.passed) $($m.built_on) $((Json one results.json).gates.works.ok)" 'False 3 linux-2 True'
 
+  # next-build's patch.json is older than main's, and the patch is the same: main's facts stay.
+  git -C $w pull -q origin main; $m = Get-Content "$w/one/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable
+  $m.gaps = 'newer gaps'; $m.changes = 'newer changes'; $m.test_changes = @(@{ file = 'f' }); $m.written = (At -10); $m | ConvertTo-Json -Depth 8 | Set-Content "$w/one/patch/patch.json"
+  git -C $w commit -qam facts; git -C $w push -q origin HEAD:main
+  $gate = Works 3 3; $gate.items += @{ test = 'webexposed/l.html'; status = 'known failure'; features = @('Foo', 'Bar') }
+  Send pcA linux-2 one (Patch 'first') $new (At 45) @{ works = $gate } | Out-Null
+  Publish | Out-Null
+  $m = Json one patch.json
+  Check 'newer facts on main stay' "$($m.gaps), $($m.changes), $(@($m.test_changes).Count), $(@((Json one results.json).gates.works.items).Count)" 'newer gaps, newer changes, 1, 2'
+  Check 'the features of a rerun come along' "$((Json one results.json).gates.works.items[1].features) $($null -eq (Json one results.json).gates.works.items[0].features)" 'Foo Bar True'
+
   # A new version on next-build.
   $clone = "$d/nb"; git clone -q -b next-build "$d/origin.git" $clone
   function Next($n, $text) { [IO.File]::WriteAllText("$clone/$n/patch/$n.patch", $text); git -C $clone commit -qam "$n $([guid]::NewGuid())"; git -C $clone push -q }

@@ -17,6 +17,7 @@ $inc = 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
 $rev = $env:INCUBATOR_BASE ?? (git -C $src rev-parse "HEAD~$Total"); if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
 Set-ProposalFeatures $src
+Set-ExpectedEditors $src
 . "$inc/daily/web-tests.ps1"
 Enter-BatchJob $PSCommandPath   # nothing this batch starts outlives it
 . "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
@@ -32,7 +33,8 @@ $list = foreach ($n in $Names) {
     $cand = if ($n -in (($env:INCUBATOR_NEXT ?? '') -split ',') -and (Test-Path "D:\src\.tmp\nb-$r\$n\patch\$n.patch")) { "D:\src\.tmp\nb-$r\$n\patch\$n.patch" }
     $draft = if ($cand -and (Test-Path "D:\src\.tmp\$n.patch.json")) { "D:\src\.tmp\$n.patch.json" }
     if ((Test-Path "$d\patch.json") -or $draft) {
-      $m = Get-Content $(if ($draft) { $draft } else { "$d\patch.json" }) -Raw | ConvertFrom-Json
+      $m = if (Test-Path "$d\patch.json") { Get-Content "$d\patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
+      if ($draft) { Merge-Draft $m (Get-Content $draft -Raw | ConvertFrom-Json -AsHashtable) ((Get-PatchVersion $cand) -eq (Get-PatchVersion "$d\$n.patch")) }
       [pscustomobject]@{ name = $n; repo = "D:\src\pub\$r"; family = $r -replace '-Additions$'; dir = $d; meta = $m
                          prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @($m.regression_tests | Where-Object { $_ }); cand = $cand; draft = $draft
                          version = $stacked[$n] ? $stacked[$n].built : (Get-PatchVersion $(if ($cand) { $cand } else { "$d\$n.patch" }))
@@ -59,7 +61,7 @@ function Run-WebTests($target, $dir, [string[]]$prefixes, [string[]]$options = @
     @($options | Where-Object { $_ }) + @($prefixes | Where-Object { $_ } | ForEach-Object { "virtual/$_" }))
   ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
 }
-function Save-Slice($dir, $prefix, $dest, $p, $target, $side) {
+function Save-Slice($dir, $prefix, $dest, $p, $target, $side, $features) {
   # One suite's attempts from a combined run, for web-test-items.ps1 and for data/attempts. Returns them too.
   $file = "$dir/layout-test-results/run_histories.json"
   if ($script:historiesFile -ne "$file $((Get-Item $file).LastWriteTimeUtc.Ticks)") {
@@ -75,10 +77,10 @@ function Save-Slice($dir, $prefix, $dest, $p, $target, $side) {
   New-Item -ItemType Directory -Force $dest | Out-Null
   [IO.File]::WriteAllText("$dest/run_histories.json", (ConvertTo-Json @{ run_histories = @($mine) } -Depth 20 -Compress))
   $attempts = Read-Attempts "$dest/run_histories.json"
-  if (-not $NoPublish) { Save-Attempts $attempts @{ label = "$($p.name)-$target-$side"; proposal = $p.name; build = $target; feature = $side; revision = $rev; patch_version = $p.version } }
+  if (-not $NoPublish) { Save-Attempts $attempts @{ label = "$($p.name)-$target-$side"; proposal = $p.name; build = $target; feature = $side; revision = $rev; patch_version = $p.version; features = $features } }
   $attempts
 }
-function Split-Results($dir, $prefix, $dest, $p, $target, $side) {
+function Split-Results($dir, $prefix, $dest, $p, $target, $side, $features) {
   # One patch's slice of a combined run, with the virtual prefix taken off, so web-test-items.ps1 and
   # expectations see the same test names as a run of that patch alone.
   $res = "$dir/layout-test-results"
@@ -87,7 +89,7 @@ function Split-Results($dir, $prefix, $dest, $p, $target, $side) {
   $node = $all.tests.virtual.$prefix
   Remove-Item -Recurse -Force $dest -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $dest | Out-Null
   if (Test-Path "$res/virtual/$prefix") { Copy-Item "$res/virtual/$prefix/*" $dest -Recurse -Force }
-  Save-Slice $dir $prefix $dest $p $target $side | Out-Null
+  Save-Slice $dir $prefix $dest $p $target $side $features | Out-Null
   [IO.File]::WriteAllText("$dest/full_results.json", (@{ tests = $(if ($node) { $node } else { @{} }) } | ConvertTo-Json -Depth 100 -Compress))
   @(& "$inc/daily/web-test-items.ps1" -Dir $dest -Chromium $src)
 }
@@ -168,16 +170,23 @@ try {
     foreach ($p in $list) {
       $items["$target|$($p.name)"] = @(Split-Results "$OutRoot\$target-on" $p.prefix "$OutRoot\$target-on-split\$($p.name)" $p $target 'on')
       Set-OwnTestVerdicts $items["$target|$($p.name)"] $p.own
+      Set-SharedFeatures $items["$target|$($p.name)"] $p.meta $p.own
     }
     # 3. Reruns of tests outside a patch's own folder that failed (gates.ps1: "Also fails with every proposal feature turned off").
     #    A run_web_tests call for whole suites retries a failure 3 times, but say so: one failure isn't enough to excuse a test.
+    $ownGroups = @{}
     $off = @(foreach ($p in $list) {
       $mine = @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" })
       $others = @($mine | Where-Object status -eq 'failed')
       if ($others) {
         Suite "inc-off-$($p.name)" @($others.test) @(Get-FeatureArgs $p.meta 'Off')
         # Every other proposal off and only this one on: tells this patch's failures from another patch's in the combined build.
-        Suite "inc-own-$($p.name)" @($others.test) @(Get-FeatureArgs $p.meta 'Own')
+        # A test whose expected file patches edit gets those patches' features too, in a suite with the others like it.
+        $n = 0
+        $ownGroups[$p.name] = @(foreach ($group in Get-OwnGroups $others) {
+          $group | Add-Member -PassThru prefix "inc-own$(if ($group.features) { $n++; $n })-$($p.name)"
+        })
+        foreach ($group in $ownGroups[$p.name]) { Suite $group.prefix @($group.tests) @(Get-FeatureArgs $p.meta 'Own' $group.features) }
       }
       # Tests that only timed out in the big run are run again on their own, feature on: a full machine slows ASan
       # enough to time out tests that pass when run with fewer others (seen in the comparison on 2026-12-24).
@@ -204,8 +213,12 @@ try {
         }
         if ("inc-off-$($p.name)" -notin $off.prefix) { continue }
         $o = @{}; foreach ($i in (Split-Results "$OutRoot\$target-off" "inc-off-$($p.name)" "$OutRoot\$target-off-split\$($p.name)" $p $target 'off')) { $o[$i.test] = $i }
-        $own = @{}; foreach ($i in (Split-Results "$OutRoot\$target-off" "inc-own-$($p.name)" "$OutRoot\$target-own-split\$($p.name)" $p $target 'own')) { $own[$i.test] = $i }
-        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own
+        $own = @{}; $ownDir = @{}
+        foreach ($group in $ownGroups[$p.name]) {
+          $split = "$OutRoot\$target-own-split\$($group.prefix)"
+          foreach ($i in (Split-Results "$OutRoot\$target-off" $group.prefix $split $p $target 'own' $group.features)) { $own[$i.test] = $i; $ownDir[$i.test] = $split }
+        }
+        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot\$target-on-split\$($p.name)" $ownDir
       }
     }
     # Tests that Chromium lists as sometimes failing, and that didn't pass: four more runs each with the feature on and off.
@@ -302,8 +315,8 @@ foreach ($p in $list) {
           Copy-Item $p.cand "$patchDir/$($p.name).patch" -Force
           $base = if (Test-Path "$patchDir/patch.json") { Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
           if ($p.draft) {
-            $dm = Get-Content $p.draft -Raw | ConvertFrom-Json -AsHashtable
-            foreach ($key in 'flag', 'summary', 'gaps', 'changes', 'proposal_commit', 'regression_tests', 'perf_benchmarks', 'security_review', 'test_changes', 'written', 'driver_flags') { if ($dm.Contains($key)) { $base[$key] = $dm[$key] } }
+            # $there is main's version now, just pulled: with the same patch, main's newer facts stay.
+            Merge-Draft $base (Get-Content $p.draft -Raw | ConvertFrom-Json -AsHashtable) ($there -eq (Get-PatchVersion $p.cand))
           }
           [IO.File]::WriteAllText("$patchDir/patch.json", (($base | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
         } elseif (-not (Test-Path "$patchDir/patch.json")) {

@@ -12,7 +12,7 @@ $FlakyDays = 14            # how long a confirmed entry lasts; a new Chromium re
 # The switches for a patch's web tests. content_shell and Chrome keep only the last --enable-blink-features and
 # --disable-blink-features, so each is given once, with the patch's driver_flags merged in. What driver_flags turns off
 # is turned off on both sides of a comparison, so that the feature is the only difference.
-#   On   the feature on.   Off   every proposal off.   Own   every other proposal off.
+#   On   the feature on.   Off   every proposal off.   Own   every other proposal off, except those named in -With.
 # run_web_tests turns on every feature with status "experimental", which is every proposal in the build. Turning off the
 # umbrella features doesn't turn those off (implied_by only adds a way to turn one on), so Off and Own name each one.
 # Set-ProposalFeatures reads them from the tree that was built; call it before Get-FeatureArgs.
@@ -25,17 +25,119 @@ function Set-ProposalFeatures([string]$Chromium) {
   }) | Select-Object -Unique
   if (-not $script:ProposalFeatures) { throw "No proposal features in $file" }
 }
-function Get-FeatureArgs($meta, [ValidateSet('On', 'Off', 'Own')][string]$Side) {
+function Get-FeatureArgs($meta, [ValidateSet('On', 'Off', 'Own')][string]$Side, [string[]]$With = @()) {
   $flags = @($meta.driver_flags | Where-Object { $_ })
   function Names($switch) { @($flags | Where-Object { $_ -like "--$switch-blink-features=*" } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' }) }
   if ($Side -ne 'On' -and -not $ProposalFeatures) { throw 'Call Set-ProposalFeatures first' }
   $on = @(); $off = @(Names 'disable')
-  if ($Side -eq 'Off') { $off = @($meta.flag) + $ProposalFeatures + $off } else { $on = @($meta.flag) + @(Names 'enable') }
+  if ($Side -eq 'Off') { $off = @($meta.flag) + $ProposalFeatures + $off } else { $on = @($meta.flag) + @(Names 'enable') + $With }
   if ($Side -eq 'Own') { $off = @($ProposalFeatures | Where-Object { $_ -notin $on }) + $off }
   $on = @($on | Where-Object { $_ } | Select-Object -Unique); $off = @($off | Where-Object { $_ } | Select-Object -Unique)
   if ($on.Count) { "--enable-blink-features=$($on -join ',')" }
   if ($off.Count) { "--disable-blink-features=$($off -join ',')" }
   $flags | Where-Object { $_ -notmatch '^--(enable|disable)-blink-features=' }
+}
+
+# Tests whose expected file a patch edits. In a combined build that file holds the names of every patch that edits it, so
+# such a test can't pass with every proposal off, or with only one of them on. Its Own rerun therefore turns on every
+# feature whose patch edits the same file. Every other test keeps its exact switches.
+# $INCUBATOR_STACK lists what's in the build: { "<proposal>": { "file": "<the patch file that was stacked>", ... } }.
+# Save-Stack writes it. A patch that was held back isn't in it. Without the list no test is treated this way.
+$ExpectedEditors = @{}   # a path under web_tests, without "-expected.txt" -> the patches that edit it
+$StackedPatches = @()    # name, features, and lines: what the patch adds outside web_tests
+$ExpectedRoot = ''
+# $Entries: name -> @{ built; file; ... }. The files are copied beside the list, because their checkouts move on before the tests.
+function Save-Stack([string]$Path, $Entries) {
+  $dir = "$Path.patches"; Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $dir | Out-Null
+  foreach ($name in @($Entries.Keys)) { Copy-Item $Entries[$name].file "$dir/$name.patch"; $Entries[$name].file = "$dir/$name.patch" }
+  $Entries | ConvertTo-Json | Set-Content $Path
+}
+function Set-ExpectedEditors([string]$Chromium, [string]$Stack = $env:INCUBATOR_STACK) {
+  $script:ExpectedEditors = @{}; $script:StackedPatches = @(); $script:ExpectedRoot = "$Chromium/third_party/blink/web_tests"
+  if (-not $Stack -or -not (Test-Path $Stack)) { return }
+  $list = Get-Content $Stack -Raw | ConvertFrom-Json -AsHashtable
+  $script:StackedPatches = @(foreach ($name in $list.Keys | Sort-Object) {
+    if (-not $list[$name].file) { continue }
+    $text = [IO.File]::ReadAllLines($list[$name].file)
+    if ($list[$name].built -and (Get-PatchTextVersion $text) -ne $list[$name].built) { throw "$($list[$name].file) isn't the version that was built" }
+    $path = ''; $edits = [Collections.Generic.List[string]]::new(); $names = [Collections.Generic.List[string]]::new()
+    $idl = [Collections.Generic.List[string]]::new(); $code = [Collections.Generic.List[string]]::new()
+    foreach ($line in $text) {
+      if ($line.StartsWith('+++ ')) {
+        $path = ($line.Substring(4) -replace '^b/').TrimEnd("`t")
+        if ($path -match '^third_party/blink/web_tests/(.+)-expected\.txt$') { $edits.Add($Matches[1]) }
+      } elseif ($line.StartsWith('diff --git ')) { $path = ''
+      } elseif ($line.StartsWith('+') -and $path -and $path -notlike 'third_party/blink/web_tests/*') {
+        if ($path -like '*/runtime_enabled_features.json5' -and $line -match '^\+\s*(?:\{\s*)?name:\s*"(\w+)"') { $names.Add($Matches[1]) }
+        if ($path -like '*.idl') { $idl.Add($line.Substring(1)) } else { $code.Add($line.Substring(1)) }
+      }
+    }
+    $patch = [pscustomobject]@{ name = $name; idl = $idl; code = $code
+      features = @($names | Where-Object { $_ -in $ProposalFeatures -and $_ -notmatch '^(HTML|CSS|JavaScript)Additions$' } | Select-Object -Unique) }
+    foreach ($e in $edits | Select-Object -Unique) { $script:ExpectedEditors[$e] = @($script:ExpectedEditors[$e] | Where-Object { $_ }) + $patch }
+    $patch
+  })
+}
+# The patches that edit the expected file this test uses here. Chromium takes the first copy it finds: the test's own
+# folder under platform/ first, then the shared one, and for a virtual test its own copies before the base test's.
+function Get-ExpectedEditors([string]$Test) {
+  if (-not $ExpectedEditors.Count) { return }
+  $query = $Test.IndexOf('?'); $path = if ($query -lt 0) { $Test } else { $Test.Substring(0, $query) }
+  $base = ($path -replace '\.[^./]+$') + $(if ($query -ge 0) { $Test.Substring($query) -replace '[~#%&*{}\\:<>?/|"]', '_' })
+  $platforms = @(switch (Get-TestPlatform) { 'windows' { 'win' } 'mac' { 'mac' } default { 'linux', 'win' } })
+  foreach ($name in @($base) + @(if ($base -match '^virtual/[^/]+/(.+)$') { $Matches[1] })) {
+    $found = @()
+    foreach ($p in $platforms) {
+      # An OS version's folder, such as win10, may or may not be this computer's, so it counts beside the shared one.
+      $found += @(Get-ChildItem "$ExpectedRoot/platform" -Directory -Filter "$p*" -ErrorAction SilentlyContinue | ForEach-Object { "platform/$($_.Name)/$name" } |
+        Where-Object { Test-Path -LiteralPath "$ExpectedRoot/$_-expected.txt" })
+      if ("platform/$p/$name" -in $found) { break }
+    }
+    if (-not @($found | Where-Object { $_ -in @($platforms | ForEach-Object { "platform/$_/$name" }) }) -and (Test-Path -LiteralPath "$ExpectedRoot/$name-expected.txt")) { $found += $name }
+    if ($found) { return @($found | ForEach-Object { $ExpectedEditors[$_] } | Where-Object { $_ } | Sort-Object name -Unique) }
+  }
+}
+# Notes on each such test which features its Own rerun has on: this patch's, and those of every patch that edits its file.
+# The proposal's own tests (-OwnFolder) aren't rerun, so they get no note.
+function Set-SharedFeatures($Items, $meta, [string]$OwnFolder) {
+  $mine = @(Get-FeatureArgs $meta 'On' | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
+  foreach ($i in $Items | Where-Object { $_.status -notin 'passed', 'skipped' -and $_.test -notlike "$OwnFolder/*" }) {
+    if ($editors = Get-ExpectedEditors $i.test) { $i.features = @(@($mine) + @($editors.features) | Where-Object { $_ } | Sort-Object -Unique) }
+  }
+}
+# The Own reruns for these items: the tests that need the same switches together. Tests without a note come first, as ever.
+function Get-OwnGroups($Items) {
+  foreach ($g in $Items | Group-Object { "$($_.features -join ',')" } | Sort-Object Name) {
+    [pscustomobject]@{ tests = @($g.Group.test); features = @($g.Name -split ',' | Where-Object { $_ }) }
+  }
+}
+# Which patches added the names that a test printed and its expected file lacks, from the run's own diff
+# (<test>-diff.txt in layout-test-results): the fewest patches that explain them, those that add them in an .idl file first.
+function Get-UnlistedNames([string]$Results, [string]$Test) {
+  $file = "$Results/$($Test -replace '\.[^./]+$')-diff.txt"
+  if (-not (Test-Path -LiteralPath $file)) { return }
+  # A listing has "interface Foo : Bar", "    method baz" or just a name on a line.
+  $left = @(Get-Content -LiteralPath $file | ForEach-Object {
+    if ($_ -cmatch '^\+\s*(?:static )?(?:interface|attribute|getter|setter|method|property) ([\w-]+)' -or $_ -cmatch '^\+\s*([\w-]+)\s*$') { $Matches[1] } } | Select-Object -Unique)
+  $names = $left; $by = @()
+  foreach ($part in 'idl', 'code') {
+    while ($left) {
+      $best = $null; $most = @()
+      foreach ($p in $StackedPatches) {
+        $text = $p.$part -join "`n"
+        $hits = @($left | Where-Object { $text -cmatch "(?<![\w-])$([regex]::Escape($_))(?![\w-])" })
+        if ($hits.Count -gt $most.Count) { $best = $p.name; $most = $hits }
+      }
+      if (-not $best) { break }
+      $by += $best; $left = @($left | Where-Object { $_ -notin $most })
+    }
+  }
+  [pscustomobject]@{ names = @($names); patches = @($by | Select-Object -Unique) }
+}
+function Get-UnlistedText($Unlisted) {
+  if (-not $Unlisted.names) { return '' }
+  $some = @($Unlisted.names | Select-Object -First 5) -join ', '; if ($Unlisted.names.Count -gt 5) { $some += " and $($Unlisted.names.Count - 5) more" }
+  " Names that the expected results don't have: $some, $(if ($Unlisted.patches) { "added by $($Unlisted.patches -join ', ')" } else { 'from a patch that couldn''t be found' })."
 }
 
 # What kind of failure this is, so that two failures can be compared: the result and its first message, without the parts
@@ -80,11 +182,20 @@ function Test-SameFailure($a, $b) {
 # What the items of the feature-off and own-feature reruns say about the tests that didn't pass with the feature on.
 # Both reruns must allow 3 retries, so that "failed" means it failed four times out of four.
 function Test-Crash($Signatures) { [bool]@($Signatures | Where-Object { $_ -match '^(CRASH|LEAK)\b' }).Count }
-function Set-RerunVerdicts($Items, $Off, $Own) {
+# $OnDir and $OwnDir (test -> folder): the layout-test-results of the first run and of the Own reruns, to name the patches whose names are missing from an expected file.
+function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDir = @{}) {
   foreach ($i in $Items) {
     $o = $Off[$i.test]
     if ($i.status -eq 'failed' -and -not $i.crashed_once) {
-      if ($o.status -in 'failed', 'known failure' -and (Test-Crash $i.signatures)) {
+      if ($i.features -and -not ((Test-Crash $i.signatures) -and (Test-Crash $o.signatures))) {
+        # Its expected file has other patches' names too, so failing with every proposal off says nothing, and never excuses it.
+        $with = "with only $($i.features -join ', ') on, the features whose patches change this test's expected results and this patch's own"
+        if ($Own[$i.test].status -in 'passed', 'expected failure') {
+          $i.status = 'known failure'; $i.reason = "Passes $with, so another proposal in the combined build causes it.$(Get-UnlistedText (Get-UnlistedNames $OnDir $i.test))"
+        } else {
+          $i.reason = "$(if ($Own[$i.test].status -eq 'unsteady') { 'Failed, and passed only some of the time' } else { 'Also fails' }) $with.$(if ($OwnDir[$i.test]) { Get-UnlistedText (Get-UnlistedNames $OwnDir[$i.test] $i.test) })"
+        }
+      } elseif ($o.status -in 'failed', 'known failure' -and (Test-Crash $i.signatures)) {
         # The patches' code is still in the build with every feature off, so this can be a patch's crash all the same.
         $i.recheck = $true; $i.reason = 'Crashed or leaked memory, also with every proposal feature turned off. The patches'' code is still in that build, so it counts until the same crash is seen in plain Chromium.'
       } elseif ($o.status -in 'failed', 'known failure' -and -not $o.crashed_once) {
@@ -156,6 +267,7 @@ function Set-ConfirmedVerdicts($Items, [string]$Proposal, [string]$PatchVersion,
     if ($i.listed -or -not @($i.signatures | Where-Object { $_ }).Count) { continue }
     $hit = @($Entries | Where-Object { $_.test -eq $i.test -and $_.build -eq $Build -and $_.platform -eq (Get-TestPlatform) -and $_.proposal -eq $Proposal -and
       $_.patch_version -eq $PatchVersion -and (Test-Live $_ $Revision $Now) }) | Select-Object -First 1
+    if ($hit -and "$($hit.features -join ',')" -ne "$($i.features -join ',')") { continue }   # compared with other switches
     if ($hit -and -not @($i.signatures | Where-Object { $_ -notin $hit.signatures }).Count) {
       if ($i.status -eq 'failed' -and -not $hit.crash) { continue }   # an entry excuses a crash only if it's for one
       $i.status = $(if ($hit.crash) { 'known failure' } else { 'flaky in Chromium' }); $i.recheck = $false; $i.reason = $hit.reason
@@ -244,7 +356,7 @@ function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = ($env:INCUBAT
     foreach ($a in $list) { $n++; $lines.Add(([ordered]@{ test = $test; attempt = $n; result = $a.type; seconds = $a.seconds; failure = $a.signature } | ConvertTo-Json -Compress)) }
   }
   $head = [ordered]@{ time = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); platform = Get-TestPlatform; at_once = $workers.Count; first_try_passes = $plain }
-  foreach ($k in $Run.Keys | Sort-Object) { $head[$k] = $Run[$k] }
+  foreach ($k in $Run.Keys | Sort-Object) { if ($k -ne 'features' -or $Run[$k]) { $head[$k] = $Run[$k] } }   # features: which ones an Own run had on besides
   $dir = Join-Path $Root $now.ToString('yyyy-MM-dd'); New-Item -ItemType Directory -Force $dir | Out-Null
   $name = "$($now.ToString('HHmmss'))-$(($Run.label ?? 'run') -replace '[^\w-]', '-')"
   $file = Join-Path $dir "$name.jsonl"

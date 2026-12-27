@@ -74,6 +74,8 @@ try {
   $one = Last one
   Check 'what it says' "$($one.built_on) $($one.gates.works.ok) $($one.gates.works.passed)/$($one.gates.works.total) $($one.gates.regressions.ok) $(@($one.gates.works.items).Count) $($one.chromium_revision -eq $base) $($one.tested -eq $main)" 'linux-1 True 2/2 True 2 True True'
   Check 'memory and performance not run, not sent' "$($one.gates.PSObject.Properties.Name -join ' ')" 'works regressions'
+  $stack = Get-Content (Get-ChildItem "$d/runs/*/stack.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
+  Check 'gates.ps1 is told what is built together' "$($stack.PSObject.Properties.Name -join ' ') $(Test-Path $stack.two.file)" 'one two True'
   Check 'version is the published patch''s' $one.patch_version (& { . "$inc/daily/flaky.ps1"; Get-PatchVersion "$w/one/patch/one.patch" })
   Check 'status page can follow it' ((Get-Content "$d/runs/steps.log") -replace ' \S+Z$' -join ',') 'STEP build START,STEP build END rc=0,STEP HTML/one START,STEP HTML/one END rc=0,STEP HTML/two START,STEP HTML/two END rc=0'
   if ($script:bad) { $out }

@@ -330,6 +330,128 @@ Check 'fast, next run: confirmed test' (Status $g.regressions 'flaky-both') 'fla
 Check 'fast, next run: confirmed crash' "$(Status $g.regressions 'crash-chromium') $(Status $g.memory 'crash-chromium') $(Status $g.regressions 'crash-both')" 'known failure failed failed'
 Check 'fast, next run: not in Asan' (Status $g.memory 'flaky-both') 'unsteady'
 
+# 6. A draft patch.json left on this computer: it changes nothing when main has the same patch and a newer patch.json.
+$draft = "$d/.tmp/four.patch.json"; $file = "$css/four/patch/patch.json"; $env:INCUBATOR_NEXT = 'four'
+function Set-Main($values) { $m = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable; foreach ($k in $values.Keys) { $m[$k] = $values[$k] }; Write-Text $file ($m | ConvertTo-Json -Depth 8); Q -C $css commit -q -a -m facts; Q -C $css push -q }
+function Facts { $m = Get-Content $file -Raw | ConvertFrom-Json; "$($m.gaps) $($m.changes) $($m.proposal_commit) $(@($m.test_changes).Count) $($m.regression_tests -join ',') $(([datetime]$m.written).ToString('yyyy-MM-dd'))" }
+$old = @{ flag = 'Bar'; summary = 's'; gaps = 'old'; changes = 'old'; proposal_commit = 'aaaa'; test_changes = @(); regression_tests = @('external/wpt/gone'); written = '2026-12-17T08:16:10Z'; perf_benchmarks = @('p') }
+Set-Main @{ gaps = 'new'; changes = 'new'; proposal_commit = 'bbbb'; test_changes = @(@{ file = 'f' }); written = '2026-12-26T04:05:44Z' }
+Write-Text $draft ($old | ConvertTo-Json); Run-Fast four
+Check 'draft: an older one changes nothing on main' (Facts) 'new new bbbb 1 external/wpt/y 2026-12-26'
+Check 'draft: it still adds what main has not got' "$((Get-Content $file -Raw | ConvertFrom-Json).perf_benchmarks)" 'p'
+$old.written = '2026-12-26T04:05:44Z'; Write-Text $draft ($old | ConvertTo-Json); Run-Fast four
+Check 'draft: nor does one from the same time' (Facts) 'new new bbbb 1 external/wpt/y 2026-12-26'
+$new = $old.Clone(); $new.written = '2026-12-27T00:00:00Z'; $new.gaps = 'newest'; $new.regression_tests = @('external/wpt/y'); Write-Text $draft ($new | ConvertTo-Json); Run-Fast four
+Check 'draft: a newer one is used' (Facts) 'newest old aaaa 0 external/wpt/y 2026-12-27'
+$old.regression_tests = @('external/wpt/y'); $old.gaps = 'for the new patch'; Write-Text $draft ($old | ConvertTo-Json)
+Add-Content "$d/.tmp/nb-CSS-Additions/four/patch/four.patch" '+newest'; Run-Fast four
+Check 'draft: a new patch brings its own' (Facts) 'for the new patch old aaaa 0 external/wpt/y 2026-12-26'
+$env:INCUBATOR_NEXT = $null; Remove-Item $draft
+
+# 7. Tests whose expected file several patches edit. Foo and Bar's patches edit the listing's; Other's adds a name and doesn't.
+$tests = 'third_party/blink/web_tests'; $html = "$d/pub/HTML-Additions"
+function New-ListPatch($name, $feature, $interface, [string[]]$expected) {
+  New-Patch HTML-Additions $name @('webexposed')
+  $m = Get-Content "$html/$name/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable; $m.flag = $feature; Write-Text "$html/$name/patch/patch.json" ($m | ConvertTo-Json)
+  $text = "diff --git a/x/runtime_enabled_features.json5 b/x/runtime_enabled_features.json5`
+--- a/x/runtime_enabled_features.json5`
++++ b/x/runtime_enabled_features.json5`
+@@ -1 +1,3 @@`
++    {`
++      name: `"$feature`",`
++      name: `"HTMLAdditions`",`
+" +
+    "diff --git a/x/$name.idl b/x/$name.idl`
+--- /dev/null`
++++ b/x/$name.idl`
+@@ -0,0 +1 @@`
++interface $interface : Event {`
+"
+  foreach ($e in $expected) { $text += "diff --git a/$tests/$e-expected.txt b/$tests/$e-expected.txt`
+--- a/$tests/$e-expected.txt`
++++ b/$tests/$e-expected.txt`
+@@ -1 +1,2 @@`
+ a`
++interface $interface`
+" }
+  Write-Text "$html/$name/patch/$name.patch" $text
+  foreach ($e in $expected) { Write-Text "$src/$tests/$e-expected.txt" "a`
+" }
+}
+New-ListPatch lists-a Foo FooEvent @('webexposed/listing', 'webexposed/solo', 'webexposed/shaky')
+New-ListPatch lists-b Bar BarEvent @('webexposed/listing', 'webexposed/shaky', 'webexposed/sometimes', 'platform/win/webexposed/special', 'platform/linux/webexposed/special', 'platform/mac/webexposed/special', 'webexposed/q_a=b', 'virtual/v/webexposed/listing')
+New-ListPatch adds Other OtherEvent @()
+Write-Text "$src/$tests/webexposed/special-expected.txt" "a`
+"
+$files = [ordered]@{}; foreach ($n in 'lists-a', 'lists-b', 'adds') { $files[$n] = "$html/$n/patch/$n.patch" }
+function Use-Stack([string[]]$names) { $s = [ordered]@{}; foreach ($n in $names) { $v = Get-PatchVersion $files[$n]; $s[$n] = @{ built = $v; published = $v; file = $files[$n] } }; Save-Stack "$root/stacked.json" $s; $env:INCUBATOR_STACK = "$root/stacked.json" }
+function Editors($test) { (Get-ExpectedEditors $test).name -join ' ' }
+Use-Stack lists-a, lists-b, adds; Set-ProposalFeatures $src; Set-ExpectedEditors $src
+Check 'expected files: who edits them' "$(Editors 'webexposed/listing.html'), $(Editors 'webexposed/solo.html'), $(Editors "$w/pass.html")" 'lists-a lists-b, lists-a, '
+Check 'expected files: a platform''s own' (Editors 'webexposed/special.html') 'lists-b'
+Check 'expected files: with a query' (Editors 'webexposed/q.html?a=b') 'lists-b'
+Check 'expected files: a virtual test with and without its own' "$(Editors 'virtual/v/webexposed/listing.html'), $(Editors 'virtual/v/webexposed/solo.html')" 'lists-b, lists-a'
+$foo = [pscustomobject]@{ flag = 'Foo' }
+Check 'expected files: switches' ((Get-FeatureArgs $foo Own Bar) -join ' ') '--enable-blink-features=Foo,Bar --disable-blink-features=CSSAdditions,Other'
+Use-Stack lists-a, adds; Set-ExpectedEditors $src
+Check 'expected files: a patch held back doesn''t count' (Editors 'webexposed/listing.html') 'lists-a'
+$env:INCUBATOR_STACK = $null; Set-ExpectedEditors $src
+Check 'expected files: no list, no rule' (Editors 'webexposed/listing.html') ''
+Use-Stack lists-a, lists-b, adds; Add-Content "$root/stacked.json.patches/adds.patch" '+other'
+Check 'expected files: another version than was built' $(try { Set-ExpectedEditors $src } catch { 'refused' }) 'refused'
+Q -C $html add -A; Q -C $html commit -q -m lists; Q -C $html pull -q --rebase; Q -C $html push -q
+Use-Stack lists-a, lists-b, adds
+$prints = @{ Foo = 'interface FooEvent : Event'; Bar = 'interface BarEvent : Event'; Other = 'interface OtherEvent : Event' }
+Write-Text $env:FAKE_SCENARIO (@{
+  'wpt_internal/lists-a/good.html' = @{}; 'wpt_internal/lists-b/good.html' = @{}; 'wpt_internal/adds/good.html' = @{}
+  'webexposed/listing.html' = @{ names = $prints; file = @('Foo', 'Bar') }
+  'webexposed/solo.html' = @{ names = @{ Foo = $prints.Foo; Other = $prints.Other }; file = @('Foo') }
+  'webexposed/shaky.html' = @{ names = @{ Foo = $prints.Foo; Bar = $prints.Bar }; file = @('Foo', 'Bar'); on = 'FAIL PASS FAIL PASS FAIL PASS FAIL PASS PASS'; some = '4%' }
+  'webexposed/sometimes.html' = @{ names = @{ Bar = $prints.Bar; Other = $prints.Other }; file = @('Bar'); some = 'FAIL PASS'; own = 'PASS' }
+  'webexposed/plain.html' = @{ on = 'FAIL'; off = 'PASS'; own = 'PASS' }        # nobody edits its file: the stand-in refuses other switches
+  'webexposed/off-too.html' = @{ on = 'FAIL'; off = 'FAIL' }
+} | ConvertTo-Json -Depth 5)
+Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts" -ErrorAction SilentlyContinue
+function Check-Lists($what, $r) {
+  $item = { param($n, $t) $r[$n].regressions.items | Where-Object { $_.test -like "*/$t.html" } }
+  foreach ($n in 'lists-a', 'lists-b') {
+    $i = & $item $n 'listing'
+    Check "$what ${n}: passes with the features whose patches edit the file" "$($i.status) $($i.features -join ',')" 'known failure Bar,Foo'
+    Check "$what ${n}: names the patch whose names are missing" ($i.reason -match 'only Bar, Foo on.*have: OtherEvent, added by adds\.') $true
+  }
+  $i = & $item 'adds' 'listing'
+  Check "$what names added without editing the file still fail" "$($i.status) $($i.features -join ',') $($i.reason -match 'Also fails.*have: OtherEvent, added by adds\.')" 'failed Bar,Foo,Other True'
+  Check "$what one editor, tested by another patch" "$((& $item 'lists-b' 'solo').status) $((& $item 'lists-b' 'solo').features -join ',')" 'known failure Bar,Foo'
+  Check "$what one editor, tested by itself" "$((& $item 'lists-a' 'solo').status) $((& $item 'lists-a' 'solo').features -join ',')" 'known failure Foo'
+  $i = & $item 'lists-a' 'sometimes'
+  Check "$what passes only sometimes with them" "$($i.status) $($i.reason -match 'only some of the time with only Bar, Foo on')" 'failed True'
+  Check "$what other tests as before" "$((& $item 'adds' 'plain').status) $((& $item 'adds' 'plain').features) $((& $item 'adds' 'off-too').status)" 'known failure  known failure'
+}
+$got = @{}; foreach ($n in $files.Keys) { $got[$n] = & "$d/project-incubator/daily/gates.ps1" -Proposal $n -Repo $html -Chromium $src -Skip performance, memory }
+Check-Lists 'gates:' $got
+Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"; Remove-Item -Recurse -Force "$d/project-incubator/data/attempts"
+Run-Fast @($files.Keys)
+$got = @{}; foreach ($n in $files.Keys) { $got[$n] = Get-Content "$html/$n/patch/results.json" -Raw | ConvertFrom-Json -AsHashtable | ForEach-Object gates }
+Check-Lists 'fast:' $got
+$heads = @(Get-ChildItem "$d/project-incubator/data/attempts" -Recurse -Filter '*lists-a-Default-own*' | ForEach-Object { Get-Content $_ -TotalCount 1 | ConvertFrom-Json })
+Check 'fast: attempts say which features were on' ((@($heads | ForEach-Object { "[$($_.features -join ',')]" }) | Sort-Object) -join ' ') '[] [Bar,Foo] [Foo]'
+$i = $got['lists-a'].regressions.items | Where-Object test -like '*/shaky.html'
+Check 'fast: unsteady one has its switches too' "$($i.status) $($i.features -join ',')" 'unsteady Bar,Foo'
+# Plain Chromium always fails it, and so does the build with every feature off: neither may excuse it.
+& "$d/project-incubator/daily/repeat-flaky.ps1" -Proposal lists-a -Chromium $src -ProposalRepos $html -PlainTarget Plain -OutRoot "$root/repeat" -NoPush | Out-Host
+$i = (Get-Content "$html/lists-a/patch/results.json" -Raw | ConvertFrom-Json).gates.regressions.items | Where-Object test -like '*/shaky.html'
+Check 'repeat: never excused as flaky' "$($i.status) $($i.reason -match '4 of 100 with only Bar, Foo on')" 'unsteady True'
+$confirmed = @(& $entry @{ features = @('Bar', 'Foo') })
+foreach ($c in @(@('Bar', 'Foo'), 'flaky in Chromium'), @(@('Foo'), 'unsteady'), @(@(), 'unsteady')) {
+  $i = @(& $items); if ($c[0]) { $i[0].features = $c[0] }
+  Set-ConfirmedVerdicts $i 'one' 'v' 'Asan' 'r' $confirmed; Check "confirmed list, features $($c[0])" $i[0].status $c[1]
+}
+# A crash is still a crash when it also crashes with every proposal off.
+$i = @([ordered]@{ test = 'webexposed/listing.html'; status = 'failed'; signatures = @('CRASH: x'); features = @('Foo') })
+Set-RerunVerdicts $i @{ 'webexposed/listing.html' = @{ status = 'failed'; signatures = @('CRASH: x') } } @{ 'webexposed/listing.html' = @{ status = 'passed' } }
+Check 'expected files: a crash with the features off too' "$($i[0].status) $($i[0].recheck)" 'failed True'
+$env:INCUBATOR_STACK = $null
+
 # While a patch is being written, its version comes from its branch, and matches the file exported from it, also where
 # git's output isn't read as UTF-8, as on Windows.
 $encoding = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.Encoding]::Latin1

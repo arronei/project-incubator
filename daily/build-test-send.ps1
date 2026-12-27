@@ -62,6 +62,9 @@ $patches = @(foreach ($p in $list) {
 $revision = git -C $Chromium rev-parse --verify --quiet "$Base^{commit}"; if ($LASTEXITCODE) { throw "$Base isn't in $Chromium" }
 $record = [ordered]@{ started = $started.ToString('s') + 'Z'; chromium_revision = $revision; patches = $patches; tested = $tested; memory = [bool]$Memory }
 $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json"
+# For gates.ps1: what's built together.
+$stacked = [ordered]@{}; foreach ($p in $patches) { $stacked[$p.proposal] = @{ built = $p.patch_version; file = "$run/$($p.file)" } }
+$env:INCUBATOR_STACK = "$run/stack.json"; Save-Stack $env:INCUBATOR_STACK $stacked
 
 # What run_web_tests.py needs, content_shell included. blink_tests is this and the unit tests, which gates.ps1 doesn't run.
 $webTests = @(($env:INCUBATOR_TEST_TARGETS ? $env:INCUBATOR_TEST_TARGETS : 'blink_web_tests_support_data') -split '[,\s]+' | Where-Object { $_ })

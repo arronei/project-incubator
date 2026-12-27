@@ -93,6 +93,7 @@ function Read-Result($file) {
     foreach ($i in @($g.items | Where-Object { $_ })) {
       if ($i.test -isnot [string] -or $i.test -notmatch '^[^`<>{}\\\p{C}]{1,500}\z' -or $i.status -cnotin $statuses) { throw 'a test has a bad name or status' }
       if ("$($i.actual)" -notmatch '^[^`<>{}\[\]\\\p{C}]{0,200}\z') { throw "a test's result has characters it can't have" }
+      foreach ($f in @($i.features | Where-Object { $null -ne $_ })) { if ($f -isnot [string] -or $f -cnotmatch '^\w{1,100}\z') { throw 'a test has a bad feature name' } }
     }
     # A check can't pass with a test that counts against it.
     if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test', 'slower' })) { throw 'a check says it passed, but one of its tests didn''t' }
@@ -105,8 +106,10 @@ function Read-Result($file) {
       items = @($g.items | Where-Object { $_ } | ForEach-Object {
         # The log goes in a <pre>, where fill-readme.ps1 escapes everything.
         $log = "$($_.log)" -replace '[^\P{C}\n\t]'
-        [ordered]@{ test = $_.test; status = $_.status; expected = Get-Plain $_.expected 200; actual = $(if ($_.actual) { "$($_.actual)" }); reason = Get-Plain $_.reason 1000
-                    log = $(if ($log) { $log.Substring(0, [Math]::Min(8000, $log.Length)) }) } }) }
+        $item = [ordered]@{ test = $_.test; status = $_.status; expected = Get-Plain $_.expected 200; actual = $(if ($_.actual) { "$($_.actual)" }); reason = Get-Plain $_.reason 1000
+                    log = $(if ($log) { $log.Substring(0, [Math]::Min(8000, $log.Length)) }) }
+        if ($_.features) { $item.features = @($_.features) }   # the switches of its rerun (Set-SharedFeatures in flaky.ps1)
+        $item }) }
   }
   # Only a commit on main says which tests ran; anything else would set the page's spec and test marks from nowhere.
   if ($r.tested) { git -C $Repo merge-base --is-ancestor $r.tested origin/main 2>$null; if ($LASTEXITCODE) { $r.tested = $null } }
