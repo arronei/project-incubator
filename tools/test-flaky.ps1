@@ -576,6 +576,12 @@ Check 'version from the branch' ($gates.works.patch_version -ne (Get-PatchVersio
 Q -C $src format-patch -1 "--output=$root/two.patch" incubator/two
 Check 'same version once exported' $gates.works.patch_version (Get-PatchVersion "$root/two.patch")
 
+# A test variant with & reaches run_web_tests whole (on Windows vpython3 is a .cmd, run by cmd.exe, which splits at &).
+. "$inc/daily/web-tests.ps1"; Push-Location $src
+try { Start-TestRunner @('-t', 'Default', "--results-directory=$root/amp", "fast/pass.html?a=1&b=2") "$root/amp" | Out-Null } catch {}
+Pop-Location
+Check 'a test variant with & reaches run_web_tests whole' ((Get-Content "$env:FAKE_SCENARIO.log" -Tail 1 | ConvertFrom-Json) | Select-Object -Last 1) "fast/pass.html?a=1&b=2"
+
 if ($env:KEEP) { "kept $root" } else { Remove-Item -Recurse -Force $root }
 "$($script:count - $script:bad) of $($script:count) checks passed"
 exit [int]($script:bad -gt 0)

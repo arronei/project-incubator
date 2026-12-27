@@ -11,6 +11,9 @@ function Start-TestRunner([string[]]$arguments, [string]$dir) {
   # A browser left from an earlier run in this folder may still hold that run's log, so then use another name.
   $log = "$dir/run_web_tests.log"; Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
   if ((Test-Path $log) -or (Test-Path "$log.err")) { $log = "$dir/run_web_tests-$($t0.ToString('yyyyMMdd-HHmmss')).log" }
+  # On Windows vpython3 is a .bat, run by cmd.exe, which splits a test variant such as ?pointerType=mouse&preventDefault= at the
+  # &: quoted, it reaches run_web_tests whole. TODO: arronei: % still expands there; no test name has one yet.
+  $arguments = @($arguments | ForEach-Object { if ($IsWindows -and $_ -match '[&|<>^]') { "`"$_`"" } else { $_ } })
   $p = Start-Process vpython3 -ArgumentList (@('third_party/blink/tools/run_web_tests.py') + $arguments) -NoNewWindow -PassThru -ErrorAction Stop `
     -RedirectStandardOutput $log -RedirectStandardError "$log.err"
   # While it runs, note each test browser's flags: a browser that hangs on exit may no longer show them.
