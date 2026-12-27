@@ -36,7 +36,9 @@ $own = "wpt_internal/$Proposal"
 git -C $Chromium merge-base --is-ancestor "incubator/$Proposal" HEAD 2>$null
 $patchVersion = if ($PatchFile) { Get-PatchVersion $PatchFile } elseif ($LASTEXITCODE -eq 0) { Get-PatchTextVersion (Read-Git '-C', $Chromium, 'format-patch', '-1', '--stdout', "incubator/$Proposal") } else { Get-PatchVersion "$Repo/$Proposal/patch/$Proposal.patch" }
 $revision = git -C $Chromium merge-base HEAD origin/main   # the Chromium commit under the patches
+$OutputSince = (Get-Date).AddSeconds(-2)   # some file systems keep whole or even seconds
 Set-ExpectedEditors $Chromium -Base $revision   # what else is in a combined build: $INCUBATOR_STACK
+$regressionTests = @(Get-RegressionTests $Proposal $meta)
 $result = [ordered]@{}
 $chrome = Join-Path $Chromium 'out' 'Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
 function Gate($name, [scriptblock]$check) {
@@ -83,7 +85,7 @@ function WebTests([string]$target, [string[]]$paths) {
       Invoke-WebTests $target $dir $group.tests 'Own' '--num-retries=3' $group.features | Out-Null
       foreach ($i in Get-Items $dir) { $alone[$i.test] = $i; $ownDir[$i.test] = "$dir/layout-test-results" }
     }
-    Set-RerunVerdicts $others $off $alone "out/$target/layout-test-results" $ownDir "out/$target/feature-off/layout-test-results"
+    Set-RerunVerdicts $others $off $alone "out/$target/layout-test-results" $ownDir "out/$target/feature-off/layout-test-results" $Proposal
   }
   $listed = @($items | Where-Object { $_.listed -and $_.test -notlike "$own/*" })
   if ($listed) {
@@ -172,10 +174,10 @@ Stop-TestChrome $port $Chromium
   }
   # Linux builds ASan as a component build, where one media class is in two libraries: without this, every start fails.
   if ($IsLinux -and -not $env:ASAN_OPTIONS) { $env:ASAN_OPTIONS = 'detect_odr_violation=0:detect_leaks=0' }
-  Gate memory { WebTests Asan (@($own) + @($meta.regression_tests)) }
+  Gate memory { WebTests Asan (@($own) + $regressionTests) }
   Gate regressions {
-    if (-not $meta.regression_tests) { return @{ ok = $false; detail = 'patch.json lists no regression_tests' } }
-    WebTests Default @($meta.regression_tests)
+    if (-not $regressionTests) { return @{ ok = $false; detail = 'patch.json lists no regression_tests' } }
+    WebTests Default $regressionTests
   }
   Gate performance {
     if (-not $meta.perf_benchmarks) { return @{ ok = $false; detail = 'patch.json lists no perf_benchmarks' } }

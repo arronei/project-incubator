@@ -18,6 +18,7 @@ $rev = $env:INCUBATOR_BASE ?? (git -C $src rev-parse "HEAD~$Total"); if ($LASTEX
 . "$inc/daily/flaky.ps1"
 Set-ProposalFeatures $src
 Set-ExpectedEditors $src -Base $rev
+$OutputSince = (Get-Date).AddSeconds(-2)   # copies keep the time; some file systems keep only even seconds
 . "$inc/daily/web-tests.ps1"
 Enter-BatchJob $PSCommandPath   # nothing this batch starts outlives it
 . "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
@@ -36,7 +37,7 @@ $list = foreach ($n in $Names) {
       $m = if (Test-Path "$d\patch.json") { Get-Content "$d\patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
       if ($draft) { Merge-Draft $m (Get-Content $draft -Raw | ConvertFrom-Json -AsHashtable) ((Get-PatchVersion $cand) -eq (Get-PatchVersion "$d\$n.patch")) }
       [pscustomobject]@{ name = $n; repo = "D:\src\pub\$r"; family = $r -replace '-Additions$'; dir = $d; meta = $m
-                         prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @($m.regression_tests | Where-Object { $_ }); cand = $cand; draft = $draft
+                         prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @(Get-RegressionTests $n $m); cand = $cand; draft = $draft
                          version = $stacked[$n] ? $stacked[$n].built : (Get-PatchVersion $(if ($cand) { $cand } else { "$d\$n.patch" }))
                          published = $stacked[$n] ? $stacked[$n].published : (Get-PatchVersion "$d\$n.patch")}   # main's version then
       break
@@ -218,7 +219,7 @@ try {
           $split = "$OutRoot\$target-own-split\$($group.prefix)"
           foreach ($i in (Split-Results "$OutRoot\$target-off" $group.prefix $split $p $target 'own' $group.features)) { $own[$i.test] = $i; $ownDir[$i.test] = $split }
         }
-        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot\$target-on-split\$($p.name)" $ownDir "$OutRoot\$target-off-split\$($p.name)"
+        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot\$target-on-split\$($p.name)" $ownDir "$OutRoot\$target-off-split\$($p.name)" $p.name
       }
     }
     # Tests that Chromium lists as sometimes failing, and that didn't pass: four more runs each with the feature on and off.
@@ -326,6 +327,7 @@ foreach ($p in $list) {
       }
       $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
       $now = $finished
+      $meta.regression_tests = @(Get-RegressionTests $p.name $meta)   # what ran, also from the version on next-build
       $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local'
       if ($gates.works.total) { $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total } }
       if ($gates.works.ok) {
@@ -348,5 +350,17 @@ foreach ($p in $list) {
   # Said for every patch, also one that failed or was left out: the status page counts these lines.
   "=== published [$k/$Total] $($p.name) $(Get-Date -Format s)"
 }
+# Tests that a patch's code breaks with its feature off, and that it doesn't run yet.
+try {
+  $repos = $env:INCUBATOR_REPOS -split ';'
+  foreach ($repo in $repos) { git -C $repo pull -q --rebase --autostash }
+  $changed = @(Add-RegressionTests @($items.Values | ForEach-Object { $_ }) $repos)
+  foreach ($repo in $repos) {
+    $mine = @($changed | Where-Object { $_.StartsWith("$repo/") }); if (-not $mine) { continue }
+    git -C $repo commit -q -m "Regression tests that these patches break with their features off: $(@($mine | ForEach-Object { Split-Path (Split-Path (Split-Path $_)) -Leaf }) -join ', ')" -- $mine
+    for ($try = 1; $try -le 3; $try++) { git -C $repo pull -q --rebase --autostash; git -C $repo push -q; if (-not $LASTEXITCODE) { break } }
+    if ($LASTEXITCODE) { "Couldn't push the regression tests added in $repo" }
+  }
+} catch { "Couldn't add regression tests: $_" }
 Set-Health "Built on Chromium $short; checks done for $k of $Total patches"
 "=== done $(Get-Date -Format s)"

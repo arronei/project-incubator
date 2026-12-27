@@ -222,7 +222,10 @@ if (-not $DetectOnly) {
         Hold-Back $clash 'conflicts with another patch'
       }
       # For gates.ps1: what's in the build. A patch held back isn't, unless its last version that built is.
-      $entries = [ordered]@{}; foreach ($n in $names | Where-Object { $use[$_] }) { $entries[$n] = @{ built = Get-PatchVersion $use[$n]; file = $use[$n] } }
+      $entries = [ordered]@{}; foreach ($n in $names | Where-Object { $use[$_] }) {         # Its regression tests, when they run today.
+        $facts = "$(($ready | Where-Object name -eq $n).repo)/$n/patch/patch.json"
+        $tests = @(if (($Weekly -or $newBase -or $n -in $changedPatches) -and (Test-Path $facts)) { (Get-Content $facts -Raw | ConvertFrom-Json).regression_tests })
+        $entries[$n] = @{ built = Get-PatchVersion $use[$n]; file = $use[$n]; regression_tests = $tests } }
       $env:INCUBATOR_STACK = Join-Path $staging 'stack.json'; Save-Stack $env:INCUBATOR_STACK $entries
       $stack.state = if ($stack.conflicts) { 'conflicts' } else { 'ok' }
       $stack.note = "$(@($names | Where-Object { $use[$_] }).Count) patches applied together"
@@ -331,6 +334,8 @@ if (-not $DetectOnly) {
       & "$PSScriptRoot/save-results.ps1" -PatchDir $patchDir -Gates $p.gates -Revision $revision -Ran $now
       & "$PSScriptRoot/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
     }
+    # A patch whose code breaks a test with its feature off runs that test from now on.
+    Add-RegressionTests @($ready | ForEach-Object { $_.gates.memory.items; $_.gates.regressions.items } | Where-Object { $_ }) $ProposalRepos | Out-Null
     # Repeat the tests that were unsteady, on the build they were unsteady in, to see whether the patch is why.
     if (@($ready | Where-Object builds).Count) {
       try { & "$PSScriptRoot/repeat-flaky.ps1" -Chromium $Chromium -ProposalRepos $ProposalRepos -NoPush | Out-Host }

@@ -80,11 +80,14 @@ try {
   Check 'status page can follow it' ((Get-Content "$d/runs/steps.log") -replace ' \S+Z$' -join ',') 'STEP build START,STEP build END rc=0,STEP HTML/one START,STEP HTML/one END rc=0,STEP HTML/two START,STEP HTML/two END rc=0'
   if ($script:bad) { $out }
 
+  @{ flag = 'Featuretwo'; regression_tests = @('wpt_internal/one') } | ConvertTo-Json | Set-Content "$w/two/patch/patch.json"
   Next two broken
   $env:INCUBATOR_TEST_TARGETS = $null; Run '-NextBuild', '-DryRun', '-Memory'
   $record = Get-Content (Get-ChildItem "$d/runs/*/record.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
   Check 'dry run sends nothing' "$rc $((Sent).Count)" '0 2'
   Check 'next-build and the tree are recorded' "$($record.patches.from -join ' ') $($record.tree -eq (git -C $c rev-parse HEAD))" 'origin/next-build origin/next-build True'
+  $stack = Get-Content (Get-ChildItem "$d/runs/*/stack.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
+  Check 'the regression tests are main''s and next-build''s' "$($stack.one.regression_tests -join ',') $($stack.two.regression_tests -join ',')" 'old.html old.html,wpt_internal/one'
   Check 'ASan is built too' ((Get-Content "$d/builds.txt" -Raw) -match '-C out/Asan blink_web_tests_support_data') $true
   $env:INCUBATOR_TEST_TARGETS = 'content_shell'; Remove-Item "$d/builds.txt"; Run '-NextBuild', '-DryRun', '-Memory'; $env:INCUBATOR_TEST_TARGETS = $null
   $record = Get-Content (Get-ChildItem "$d/runs/*/record.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
