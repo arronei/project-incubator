@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T05:41:13Z",
+  "updated": "2026-12-27T06:00:54Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -7055,8 +7055,8 @@
         },
         "memory": {
           "ok": false,
-          "detail": "1199 tests ran as expected, 53 didn't: 52 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
-          "minutes": null
+          "detail": "1198 tests ran as expected (1169 passed, 29 didn't), 54 didn't: 52 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html, external/wpt/html/dom/render-blocking/tentative/module-stylesheet-link-error-blocks-until-response.html.",
+          "minutes": 24.3
         },
         "review": {
           "ok": true,
@@ -37986,9 +37986,9 @@
           "minutes": null
         },
         "memory": {
-          "ok": false,
-          "detail": "517 tests ran as expected, 44 didn't: 39 of them also fail without the feature. Unsteady: external/wpt/pointerevents/pointerevent_pointerId_scope.html, external/wpt/pointerevents/pointerevent_boundary_events_attributes_during_drag.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "518 tests ran as expected (487 passed, 31 didn't), 43 didn't: 39 of them also fail without the feature.",
+          "minutes": 13.2
         },
         "regressions": {
           "ok": true,
@@ -54747,9 +54747,9 @@
           "minutes": null
         },
         "memory": {
-          "ok": false,
-          "detail": "535 tests ran as expected, 29 didn't: 24 of them also fail without the feature. Unsteady: external/wpt/pointerevents/pointerevent-drag-interaction.html, external/wpt/css/cssom-view/cssom-geometryutils-connected-callback.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "538 tests ran as expected (526 passed, 12 didn't), 26 didn't: 23 of them also fail without the feature.",
+          "minutes": 12.6
         },
         "regressions": {
           "ok": true,
