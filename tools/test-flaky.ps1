@@ -298,7 +298,7 @@ Check 'fast: attempts pushed' (@(git -C "$d/project-incubator.git" ls-tree -r --
 $other = "$root/other"; Q clone -q "$d/pub/HTML-Additions.git" $other; Q -C $other config user.email t@example.com; Q -C $other config user.name t
 Add-Content "$other/three/patch/three.patch" '+from another computer'; Q -C $other commit -q -a -m newer
 $runner = "$d/pub/HTML-Additions/tools/run-tests.mjs"; $runnerBefore = Get-Content $runner -Raw
-Write-Text $runner ("import { execFileSync } from 'child_process'; execFileSync('git', ['-C', '$other', 'push', '-q', 'origin', 'HEAD:main']);`n" + $runnerBefore)
+Write-Text $runner ("import { execFileSync } from 'child_process'; execFileSync('git', ['-C', '$($other -replace '\\', '/')', 'push', '-q', 'origin', 'HEAD:main']);`n" + $runnerBefore)
 $ranBefore = "$((Get-Content "$d/pub/HTML-Additions/three/patch/results.json" -Raw | ConvertFrom-Json).gates.works.ran)"
 $out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names three -Total 2 -OutRoot "$root/fast" 2>&1 | Out-String
 Write-Text $runner $runnerBefore
