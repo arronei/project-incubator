@@ -86,6 +86,8 @@ FAMILIES = {'html': 'HTML', 'css': 'CSS', 'javascript': 'JavaScript'}
 
 IDENTITY = {**os.environ, **{f'GIT_{role}_{key}': value for role in ('AUTHOR', 'COMMITTER') for key, value in (
     ('NAME', 'Project Incubator'), ('EMAIL', 'incubator@localhost'), ('DATE', '2026-01-01T00:00:00Z'))}}
+# For `git am`, which stops without a committer on a computer that has no git name set. It takes the author from the patch.
+COMMITTER = {**os.environ, **{k: IDENTITY[k] for k in ('GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL')}}
 
 
 def git(*args, cwd=None, check=True, input=None, env=None):
@@ -172,7 +174,7 @@ def apply(tree, patches):
     if not patches:
         return
     r = subprocess.run([sys.executable, os.path.join(HERE, 'apply-patches.py'), *patches], cwd=tree, capture_output=True,
-                       text=True, encoding='utf-8', errors='replace')
+                       text=True, encoding='utf-8', errors='replace', env=COMMITTER)
     sys.stderr.write(r.stdout + r.stderr)
     if r.returncode:
         git('am', '--abort', cwd=tree, check=False)
@@ -186,7 +188,7 @@ def permit_switch(tree, patch):
         if r.returncode:
             sys.exit(f'{PERMITTED} couldn\'t be updated.')
     if git('status', '--porcelain', '--untracked-files=no', cwd=tree):
-        git('commit', '-q', '--amend', '--no-edit', '--no-verify', '-a', cwd=tree)
+        git('commit', '-q', '--amend', '--no-edit', '--no-verify', '-a', cwd=tree, env=COMMITTER)
 
 
 def full_tree(tmp, base, small, changed):
@@ -214,7 +216,7 @@ def rebase(args):
             name, email, date = git('log', '-1', '--format=%an%n%ae%n%aI', commit).split('\n')
             parent = git('commit-tree', full_tree(tmp, base, small, commit), '-p', parent, '-F', '-',
                          input=git('log', '-1', '--format=%B', commit) + '\n',
-                         env={**os.environ, 'GIT_AUTHOR_NAME': name, 'GIT_AUTHOR_EMAIL': email, 'GIT_AUTHOR_DATE': date})
+                         env={**COMMITTER, 'GIT_AUTHOR_NAME': name, 'GIT_AUTHOR_EMAIL': email, 'GIT_AUTHOR_DATE': date})
     print(parent)
 
 

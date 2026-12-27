@@ -83,7 +83,7 @@ try {
   $record = Get-Content (Get-ChildItem "$d/runs/*/record.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
   Check 'dry run sends nothing' "$rc $((Sent).Count)" '0 2'
   Check 'next-build and the tree are recorded' "$($record.patches.from -join ' ') $($record.tree -eq (git -C $c rev-parse HEAD))" 'origin/next-build origin/next-build True'
-  Check 'ASan is built too' ((Get-Content "$d/builds.txt" -Raw) -match '-C out/Asan blink_tests') $true
+  Check 'ASan is built too' ((Get-Content "$d/builds.txt" -Raw) -match '-C out/Asan blink_web_tests_support_data') $true
   git -C "$d/results" clean -qfd
   Run '-NextBuild'
   $two = Last two

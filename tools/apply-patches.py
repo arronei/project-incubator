@@ -42,12 +42,17 @@ def resolve_insertions(path):
 
 
 def apply(patch):
-    if git("-c", "merge.conflictStyle=diff3", "am", "-3", patch).returncode == 0:
+    am = git("-c", "merge.conflictStyle=diff3", "am", "-3", patch)
+    if am.returncode == 0:
         return True
     files = git("diff", "--name-only", "--diff-filter=U").stdout.split()
-    if not files or not all(resolve_insertions(f) for f in files):
+    if not files:
+        # run.ps1 and run-full3.ps1 look for these first words to know which patch to leave out.
+        print(f"{patch}: conflict needs a person, or git stopped for another reason:\n{(am.stderr or am.stdout).strip()}")
+        return False
+    if not all(resolve_insertions(f) for f in files):
         print(f"{patch}: conflict needs a person. Fix it and run `git am --continue`, "
-              f"or undo it with `git am --abort`.\nFiles: {', '.join(files) or 'see git status'}")
+              f"or undo it with `git am --abort`.\nFiles: {', '.join(files)}")
         return False
     git("add", *files)
     if git("-c", "core.editor=true", "am", "--continue").returncode != 0:

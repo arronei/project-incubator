@@ -63,6 +63,11 @@ git checkout -q "$one"
 before=$(git rev-parse HEAD)
 if python3 "$tool" make --base clash "$a" "$b" >/dev/null 2>&1; then echo "FAIL: real conflict was not stopped"; exit 1; fi
 [ "$(git rev-parse HEAD)" = "$before" ]; [ -z "$(git status --porcelain)" ]
+# A computer without a git name can stack too, and git's own message is shown when it stops for something else.
+git config --unset user.name; git config --unset user.email; git config user.useConfigOnly true
+[ "$(git rev-parse "$(GIT_CONFIG_GLOBAL=/dev/null python3 "$tool" make "$a" "$b" "$c" 2>/dev/null)^{tree}")" = "$(git rev-parse "$one^{tree}")" ]
+GIT_CONFIG_GLOBAL=/dev/null python3 "$(dirname "$tool")/apply-patches.py" "$a" 2>&1 | grep -q 'user.useConfigOnly\|no email was given'
+git am --abort 2>/dev/null || true
 echo edit >> other.cc
 if python3 "$tool" switch main >/dev/null 2>&1; then echo "FAIL: moved over an uncommitted change"; exit 1; fi
 grep -q edit other.cc

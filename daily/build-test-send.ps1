@@ -60,6 +60,8 @@ $revision = git -C $Chromium rev-parse --verify --quiet "$Base^{commit}"; if ($L
 $record = [ordered]@{ started = $started.ToString('s') + 'Z'; chromium_revision = $revision; patches = $patches; tested = $tested; memory = [bool]$Memory }
 $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json"
 
+# What run_web_tests.py needs, content_shell included. blink_tests is this and the unit tests, which gates.ps1 doesn't run.
+$webTests = 'blink_web_tests_support_data'
 $bad = @()
 Push-Location $Chromium
 try {
@@ -70,9 +72,9 @@ try {
     python3 "$tools/stack-tree.py" switch $record.tree | Out-Host; if ($LASTEXITCODE) { throw "Couldn't move the checkout" }
     $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json"
     # Nothing is sent when it doesn't build: with several patches together, only a person or Claude can say whose fault it is.
-    autoninja -C out/Default chrome blink_tests | Out-Host; if ($LASTEXITCODE) { throw "It doesn't build" }
+    autoninja -C out/Default chrome $webTests | Out-Host; if ($LASTEXITCODE) { throw "It doesn't build" }
   }
-  if ($Memory) { Step asan { autoninja -C out/Asan blink_tests | Out-Host; if ($LASTEXITCODE) { throw "The ASan build doesn't build" } } }
+  if ($Memory) { Step asan { autoninja -C out/Asan $webTests | Out-Host; if ($LASTEXITCODE) { throw "The ASan build doesn't build" } } }
   $skip = @('performance') + @(if (-not $Memory) { 'memory' })
   foreach ($p in $patches) {
     $name = "$($p.family)/$($p.proposal)"
