@@ -1,0 +1,1244 @@
+Webexposed listings on today's build (Default, Chromium 37b5b9c89f), one proposal feature on at a time, against every proposal feature off.
++ = a line only with that feature on, - = a line only with every feature off.
+
+== AstronomyHolidayMediaQueries (0 lines)
+== AutocurrentAttribute (3 lines)
+  global-interface-listing +     getter autoCurrent
+  global-interface-listing +     setter autoCurrent
+  element-instance-property-listing +     property autoCurrent
+== AutosaveAttribute (17 lines)
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     getter autosave
+  global-interface-listing +     method clearDraft
+  global-interface-listing +     setter autosave
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     setter onrestore
+  element-instance-property-listing +     property onrestore
+  element-instance-property-listing +     property autosave
+  element-instance-property-listing +     property clearDraft
+  element-instance-property-listing +     property onrestore
+== BuiltinCommands (0 lines)
+== CalmerEvents (0 lines)
+== ChartElement (27 lines)
+  global-interface-listing + interface HTMLAxisElement : HTMLElement
+  global-interface-listing + interface HTMLChartElement : HTMLElement
+  global-interface-listing +     getter horizontal
+  global-interface-listing +     getter stacked
+  global-interface-listing +     setter horizontal
+  global-interface-listing +     setter stacked
+  global-interface-listing + interface HTMLSeriesElement : HTMLElement
+  global-interface-listing +     setter type
+  global-interface-listing +     setter type
+  global-interface-listing +     getter type
+  global-interface-listing +     getter type
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter name
+  global-interface-listing +     setter name
+  element-instance-property-listing + html element axis
+  element-instance-property-listing + html element chart
+  element-instance-property-listing +     property horizontal
+  element-instance-property-listing +     property stacked
+  element-instance-property-listing + html element series
+  element-instance-property-listing +     property name
+  element-instance-property-listing +     property type
+  element-instance-property-listing +     property type
+== ClearableAttribute (9 lines)
+  global-interface-listing +     getter clearable
+  global-interface-listing +     setter clearable
+  global-interface-listing +     getter clearable
+  global-interface-listing +     setter clearable
+  global-interface-listing +     getter clearable
+  global-interface-listing +     setter clearable
+  element-instance-property-listing +     property clearable
+  element-instance-property-listing +     property clearable
+  element-instance-property-listing +     property clearable
+== CollectorElement (39 lines)
+  global-interface-listing + interface HTMLCollectorElement : HTMLElement
+  global-interface-listing +     getter formatter
+  global-interface-listing +     getter linked
+  global-interface-listing +     setter formatter
+  global-interface-listing +     setter linked
+  global-interface-listing +     getter labels
+  global-interface-listing +     getter required
+  global-interface-listing +     getter validationMessage
+  global-interface-listing +     getter validity
+  global-interface-listing +     getter willValidate
+  global-interface-listing +     method checkValidity
+  global-interface-listing +     method reportValidity
+  global-interface-listing +     method setCustomValidity
+  global-interface-listing +     setter required
+  global-interface-listing +     getter form
+  global-interface-listing +     getter value
+  global-interface-listing +     getter disabled
+  global-interface-listing +     setter disabled
+  global-interface-listing +     getter type
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter name
+  global-interface-listing +     setter name
+  element-instance-property-listing + html element collector
+  element-instance-property-listing +     property formatter
+  element-instance-property-listing +     property linked
+  element-instance-property-listing +     property checkValidity
+  element-instance-property-listing +     property form
+  element-instance-property-listing +     property labels
+  element-instance-property-listing +     property name
+  element-instance-property-listing +     property reportValidity
+  element-instance-property-listing +     property required
+  element-instance-property-listing +     property setCustomValidity
+  element-instance-property-listing +     property validationMessage
+  element-instance-property-listing +     property validity
+  element-instance-property-listing +     property value
+  element-instance-property-listing +     property willValidate
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing +     property type
+== ConfirmAttribute (38 lines)
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     getter confirmMessage
+  global-interface-listing +     setter confirmMessage
+  global-interface-listing +     getter confirmMessage
+  global-interface-listing +     setter confirmMessage
+  global-interface-listing +     getter confirmMessage
+  global-interface-listing +     setter confirmMessage
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     getter confirmMessage
+  global-interface-listing +     setter confirmMessage
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  element-instance-property-listing +     property onconfirm
+  element-instance-property-listing +     property ondecline
+  element-instance-property-listing +     property confirmMessage
+  element-instance-property-listing +     property confirmMessage
+  element-instance-property-listing +     property confirmMessage
+  element-instance-property-listing +     property confirmMessage
+  element-instance-property-listing +     property onconfirm
+  element-instance-property-listing +     property ondecline
+  event-handler-content-attributes +   assert_array_equals: HTML, SVG, and MathML should agree on global event handler content attributes lengths differ, expected array [] length 0, got ["onconfirm (html=true, svg=false, mathml=false)", "ondecline (html=true, svg=false, mathml=false)"] length 2
+  event-handler-content-attributes -   assert_array_equals: Event handler content attributes fired without an exposed IDL attribute (gate in HTMLElement::TriggersForAttributeName() or add to allowlist) lengths differ, expected array [] length 0, got ["ondormantchange"] length 1
+== CSSAdditions (18 lines)
+  global-interface-listing + interface CSSAPIRule : CSSRule
+  global-interface-listing + interface CSSParamErrorRule : CSSConditionRule
+  global-interface-listing + interface CSSParamRule : CSSConditionRule
+  global-interface-listing + interface CSSScriptRule : CSSRule
+  global-interface-listing +     getter display
+  global-interface-listing +     getter display
+  global-interface-listing +     getter href
+  global-interface-listing +     getter name
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     getter href
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter name
+== CSSConnectors (0 lines)
+== CSSEventState (0 lines)
+== CSSRevealedPseudoClass (0 lines)
+== DateMediaQueries (0 lines)
+== EnabledbyAttribute (19 lines)
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     getter enabledBy
+  global-interface-listing +     getter enabledByElement
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     setter enabledBy
+  global-interface-listing +     setter enabledByElement
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     setter ondormantchange
+  element-instance-property-listing +     property enabledBy
+  element-instance-property-listing +     property enabledByElement
+  element-instance-property-listing +     property ondormantchange
+  element-instance-property-listing +     property ondormantchange
+  event-handler-content-attributes passes with only this feature on (no output file); with every feature off it fails on ondormantchange
+== ExpiringStorage (0 lines)
+== ExternalQueries (18 lines)
+  global-interface-listing + interface CSSAPIRule : CSSRule
+  global-interface-listing + interface CSSParamErrorRule : CSSConditionRule
+  global-interface-listing + interface CSSParamRule : CSSConditionRule
+  global-interface-listing + interface CSSScriptRule : CSSRule
+  global-interface-listing +     getter display
+  global-interface-listing +     getter display
+  global-interface-listing +     getter href
+  global-interface-listing +     getter name
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     getter href
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter name
+== FieldErrorElement (12 lines)
+  global-interface-listing + interface HTMLFieldErrorElement : HTMLElement
+  global-interface-listing +     getter match
+  global-interface-listing +     setter match
+  global-interface-listing +     getter control
+  global-interface-listing +     getter htmlFor
+  global-interface-listing +     setter htmlFor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  element-instance-property-listing + html element fielderror
+  element-instance-property-listing +     property match
+  element-instance-property-listing +     property control
+  element-instance-property-listing +     property htmlFor
+== FitPriority (0 lines)
+== FormatAttribute (10 lines)
+  global-interface-listing +     getter displayFormat
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     setter displayFormat
+  global-interface-listing +     getter displayFormat
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     setter displayFormat
+  element-instance-property-listing +     property displayFormat
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing +     property displayFormat
+  element-instance-property-listing +     property formattedValue
+== FormatterAttribute (15 lines)
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     getter formatter
+  global-interface-listing +     setter formatter
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     getter formatter
+  global-interface-listing +     setter formatter
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     getter formatter
+  global-interface-listing +     setter formatter
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing +     property formatter
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing +     property formatter
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing +     property formatter
+== FormObjects (4 lines)
+  global-interface-listing +     method fillFrom
+  global-interface-listing +     method toObject
+  element-instance-property-listing +     property fillFrom
+  element-instance-property-listing +     property toObject
+== GridDecoration (0 lines)
+== HiddenVisually (0 lines)
+== HighlightAttribute (4 lines)
+  global-interface-listing +     getter highlight
+  global-interface-listing +     setter highlight
+  global-interface-listing +     getter highlightLanguages
+  element-instance-property-listing +     property highlight
+== HitArea (0 lines)
+== HTMLAdditions (544 lines)
+  global-interface-listing + interface BeforeFilterEvent : Event
+  global-interface-listing +     getter query
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     setter onreveal
+  global-interface-listing +     getter confirmMessage
+  global-interface-listing +     setter confirmMessage
+  global-interface-listing +     getter confirmMessage
+  global-interface-listing +     setter confirmMessage
+  global-interface-listing + interface HTMLAxisElement : HTMLElement
+  global-interface-listing + interface HTMLBranchElement : HTMLTreeItemElement
+  global-interface-listing +     getter items
+  global-interface-listing +     getter confirmMessage
+  global-interface-listing +     getter isToggle
+  global-interface-listing +     getter pressed
+  global-interface-listing +     getter toggleGroupName
+  global-interface-listing +     setter confirmMessage
+  global-interface-listing +     setter isToggle
+  global-interface-listing +     setter pressed
+  global-interface-listing +     setter toggleGroupName
+  global-interface-listing + interface HTMLChartElement : HTMLElement
+  global-interface-listing +     getter horizontal
+  global-interface-listing +     getter stacked
+  global-interface-listing +     setter horizontal
+  global-interface-listing +     setter stacked
+  global-interface-listing + interface HTMLCollectorElement : HTMLElement
+  global-interface-listing +     getter formatter
+  global-interface-listing +     getter linked
+  global-interface-listing +     setter formatter
+  global-interface-listing +     setter linked
+  global-interface-listing +     getter displayFormat
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     setter displayFormat
+  global-interface-listing +     getter open
+  global-interface-listing +     setter open
+  global-interface-listing +     getter activatesElement
+  global-interface-listing +     getter autoCurrent
+  global-interface-listing +     getter bindAttrs
+  global-interface-listing +     getter enabledBy
+  global-interface-listing +     getter enabledByElement
+  global-interface-listing +     getter highlight
+  global-interface-listing +     getter lineNumbers
+  global-interface-listing +     getter lineStart
+  global-interface-listing +     getter markLines
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     getter openable
+  global-interface-listing +     getter openableGroup
+  global-interface-listing +     getter scrollSync
+  global-interface-listing +     getter scrollSyncAxis
+  global-interface-listing +     getter scrollSyncMode
+  global-interface-listing +     getter template
+  global-interface-listing +     getter templateElement
+  global-interface-listing +     getter templateKey
+  global-interface-listing +     method closeOpenable
+  global-interface-listing +     method openOpenable
+  global-interface-listing +     method toggleOpenable
+  global-interface-listing +     setter activatesElement
+  global-interface-listing +     setter autoCurrent
+  global-interface-listing +     setter bindAttrs
+  global-interface-listing +     setter enabledBy
+  global-interface-listing +     setter enabledByElement
+  global-interface-listing +     setter highlight
+  global-interface-listing +     setter lineNumbers
+  global-interface-listing +     setter lineStart
+  global-interface-listing +     setter markLines
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     setter onreveal
+  global-interface-listing +     setter openable
+  global-interface-listing +     setter openableGroup
+  global-interface-listing +     setter scrollSync
+  global-interface-listing +     setter scrollSyncAxis
+  global-interface-listing +     setter scrollSyncMode
+  global-interface-listing +     setter template
+  global-interface-listing +     setter templateElement
+  global-interface-listing +     setter templateKey
+  global-interface-listing + interface HTMLFieldErrorElement : HTMLElement
+  global-interface-listing +     getter match
+  global-interface-listing +     setter match
+  global-interface-listing +     getter autosave
+  global-interface-listing +     getter singleSubmit
+  global-interface-listing +     getter submitting
+  global-interface-listing +     method clearDraft
+  global-interface-listing +     setter autosave
+  global-interface-listing +     setter singleSubmit
+  global-interface-listing +     getter poster
+  global-interface-listing +     setter poster
+  global-interface-listing + interface HTMLIncludeElement : HTMLElement
+  global-interface-listing +     getter unsafe
+  global-interface-listing +     setter unsafe
+  global-interface-listing +     getter clearable
+  global-interface-listing +     getter confirmMessage
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     getter formatter
+  global-interface-listing +     getter link
+  global-interface-listing +     getter matchValue
+  global-interface-listing +     getter matchValueElement
+  global-interface-listing +     getter mirror
+  global-interface-listing +     getter relationFor
+  global-interface-listing +     getter reveal
+  global-interface-listing +     getter revealed
+  global-interface-listing +     setter clearable
+  global-interface-listing +     setter confirmMessage
+  global-interface-listing +     setter formatter
+  global-interface-listing +     setter link
+  global-interface-listing +     setter matchValue
+  global-interface-listing +     setter matchValueElement
+  global-interface-listing +     setter mirror
+  global-interface-listing +     setter relationFor
+  global-interface-listing +     setter reveal
+  global-interface-listing +     setter revealed
+  global-interface-listing +     getter control
+  global-interface-listing + interface HTMLLeafElement : HTMLTreeItemElement
+  global-interface-listing +     getter loading
+  global-interface-listing +     setter loading
+  global-interface-listing +     getter loading
+  global-interface-listing +     getter poster
+  global-interface-listing +     setter loading
+  global-interface-listing +     setter poster
+  global-interface-listing +     getter clearable
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     getter formatter
+  global-interface-listing +     getter link
+  global-interface-listing +     setter clearable
+  global-interface-listing +     setter formatter
+  global-interface-listing +     setter link
+  global-interface-listing + interface HTMLSelectFilterElement : HTMLElement
+  global-interface-listing +     getter clearable
+  global-interface-listing +     getter matchType
+  global-interface-listing +     getter placeholder
+  global-interface-listing +     setter clearable
+  global-interface-listing +     setter matchType
+  global-interface-listing +     setter placeholder
+  global-interface-listing +     getter multipleTemplateElement
+  global-interface-listing +     setter multipleTemplateElement
+  global-interface-listing + interface HTMLSeriesElement : HTMLElement
+  global-interface-listing +     getter blocking
+  global-interface-listing +     setter blocking
+  global-interface-listing +     getter labels
+  global-interface-listing + interface HTMLSwitchElement : HTMLElement
+  global-interface-listing +     getter checked
+  global-interface-listing +     getter defaultChecked
+  global-interface-listing +     getter labels
+  global-interface-listing +     getter validationMessage
+  global-interface-listing +     getter validity
+  global-interface-listing +     getter willValidate
+  global-interface-listing +     method checkValidity
+  global-interface-listing +     method reportValidity
+  global-interface-listing +     method setCustomValidity
+  global-interface-listing +     setter checked
+  global-interface-listing +     setter defaultChecked
+  global-interface-listing + interface HTMLSwitchSideElement : HTMLElement
+  global-interface-listing + interface HTMLSwitchThumbElement : HTMLElement
+  global-interface-listing + interface HTMLTabElement : HTMLElement
+  global-interface-listing +     getter htmlFor
+  global-interface-listing +     getter panel
+  global-interface-listing +     setter htmlFor
+  global-interface-listing + interface HTMLTabPanelElement : HTMLElement
+  global-interface-listing +     getter tab
+  global-interface-listing + interface HTMLTabStripElement : HTMLElement
+  global-interface-listing + interface HTMLTabsElement : HTMLElement
+  global-interface-listing +     getter activePanel
+  global-interface-listing +     getter panels
+  global-interface-listing +     getter selectedTab
+  global-interface-listing +     getter tabs
+  global-interface-listing +     method select
+  global-interface-listing +     setter activation
+  global-interface-listing +     setter selectedIndex
+  global-interface-listing +     getter htmlFor
+  global-interface-listing +     getter json
+  global-interface-listing +     setter htmlFor
+  global-interface-listing +     setter json
+  global-interface-listing +     getter clearable
+  global-interface-listing +     getter form
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     getter formatter
+  global-interface-listing +     getter labels
+  global-interface-listing +     getter minLength
+  global-interface-listing +     getter placeholder
+  global-interface-listing +     getter required
+  global-interface-listing +     getter selectionDirection
+  global-interface-listing +     getter validationMessage
+  global-interface-listing +     getter validity
+  global-interface-listing +     getter willValidate
+  global-interface-listing +     method checkValidity
+  global-interface-listing +     method reportValidity
+  global-interface-listing +     method select
+  global-interface-listing +     method setCustomValidity
+  global-interface-listing +     method setRangeText
+  global-interface-listing +     method setSelectionRange
+  global-interface-listing +     setter clearable
+  global-interface-listing +     setter formatter
+  global-interface-listing +     setter minLength
+  global-interface-listing +     setter placeholder
+  global-interface-listing +     setter required
+  global-interface-listing +     setter selectionDirection
+  global-interface-listing +     setter selectionEnd
+  global-interface-listing +     setter selectionStart
+  global-interface-listing +     getter displayFormat
+  global-interface-listing +     getter formattedValue
+  global-interface-listing +     setter displayFormat
+  global-interface-listing + interface HTMLToolbarElement : HTMLElement
+  global-interface-listing +     getter disabled
+  global-interface-listing +     getter htmlFor
+  global-interface-listing +     getter overflow
+  global-interface-listing +     setter disabled
+  global-interface-listing +     setter htmlFor
+  global-interface-listing +     setter orientation
+  global-interface-listing +     setter overflow
+  global-interface-listing + interface HTMLTreeElement : HTMLElement
+  global-interface-listing +     getter activeItem
+  global-interface-listing +     getter items
+  global-interface-listing +     method collapseAll
+  global-interface-listing +     method expandAll
+  global-interface-listing + interface HTMLTreeItemElement : HTMLElement
+  global-interface-listing +     getter disabled
+  global-interface-listing +     getter level
+  global-interface-listing +     getter parentItem
+  global-interface-listing +     setter disabled
+  global-interface-listing +     getter placeholder
+  global-interface-listing +     getter poster
+  global-interface-listing +     setter placeholder
+  global-interface-listing +     setter poster
+  global-interface-listing +     setter name
+  global-interface-listing +     getter loading
+  global-interface-listing +     getter placeholder
+  global-interface-listing +     setter loading
+  global-interface-listing +     setter name
+  global-interface-listing +     setter placeholder
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     setter onreveal
+  global-interface-listing +     method reload
+  global-interface-listing +     getter disabled
+  global-interface-listing +     getter form
+  global-interface-listing +     setter disabled
+  global-interface-listing +     getter activation
+  global-interface-listing +     setter data
+  global-interface-listing +     getter value
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     setter onreveal
+  global-interface-listing +     getter value
+  global-interface-listing +     setter value
+  global-interface-listing +     getter value
+  global-interface-listing +     setter value
+  global-interface-listing +     setter type
+  global-interface-listing +     getter disabled
+  global-interface-listing +     setter disabled
+  global-interface-listing +     setter type
+  global-interface-listing +     getter disabled
+  global-interface-listing +     setter disabled
+  global-interface-listing +     getter selectionEnd
+  global-interface-listing +     getter selectionStart
+  global-interface-listing +     getter name
+  global-interface-listing +     getter type
+  global-interface-listing +     getter valueMismatch
+  global-interface-listing +     getter selected
+  global-interface-listing +     setter selected
+  global-interface-listing +     getter selectedIndex
+  global-interface-listing +     method waitUntil
+  global-interface-listing +     getter type
+  global-interface-listing +     getter name
+  global-interface-listing +     getter type
+  global-interface-listing +     getter data
+  global-interface-listing +     setter orientation
+  global-interface-listing +     getter type
+  global-interface-listing +     getter orientation
+  global-interface-listing +     getter orientation
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter active
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter src
+  global-interface-listing +     method constructor
+  global-interface-listing +     setter src
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter highlightLanguages
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter name
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onconfirm
+  global-interface-listing +     getter ondecline
+  global-interface-listing +     getter ondormantchange
+  global-interface-listing +     getter onrestore
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter name
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onconfirm
+  global-interface-listing +     setter ondecline
+  global-interface-listing +     setter ondormantchange
+  global-interface-listing +     setter onrestore
+  global-interface-listing +     setter onreveal
+  element-instance-property-listing +     property activatesElement
+  element-instance-property-listing +     property autoCurrent
+  element-instance-property-listing +     property bindAttrs
+  element-instance-property-listing +     property closeOpenable
+  element-instance-property-listing +     property enabledBy
+  element-instance-property-listing +     property enabledByElement
+  element-instance-property-listing +     property highlight
+  element-instance-property-listing +     property lineNumbers
+  element-instance-property-listing +     property lineStart
+  element-instance-property-listing +     property markLines
+  element-instance-property-listing +     property onbeforereveal
+  element-instance-property-listing +     property onconfirm
+  element-instance-property-listing +     property ondecline
+  element-instance-property-listing +     property ondormantchange
+  element-instance-property-listing +     property onrestore
+  element-instance-property-listing +     property onreveal
+  element-instance-property-listing +     property openOpenable
+  element-instance-property-listing +     property openable
+  element-instance-property-listing +     property openableGroup
+  element-instance-property-listing +     property scrollSync
+  element-instance-property-listing +     property scrollSyncAxis
+  element-instance-property-listing +     property scrollSyncMode
+  element-instance-property-listing +     property template
+  element-instance-property-listing +     property templateElement
+  element-instance-property-listing +     property templateKey
+  element-instance-property-listing +     property toggleOpenable
+  element-instance-property-listing +     property confirmMessage
+  element-instance-property-listing +     property confirmMessage
+  element-instance-property-listing + html element axis
+  element-instance-property-listing + html element branch
+  element-instance-property-listing +     property items
+  element-instance-property-listing +     property level
+  element-instance-property-listing +     property parentItem
+  element-instance-property-listing +     property confirmMessage
+  element-instance-property-listing +     property isToggle
+  element-instance-property-listing +     property pressed
+  element-instance-property-listing +     property toggleGroupName
+  element-instance-property-listing + html element chart
+  element-instance-property-listing +     property horizontal
+  element-instance-property-listing +     property stacked
+  element-instance-property-listing + html element collector
+  element-instance-property-listing +     property formatter
+  element-instance-property-listing +     property linked
+  element-instance-property-listing +     property displayFormat
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing +     property open
+  element-instance-property-listing + html element fielderror
+  element-instance-property-listing +     property match
+  element-instance-property-listing +     property autosave
+  element-instance-property-listing +     property clearDraft
+  element-instance-property-listing +     property singleSubmit
+  element-instance-property-listing +     property submitting
+  element-instance-property-listing +     property poster
+  element-instance-property-listing + html element include
+  element-instance-property-listing +     property unsafe
+  element-instance-property-listing +     property clearable
+  element-instance-property-listing +     property confirmMessage
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing +     property formatter
+  element-instance-property-listing +     property link
+  element-instance-property-listing +     property matchValue
+  element-instance-property-listing +     property matchValueElement
+  element-instance-property-listing +     property mirror
+  element-instance-property-listing +     property relationFor
+  element-instance-property-listing +     property reveal
+  element-instance-property-listing +     property revealed
+  element-instance-property-listing +     property control
+  element-instance-property-listing + html element leaf
+  element-instance-property-listing +     property level
+  element-instance-property-listing +     property parentItem
+  element-instance-property-listing + html element note
+  element-instance-property-listing + html element notes
+  element-instance-property-listing +     property loading
+  element-instance-property-listing +     property poster
+  element-instance-property-listing + html element off
+  element-instance-property-listing + html element on
+  element-instance-property-listing +     property clearable
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing +     property formatter
+  element-instance-property-listing +     property link
+  element-instance-property-listing +     property multipleTemplateElement
+  element-instance-property-listing + html element selectfilter
+  element-instance-property-listing +     property clearable
+  element-instance-property-listing +     property labels
+  element-instance-property-listing +     property matchType
+  element-instance-property-listing +     property placeholder
+  element-instance-property-listing +     property value
+  element-instance-property-listing + html element series
+  element-instance-property-listing +     property name
+  element-instance-property-listing +     property blocking
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing + html element switch
+  element-instance-property-listing +     property checkValidity
+  element-instance-property-listing +     property checked
+  element-instance-property-listing +     property defaultChecked
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing +     property form
+  element-instance-property-listing +     property labels
+  element-instance-property-listing +     property name
+  element-instance-property-listing +     property reportValidity
+  element-instance-property-listing +     property setCustomValidity
+  element-instance-property-listing +     property validationMessage
+  element-instance-property-listing +     property validity
+  element-instance-property-listing +     property value
+  element-instance-property-listing +     property willValidate
+  element-instance-property-listing + html element tab
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing +     property htmlFor
+  element-instance-property-listing +     property panel
+  element-instance-property-listing +     property selected
+  element-instance-property-listing + html element tabpanel
+  element-instance-property-listing +     property active
+  element-instance-property-listing +     property tab
+  element-instance-property-listing + html element tabpanels
+  element-instance-property-listing + html element tabs
+  element-instance-property-listing +     property activation
+  element-instance-property-listing +     property activePanel
+  element-instance-property-listing +     property panels
+  element-instance-property-listing +     property select
+  element-instance-property-listing +     property selectedIndex
+  element-instance-property-listing +     property selectedTab
+  element-instance-property-listing +     property tabs
+  element-instance-property-listing + html element tabstrip
+  element-instance-property-listing +     property orientation
+  element-instance-property-listing +     property data
+  element-instance-property-listing +     property htmlFor
+  element-instance-property-listing +     property json
+  element-instance-property-listing +     property reload
+  element-instance-property-listing +     property checkValidity
+  element-instance-property-listing +     property clearable
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing +     property form
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing +     property formatter
+  element-instance-property-listing +     property labels
+  element-instance-property-listing +     property minLength
+  element-instance-property-listing +     property name
+  element-instance-property-listing +     property placeholder
+  element-instance-property-listing +     property reportValidity
+  element-instance-property-listing +     property required
+  element-instance-property-listing +     property select
+  element-instance-property-listing +     property selectionDirection
+  element-instance-property-listing +     property selectionEnd
+  element-instance-property-listing +     property selectionStart
+  element-instance-property-listing +     property setCustomValidity
+  element-instance-property-listing +     property setRangeText
+  element-instance-property-listing +     property setSelectionRange
+  element-instance-property-listing +     property validationMessage
+  element-instance-property-listing +     property validity
+  element-instance-property-listing +     property value
+  element-instance-property-listing +     property willValidate
+  element-instance-property-listing + html element thumb
+  element-instance-property-listing +     property displayFormat
+  element-instance-property-listing +     property formattedValue
+  element-instance-property-listing + html element toolbar
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing +     property htmlFor
+  element-instance-property-listing +     property orientation
+  element-instance-property-listing +     property overflow
+  element-instance-property-listing +     property LOADING
+  element-instance-property-listing + html element tree
+  element-instance-property-listing +     property activeItem
+  element-instance-property-listing +     property collapseAll
+  element-instance-property-listing +     property expandAll
+  element-instance-property-listing +     property items
+  element-instance-property-listing +     property loading
+  element-instance-property-listing +     property placeholder
+  element-instance-property-listing +     property poster
+  element-instance-property-listing +     property src
+  element-instance-property-listing +     property onbeforereveal
+  element-instance-property-listing +     property onconfirm
+  element-instance-property-listing +     property ondecline
+  element-instance-property-listing +     property ondormantchange
+  element-instance-property-listing +     property onrestore
+  element-instance-property-listing +     property onreveal
+  element-instance-property-listing +     property type
+  element-instance-property-listing +     property type
+  element-instance-property-listing +     property type
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing +     property type
+  event-handler-content-attributes +   assert_array_equals: HTML, SVG, and MathML should agree on global event handler content attributes lengths differ, expected array [] length 0, got ["onbeforereveal (html=true, svg=false, mathml=false)", "onconfirm (html=true, svg=false, mathml=false)", "ondecline (html=true, svg=false, mathml=false)", "onreveal (html=true, svg=false, mathml=false)"] length 4
+  event-handler-content-attributes -   assert_array_equals: Event handler content attributes fired without an exposed IDL attribute (gate in HTMLElement::TriggersForAttributeName() or add to allowlist) lengths differ, expected array [] length 0, got ["ondormantchange"] length 1
+== IframePoster (15 lines)
+  global-interface-listing +     getter poster
+  global-interface-listing +     setter poster
+  global-interface-listing +     getter loading
+  global-interface-listing +     getter poster
+  global-interface-listing +     setter loading
+  global-interface-listing +     setter poster
+  global-interface-listing +     getter poster
+  global-interface-listing +     setter poster
+  global-interface-listing +     getter loading
+  global-interface-listing +     setter loading
+  element-instance-property-listing +     property poster
+  element-instance-property-listing +     property poster
+  element-instance-property-listing +     property LOADING
+  element-instance-property-listing +     property loading
+  element-instance-property-listing +     property poster
+== ImageFallback (0 lines)
+== ImagePlaceholderAttribute (8 lines)
+  global-interface-listing +     getter placeholder
+  global-interface-listing +     setter placeholder
+  global-interface-listing +     getter placeholder
+  global-interface-listing +     setter placeholder
+  global-interface-listing +     getter placeholder
+  global-interface-listing +     setter placeholder
+  element-instance-property-listing +     property placeholder
+  element-instance-property-listing +     property placeholder
+== ImageRenderingFilters (0 lines)
+== IncludeElement (16 lines)
+  global-interface-listing + interface HTMLIncludeElement : HTMLElement
+  global-interface-listing +     getter unsafe
+  global-interface-listing +     setter unsafe
+  global-interface-listing +     getter blocking
+  global-interface-listing +     setter blocking
+  global-interface-listing +     getter loading
+  global-interface-listing +     setter loading
+  global-interface-listing +     getter src
+  global-interface-listing +     setter src
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  element-instance-property-listing + html element include
+  element-instance-property-listing +     property unsafe
+  element-instance-property-listing +     property blocking
+  element-instance-property-listing +     property loading
+  element-instance-property-listing +     property src
+== JavaScriptAdditions (22 lines)
+  global-interface-listing +     method watchSelector
+  global-interface-listing +     method watchSelector
+  global-interface-listing +     method fillFrom
+  global-interface-listing +     method toObject
+  global-interface-listing + interface SelectorObserver
+  global-interface-listing +     method unobserve
+  global-interface-listing + interface SelectorObserverEntry
+  global-interface-listing +     getter matches
+  global-interface-listing +     getter selector
+  global-interface-listing +     attribute @@unscopables
+  global-interface-listing +     method watchSelector
+  global-interface-listing +     getter target
+  global-interface-listing +     method disconnect
+  global-interface-listing +     method observe
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  element-instance-property-listing +     property watchSelector
+  element-instance-property-listing +     property fillFrom
+  element-instance-property-listing +     property toObject
+  element-instance-property-listing +     property watchSelector
+== JsonEnctype (0 lines)
+== JsonTemplates (20 lines)
+  global-interface-listing +     getter bindAttrs
+  global-interface-listing +     getter template
+  global-interface-listing +     getter templateElement
+  global-interface-listing +     getter templateKey
+  global-interface-listing +     setter bindAttrs
+  global-interface-listing +     setter template
+  global-interface-listing +     setter templateElement
+  global-interface-listing +     setter templateKey
+  global-interface-listing +     getter json
+  global-interface-listing +     setter json
+  global-interface-listing +     method reload
+  global-interface-listing +     setter data
+  global-interface-listing +     getter data
+  element-instance-property-listing +     property bindAttrs
+  element-instance-property-listing +     property template
+  element-instance-property-listing +     property templateElement
+  element-instance-property-listing +     property templateKey
+  element-instance-property-listing +     property data
+  element-instance-property-listing +     property json
+  element-instance-property-listing +     property reload
+== LineCountQueries (0 lines)
+== LineNumbers (9 lines)
+  global-interface-listing +     getter lineNumbers
+  global-interface-listing +     getter lineStart
+  global-interface-listing +     getter markLines
+  global-interface-listing +     setter lineNumbers
+  global-interface-listing +     setter lineStart
+  global-interface-listing +     setter markLines
+  element-instance-property-listing +     property lineNumbers
+  element-instance-property-listing +     property lineStart
+  element-instance-property-listing +     property markLines
+== LinkDelegation (3 lines)
+  global-interface-listing +     getter activatesElement
+  global-interface-listing +     setter activatesElement
+  element-instance-property-listing +     property activatesElement
+== LinkedFormControls (6 lines)
+  global-interface-listing +     getter link
+  global-interface-listing +     setter link
+  global-interface-listing +     getter link
+  global-interface-listing +     setter link
+  element-instance-property-listing +     property link
+  element-instance-property-listing +     property link
+== MatchValueAttribute (7 lines)
+  global-interface-listing +     getter matchValue
+  global-interface-listing +     getter matchValueElement
+  global-interface-listing +     setter matchValue
+  global-interface-listing +     setter matchValueElement
+  global-interface-listing +     getter valueMismatch
+  element-instance-property-listing +     property matchValue
+  element-instance-property-listing +     property matchValueElement
+== NativePickerSize (0 lines)
+== NoteElement (2 lines)
+  element-instance-property-listing + html element note
+  element-instance-property-listing + html element notes
+== NotePresentations (0 lines)
+== OpenableAttribute (12 lines)
+  global-interface-listing +     getter openable
+  global-interface-listing +     getter openableGroup
+  global-interface-listing +     method closeOpenable
+  global-interface-listing +     method openOpenable
+  global-interface-listing +     method toggleOpenable
+  global-interface-listing +     setter openable
+  global-interface-listing +     setter openableGroup
+  element-instance-property-listing +     property closeOpenable
+  element-instance-property-listing +     property openOpenable
+  element-instance-property-listing +     property openable
+  element-instance-property-listing +     property openableGroup
+  element-instance-property-listing +     property toggleOpenable
+== OutlineRadius (0 lines)
+== PendingForms (6 lines)
+  global-interface-listing +     getter singleSubmit
+  global-interface-listing +     getter submitting
+  global-interface-listing +     setter singleSubmit
+  global-interface-listing +     method waitUntil
+  element-instance-property-listing +     property singleSubmit
+  element-instance-property-listing +     property submitting
+== PointerAnchor (0 lines)
+== PositionAvoid (0 lines)
+== RatingInput (0 lines)
+== RelationAttribute (6 lines)
+  global-interface-listing +     getter mirror
+  global-interface-listing +     getter relationFor
+  global-interface-listing +     setter mirror
+  global-interface-listing +     setter relationFor
+  element-instance-property-listing +     property mirror
+  element-instance-property-listing +     property relationFor
+== RelativeZIndex (0 lines)
+== RevealAttribute (32 lines)
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onreveal
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onreveal
+  global-interface-listing +     getter reveal
+  global-interface-listing +     getter revealed
+  global-interface-listing +     setter reveal
+  global-interface-listing +     setter revealed
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onreveal
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onreveal
+  global-interface-listing +     getter onbeforereveal
+  global-interface-listing +     getter onreveal
+  global-interface-listing +     setter onbeforereveal
+  global-interface-listing +     setter onreveal
+  element-instance-property-listing +     property onbeforereveal
+  element-instance-property-listing +     property onreveal
+  element-instance-property-listing +     property reveal
+  element-instance-property-listing +     property revealed
+  element-instance-property-listing +     property onbeforereveal
+  element-instance-property-listing +     property onreveal
+  event-handler-content-attributes +   assert_array_equals: HTML, SVG, and MathML should agree on global event handler content attributes lengths differ, expected array [] length 0, got ["onbeforereveal (html=true, svg=false, mathml=false)", "onreveal (html=true, svg=false, mathml=false)"] length 2
+  event-handler-content-attributes -   assert_array_equals: Event handler content attributes fired without an exposed IDL attribute (gate in HTMLElement::TriggersForAttributeName() or add to allowlist) lengths differ, expected array [] length 0, got ["ondormantchange"] length 1
+== ScrollSync (0 lines)
+== ScrollsyncAttribute (9 lines)
+  global-interface-listing +     getter scrollSync
+  global-interface-listing +     getter scrollSyncAxis
+  global-interface-listing +     getter scrollSyncMode
+  global-interface-listing +     setter scrollSync
+  global-interface-listing +     setter scrollSyncAxis
+  global-interface-listing +     setter scrollSyncMode
+  element-instance-property-listing +     property scrollSync
+  element-instance-property-listing +     property scrollSyncAxis
+  element-instance-property-listing +     property scrollSyncMode
+== SelectFilterElement (40 lines)
+  global-interface-listing + interface BeforeFilterEvent : Event
+  global-interface-listing +     getter query
+  global-interface-listing + interface HTMLSelectFilterElement : HTMLElement
+  global-interface-listing +     getter clearable
+  global-interface-listing +     getter matchType
+  global-interface-listing +     setter clearable
+  global-interface-listing +     setter matchType
+  global-interface-listing +     getter labels
+  global-interface-listing +     getter minLength
+  global-interface-listing +     getter placeholder
+  global-interface-listing +     getter selectionDirection
+  global-interface-listing +     method select
+  global-interface-listing +     method setRangeText
+  global-interface-listing +     method setSelectionRange
+  global-interface-listing +     setter minLength
+  global-interface-listing +     setter placeholder
+  global-interface-listing +     setter selectionDirection
+  global-interface-listing +     setter selectionEnd
+  global-interface-listing +     setter selectionStart
+  global-interface-listing +     getter value
+  global-interface-listing +     setter value
+  global-interface-listing +     getter selectionEnd
+  global-interface-listing +     getter selectionStart
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  element-instance-property-listing + html element selectfilter
+  element-instance-property-listing +     property clearable
+  element-instance-property-listing +     property matchType
+  element-instance-property-listing +     property labels
+  element-instance-property-listing +     property minLength
+  element-instance-property-listing +     property placeholder
+  element-instance-property-listing +     property select
+  element-instance-property-listing +     property selectionDirection
+  element-instance-property-listing +     property selectionEnd
+  element-instance-property-listing +     property selectionStart
+  element-instance-property-listing +     property setRangeText
+  element-instance-property-listing +     property setSelectionRange
+  element-instance-property-listing +     property value
+== SelectionProperty (0 lines)
+== SelectMultiple (3 lines)
+  global-interface-listing +     getter multipleTemplateElement
+  global-interface-listing +     setter multipleTemplateElement
+  element-instance-property-listing +     property multipleTemplateElement
+== SelectorObserver (12 lines)
+  global-interface-listing + interface SelectorObserver
+  global-interface-listing +     method unobserve
+  global-interface-listing + interface SelectorObserverEntry
+  global-interface-listing +     getter matches
+  global-interface-listing +     getter selector
+  global-interface-listing +     getter target
+  global-interface-listing +     method disconnect
+  global-interface-listing +     method observe
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+== SwitchElement (46 lines)
+  global-interface-listing + interface HTMLSwitchElement : HTMLElement
+  global-interface-listing +     getter checked
+  global-interface-listing +     getter defaultChecked
+  global-interface-listing +     setter checked
+  global-interface-listing +     setter defaultChecked
+  global-interface-listing + interface HTMLSwitchSideElement : HTMLElement
+  global-interface-listing + interface HTMLSwitchThumbElement : HTMLElement
+  global-interface-listing +     getter labels
+  global-interface-listing +     getter validationMessage
+  global-interface-listing +     getter validity
+  global-interface-listing +     getter willValidate
+  global-interface-listing +     method checkValidity
+  global-interface-listing +     method reportValidity
+  global-interface-listing +     method setCustomValidity
+  global-interface-listing +     getter form
+  global-interface-listing +     getter value
+  global-interface-listing +     setter value
+  global-interface-listing +     getter disabled
+  global-interface-listing +     setter disabled
+  global-interface-listing +     getter type
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     getter name
+  global-interface-listing +     setter name
+  element-instance-property-listing + html element off
+  element-instance-property-listing + html element on
+  element-instance-property-listing + html element switch
+  element-instance-property-listing +     property checked
+  element-instance-property-listing +     property defaultChecked
+  element-instance-property-listing +     property checkValidity
+  element-instance-property-listing +     property form
+  element-instance-property-listing +     property labels
+  element-instance-property-listing +     property name
+  element-instance-property-listing +     property reportValidity
+  element-instance-property-listing +     property setCustomValidity
+  element-instance-property-listing +     property validationMessage
+  element-instance-property-listing +     property validity
+  element-instance-property-listing +     property value
+  element-instance-property-listing +     property willValidate
+  element-instance-property-listing + html element thumb
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing +     property type
+== SystemMediaQueries (0 lines)
+== TabsElementV2 (51 lines)
+  global-interface-listing + interface HTMLTabElement : HTMLElement
+  global-interface-listing +     getter panel
+  global-interface-listing + interface HTMLTabPanelElement : HTMLElement
+  global-interface-listing +     getter tab
+  global-interface-listing + interface HTMLTabStripElement : HTMLElement
+  global-interface-listing + interface HTMLTabsElement : HTMLElement
+  global-interface-listing +     getter activePanel
+  global-interface-listing +     getter panels
+  global-interface-listing +     getter selectedTab
+  global-interface-listing +     getter tabs
+  global-interface-listing +     setter activation
+  global-interface-listing +     setter selectedIndex
+  global-interface-listing +     getter htmlFor
+  global-interface-listing +     setter htmlFor
+  global-interface-listing +     method select
+  global-interface-listing +     getter activation
+  global-interface-listing +     getter disabled
+  global-interface-listing +     setter disabled
+  global-interface-listing +     getter selected
+  global-interface-listing +     setter selected
+  global-interface-listing +     getter selectedIndex
+  global-interface-listing +     setter orientation
+  global-interface-listing +     getter orientation
+  global-interface-listing +     getter active
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  element-instance-property-listing + html element tab
+  element-instance-property-listing +     property panel
+  element-instance-property-listing +     property selected
+  element-instance-property-listing + html element tabpanel
+  element-instance-property-listing +     property active
+  element-instance-property-listing +     property tab
+  element-instance-property-listing + html element tabpanels
+  element-instance-property-listing + html element tabs
+  element-instance-property-listing +     property activation
+  element-instance-property-listing +     property activePanel
+  element-instance-property-listing +     property panels
+  element-instance-property-listing +     property selectedIndex
+  element-instance-property-listing +     property selectedTab
+  element-instance-property-listing +     property tabs
+  element-instance-property-listing + html element tabstrip
+  element-instance-property-listing +     property orientation
+  element-instance-property-listing +     property htmlFor
+  element-instance-property-listing +     property select
+  element-instance-property-listing +     property disabled
+== Toasts (0 lines)
+== ToggleButton (9 lines)
+  global-interface-listing +     getter isToggle
+  global-interface-listing +     getter pressed
+  global-interface-listing +     getter toggleGroupName
+  global-interface-listing +     setter isToggle
+  global-interface-listing +     setter pressed
+  global-interface-listing +     setter toggleGroupName
+  element-instance-property-listing +     property isToggle
+  element-instance-property-listing +     property pressed
+  element-instance-property-listing +     property toggleGroupName
+== ToolbarElement (16 lines)
+  global-interface-listing + interface HTMLToolbarElement : HTMLElement
+  global-interface-listing +     getter htmlFor
+  global-interface-listing +     getter overflow
+  global-interface-listing +     setter htmlFor
+  global-interface-listing +     setter overflow
+  global-interface-listing +     getter disabled
+  global-interface-listing +     setter disabled
+  global-interface-listing +     setter orientation
+  global-interface-listing +     getter orientation
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  element-instance-property-listing + html element toolbar
+  element-instance-property-listing +     property htmlFor
+  element-instance-property-listing +     property orientation
+  element-instance-property-listing +     property overflow
+  element-instance-property-listing +     property disabled
+== TooltipPseudo (0 lines)
+== TooltipTemplate (0 lines)
+== TreeElement (38 lines)
+  global-interface-listing + interface HTMLBranchElement : HTMLTreeItemElement
+  global-interface-listing +     getter items
+  global-interface-listing +     getter open
+  global-interface-listing +     setter open
+  global-interface-listing + interface HTMLLeafElement : HTMLTreeItemElement
+  global-interface-listing + interface HTMLTreeElement : HTMLElement
+  global-interface-listing +     getter activeItem
+  global-interface-listing +     getter items
+  global-interface-listing +     method collapseAll
+  global-interface-listing +     method expandAll
+  global-interface-listing + interface HTMLTreeItemElement : HTMLElement
+  global-interface-listing +     getter level
+  global-interface-listing +     getter parentItem
+  global-interface-listing +     getter disabled
+  global-interface-listing +     setter disabled
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     method constructor
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  global-interface-listing +     attribute @@toStringTag
+  element-instance-property-listing + html element branch
+  element-instance-property-listing +     property items
+  element-instance-property-listing +     property level
+  element-instance-property-listing +     property parentItem
+  element-instance-property-listing +     property open
+  element-instance-property-listing + html element leaf
+  element-instance-property-listing +     property level
+  element-instance-property-listing +     property parentItem
+  element-instance-property-listing +     property disabled
+  element-instance-property-listing + html element tree
+  element-instance-property-listing +     property activeItem
+  element-instance-property-listing +     property collapseAll
+  element-instance-property-listing +     property expandAll
+  element-instance-property-listing +     property items
+  element-instance-property-listing +     property disabled
+== TruncatedTextCopy (0 lines)
+== VisibilityVisuallyHidden (0 lines)
+== WatchSelector (6 lines)
+  global-interface-listing +     method watchSelector
+  global-interface-listing +     method watchSelector
+  global-interface-listing +     attribute @@unscopables
+  global-interface-listing +     method watchSelector
+  element-instance-property-listing +     property watchSelector
+  element-instance-property-listing +     property watchSelector
