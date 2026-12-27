@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-27.2"
+VERSION = "2026-12-27.3"
 
 WINDOWS = os.name == "nt"
 
@@ -273,6 +273,11 @@ class Chain:
         since = begun[0]["start"]
         ended = [{"at": x["end"], "text": f"{x['label']}: " + ("ended with failures" if x["state"] == "failed" else "finished")} for x in begun if x["end"]]
         ours = [e for e in r.get("recent", []) if e["at"] >= since and not e["text"].startswith("Build ")]
+        for x, e in zip([x for x in begun if x["end"]], ended):   # a step and its log are one result
+            logs = [o for o in ours if o.get("result") and x["start"] <= o["at"] <= x["end"] + 5]
+            if logs:
+                e["text"] = f"{x['label']}: {max(logs, key=lambda o: o['at'])['result']}"
+                ours = [o for o in ours if o not in logs]
         r["recent"] = sorted(ours + ended, key=lambda e: e["at"], reverse=True)[:8]
         r["failures"] = [f for f in r.get("run_failures", r.get("failures", [])) if f.get("at", 0) >= since]
 
@@ -803,7 +808,7 @@ class Jobs:
         at_once = [j for j in jobs if not j["result"] and jobs[0]["at"] - j["at"] < 300]
         now = jobs[0] if jobs[0]["result"] else min(at_once, key=lambda j: bool(j["trouble"]))
         out = {"active": active, "log": now["file"], "failures": now["failures"], "next": [],
-               "recent": [{"at": j["at"], "text": f"{j['title']}: {j['result']}"} for j in jobs if j["result"]][:8],
+               "recent": [{"at": j["at"], "text": f"{j['title']}: {j['result']}", "result": j["result"]} for j in jobs if j["result"]][:8],
                # For a script's run, which has many logs. What fails again without the features isn't theirs.
                "run_failures": [{**f, "at": j["at"]} for j in jobs if not j["off"] for f in j["failures"]]}
         if now["result"]:
@@ -836,6 +841,8 @@ class Jobs:
             return None
         j = {"file": os.path.basename(path), "at": mtime(real), "title": title.format(*m.groups()), "note": "", "result": "", "off": "/wt/" in path and path.endswith("-off/log.txt"),
              "progress": None, "elapsed": None, "failures": [], "trouble": ""}
+        if "/wt/" in path and re.search(r"^\[\d+/\d+\] (?:virtual/[^/]+/)?wpt_internal/", text, re.M):
+            j["title"] = f"Running web tests of our own ({m[1]})"
         if j["off"]:
             j["title"] = f"Failed tests again, with the features off ({m[1][:-4]})"
         ends = [e for e in self.END.finditer(text)]
@@ -868,8 +875,8 @@ class Jobs:
             j["note"] = f"Step: {m[-1]}"
         if "TESTS START" in text:
             j["note"], j["progress"] = "Built, now testing", None
-        j["failures"] = [{"name": n.split("/")[-1], "note": f"{a} of {b} subtests pass."} for ok, n, a, b in files if ok == "FAIL"]
-        j["failures"] += [{"name": n.split("/")[-1], "note": f"Failed ({why})."} for n, why in re.findall(r"^\[\d+/\d+\] (\S+) failed unexpectedly \((.*?)\)", text, re.M)]
+        j["failures"] = [{"name": n.split("/")[-1], "note": f"Proposal test: {a} of {b} subtests pass."} for ok, n, a, b in files if ok == "FAIL"]
+        j["failures"] += [{"name": n.split("/")[-1], "note": f"{'The copy in the patch' if n.startswith('wpt_internal/') else 'Web test'}: failed ({why})."} for n, why in re.findall(r"^\[\d+/\d+\] (\S+) failed unexpectedly \((.*?)\)", text, re.M)]
         ran = {n for n, _ in re.findall(r"^\[(\d+)/(\d+)\] \S+ (?:passed|failed)", text, re.M)} if "/wt/" in path else ()
         if len(ran) >= 20 and len(re.findall(r"^\[\d+/\d+\] \S+ failed unexpectedly", text, re.M)) >= 0.9 * len(ran):
             j["trouble"] = "Nearly every test so far has failed."
@@ -888,7 +895,7 @@ class Jobs:
             return "Failed: " + ", ".join(bad) + "." if bad else "Passed."
         if m := re.match(r"(?:The|(\d+)) tests? ran as expected(?: \(.*?\))?, (\d+) didn't", line):
             bad = int(m[2])
-            return f"{bad:,} of {int(m[1] or 1) + bad:,} tests gave another result than Chromium expects."
+            return f"{bad:,} of {int(m[1] or 1) + bad:,} tests gave another result than expected."
         return line.rstrip(".:") + "." if " ran as expected" in line else "Finished."
 
 
