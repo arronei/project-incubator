@@ -79,11 +79,14 @@ try {
   if ($script:bad) { $out }
 
   Next two broken
-  Run '-NextBuild', '-DryRun', '-Memory'
+  $env:INCUBATOR_TEST_TARGETS = $null; Run '-NextBuild', '-DryRun', '-Memory'
   $record = Get-Content (Get-ChildItem "$d/runs/*/record.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
   Check 'dry run sends nothing' "$rc $((Sent).Count)" '0 2'
   Check 'next-build and the tree are recorded' "$($record.patches.from -join ' ') $($record.tree -eq (git -C $c rev-parse HEAD))" 'origin/next-build origin/next-build True'
   Check 'ASan is built too' ((Get-Content "$d/builds.txt" -Raw) -match '-C out/Asan blink_web_tests_support_data') $true
+  $env:INCUBATOR_TEST_TARGETS = 'content_shell'; Remove-Item "$d/builds.txt"; Run '-NextBuild', '-DryRun', '-Memory'; $env:INCUBATOR_TEST_TARGETS = $null
+  $record = Get-Content (Get-ChildItem "$d/runs/*/record.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
+  Check 'a smaller build, when the settings say so' "$((Get-Content "$d/builds.txt") -join ', ') | $($record.targets)" '-C out/Default chrome content_shell, -C out/Asan content_shell | content_shell'
   git -C "$d/results" clean -qfd
   Run '-NextBuild'
   $two = Last two

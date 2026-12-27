@@ -11,6 +11,9 @@
 #
 # Before this: depot_tools in PATH, a clean Chromium checkout in $INCUBATOR_CHROMIUM, clones of the proposal repos that
 # nothing else uses in $INCUBATOR_REPOS_DIR, and send-results.py's own setup.
+# $INCUBATOR_TEST_TARGETS names what to build for the web tests beside chrome, instead of everything run_web_tests.py can
+# use. "content_shell" is enough where that's too big a build and out/ has an image_diff already, but a test that needs one of
+# Chromium's generated test files (fake devices, for example) then fails with every feature off too.
 # $INCUBATOR_RUNS (default ~/incubator-runs) gets a folder for each run with record.json (what was built and tested),
 # the patches as built and each patch's results, and steps.log and steps-plan.txt for the private status page.
 param(
@@ -61,7 +64,8 @@ $record = [ordered]@{ started = $started.ToString('s') + 'Z'; chromium_revision 
 $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json"
 
 # What run_web_tests.py needs, content_shell included. blink_tests is this and the unit tests, which gates.ps1 doesn't run.
-$webTests = 'blink_web_tests_support_data'
+$webTests = @(($env:INCUBATOR_TEST_TARGETS ? $env:INCUBATOR_TEST_TARGETS : 'blink_web_tests_support_data') -split '[,\s]+' | Where-Object { $_ })
+$record.targets = $webTests
 $bad = @()
 Push-Location $Chromium
 try {
