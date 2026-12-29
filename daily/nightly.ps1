@@ -1,0 +1,104 @@
+<#
+.SYNOPSIS
+  Starts the night's build by itself, and goes on with one that was cut off. tools/install-nightly.ps1 has Windows run it
+  every 30 minutes; anything that runs a command on a schedule can do the same on Linux.
+
+.DESCRIPTION
+  Each time it runs, it does one of these:
+  - nothing, when tonight's run is finished, another build or test is going, or it isn't time yet;
+  - starts tonight's run (run-full3.ps1 -Nightly): once a week on a new Chromium with every check, otherwise with -Daily;
+  - goes on with a run that the computer cut off, or tries once more after one that failed.
+  A run has two tries. After the second the health page says what's wrong, and the next night starts a new one.
+
+  Settings are in nightly.local.json beside this file, which git ignores. All are optional:
+    { "root": "D:\\src",         the folder with chromium, pub and .tmp
+      "start": "18:00",          this computer's own time
+      "window_hours": 10,        a missed start still happens this long after it
+      "new_chromium_days": 7,    nights from one new Chromium to the next
+      "paused": false }          true: start nothing
+.EXAMPLE
+  pwsh daily/nightly.ps1 -Plan    # says what it would do now
+  pwsh daily/nightly.ps1 -Now     # starts tonight's run without waiting for the time
+#>
+param([switch]$Plan, [switch]$Now, [string]$Settings = "$PSScriptRoot/nightly.local.json", [datetime]$At = (Get-Date))
+$ErrorActionPreference = 'Stop'
+$inc = Split-Path $PSScriptRoot
+. "$PSScriptRoot/run-state.ps1"
+$set = if (Test-Path $Settings) { Get-Content $Settings -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+$root = $set.root ?? $env:INCUBATOR_ROOT ?? 'D:\src'
+$tmp = Join-Path $root '.tmp'; New-Item -ItemType Directory -Force $tmp | Out-Null
+$env:INCUBATOR_ROOT = $root; $env:INCUBATOR_HOME = $inc
+$begin = [timespan]::Parse(($set.start ?? '18:00'), [cultureinfo]::InvariantCulture)
+$stateFile = "$tmp/nightly.json"
+
+function Say($text) { "$(Get-Date -Format s) $text" }
+# The night a moment belongs to: from one start to the next.
+function Get-Night([datetime]$time) { ($time - $begin).Date }
+
+if ($set.paused) { Say 'Paused in nightly.local.json.'; return }
+# Held while this runs; the system lets go of it when the process ends, however it ends.
+try { $lock = [IO.File]::Open("$tmp/nightly.lock", 'OpenOrCreate', 'ReadWrite', 'None') } catch [IO.IOException] { Say 'The nightly run is going.'; return }
+try {
+  $state = Read-State $stateFile
+  $night = Get-Night $At; $tonight = $night.ToString('yyyy-MM-dd')
+  $resume = $false
+  # 'running' with nobody holding the lock: it was cut off. Going on is for as long as that night's results are still worth having.
+  if ($state.outcome -in 'running', 'failed' -and ($At.ToUniversalTime() - (Get-UtcTime $state.started)).TotalHours -lt 36) {
+    if ($state.failures -lt 2 -and $state.starts -lt 6) { $resume = $true }
+    elseif ($state.outcome -eq 'running') { $state.outcome = 'failed'; if (-not $Plan) { Save-State $stateFile $state } }
+  }
+  if (-not $resume -and -not $Now) {
+    if ($state.night -eq $tonight) { Say "Tonight's run: $($state.outcome)."; return }
+    if (($At - $night - $begin).TotalHours -gt ($set.window_hours ?? 10)) { Say "Not time yet; the next start is at $($set.start ?? '18:00')."; return }
+  }
+
+  # Someone may be building or testing by hand, in this checkout or on this computer.
+  $busy = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID } | Where-Object {
+    $_.ProcessName -match '^(ninja|siso)$' -or ($_.ProcessName -match '^(pwsh|powershell|python[\d.]*|vpython3?)$' -and
+      "$($_.CommandLine)" -match '(run-full3|fast-pass|gates|repeat-flaky|build-test-send|quick-compile)\.ps1|[\\/]run\.ps1|run_web_tests\.py|one-off\.py') })
+  if ($busy) { Say "Waiting: a build or test is running ($(@($busy | ForEach-Object { "$($_.ProcessName) $($_.Id)" }) -join ', '))."; return }
+
+  $daily = $false
+  if ($resume) { $daily = [bool]$state.daily }
+  else {
+    $runs = Read-State "$tmp/last-runs.json"; $full = $runs.full
+    if (-not $full) {   # the last full build started by hand
+      # GitHub's copy: the one here may be from before that build ended.
+      git -C $inc fetch -q origin main 2>&1 | Out-Null
+      $b = try { ((git -C $inc show origin/main:status.json 2>$null) -join "`n" | ConvertFrom-Json -AsHashtable).build } catch { }
+      if ($b.state -eq 'ok' -and $b.finished) { $full = @{ started = (Get-UtcTime $b.finished).AddMinutes(-[double]($b.minutes ?? 0)).ToString('o') }
+        # Kept, because tonight's run writes over it.
+        if (-not $Plan) { $runs.full = $full; Save-State "$tmp/last-runs.json" $runs } }
+    }
+    $daily = $full -and ($night - (Get-Night (Get-UtcTime $full.started).ToLocalTime())).TotalDays -lt ($set.new_chromium_days ?? 7)
+  }
+  $what = if ($resume) { 'Going on with the run that didn''t finish' } elseif ($daily) { 'Starting the nightly run' } else { 'Starting the weekly run, on a new Chromium' }
+  if ($Plan) { "$what."; return }
+
+  if ($resume) { $state.starts = 1 + $state.starts }
+  else { $state = @{ night = $tonight; started = [datetime]::UtcNow.ToString('o'); daily = $daily; starts = 1; failures = 0 } }
+  $before = $state.outcome
+  $state.outcome = 'running'; Save-State $stateFile $state
+  # A new process, so that it's the scripts just pulled that run. If GitHub can't be reached, run-full3.ps1 says so.
+  git -C $inc pull -q --rebase --autostash 2>&1 | Out-Null; if ($LASTEXITCODE) { git -C $inc rebase --abort 2>&1 | Out-Null }
+  $log = Join-Path $tmp "full-$(Get-Date -Format yyyyMMdd-HHmmss).log"   # the status page reads full*.log
+  Say "$what. Its log: $log"
+  $options = @('-Nightly'; if ($daily) { '-Daily' }; if ($resume) { '-Resume' })
+  pwsh -NoProfile -File "$inc/daily/run-full3.ps1" @options *> $log
+  $code = $LASTEXITCODE
+  if ($code -eq 75) {   # nothing was started: as if this time never came, so the next one tries again
+    Say "GitHub or Chromium's server can't be reached; trying again later."
+    if ($resume) { $state.starts--; $state.outcome = $before; Save-State $stateFile $state } else { Remove-Item $stateFile }
+    return
+  }
+  if ($code) { $state.failures = 1 + $state.failures; $state.outcome = 'failed' } else { $state.outcome = 'finished' }
+  Save-State $stateFile $state
+  if ($code -and $state.failures -ge 2) {
+    # run-full3.ps1 writes the reasons it knows. This is for a stop it didn't expect.
+    $status = Read-State "$inc/status.json"
+    if ($status.build.state -ne 'failed') { Set-BuildStatus $inc @{ state = 'failed'; finished = $null; minutes = $null; note = 'The nightly run stopped twice before it finished' } -Message 'Nightly run stopped' }
+  }
+  Say "Ended: $($state.outcome)."
+  # Logs of the last month are enough.
+  Get-ChildItem $tmp -Filter 'full-*.log' | Where-Object { $_.Name -match '^full-\d{8}-\d{6}\.log$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item
+} finally { $lock.Dispose() }

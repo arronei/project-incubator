@@ -5,15 +5,19 @@
 # Asan tests run 4 at a time: with 8, slow ones time out with the features on or off (2026-12-26).
 # -NoPublish writes each patch's gates to $OutRoot\<name>.json instead (for comparing with an earlier run).
 param([Parameter(Mandatory)][string[]]$Names, [int]$AsanJobs = ($env:INCUBATOR_ASAN_JOBS ?? 4), [switch]$NoPublish, [string]$OutRoot = 'D:\src\.tmp\fast',
-      [string]$Total = '56', [int]$Offset = 0)
+      [string]$Total = '56', [int]$Offset = 0,
+      [switch]$OwnOnly,   # only the proposal's tests and the patch's own, on Default: for a patch whose other checks already ran on this Chromium
+      [switch]$NoAsan)    # there's no Asan build of this stack: no memory check
 $ErrorActionPreference = 'Stop'
+$targets = @(if ($OwnOnly -or $NoAsan) { 'Default' } else { 'Default', 'Asan' })
 $Names = @($Names | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 # Patches whose replacement is already on next-build are skipped (D:\src\.tmp\skip-tests.txt): the next build tests them.
-$skip = @(Get-Content D:\src\.tmp\skip-tests.txt -ErrorAction SilentlyContinue | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' })
+# Not in a nightly run, which takes the newest version of each patch by itself.
+$skip = @(if (-not $env:INCUBATOR_NIGHTLY) { Get-Content D:\src\.tmp\skip-tests.txt -ErrorAction SilentlyContinue | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' } })
 if ($skip) { $skipped = @($Names | Where-Object { $_ -in $skip }); if ($skipped) { "=== skipped (replacement on next-build): $($skipped -join ', ')" }; $Names = @($Names | Where-Object { $_ -notin $skip }) }
 $env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'; $env:VPYTHON_VIRTUALENV_ROOT='D:\src\.vpython-root'
 $env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\pub\JavaScript-Additions'
-$inc = 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
+$inc = $env:INCUBATOR_HOME ?? (Split-Path $PSScriptRoot); $src = 'D:\src\chromium\src'
 # The Chromium base: run-full3.ps1 says it (its stack is one commit); otherwise the patches are one commit each on it.
 $rev = $env:INCUBATOR_BASE ?? (git -C $src rev-parse "HEAD~$Total"); if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
@@ -23,7 +27,9 @@ $OutputSince = (Get-Date).AddSeconds(-2)   # copies keep the time; some file sys
 . "$inc/daily/web-tests.ps1"
 Enter-BatchJob $PSCommandPath   # nothing this batch starts outlives it
 . "$inc/daily/archived.ps1"
-. "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
+. "$inc/daily/run-state.ps1"
+. "$inc/daily/chromium-date.ps1"   # Remove-Older
+. "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: a copy of this script outside the repository needs INCUBATOR_HOME
 $vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
 # What run-full3.ps1 put in the build; without it, the files as they are now.
@@ -35,12 +41,12 @@ $list = foreach ($n in $Names) {
     # INCUBATOR_NEXT (run-full3.ps1 -NextBuild) lists patches on the repo's next-build branch (checked out in
     # D:\src\.tmp\nb-<repo>) is built instead of main's copy. Its draft patch.json, if any, is D:\src\.tmp\<name>.patch.json.
     $cand = if ($n -in (($env:INCUBATOR_NEXT ?? '') -split ',') -and (Test-Path "D:\src\.tmp\nb-$r\$n\patch\$n.patch")) { "D:\src\.tmp\nb-$r\$n\patch\$n.patch" }
-    $draft = if ($cand -and (Test-Path "D:\src\.tmp\$n.patch.json")) { "D:\src\.tmp\$n.patch.json" }
+    $draft = if ($cand) { Get-DraftFile "D:\src\.tmp\$n.patch.json" $cand }
     if ((Test-Path "$d\patch.json") -or $draft) {
       $m = if (Test-Path "$d\patch.json") { Get-Content "$d\patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
       if ($draft) { Merge-Draft $m (Get-Content $draft -Raw | ConvertFrom-Json -AsHashtable) ((Get-PatchVersion $cand) -eq (Get-PatchVersion "$d\$n.patch")) }
       [pscustomobject]@{ name = $n; repo = "D:\src\pub\$r"; family = $r -replace '-Additions$'; dir = $d; meta = $m
-                         prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @(Get-RegressionTests $n $m); cand = $cand; draft = $draft
+                         prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @(if (-not $OwnOnly) { Get-RegressionTests $n $m }); cand = $cand; draft = $draft
                          version = $stacked[$n] ? $stacked[$n].built : (Get-PatchVersion $(if ($cand) { $cand } else { "$d\$n.patch" }))
                          published = $stacked[$n] ? $stacked[$n].published : (Get-PatchVersion "$d\$n.patch")}   # main's version then
       break
@@ -168,7 +174,7 @@ try {
   Set-Suites $suites
   $items = @{}   # "<target>|<name>" -> items
   $mins = @{}
-  foreach ($target in 'Default', 'Asan') {
+  foreach ($target in $targets) {
     $t0 = $clock.Elapsed.TotalMinutes
     "=== $target on $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot\$target-on" @($list.prefix)
     foreach ($p in $list) {
@@ -265,8 +271,8 @@ try {
       } elseif ($r.error) { $g.works = @{ ok = $null; detail = "Couldn't run: $($r.error)" } }
       else { $g.works = @{ ok = ($r.total -gt 0 -and $r.passed -eq $r.total -and $own.ok); detail = "$($r.passed)/$($r.total) proposal tests; web_tests: $($own.detail)"; passed = $r.passed; total = $r.total; items = @($r.items) + @($own.items) } }
     }
-    $g.memory = Gate-Result @($items["Asan|$($p.name)"])
-    $g.regressions = if (-not $p.regs) { @{ ok = $false; detail = 'patch.json lists no regression_tests' } } else { Gate-Result $regItems }
+    if ('Asan' -in $targets) { $g.memory = Gate-Result @($items["Asan|$($p.name)"]) }
+    if (-not $OwnOnly) { $g.regressions = if (-not $p.regs) { @{ ok = $false; detail = 'patch.json lists no regression_tests' } } else { Gate-Result $regItems } }
     $rv = $p.meta.security_review
     $g.review = @{ ok = [bool]$rv.ok; detail = if ($rv) { $rv.notes } else { 'No security review recorded' } }
     foreach ($gate in $g.Values) { $gate.patch_version = $p.version }
@@ -282,16 +288,7 @@ if ($NoPublish) { "=== done (not published) $(Get-Date -Format s)"; return }
 
 # 5. Publish each patch's results as run-full2.ps1 does.
 function Set-Health($note) {
-  Push-Location $inc
-  try {
-    & "$inc\daily\run.ps1" -DetectOnly -NoClaude *> $null
-    $f = "$inc\status.json"; $s = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
-    $s.build = [ordered]@{ state = 'running'; finished = $null; note = $note }
-    [IO.File]::WriteAllText($f, (($s | ConvertTo-Json -Depth 12) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
-    git add status.json; if (Test-Path data) { git add data }; git commit -q -m "Full build: $note" 2>$null; git pull -q --rebase --autostash
-    if ($LASTEXITCODE) { git checkout -q --theirs status.json; git add status.json; $env:GIT_EDITOR = 'true'; git rebase --continue 2>$null; if ($LASTEXITCODE) { git rebase --abort 2>$null } }
-    git push -q
-  } finally { Pop-Location }
+  Set-BuildStatus $inc @{ state = 'running'; finished = $null; minutes = $null; note = $note } -Message "Full build: $note" -Also 'data'
 }
 # Moves a proposal repo to main when its own commits don't fit there. What never got to GitHub is kept first: commits on a
 # branch unpublished-<time>, changes that aren't committed as a stash. A person has to look at those.
@@ -320,6 +317,11 @@ foreach ($p in $list) {
       if ($there -ne $p.version -and ($there -ne $p.published -or -not $p.cand -or (Get-PatchVersion $p.cand) -ne $p.version)) {
         "FAILED $($p.name): left out, because main has another version now than the one built and tested here"; break
       }
+      # Another computer may have tested this version on a newer Chromium: its results stay.
+      if ($there -eq $p.version -and -not (Remove-Older $gates $patchDir $p.version $rev $src)) {
+        "left out: $($p.name)'s results on its page are from a newer Chromium"; break
+      }
+      $ranWorks = $gates.Contains('works')
       if ($p.cand) {
         # A next-build patch is published together with its results only once it built and its own tests pass;
         # otherwise main keeps its published patch and gets only the failed attempt (or nothing, if it has none).
@@ -333,6 +335,12 @@ foreach ($p in $list) {
             # $there is main's version now, just pulled: with the same patch, main's newer facts stay.
             Merge-Draft $base (Get-Content $p.draft -Raw | ConvertFrom-Json -AsHashtable) ($there -eq (Get-PatchVersion $p.cand))
           }
+          if ($newCode) {
+            # Checks that didn't run now ran on the older code: they're pending again until they run on this one.
+            $saved = if (Test-Path "$patchDir/results.json") { Get-Content "$patchDir/results.json" -Raw | ConvertFrom-Json -AsHashtable }
+            foreach ($k in 'memory', 'regressions') { if (-not $gates.Contains($k)) { if ($base.gates) { $base.gates.Remove($k) }; if ($saved.gates) { $saved.gates.Remove($k) } } }
+            if ($saved) { [IO.File]::WriteAllText("$patchDir/results.json", (($saved | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false)) }
+          }
           [IO.File]::WriteAllText("$patchDir/patch.json", (($base | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
         } elseif (-not (Test-Path "$patchDir/patch.json")) {
           ($gates | ConvertTo-Json -Depth 8) | Set-Content "$OutRoot\$($p.name)-unpublished.json"
@@ -342,7 +350,7 @@ foreach ($p in $list) {
       $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
       $now = $finished
       $meta.regression_tests = @(Get-RegressionTests $p.name $meta)   # what ran, also from the version on next-build
-      $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local'
+      if ($ranWorks) { $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local' }   # facts of the last run of its own tests
       if ($gates.works.total) { $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total } }
       if ($gates.works.ok) {
         $meta.verified = $now
@@ -350,11 +358,11 @@ foreach ($p in $list) {
         if ($p.tested) { & "$inc\daily\record-spec-version.ps1" -Repo $p.repo -Proposal $p.name -Meta $meta -Tested $p.tested -Candidate $(if ($newCode) { $p.cand }) }
       }
       [IO.File]::WriteAllText("$patchDir/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
-      & "$inc\daily\save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:(-not $gates.works.ok)
+      & "$inc\daily\save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:($ranWorks -and -not $gates.works.ok)
       & "$inc\daily\fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
       $gates.Keys | % { "{0,-12} {1,-6} {2}" -f $_, $gates[$_].ok, ("$($gates[$_].detail)" -replace '\s+',' ').Substring(0, [Math]::Min(200, "$($gates[$_].detail)".Length)) }
       git -C $p.repo add "$($p.name)/patch/*" README.md
-      git -C $p.repo commit -q -m "Full build and checks: $($p.name)" -- "$($p.name)/patch" README.md; $committed = -not $LASTEXITCODE
+      git -C $p.repo commit -q -m "$(if ($OwnOnly) { 'Daily tests' } else { 'Full build and checks' }): $($p.name)" -- "$($p.name)/patch" README.md; $committed = -not $LASTEXITCODE
       git -C $p.repo pull -q --rebase --autostash
       if ($LASTEXITCODE) { "pull conflict for $($p.name), try $try"; git -C $p.repo rebase --abort 2>$null
         # This commit is made again on the new main. Earlier ones that never got to GitHub stay for the pull above.

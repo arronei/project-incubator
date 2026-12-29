@@ -18,8 +18,15 @@ foreach ($g in $Gates.Keys) {
                          patch_version = $Gates[$g].patch_version   # which patch it was (Get-PatchVersion in flaky.ps1)
                          ran = $Ran; chromium_revision = $Revision; items = @($Gates[$g].items | Where-Object { $_ }) }
 }
-if ($Attempt) { $results.attempt = [ordered]@{ ran = $Ran; chromium_revision = $Revision; gates = $run } }
-else {
+if ($Attempt) {
+  # The last failed run's other checks stay when it was the same patch on the same Chromium: most nights only its own tests run.
+  $last = $results.attempt
+  if ($last -and $last.chromium_revision -eq $Revision) {
+    $version = @($Gates.Values.patch_version | Where-Object { $_ })[0]
+    foreach ($g in @($last.gates.Keys)) { if (-not $run.Contains($g) -and $version -and $last.gates[$g].patch_version -eq $version) { $run[$g] = $last.gates[$g] } }
+  }
+  $results.attempt = [ordered]@{ ran = $Ran; chromium_revision = $Revision; gates = $run }
+} else {
   if (-not $results.gates) { $results.gates = [ordered]@{} }
   foreach ($g in $run.Keys) { $results.gates[$g] = $run[$g] }
   $results.Remove('attempt')

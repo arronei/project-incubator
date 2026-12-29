@@ -72,6 +72,7 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `dashboard/` | A private live page that shows what each build computer is doing now. See [`dashboard/README.md`](dashboard/README.md). |
 | `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch to its `patch/` folder with its results, and updates the dashboard. `-DetectOnly` skips the Chromium work. |
 | `daily/gates.ps1` | The five checks: it works, it has no memory errors under AddressSanitizer, it breaks no existing tests, it's no more than 10% slower in a coarse performance screen, and it passed a security review. |
+| `daily/nightly.ps1`, `daily/run-full3.ps1` | The nightly run. The first starts it by itself, and the second builds every patch together, tests them and publishes the results. `tools/install-nightly.ps1` sets it up on Windows, and `tools/test-nightly.ps1` tests it. |
 | `daily/fast-pass.ps1` | The same checks, except performance, for many patches in one test run per build. |
 | `daily/flaky.ps1`, `daily/repeat-flaky.ps1` | The rules for tests that don't give the same result every time, and the script that repeats them to find out whether the patch is why. `tools/test-flaky.ps1` tests both. |
 | `config/flaky-confirmed.json` | Tests shown to be flaky with or without a patch. The scripts write it, and entries expire. |
