@@ -93,7 +93,7 @@ try {
         # Read by gates.ps1: a clean checkout of main, which nothing moved since the run began.
         $r = "$Repos/$($p.family)-Additions"; Assert-Clean $r; Assert-Clean $Chromium
         if ((git -C $r rev-parse HEAD) -ne $tested[$p.family] -or (git rev-parse HEAD) -ne $record.tree) { throw 'A checkout moved during the run' }
-        $gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.proposal -Repo $r -Chromium $Chromium -PatchFile "$run/$($p.file)" -Skip $skip
+        $gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.proposal -Repo $r -Chromium $Chromium -PatchFile "$run/$($p.file)" -Base $revision -Skip $skip
         if ((git -C $r rev-parse HEAD) -ne $tested[$p.family] -or (git rev-parse HEAD) -ne $record.tree) { throw 'A checkout moved during the tests' }
         # A check that couldn't run says nothing about the patch, so it isn't sent.
         $ran = [ordered]@{}

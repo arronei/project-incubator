@@ -86,7 +86,7 @@ FAMILIES = {'html': 'HTML', 'css': 'CSS', 'javascript': 'JavaScript'}
 
 IDENTITY = {**os.environ, **{f'GIT_{role}_{key}': value for role in ('AUTHOR', 'COMMITTER') for key, value in (
     ('NAME', 'Project Incubator'), ('EMAIL', 'incubator@localhost'), ('DATE', '2026-01-01T00:00:00Z'))}}
-# For `git am`, which stops without a committer on a computer that has no git name set. It takes the author from the patch.
+# For `git am`, which stops, and can't be aborted either, without a committer on a computer that has no git name set. It takes the author from the patch.
 COMMITTER = {**os.environ, **{k: IDENTITY[k] for k in ('GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL')}}
 
 
@@ -161,7 +161,7 @@ def scratch(base, files, tmp):
     small = git('commit-tree', with_index(index, 'write-tree', '--missing-ok'), '-m', 'Only the files the patches touch', env=IDENTITY)
     tree = os.path.join(state_dir(), 'tree')
     if os.path.exists(os.path.join(tree, '.git')):
-        git('am', '--abort', cwd=tree, check=False)
+        git('am', '--abort', cwd=tree, check=False, env=COMMITTER)
         git('checkout', '-q', '--force', '--detach', small, cwd=tree)
         git('clean', '-qfdx', cwd=tree)
     else:
@@ -177,7 +177,7 @@ def apply(tree, patches):
                        text=True, encoding='utf-8', errors='replace', env=COMMITTER)
     sys.stderr.write(r.stdout + r.stderr)
     if r.returncode:
-        git('am', '--abort', cwd=tree, check=False)
+        git('am', '--abort', cwd=tree, check=False, env=COMMITTER)
         sys.exit('The patches don\'t apply together. The checkout is unchanged.')
 
 

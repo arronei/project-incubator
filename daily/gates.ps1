@@ -23,6 +23,7 @@ param(
   [Parameter(Mandatory)][string]$Repo,        # the proposal repo, e.g. D:\GitHub\HTML-Additions
   [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
   [string]$PatchFile,                          # the patch being built, when it isn't the published one yet
+  [string]$Base,                               # the Chromium commit under the patches; otherwise found from origin/main
   [string[]]$Skip = @(),                       # e.g. 'performance' on the daily refresh of an unchanged patch
   [int]$PerfRounds = 3,
   [double]$PerfThreshold = 0.10                # 10% on a PC that's also in use; tighten on a dedicated perf machine
@@ -35,7 +36,9 @@ $own = "wpt_internal/$Proposal"
 # The version that's built here. While a patch is being written, its branch is checked out and the published file is older.
 git -C $Chromium merge-base --is-ancestor "incubator/$Proposal" HEAD 2>$null
 $patchVersion = if ($PatchFile) { Get-PatchVersion $PatchFile } elseif ($LASTEXITCODE -eq 0) { Get-PatchTextVersion (Read-Git '-C', $Chromium, 'format-patch', '-1', '--stdout', "incubator/$Proposal") } else { Get-PatchVersion "$Repo/$Proposal/patch/$Proposal.patch" }
-$revision = git -C $Chromium merge-base HEAD origin/main   # the Chromium commit under the patches
+$revision = if ($Base) { git -C $Chromium rev-parse --verify --quiet "$Base^{commit}" } else { git -C $Chromium merge-base HEAD origin/main }   # the Chromium commit under the patches
+# In a shallow checkout, origin/main may share no fetched history with it.
+if (-not $revision) { throw "Couldn't find the Chromium commit under the patches in $Chromium$(if ($Base) { ": $Base isn't there" } else { '. Name it with -Base' })" }
 $OutputSince = (Get-Date).AddSeconds(-2)   # some file systems keep whole or even seconds
 Set-ExpectedEditors $Chromium -Base $revision   # what else is in a combined build: $INCUBATOR_STACK
 $regressionTests = @(Get-RegressionTests $Proposal $meta)

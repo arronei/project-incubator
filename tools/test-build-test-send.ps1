@@ -69,12 +69,18 @@ function Run([string[]]$more) {
 }
 function Sent { @(git -C "$d/results.git" ls-tree -r --name-only main | Where-Object { $_ -like 'results/*' }) }
 function Last($n) { git -C "$d/results.git" show "main:$(Sent | Where-Object { $_ -like "*/$n/*" } | Select-Object -Last 1)" | Out-String | ConvertFrom-Json }
+# As in a shallow checkout: origin/main is there, but shares no history with the commit that's built on.
+git -C $c update-ref refs/remotes/origin/main (git -C $c commit-tree "$base^{tree}" -m unrelated)
 try {
   Run
   Check 'both sent' "$rc $((Sent).Count)" '0 2'
   $one = Last one
   Check 'what it says' "$($one.built_on) $($one.gates.works.ok) $($one.gates.works.passed)/$($one.gates.works.total) $($one.gates.regressions.ok) $(@($one.gates.works.items).Count) $($one.chromium_revision -eq $base) $($one.tested -eq $main)" 'linux-1 True 2/2 True 2 True True'
   Check 'memory and performance not run, not sent' "$($one.gates.PSObject.Properties.Name -join ' ')" 'works regressions'
+  $heads = @(Get-ChildItem "$d/runs/attempts" -Recurse -File | ForEach-Object { Get-Content $_ -TotalCount 1 | ConvertFrom-Json })
+  Check 'gates.ps1 is told the Chromium commit' "$($heads.Count -gt 0) $(@($heads | Where-Object revision -ne $base).Count)" 'True 0'
+  $stopped = try { & "$inc/daily/gates.ps1" -Proposal one -Repo "$d/repos/HTML-Additions" -Chromium $c -Skip works, memory, regressions, performance, review 2>$null | Out-Null; 'ran' } catch { "$_" }
+  Check 'gates.ps1 alone stops when it can''t find it' ($stopped -match 'Name it with -Base') $true
   $stack = Get-Content (Get-ChildItem "$d/runs/*/stack.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
   Check 'gates.ps1 is told what is built together' "$($stack.PSObject.Properties.Name -join ' ') $(Test-Path $stack.two.file)" 'one two True'
   Check 'version is the published patch''s' $one.patch_version (& { . "$inc/daily/flaky.ps1"; Get-PatchVersion "$w/one/patch/one.patch" })

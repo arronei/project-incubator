@@ -65,6 +65,9 @@ if python3 "$tool" make --base clash "$a" "$b" >/dev/null 2>&1; then echo "FAIL:
 [ "$(git rev-parse HEAD)" = "$before" ]; [ -z "$(git status --porcelain)" ]
 # A computer without a git name can stack too, and git's own message is shown when it stops for something else.
 git config --unset user.name; git config --unset user.email; git config user.useConfigOnly true
+if GIT_CONFIG_GLOBAL=/dev/null python3 "$tool" make --base clash "$a" "$b" >/dev/null 2>&1; then echo "FAIL: real conflict was not stopped"; exit 1; fi
+tree="$(git rev-parse --git-common-dir)/incubator/tree"
+if [ -e "$(git -C "$tree" rev-parse --git-path rebase-apply)" ]; then echo "FAIL: a stopped git am was left behind"; exit 1; fi
 [ "$(git rev-parse "$(GIT_CONFIG_GLOBAL=/dev/null python3 "$tool" make "$a" "$b" "$c" 2>/dev/null)^{tree}")" = "$(git rev-parse "$one^{tree}")" ]
 GIT_CONFIG_GLOBAL=/dev/null python3 "$(dirname "$tool")/apply-patches.py" "$a" 2>&1 | grep -q 'user.useConfigOnly\|no email was given'
 git am --abort 2>/dev/null || true
