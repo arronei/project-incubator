@@ -27,9 +27,10 @@
   .tools { display: flex; align-items: center; gap: 14px; position: relative; }
   #clock { font-weight: 600; padding-inline: 14px; border-inline: 1px solid #ffffff80; line-height: 28px; }
   #clock span { white-space: nowrap; } #clock span + span::before { content: "· "; }
-  header button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border: 2px solid #fff; border-radius: 6px; background: none; color: #fff; cursor: pointer; }
+  header button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border: 2px solid transparent; border-radius: 6px; background: none; color: #fff; cursor: pointer; }
+  header button:hover, header button[aria-expanded=true] { border-color: #fff; }
   header button:focus-visible { outline-color: #fff; }
-  header svg { width: 18px; height: 18px; fill: currentColor; }
+  header svg { width: 20px; height: 20px; fill: currentColor; }
   #theme .sun, [data-theme=dark] #theme .moon { display: none; }
   [data-theme=dark] #theme .sun { display: block; }
   #menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 1; width: 220px; padding: 8px 0; background: var(--page); color: var(--text); border: 1px solid var(--soft); border-radius: 6px; }
