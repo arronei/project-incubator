@@ -27,9 +27,9 @@
   .tools { display: flex; align-items: center; gap: 14px; position: relative; }
   #clock { font-weight: 600; padding-right: 14px; border-right: 1px solid #ffffff80; line-height: 28px; }
   /* The time has equal-width digits and room for its longest text, so nothing beside it moves when it changes. */
-  #clock span { white-space: nowrap; } #clock span:first-child::after { content: " ·"; }
-  #clock span + span { display: inline-grid; justify-items: end; font-variant-numeric: tabular-nums; }
-  #clock span + span::after { content: "10:00:00 AM Pacific\A 10:00:00 PM Pacific"; white-space: pre; height: 0; overflow: hidden; visibility: hidden; }
+  #clock span { white-space: nowrap; } #clock > :first-child::after { content: " ·"; }
+  #clock > span + span { display: inline-grid; justify-items: end; } #clock b { font-weight: inherit; font-variant-numeric: tabular-nums; }
+  #clock .room { height: 0; visibility: hidden; }
   header button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border: 2px solid transparent; border-radius: 6px; background: none; color: #fff; cursor: pointer; }
   header button:hover, header button[aria-expanded=true] { border-color: #fff; }
   header button:focus-visible { outline-color: #fff; }
@@ -76,7 +76,7 @@
   @media (max-width: 900px) { #computers { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 480px) {
     h1 { font-size: 26px; } .tools { width: 100%; }
-    #clock { flex: 1; line-height: 22px; } #clock span:first-child { display: block; } #clock span:first-child::after { content: none; } #clock span + span { justify-items: start; }
+    #clock { flex: 1; line-height: 22px; } #clock > :first-child { display: block; } #clock > :first-child::after { content: none; } #clock > span + span { justify-items: start; }
   }
 </style>
 </head>
@@ -120,6 +120,7 @@
   addEventListener("pagehide", () => show(false));   // so it isn't open after going back
 
   const zone = { timeZone: "America/Los_Angeles" };
+  const digits = (text, cls = "") => el("span", cls, ...`${text} Pacific`.split(/(\d+)/).map((t, i) => i % 2 ? el("b", "", t) : t));   // the colons keep their own width
   const time = s => new Date(s * 1000).toLocaleTimeString("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
   const day = s => new Date(s * 1000).toLocaleDateString("en-US", { ...zone, month: "short", day: "numeric" });
   let now = 0, last = 0, drawn = "", newest = "";
@@ -257,7 +258,7 @@
       const data = await r.json();
       now = data.now; last = Date.now();
       draw(data);
-      document.getElementById("clock").replaceChildren(el("span", "", `Live · ${day(now)}`), " ", el("span", "", `${new Date(now * 1000).toLocaleTimeString("en-US", zone)} Pacific`));
+      document.getElementById("clock").replaceChildren(el("span", "", `Live · ${day(now)}`), " ", el("span", "", digits(new Date(now * 1000).toLocaleTimeString("en-US", zone)), digits("10:00:00 AM", "room"), digits("10:00:00 PM", "room")));
       lost.hidden = true; box.classList.remove("old");
     } catch (e) {
       if (Date.now() - last > 20000) {
