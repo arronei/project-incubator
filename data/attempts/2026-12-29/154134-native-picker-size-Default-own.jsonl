@@ -1,0 +1,25 @@
+{"time":"2026-12-29T15:41:34Z","platform":"windows","at_once":5,"first_try_passes":0,"build":"Default","feature":"own","label":"native-picker-size-Default-own","patch_version":"9d5b0d5d3b2ea936","proposal":"native-picker-size","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-click-drag-option.optional.html","attempt":1,"result":"FAIL","seconds":0.69,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-click-drag-option.optional.html","attempt":2,"result":"FAIL","seconds":2.59,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-click-drag-option.optional.html","attempt":3,"result":"FAIL","seconds":3.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-click-drag-option.optional.html","attempt":4,"result":"FAIL","seconds":3.23,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-click-option-overlap.optional.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-click-option-overlap.optional.html","attempt":2,"result":"FAIL","seconds":2.81,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-click-option-overlap.optional.html","attempt":3,"result":"FAIL","seconds":2.86,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-click-option-overlap.optional.html","attempt":4,"result":"FAIL","seconds":2.66,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-pick-option-dirtiness.html","attempt":1,"result":"FAIL","seconds":0.56,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-pick-option-dirtiness.html","attempt":2,"result":"FAIL","seconds":3.27,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-pick-option-dirtiness.html","attempt":3,"result":"FAIL","seconds":3.55,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-pick-option-dirtiness.html","attempt":4,"result":"FAIL","seconds":4.25,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-picker-hover-after-picking.html","attempt":1,"result":"FAIL","seconds":3.22,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-picker-hover-after-picking.html","attempt":2,"result":"FAIL","seconds":2.64,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-picker-hover-after-picking.html","attempt":3,"result":"FAIL","seconds":3.08,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-select-element/customizable-select/select-picker-hover-after-picking.html","attempt":4,"result":"FAIL","seconds":3.66,"failure":"FAIL: text diff"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-texttransform.html","attempt":1,"result":"FAIL","seconds":0.72,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-texttransform.html","attempt":2,"result":"FAIL","seconds":3.6,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-texttransform.html","attempt":3,"result":"FAIL","seconds":3.16,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-texttransform.html","attempt":4,"result":"FAIL","seconds":4.55,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-zoom110.html","attempt":1,"result":"FAIL","seconds":2.83,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-zoom110.html","attempt":2,"result":"FAIL","seconds":2.98,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-zoom110.html","attempt":3,"result":"FAIL","seconds":3.89,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-zoom110.html","attempt":4,"result":"FAIL","seconds":3.57,"failure":"FAIL: image diff"}

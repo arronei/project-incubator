@@ -1,0 +1,2 @@
+{"time":"2026-12-29T16:13:52Z","platform":"windows","at_once":2,"first_try_passes":180,"build":"Asan","feature":"on","label":"hidden-visually-Asan-on","patch_version":"cb6d03a87394c79f","proposal":"hidden-visually","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/dom/elements/global-attributes/dir-auto-form-associated.window.html","attempt":1,"result":"CRASH","seconds":2.41,"failure":"CRASH"}

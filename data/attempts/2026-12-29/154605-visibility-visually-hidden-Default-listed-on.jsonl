@@ -1,0 +1,17 @@
+{"time":"2026-12-29T15:46:05Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Default","feature":"listed-on","label":"visibility-visually-hidden-Default-listed-on","patch_version":"61b60f8baf178bc3","proposal":"visibility-visually-hidden","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/accname/name/comp_name_from_content.html","attempt":1,"result":"FAIL","seconds":2.67,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/accname/name/comp_name_from_content.html","attempt":2,"result":"FAIL","seconds":1.99,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/accname/name/comp_name_from_content.html","attempt":3,"result":"FAIL","seconds":2.06,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/accname/name/comp_name_from_content.html","attempt":4,"result":"FAIL","seconds":1.57,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-position/position-absolute-in-inline-vertical-lr.html","attempt":1,"result":"FAIL","seconds":1.92,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-position/position-absolute-in-inline-vertical-lr.html","attempt":2,"result":"FAIL","seconds":1.63,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-position/position-absolute-in-inline-vertical-lr.html","attempt":3,"result":"FAIL","seconds":0.95,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-position/position-absolute-in-inline-vertical-lr.html","attempt":4,"result":"FAIL","seconds":0.89,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-position/position-absolute-in-inline-vertical-writing-modes.html","attempt":1,"result":"FAIL","seconds":2.37,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-position/position-absolute-in-inline-vertical-writing-modes.html","attempt":2,"result":"FAIL","seconds":1.89,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-position/position-absolute-in-inline-vertical-writing-modes.html","attempt":3,"result":"FAIL","seconds":1.11,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-position/position-absolute-in-inline-vertical-writing-modes.html","attempt":4,"result":"FAIL","seconds":0.88,"failure":"FAIL: asserts failed"}
+{"test":"fast/table/frame-and-rules.html","attempt":1,"result":"FAIL","seconds":2.97,"failure":"FAIL: image diff"}
+{"test":"fast/table/frame-and-rules.html","attempt":2,"result":"FAIL","seconds":2.58,"failure":"FAIL: image diff"}
+{"test":"fast/table/frame-and-rules.html","attempt":3,"result":"FAIL","seconds":2.32,"failure":"FAIL: image diff"}
+{"test":"fast/table/frame-and-rules.html","attempt":4,"result":"FAIL","seconds":1.61,"failure":"FAIL: image diff"}

@@ -1,0 +1,5 @@
+{"time":"2026-12-29T16:42:15Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"listed-off","label":"outline-radius-Asan-listed-off","patch_version":"e9919128042cc7cf","proposal":"outline-radius","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/borders/border-radius-mask-video-ratio.html","attempt":1,"result":"FAIL","seconds":3.18,"failure":"FAIL: image diff"}
+{"test":"fast/borders/border-radius-mask-video-ratio.html","attempt":2,"result":"FAIL","seconds":3.43,"failure":"FAIL: image diff"}
+{"test":"fast/borders/border-radius-mask-video-ratio.html","attempt":3,"result":"FAIL","seconds":3.29,"failure":"FAIL: image diff"}
+{"test":"fast/borders/border-radius-mask-video-ratio.html","attempt":4,"result":"FAIL","seconds":3.61,"failure":"FAIL: image diff"}

@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-29T16:22:35Z",
+  "updated": "2026-12-29T16:43:00Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T12:22:34+00:00"
+    "date": "2026-12-26T04:22:34-08:00"
   },
   "build": {
     "state": "running",
@@ -292,10 +292,8 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "113/113 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches. The features of this patch and of two others were on. web_tests: 13 tests ran as expected.",
+          "detail": "113/113 proposal tests; web_tests: All 13 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-27T08:40:10Z",
-          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 113,
           "total": 113
         },
@@ -303,9 +301,19 @@
           "ok": true,
           "detail": "No new parsing or IPC. The message is set as text content and as an aria-label of user-agent elements in a closed user-agent shadow root, never parsed as markup. The prompt is an ordinary modal <dialog> in the page's own document (top layer, inert, close watcher), so it can't show anything a page couldn't show with showModal(), it doesn't look like browser UI, and it doesn't block other pages. Script runs at the same points as before (activation behavior, form submission) plus when the user answers, never during style or layout. Removing an element closes its prompt before the removal starts (from RemoveChild/RemoveChildren, at the point where blur events already run), skipped whenever script or event dispatch is forbidden; RemoveChild re-checks the child's parent afterwards as it already does for blur handlers. Other removals only update a map and post a task to close the dialog. The check for elements that can no longer ask runs from an internal animation frame callback, after the page's own callbacks and before style and layout, works on a copy of the open prompts and re-reads the map after each decline event. All references are Oilpan Members, the posted task holds a Persistent only until it runs, and the controller re-checks state after script: a prompt whose dialog went away is discarded, the confirmed-action pass-through is consumed once, and PrepareForSubmission re-checks the frame and connection as it always does. Nothing is cross-origin.",
           "minutes": null
+        },
+        "memory": {
+          "ok": true,
+          "detail": "173 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+          "minutes": null
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "160 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+          "minutes": null
         }
       },
-      "verified": "2026-12-27T08:40:10Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "ConfirmAttribute",
       "needs": null,
       "changed": null,
@@ -313,10 +321,10 @@
       "separate": false,
       "spec": "confirm-attribute/spec/",
       "demo": "confirm-attribute/demo/",
-      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
-      "built_on": "Remote",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "built_on": "Local",
       "written": "2026-12-27T03:17:45Z",
-      "tested": "2026-12-27T08:40:10Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "HTML",
@@ -331,10 +339,8 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "126/126 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches. The features of this patch and of two others were on. web_tests: 11 tests ran as expected.",
+          "detail": "126/126 proposal tests; web_tests: All 11 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-27T08:40:10Z",
-          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 126,
           "total": 126
         },
@@ -342,9 +348,19 @@
           "ok": true,
           "detail": "No new IPC, parsing of untrusted bytes, or cross-origin data. The attribute value is only used as an ID lookup in the element's own tree scope (Element::GetElementAttribute). The registry is a Document supplement holding Member<> references to connected elements, removed in RemovedFrom; the IdTargetObserver holds a Member<Document> and is unregistered when the entry goes; the scheduled microtask binds a WeakPersistent. Recursion in the dormancy algorithm is bounded by the cycle path (each element appears at most once on it), so depth is bounded by the number of elements with the attribute. Recompute is reentrancy-guarded, runs no script (restyle and disabled-state invalidation only, inside an EventDispatchForbiddenScope), and is deferred to a microtask only when the lifecycle doesn't allow tree mutations; when it runs in the middle of an insertion or removal it only reads the tree, restyles and resets cached disabled state, as a fieldset's disabled change does. The dormantchange events and focus moves run from PageAnimator after animation frame callbacks, where script may run; the elements to fire at are copied first and each is checked to be still connected, in the same document and with the attribute before its event. Disconnected-tree updates are guarded against reentrancy.",
           "minutes": null
+        },
+        "memory": {
+          "ok": true,
+          "detail": "357 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+          "minutes": null
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "346 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+          "minutes": null
         }
       },
-      "verified": "2026-12-27T08:40:10Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "EnabledbyAttribute",
       "needs": null,
       "changed": null,
@@ -352,10 +368,10 @@
       "separate": false,
       "spec": "enabledby-attribute/spec/",
       "demo": "enabledby-attribute/demo/",
-      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
-      "built_on": "Remote",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "built_on": "Local",
       "written": "2026-12-27T03:17:45Z",
-      "tested": "2026-12-27T08:40:10Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "HTML",
@@ -529,7 +545,7 @@
           "minutes": 51.3
         }
       },
-      "verified": "2026-12-26T19:27:07.8089033Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "FormatterAttribute",
       "needs": null,
       "changed": null,
@@ -540,7 +556,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-23T02:12:07Z",
-      "tested": "2026-12-26T19:27:07.8089033Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "HTML",
@@ -581,7 +597,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-26T19:26:36.7683878Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "HiddenVisually,CSSRevealedPseudoClass",
       "needs": null,
       "changed": null,
@@ -592,7 +608,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": null,
-      "tested": "2026-12-26T19:26:36.7683878Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "HTML",
@@ -18902,8 +18918,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": true,
-          "detail": "262 tests ran as expected, 3 didn't: 3 of them also fail without the feature.",
+          "ok": false,
+          "detail": "262 tests ran as expected, 3 didn't: 2 of them also fail without the feature. New failures: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
           "minutes": null
         },
         "performance": {
@@ -18917,7 +18933,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-26T19:26:40.5330525Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "MatchValueAttribute",
       "needs": null,
       "changed": null,
@@ -18928,7 +18944,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": null,
-      "tested": "2026-12-26T19:26:40.5330525Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "HTML",
@@ -25875,8 +25891,8 @@
           "total": 136
         },
         "regressions": {
-          "ok": false,
-          "detail": "254 tests ran as expected, 3 didn't: 2 of them also fail without the feature. New failures: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+          "ok": true,
+          "detail": "254 tests ran as expected, 3 didn't: 3 of them also fail without the feature.",
           "minutes": null
         },
         "review": {
@@ -25895,7 +25911,7 @@
           "minutes": 81.4
         }
       },
-      "verified": "2026-12-26T19:27:04.3739565Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "RelationAttribute",
       "needs": null,
       "changed": null,
@@ -25906,7 +25922,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-22T22:42:05Z",
-      "tested": "2026-12-26T19:27:04.3739565Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "HTML",
@@ -43373,7 +43389,7 @@
         },
         "memory": {
           "ok": true,
-          "detail": "380 tests ran as expected, 12 didn't: 12 of them also fail without the feature.",
+          "detail": "381 tests ran as expected, 11 didn't: 11 of them also fail without the feature.",
           "minutes": null
         },
         "regressions": {
@@ -43387,7 +43403,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-26T19:26:52.601547Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "ImageFallback",
       "needs": null,
       "changed": null,
@@ -43398,7 +43414,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T09:34:10Z",
-      "tested": "2026-12-26T19:26:52.601547Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "CSS",
@@ -49703,7 +49719,7 @@
         },
         "memory": {
           "ok": true,
-          "detail": "299 tests ran as expected, 8 didn't: 7 of them also fail without the feature.",
+          "detail": "300 tests ran as expected, 7 didn't: 6 of them also fail without the feature.",
           "minutes": null
         },
         "regressions": {
@@ -49717,7 +49733,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-26T19:26:56.6910236Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "NativePickerSize",
       "needs": null,
       "changed": null,
@@ -49728,7 +49744,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T10:35:38Z",
-      "tested": "2026-12-26T19:26:56.6910236Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "CSS",
@@ -49843,8 +49859,8 @@
           "total": 107
         },
         "regressions": {
-          "ok": true,
-          "detail": "270 tests ran as expected, 22 didn't: 22 of them also fail without the feature.",
+          "ok": false,
+          "detail": "269 tests ran as expected, 23 didn't: 22 of them also fail without the feature. Unsteady: fast/borders/table-borders.html.",
           "minutes": null
         },
         "review": {
@@ -49858,7 +49874,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-26T19:26:48.5836634Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "OutlineRadius",
       "needs": null,
       "changed": null,
@@ -49869,7 +49885,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-22T18:10:04Z",
-      "tested": "2026-12-26T19:26:48.5836634Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "CSS",
@@ -60042,10 +60058,8 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "81/81 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches. The features of this patch and of six others were on. 1 more subtest needs `visibility: force-hidden`, which Chromium doesn't support, so it isn't counted. web_tests: 11 tests ran as expected, 1 couldn't be checked here (precondition failed).",
+          "detail": "81/81 proposal tests; web_tests: All 11 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-27T05:13:00Z",
-          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 81,
           "total": 81
         },
@@ -60053,9 +60067,19 @@
           "ok": true,
           "detail": "No new parsing beyond one keyword in the existing keyword table, gated on the runtime feature. No new allocations, pointers, IPC or cross-origin behavior. The style adjuster reads the parent's computed visibility and may set position to absolute and visibility to visually-hidden on the style being built, the same kinds of adjustment it already makes for the top layer. Paint and hit testing already skip any box whose visibility isn't visible. Focus, accessibility, innerText and the text iterator treat the new value like visible through one helper, ComputedStyle::IsVisibleOrVisuallyHidden(). Scrollable overflow skips visually hidden boxes. No script runs during style or layout.",
           "minutes": null
+        },
+        "memory": {
+          "ok": true,
+          "detail": "1598 tests ran as expected, 69 didn't: 67 of them also fail without the feature.",
+          "minutes": null
+        },
+        "regressions": {
+          "ok": false,
+          "detail": "1585 tests ran as expected, 71 didn't: 67 of them also fail without the feature. Unsteady: external/wpt/css/css-position/multicol/vrl-ltr-rtl-in-multicols.tentative.html, external/wpt/css/css-position/position-relative-table-tr-left-absolute-child.html.",
+          "minutes": null
         }
       },
-      "verified": "2026-12-27T05:13:00Z",
+      "verified": "2026-12-29T16:42:15.9282758Z",
       "flag": "VisibilityVisuallyHidden",
       "needs": null,
       "changed": null,
@@ -60063,10 +60087,10 @@
       "separate": false,
       "spec": "visibility-visually-hidden/spec/",
       "demo": "visibility-visually-hidden/demo/",
-      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
-      "built_on": "Remote",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "built_on": "Local",
       "written": "2026-12-27T01:15:21Z",
-      "tested": "2026-12-27T05:13:00Z"
+      "tested": "2026-12-29T16:42:15.9282758Z"
     },
     {
       "family": "CSS",
