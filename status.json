@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-29T13:11:52Z",
+  "updated": "2026-12-29T15:00:07Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
     "state": "running",
@@ -82,10 +82,10 @@
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "199/199 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches, with only this feature on. web_tests: 12 tests ran as expected. 2 didn't, restore.html and stale.html, because Chromium's own test runner presses Page Up instead of typing `!`; the same checks pass in the proposal's tests.",
+          "ok": true,
+          "detail": "199/199 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches, with only this feature on. web_tests: 14 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-29T11:40:00Z",
+          "ran": "2026-12-29T11:55:00Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 199,
           "total": 199
@@ -96,18 +96,18 @@
           "minutes": null
         }
       },
-      "verified": null,
+      "verified": "2026-12-29T11:55:00Z",
       "flag": "AutosaveAttribute",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "",
       "separate": false,
       "spec": "autosave-attribute/spec/",
       "demo": "autosave-attribute/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Remote",
       "written": "2026-12-27T05:42:16Z",
-      "tested": "2026-12-29T11:40:00Z"
+      "tested": "2026-12-29T11:55:00Z"
     },
     {
       "family": "HTML",
