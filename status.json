@@ -5,23 +5,14 @@
     "date": "2026-12-26T04:22:34-08:00"
   },
   "build": {
-    "state": "failed",
+    "state": "running",
     "finished": null,
-    "note": "The all-patches build failed on Chromium 37b5b9c89f"
+    "note": "Building 66 patches together on Chromium 37b5b9c89f, started 2026-12-29 13:10:47Z"
   },
   "stack": {
-    "state": "conflicts",
-    "conflicts": [
-      "connectors",
-      "visibility-visually-hidden",
-      "image-fallback",
-      "image-placeholder-attribute",
-      "image-rendering",
-      "note-element",
-      "note-presentations",
-      "fit-priority"
-    ],
-    "note": "58 patches applied together"
+    "state": "ok",
+    "conflicts": [],
+    "note": "66 patches applied together"
   },
   "attention": [
     "scroll-sync: spec changed since its patch was made"
