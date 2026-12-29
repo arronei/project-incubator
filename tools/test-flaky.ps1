@@ -575,7 +575,8 @@ $out = & "$inc/tools/list-leaked-names.ps1" -Results $root -Stack $env:INCUBATOR
 Check 'list: older results are skipped' "$($out -match '\b9 are a patch''s code') $($out -match '\b3 results files from before 2021-01-01')" 'True True'
 $out = & "$inc/tools/list-leaked-names.ps1" -Results $root -Stack $env:INCUBATOR_STACK -Base $base -Chromium $src -Since (Get-Date).AddDays(1) | Out-String
 Check 'list: nothing new enough' ($out -match 'Nothing else was found') $true
-Check 'fast: attempts say which features were on' ((@($heads | ForEach-Object { "[$($_.features -join ',')]" }) | Sort-Object) -join ' ') '[] [Bar,Foo] [Foo]'
+# Sorted by length: how brackets sort depends on whether .NET has language data (ICU) on this computer.
+Check 'fast: attempts say which features were on' ((@($heads | ForEach-Object { "[$($_.features -join ',')]" }) | Sort-Object Length) -join ' ') '[] [Foo] [Bar,Foo]'
 $i = $got['lists-a'].regressions.items | Where-Object test -like '*/shaky.html'
 Check 'fast: unsteady one has its switches too' "$($i.status) $($i.features -join ',')" 'unsteady Bar,Foo'
 # Plain Chromium always fails it, and so does the build with every feature off: neither may excuse it.
