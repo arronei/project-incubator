@@ -7,12 +7,14 @@
   "build": {
     "state": "running",
     "finished": null,
-    "note": "Building 66 patches together on Chromium 37b5b9c89f, started 2026-12-29 12:09:01Z"
+    "note": "Building 65 patches together on Chromium 37b5b9c89f, started 2026-12-29 12:09:01Z"
   },
   "stack": {
-    "state": "ok",
-    "conflicts": [],
-    "note": "66 patches applied together"
+    "state": "conflicts",
+    "conflicts": [
+      "connectors"
+    ],
+    "note": "65 patches applied together"
   },
   "attention": [
     "scroll-sync: spec changed since its patch was made"
