@@ -370,6 +370,11 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     else if (!/^\d+ proposals need a patch$/.test(a)) general.push(a);
   }
   if ((Date.now() - new Date(s.updated)) / 36e5 > 26) general.unshift("This page is out of date: the job that refreshes it may have stopped.");
+  // What the last build couldn't do, and a build that stopped without saying so. A weekly run takes about 13 hours.
+  const hours = t => (Date.now() - new Date(t)) / 36e5;
+  general.push(...(s.build.problems ?? []));
+  if (s.build.state === 'running' && s.build.started && hours(s.build.started) > 36) general.unshift('The build that started ' + when(s.build.started) + ' may have stopped: it should have finished by now.');
+  else if (s.build.last && hours(s.build.last) > 60) general.unshift('No build has finished since ' + when(s.build.last) + '.');
   $('attention').hidden = !general.length;
   $('alerts').innerHTML = general.map(a => `<li><span class="warn" aria-hidden="true">●</span> ${local(a)}</li>`).join('');
 

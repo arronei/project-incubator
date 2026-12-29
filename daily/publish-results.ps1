@@ -25,6 +25,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/patch-code.ps1"
 . "$PSScriptRoot/archived.ps1"
+. "$PSScriptRoot/chromium-date.ps1"   # Get-ChromiumDate, which reads $ChromiumDates first
 $family = (Split-Path (Resolve-Path $Repo) -Leaf) -replace '-Additions$'
 $checks = 'works', 'memory', 'regressions', 'performance'
 $statuses = 'passed', 'failed', 'known failure', 'expected failure', 'unexpected pass', 'unsteady', 'less steady', 'unsteady proposal test', 'flaky in Chromium', 'optional', 'skipped', 'slower'
@@ -38,19 +39,6 @@ function Save-Json($path, $value) {
 function Get-Time($time) {
   if ($time -is [datetime]) { return $time.ToUniversalTime() }
   [DateTimeOffset]::Parse($time, [Globalization.CultureInfo]::InvariantCulture, 'AssumeUniversal').UtcDateTime
-}
-
-# When a Chromium commit landed. Two runs on different commits can't be put in order without it, so no date is an error.
-function Get-ChromiumDate([string]$revision) {
-  if (-not $ChromiumDates[$revision]) {
-    $page = Invoke-RestMethod "https://chromium.googlesource.com/chromium/src/+/${revision}?format=JSON" -MaximumRetryCount 3 -RetryIntervalSec 5
-    $time = ($page -replace "^\)\]\}'\s*" | ConvertFrom-Json).committer.time   # Thu Dec 25 01:34:22 2026 -0800, or without a zone (UTC)
-    $m = [regex]::Match($time, '^\w+ (\w+ \d+ [\d:]+ \d+)(?: ([+-]\d\d)(\d\d))?$')
-    if (-not $m.Success) { throw "can't read the date of Chromium $revision" }
-    $zone = if ($m.Groups[2].Success) { "$($m.Groups[2].Value):$($m.Groups[3].Value)" } else { '+00:00' }
-    $ChromiumDates[$revision] = [DateTimeOffset]::ParseExact("$($m.Groups[1].Value) $zone", 'MMM d HH:mm:ss yyyy zzz', [Globalization.CultureInfo]::InvariantCulture).UtcDateTime
-  }
-  $ChromiumDates[$revision]
 }
 
 # Whether run $a beats run $b: both have ran and chromium_revision.

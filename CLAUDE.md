@@ -103,10 +103,26 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   worktree (`make`), says what the difference recompiles (`cost`), and moves the checkout straight to it (`switch`).
   A patch left out with `--absent` keeps its entries in the shared name lists (`NAME_LISTS` in the script), so the
   headers generated from them don't change. Published patches aren't affected. `tools/test-stack-tree.sh` checks it.
-- `daily/quick-compile.ps1` compiles only the C++ files the patches change. `run-full3.ps1` runs it right after stacking
-  and stops there on a compile error, with every error and its patch listed: fix them all, then start the run again.
-  After changing either, run `pwsh tools/test-quick-compile.ps1` on Linux. It needs no Chromium.
+- `daily/quick-compile.ps1` compiles only the C++ files the patches change. `run-full3.ps1` runs it right after stacking,
+  and leaves out a patch that doesn't compile (see "The nightly run"). After changing it, run
+  `pwsh tools/test-quick-compile.ps1` on Linux. It needs no Chromium.
 - `--enable-blink-features=<Feature>` still turns on one proposal, which content_shell needs because it has no flags page.
+### The nightly run
+`daily/nightly.ps1` starts the night's build by itself. On Windows, `tools/install-nightly.ps1` has Task Scheduler run it every 30
+minutes. It starts one run a night at the time in `daily/nightly.local.json` (its options are at the top of the script), waits while another
+build or test is going, goes on with a run that was cut off, and gives a failed one a second try. It needs the user to be signed in.
+- `run-full3.ps1 -Nightly` does the work. Once a week it takes a new Chromium and runs every check. Other nights (`-Daily`) stay on that
+  Chromium: every check for a patch that hasn't had all of them there, its own tests for the others, and nothing if nothing changed.
+- It takes a patch from `next-build` by itself when that branch has a later version than main (`Select-Version` in `daily/run-state.ps1`),
+  so push only reviewed patches there. `next-build.txt` and `skip-tests.txt` are only for runs started by hand.
+- A patch that doesn't apply or compile is left out, or main's version is built when the broken one came from `next-build`. The others go on. That version
+  isn't tried again on the same Chromium: push a fixed one.
+- Problems go in `build.problems` of `status.json`, and the health page shows them. It's public, so they're fixed sentences, never a path or a program's
+  message.
+- In `<root>/.tmp`: `run-state.json` (the run and its batches), `last-runs.json` (the last weekly run, the patches that didn't build), `nightly.json`
+  (tonight's tries), `nightly.log` and `full-<time>.log`.
+- Before building by hand, see that no nightly run is going: `pwsh daily/nightly.ps1 -Plan` says so. `"paused": true` in the settings stops new ones.
+- After changing any of these, run `pwsh tools/test-nightly.ps1` and `pwsh tools/test-flaky.ps1` on Linux, one after the other. They need no Chromium.
 ### Other downloads of a patch
 Each proposal's download menu also has its patch behind Chromium's own Experimental Web Platform features flag
 (`<proposal>-experimental.patch`) and with no flag, always on (`<proposal>-no-flag.patch`). `tools/patch-kinds.py` makes both from

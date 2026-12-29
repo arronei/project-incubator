@@ -31,3 +31,13 @@ function Merge-Draft($Meta, $Draft, [bool]$SamePatch) {
   $keep = $SamePatch -and (Get-WrittenTime $Draft) -le (Get-WrittenTime $Meta)
   foreach ($k in $DraftKeys) { if ($Draft.Contains($k) -and -not ($keep -and $Meta.Contains($k))) { $Meta[$k] = $Draft[$k] } }
 }
+# The draft patch.json of a next-build patch: a file kept on this computer, if there is one. In a nightly run it's the branch's
+# own, beside the patch, unless this computer's was written later: nobody looks at the kept files then.
+function Get-DraftFile([string]$Kept, [string]$Patch) {
+  $have = Test-Path $Kept
+  if (-not $env:INCUBATOR_NIGHTLY) { if ($have) { $Kept }; return }
+  $branch = "$(Split-Path $Patch)/patch.json"
+  if (-not (Test-Path $branch)) { if ($have) { $Kept }; return }
+  $time = { Get-WrittenTime (Get-Content $args[0] -Raw | ConvertFrom-Json -AsHashtable) }
+  if ($have -and (& $time $Kept) -gt (& $time $branch)) { $Kept } else { $branch }
+}

@@ -1,4 +1,5 @@
-# Tests daily/quick-compile.ps1, and what run-full3.ps1 does with its answer, on a toy repo with a stand-in for autoninja.
+# Tests daily/quick-compile.ps1 on a toy repo with a stand-in for autoninja. tools/test-nightly.ps1 tests what run-full3.ps1 does
+# with its answer.
 # Needs git and python3 on Linux or macOS; no Chromium and no network.
 $ErrorActionPreference = 'Stop'
 $inc = Split-Path $PSScriptRoot
@@ -85,25 +86,6 @@ build failed in: core/a.cc, core/z.cc -> one, two
   Stack $fine; Quick $fine
   Check 'a failure without a compile error shows the output' "$rc $($out -match "Failed without a compile error:\n.*the build files are broken")" '2 True'
   Remove-Item "$d/broken"
-
-  # run-full3.ps1 has fixed Windows folders, so its step runs here on its own.
-  $text = [IO.File]::ReadAllText("$inc/daily/run-full3.ps1").Replace("`r", '')
-  $at = 'switch', 'gclient sync -D', 'quick-compile.ps1"', 'autoninja -C out/Default' | ForEach-Object { $text.IndexOf($_, $text.IndexOf('stack-tree.py" switch')) }
-  Check 'run-full3.ps1: after stacking and syncing, before the full build' "$(@($at | Where-Object { $_ -lt 0 }).Count) $(($at -join ',') -eq (($at | Sort-Object) -join ','))" '0 True'
-  $step = [regex]::Match($text, '(?ms)^    & "\$inc/daily/quick-compile\.ps1".*?(?=^    & "\$inc/daily/move-locked)').Value
-  function Step([string[]]$files) {
-    $health = [Collections.Generic.List[string]]::new()
-    function Set-Health { $health.Add($args -join ': ') }
-    $rev = $base; $short = 'abc'; $list = @($files | ForEach-Object { [pscustomobject]@{ file = $_ } })
-    Push-Location $c
-    try { $said = . ([scriptblock]::Create($step)); $end = 'goes on' } catch { $end = "$_" } finally { Pop-Location }
-    "$end | $health | $(@($said)[-1])"
-  }
-  Check 'run-full3.ps1 goes on when all is well' (Step $fine) 'goes on |  | All changed files compile.'
-  Stack $one, $two
-  Check 'run-full3.ps1 stops with errors' (Step $one, $two) "compile errors in the patches' files (one, two) | failed: Compile errors in the patches' files on Chromium abc (one, two); the full build didn't start | "
-  Stack $fine; New-Item "$d/broken" | Out-Null
-  Check 'run-full3.ps1 leaves another failure to the full build' (Step $fine) 'goes on |  | The quick compile failed without a compile error. The full build will tell more.'
 } finally {
   Remove-Item -Recurse -Force $d
 }

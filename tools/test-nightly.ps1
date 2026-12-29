@@ -1,0 +1,221 @@
+# Tests daily/nightly.ps1 and daily/run-full3.ps1 on Linux, on toy repos with stand-ins for Chromium's build tool and for
+# fast-pass.ps1 (tools/test-flaky.ps1 tests that one). Needs git and python3; no Chromium and no network. It takes a minute.
+# Not beside another test here: the nightly run waits while one is going, and so would this.
+$ErrorActionPreference = 'Stop'
+$here = Split-Path $PSScriptRoot
+$d = Join-Path ([IO.Path]::GetTempPath()) "test-nightly-$([guid]::NewGuid())"; New-Item -ItemType Directory "$d/bin", "$d/.tmp", "$d/pub", "$d/chromium" | Out-Null
+$env:GIT_CONFIG_GLOBAL = "$d/gitconfig"; $env:INCUBATOR_ROOT = $d; $env:INCUBATOR_WAIT = '0'; $env:PATH = "$d/bin:$env:PATH"
+$env:INCUBATOR_HOME = $inc = "$d/project-incubator"
+git config --global user.name Tester; git config --global user.email tester@example.com; git config --global init.defaultBranch main; git config --global advice.detachedHead false
+$script:bad = 0
+function Check($what, $got, $want) { if ("$got" -eq "$want") { "ok    $what" } else { $script:bad++; "FAIL  $what`n      got:  $got`n      want: $want" } }
+function Text($file, $text) { New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null; [IO.File]::WriteAllText($file, $text.Replace("`r", '')) }
+function Tool($name, $text) { Text "$d/bin/$name" $text; chmod +x "$d/bin/$name" }
+
+# The build: a changed file with BAD in it doesn't compile; a header with LATE in it only breaks the full build. asan-broken breaks that one.
+Tool autoninja @'
+#!/usr/bin/env python3
+import os, sys
+d = os.environ['INCUBATOR_ROOT']; out = sys.argv[2]
+files = [a[6:-1] for a in sys.argv if a.startswith('../../') and a.endswith('^')]
+open(d + '/builds.txt', 'a').write(('quick' if files else os.path.basename(out)) + '\n')
+if os.path.exists(d + '/kill'): os.remove(d + '/kill'); import subprocess; subprocess.run(['pkill', '-9', '-f', d + '/project-incubator/daily/'])
+bad = False
+for f in files:
+    for n, line in enumerate(open(f), 1):
+        if 'BAD' in line: print(f'../../{f}({n},3): error: bad code'); bad = True
+if not files and 'LATE' in open('late.h').read(): print('../../late.h(1,3): error: late'); bad = True
+if 'Asan' in out and os.path.exists(d + '/asan-broken'): print('error'); bad = True
+sys.exit(bad)
+'@
+Tool gclient "#!/bin/sh`necho gclient >> '$d/builds.txt'`n"
+
+# Chromium, with a server it's fetched from.
+$c = "$d/chromium/src"; $names = 'third_party/blink/renderer/platform/runtime_enabled_features.json5'
+git init -q $c; New-Item -ItemType Directory "$c/out/Default", "$c/out/Asan" | Out-Null
+Text "$c/$names" "{`n  name: `"HTMLAdditions`",`n},`n"; Text "$c/third_party/blink/web_tests/VirtualTestSuites" "[]`n"; Text "$c/ui/mouse.cc" "a`nb`n"; Text "$c/.gitignore" "out/`n"
+Text "$c/style.cc" "int size;`nint a;`nint b;`nint c;`nint end;`n"; Text "$c/late.h" "x`n1`n2`n3`n4`n5`n6`ny`n"; foreach ($n in 'one', 'two', 'three', 'four', 'five') { Text "$c/$n.cc" "base`n" }
+git -C $c add -A; git -C $c commit -q -m base; $base = git -C $c rev-parse HEAD
+git clone -q --bare $c "$d/chromium.git"; git -C $c remote add origin "$d/chromium.git"; git -C $c checkout -q --detach
+git clone -q "$d/chromium.git" "$d/upstream"
+function New-Chromium { Text "$d/upstream/news.txt" "$([guid]::NewGuid())`n"; git -C "$d/upstream" add -A; git -C "$d/upstream" commit -q -m news; git -C "$d/upstream" push -q }
+git clone -q "$d/chromium.git" "$d/scratch"
+function Patch($n, [scriptblock]$change) {
+  git -C "$d/scratch" checkout -q --detach $base; Push-Location "$d/scratch"; & $change; Pop-Location
+  git -C "$d/scratch" add -A; git -C "$d/scratch" commit -q -m $n; $text = (git -C "$d/scratch" format-patch -1 --stdout) -join "`n"; "$text`n"
+}
+function Code($n, $code) { Patch $n { Set-Content "$n.cc" $code } }
+
+# The proposal repos, their next-build branches, and this repository with a stand-in for the test pass.
+$families = 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions'
+$home1 = @{ one = $families[0]; two = $families[0]; three = $families[1]; four = $families[2] }
+foreach ($r in $families) {
+  git init -q --bare "$d/$r.git"; git clone -q "$d/$r.git" "$d/pub/$r" 2>$null
+  foreach ($n in $home1.Keys | Where-Object { $home1[$_] -eq $r }) { Text "$d/pub/$r/$n/patch/$n.patch" (Code $n 'v1'); Text "$d/pub/$r/$n/patch/patch.json" '{ "regression_tests": ["old"], "written": "2026-12-01" }'; Text "$d/pub/$r/$n/tests/t.html" t }
+  git -C "$d/pub/$r" add -A; git -C "$d/pub/$r" commit -q -m start; git -C "$d/pub/$r" push -q origin HEAD:main HEAD:next-build 2>$null
+  git clone -q "$d/$r.git" "$d/person-$r"; git clone -q -b next-build "$d/$r.git" "$d/.tmp/nb-$r"
+}
+# Someone pushes a version of a patch to main or next-build.
+function Push-Patch($n, $text, $branch = 'main', $repo = $home1[$n]) {
+  $p = "$d/person-$repo"; git -C $p fetch -q; git -C $p checkout -q -B $branch "origin/$branch"
+  Text "$p/$n/patch/$n.patch" $text; if (-not (Test-Path "$p/$n/patch/patch.json")) { Text "$p/$n/patch/patch.json" '{ "written": "2026-12-02" }' }
+  git -C $p add -A; git -C $p commit -q -m "$n"; git -C $p push -q origin $branch
+}
+New-Item -ItemType Directory $inc | Out-Null
+foreach ($f in 'daily', 'tools', 'config') { Copy-Item -Recurse "$here/$f" $inc }
+Text "$inc/config/order.txt" "one`ntwo`nthree`nfour`nfive`n"; Text "$inc/config/separate-builds.txt" ''
+Text "$inc/config/local-tree/no-cursor-warp.diff" "diff --git a/ui/mouse.cc b/ui/mouse.cc`n--- a/ui/mouse.cc`n+++ b/ui/mouse.cc`n@@ -1,2 +1,2 @@`n a`n-b`n+c`n"
+Text "$inc/daily/run.ps1" 'param([switch]$DetectOnly, [switch]$NoClaude)'
+Text "$inc/status.json" (@{ updated = 'x'; proposals = @(); attention = @(); chromium = @{ revision = $base }; stack = @{ state = 'ok' }
+  build = @{ state = 'ok'; finished = [datetime]::UtcNow.AddDays(-1).ToString('o'); minutes = 60; note = '' } } | ConvertTo-Json -Depth 5)
+# Saves each check's result as fast-pass.ps1 does. <name>.fails: that patch's batch ends with an error, as many times as the file says.
+Text "$inc/daily/fast-pass.ps1" @'
+param([string]$Names, [string]$OutRoot, [string]$Total, [int]$Offset, [switch]$OwnOnly, [switch]$NoAsan)
+$d = $env:INCUBATOR_ROOT; . "$PSScriptRoot/run-state.ps1"
+Add-Content "$d/tests.txt" "$Names$(if ($OwnOnly) { ' own' })$(if ($NoAsan) { ' no-asan' }) $Offset/$Total next=$env:INCUBATOR_NEXT"
+if (Test-Path "$d/power-cut") { Remove-Item "$d/power-cut"; pkill -9 -f "$d/project-incubator/daily/" }
+$stack = Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable
+foreach ($n in $Names -split ',') {
+  if (Test-Path "$d/$n.fails") { $left = [int](Get-Content "$d/$n.fails") - 1; if ($left) { Set-Content "$d/$n.fails" $left } else { Remove-Item "$d/$n.fails" }; exit 1 }
+  $dir = (Get-ChildItem "$d/pub/*/$n/patch" -Directory | Select-Object -First 1).FullName; if (-not $dir) { continue }
+  $r = Read-State "$dir/results.json"; if (-not $r.gates) { $r.gates = @{} }
+  $kinds = @('works'; if (-not $OwnOnly) { 'regressions'; if (-not $NoAsan) { 'memory' } })
+  foreach ($k in $kinds) { $r.gates[$k] = @{ ok = $true; patch_version = $stack[$n].built; chromium_revision = $env:INCUBATOR_BASE } }
+  if ($n -in ($env:INCUBATOR_NEXT -split ',')) { Copy-Item (Get-ChildItem "$d/.tmp/nb-*/$n/patch/$n.patch")[0] "$dir/$n.patch" }
+  Save-State "$dir/results.json" $r
+  git -C $dir add -A .; git -C $dir commit -q -m "tests $n"; git -C $dir push -q
+}
+exit 0
+'@
+Text "$inc/.gitignore" "*.local.*`n"
+git init -q --bare "$d/inc.git"; git -C $inc init -q; git -C $inc add -A; git -C $inc commit -q -m start; git -C $inc remote add origin "$d/inc.git"; git -C $inc push -q -u origin main
+
+$day = (Get-Date).Date
+function Night([int]$n, [string]$time = '18:00', [string[]]$more = @()) {
+  Remove-Item "$d/builds.txt", "$d/tests.txt" -ErrorAction SilentlyContinue
+  $script:out = pwsh -NoProfile -File "$inc/daily/nightly.ps1" -At "$($day.AddDays($n).ToString('yyyy-MM-dd'))T$time" @more 2>&1 | Out-String
+  $script:said = ($out.Trim() -split "`n")[-1] -replace '^\d{4}-\S+ '
+  $script:builds = @(Get-Content "$d/builds.txt" -ErrorAction SilentlyContinue) -join ' '; $script:tests = @(Get-Content "$d/tests.txt" -ErrorAction SilentlyContinue) -join '; '
+  $script:b = (git -C "$d/inc.git" show main:status.json | Out-String | ConvertFrom-Json).build
+  $log = Get-ChildItem "$d/.tmp/full-*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1; $script:log = if ($log) { Get-Content $log -Raw }
+  if ($out -match 'Exception|ParserError') { $script:bad++; "FAIL  an error in nightly.ps1: $out" }
+}
+# As if the last weekly run was that night: a run writes down the real time.
+function Set-Full([int]$n) {
+  $l = Get-Content "$d/.tmp/last-runs.json" -Raw | ConvertFrom-Json -AsHashtable
+  $l.full.started = $day.AddDays($n).AddHours(19).ToUniversalTime().ToString('o'); $l | ConvertTo-Json -Depth 9 | Set-Content "$d/.tmp/last-runs.json"
+}
+try {
+  Night 0 '17:30' '-Plan'
+  Check 'plan: starts nothing' "$said|$(Test-Path "$d/.tmp/nightly.json")" "Tonight's start was missed; the next is at 18:00.|False"
+  Text "$inc/daily/nightly.local.json" '{ "paused": true }'; Night 0
+  Check 'paused' "$said $tests" 'Paused in nightly.local.json. '
+  Remove-Item "$inc/daily/nightly.local.json"
+
+  Night 0
+  Check 'first night: every check for all, no new Chromium' "$said|$builds|$tests" 'Ended: finished.|gclient quick Default Asan|one,two,three,four 0/4 next='
+  Check 'the health page' "$($b.state) [$($b.problems)] $($null -ne $b.last) $($null -eq $b.started) $($b.revision -eq $base)" 'ok [] True True True'
+  Set-Full 0; Night 0 '18:30'
+  Check 'once a night' "$said|$builds" "Tonight's run: finished.|"
+  Night 1
+  Check 'nothing changed: nothing built' "$said|$builds|$tests|$($b.state)|$($b.note)" 'Ended: finished.|||skipped|Nothing to build: no patch or test changed since the last run'
+
+  Push-Patch two (Code two v2) next-build
+  Night 2 '22:00'
+  Check 'a new version on next-build is taken; the others run their own tests' "$builds|$tests" 'quick Default Asan|two 0/4 next=two; one,three,four own 1/4 next=two'
+  git -C "$d/person-CSS-Additions" pull -q; Text "$d/person-CSS-Additions/three/tests/t.html" changed; $p = "$d/person-CSS-Additions"; git -C $p add -A; git -C $p commit -q -m tests; git -C $p push -q origin HEAD:main
+  Night 3
+  Check 'only a test changed: own tests, main has the published version now' "$tests" 'one,two,three,four own 0/4 next='
+
+  # A broken new version: main's is built instead, and isn't tried again the next night.
+  Push-Patch three (Code three BAD) next-build
+  Night 4
+  Check 'broken on next-build: the published one goes in' "$builds|$($b.state)|$($b.problems)" "quick|skipped|three: its new version doesn't compile, so the published one was built"
+  Night 5
+  Check 'the broken version isn''t built again, and the page still says so' "$builds|$($b.state)|$($b.problems)" "|skipped|three: its new version doesn't compile, so the published one was built"
+  # A broken one on main: left out, the rest goes on.
+  Push-Patch one (Code one BAD)
+  Night 6
+  Check 'broken on main: left out' "$builds|$tests|$(@($b.problems)[1])|$(@($b.problems).Count)" "quick quick Default Asan|two,three,four own 0/3 next=|one: left out, because it doesn't compile|2"
+  $stack = (git -C "$d/inc.git" show main:status.json | Out-String | ConvertFrom-Json).stack
+  Check 'the tile names it' "$($stack.state) $($stack.conflicts)" 'conflicts one'
+
+  # A week later: new Chromium, every check, the broken ones get another chance.
+  New-Chromium; Push-Patch one (Code one v3); Push-Patch three (Code three v3) next-build
+  Night 7 '17:00' '-Plan'; Check 'not before the time' "$said" "Tonight's run: finished."
+  Night 7
+  $rev = git -C $c rev-parse main
+  Check 'weekly: new Chromium, every check' "$($rev -ne $base)|$builds|$tests|$($b.revision -eq $rev)|[$($b.problems)]" 'True|gclient quick Default Asan|one,two,three,four 0/4 next=three|True|[]'
+  Set-Full 7; Night 8
+  Check 'the night after: nothing new' "$builds|$($b.state)" '|skipped'
+
+  # An error in Chromium's own line: only the patch that changed since the last good build is left out.
+  Push-Patch two (Patch two { (Get-Content late.h) -replace 'y', 'two' | Set-Content late.h; Set-Content two.cc v4 }); Night 9
+  Push-Patch four (Patch four { (Get-Content late.h) -replace 'x', 'LATE' | Set-Content late.h; Set-Content four.cc v4 }); Night 10
+  Check 'breaks the full build: the patch that changed' "$(($b.problems) -join '; ')|$tests" "four: left out, because it breaks the build|one,two,three own 0/3 next="
+  Push-Patch four (Code four v5)
+
+  # The memory build fails: never tested on the old one, and those checks run the next night.
+  Set-Content "$d/asan-broken" 1; Night 11
+  Check 'no memory build: said, and not tested on an old one' "$builds|$tests|$($b.problems)" "quick Default Asan Asan|four no-asan 0/4 next=; one,two,three own no-asan 1/4 next=|The build for the memory checks failed, so they weren't run"
+  Remove-Item "$d/asan-broken"; Night 12
+  Check 'the memory check runs the next night' "$tests|[$($b.problems)]" 'four 0/4 next=; one,two,three own 1/4 next=|[]'
+
+  # Batches that fail: a second try after the others, then the page says so.
+  Set-Content "$d/one.fails" 1; Push-Patch one (Code one v6); Night 13
+  Check 'a batch that failed gets a second try' "$tests|[$($b.problems)]" 'one 0/4 next=; two,three,four own 1/4 next=; one 0/4 next=|[]'
+  Set-Content "$d/one.fails" 2; Push-Patch one (Code one v7); Night 14 '18:00' '-Plan'
+  Check 'a week after the last new Chromium' $said 'Starting the weekly run, on a new Chromium.'
+  Set-Full 14
+  Night 14
+  Check 'after two tries: said, and the rest counts' "$($b.state)|$($b.problems)" "ok|The checks didn't finish for one"
+
+  # The computer stops during the tests, then during the build.
+  Push-Patch one (Code one v8); Set-Content "$d/power-cut" 1; Night 15
+  Check 'cut off' "$((Get-Content "$d/.tmp/nightly.json" -Raw | ConvertFrom-Json).outcome) $($b.state)" 'running running'
+  # Its start is written with the real time, so 'now' has to be near it.
+  $script:now = [int]((Get-Date).Date - $day).TotalDays; $time = (Get-Date).ToString('HH:mm')
+  Night $now $time
+  Check 'goes on with the tests, builds nothing' "$said|$builds|$tests|$($b.state)" 'Ended: finished.||one 0/4 next=; two,three,four own 1/4 next=|ok'
+  Push-Patch one (Code one v9); Set-Content "$d/kill" 1; Night 16
+  Night $now $time
+  Check 'cut off while building: the build starts again' "$said|$builds|$tests" 'Ended: finished.|quick Default Asan|one 0/4 next=; two,three,four own 1/4 next='
+
+  # Two failures, then it waits for the next night.
+  Set-Content "$c/one.cc" 'someone''s work'; Push-Patch one (Code one v10); Night 17
+  Check 'someone''s changes in the checkout stop it' "$said|$($b.state)|$($b.note)" "Ended: failed.|failed|The Chromium checkout has uncommitted changes; the build didn't start"
+  Night $now $time; Check 'a second try' $said 'Ended: failed.'
+  Night 17 '19:00'; Check 'and no third' "$said|$builds" "Tonight's run: failed.|"
+  Check 'nothing of theirs is lost' (Get-Content "$c/one.cc") "someone's work"; git -C $c checkout -q -- one.cc
+  Night 18; Check 'the next night starts again' "$said|$($b.state)" 'Ended: finished.|ok'
+
+  # GitHub can't be reached: not a try.
+  Rename-Item "$d/CSS-Additions.git" away; Night 19; Rename-Item "$d/away" CSS-Additions.git
+  Check 'no network: tries again later' "$said|$builds" "GitHub or Chromium's server can't be reached; trying again later.|"
+  Night 19 '18:30'; Check 'and does' $said 'Ended: finished.'
+
+  # Another build or a nightly run is going.
+  Text "$d/gates.ps1" 'Start-Sleep 60'; $p = Start-Process pwsh "-NoProfile -File $d/gates.ps1" -PassThru; Start-Sleep 1
+  Night 20; Stop-Process $p; Check 'waits for a build or test by hand' "$said|$builds" "Waiting: a build or test is running (pwsh $($p.Id)).|"
+  $lock = [IO.File]::Open("$d/.tmp/nightly.lock", 'OpenOrCreate', 'ReadWrite', 'None'); Night 20; $lock.Dispose()
+  Check 'never two at once' "$said|$builds" 'The nightly run is going.|'
+
+  # Which version of a patch: never an older one over a newer one.
+  . "$here/daily/flaky.ps1"; . "$here/daily/run-state.ps1"
+  function Pick($n) { $r = "$d/person-$($home1[$n])"; git -C $r fetch -q; Select-Version $r $n }
+  Check 'an old copy on next-build' (Pick one) main
+  Push-Patch four (Code four v20) next-build; Check 'neither has the other''s version' (Pick four) unclear
+  $home1.five = $families[0]; Push-Patch five (Code five v1) next-build; Check 'only on next-build' (Pick five) next
+
+  # The page's part: other keys stay, and a push that's refused starts again.
+  $other = "$d/other"; git clone -q "$d/inc.git" $other; Text "$other/x.txt" x; git -C $other add -A; git -C $other commit -q -m x; git -C $other push -q
+  Set-BuildStatus $inc @{ note = 'n'; revision = $null } -Message m
+  $s = git -C "$d/inc.git" show main:status.json | Out-String | ConvertFrom-Json
+  Check 'keeps the rest of the build''s facts' "$($s.build.note) $($null -ne $s.build.last) $($s.build.PSObject.Properties.Name -contains 'revision')" 'n True False'
+  Check 'commits have no one else''s changes' (git -C $inc status --porcelain) ''
+} finally {
+  if ($script:bad) { $out; ($script:log -split "`n" | Select-Object -Last 40) -join "`n" }
+  Remove-Item -Recurse -Force $d
+}
+if ($script:bad) { "$($script:bad) failed."; exit 1 }
+'All passed.'

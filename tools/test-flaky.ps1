@@ -280,6 +280,32 @@ Check 'fast, clean: one run a build' (@(Get-Content "$env:FAKE_SCENARIO.log").Co
 $r = Get-Content "$d/pub/HTML-Additions/three/patch/results.json" -Raw | ConvertFrom-Json
 Check 'fast, clean: results' "$($r.gates.works.ok) $($r.gates.memory.ok) $($r.gates.regressions.ok)" 'True True True'
 Check 'fast, clean: patch version saved' ($r.gates.memory.patch_version -eq (Get-PatchVersion "$d/pub/HTML-Additions/three/patch/three.patch")) $true
+# A night with only the proposal's own tests: one run, and the other checks keep their results. Then without an Asan build.
+Run-Fast three '-OwnOnly'
+$r2 = Get-Content "$d/pub/HTML-Additions/three/patch/results.json" -Raw | ConvertFrom-Json
+Check 'fast, own tests only: one run, on Default' "$(@(Get-Content "$env:FAKE_SCENARIO.log").Count) $(@($r2.gates.works.items).Count)" "1 $(@($r.gates.works.items).Count)"
+Check 'fast, own tests only: the others stay' "$($r2.gates.works.ran -gt $r.gates.works.ran) $($r2.gates.memory.ran -eq $r.gates.memory.ran) $($r2.gates.regressions.ran -eq $r.gates.regressions.ran)" 'True True True'
+Run-Fast three '-NoAsan'
+$r3 = Get-Content "$d/pub/HTML-Additions/three/patch/results.json" -Raw | ConvertFrom-Json
+Check 'fast, no Asan build: memory stays as it was' "$($r3.gates.memory.ran -eq $r.gates.memory.ran) $($r3.gates.regressions.ran -gt $r.gates.regressions.ran)" 'True True'
+# Results from a newer Chromium stay. The commit isn't in this checkout, so its date comes from the list below.
+. "$inc/daily/chromium-date.ps1"
+$newer = '1' * 40; $gone = '2' * 40; $ChromiumDates[$newer] = [datetime]'2027-01-02'; $ChromiumDates['3' * 40] = [datetime]'2026-01-02'
+Check 'newer Chromium: its date tells' "$(Test-FromNewer @{ chromium_revision = $newer } ('3' * 40) $src) $(Test-FromNewer @{ chromium_revision = '3' * 40 } $newer $src) $(Test-FromNewer @{ chromium_revision = $base } $base $src) $(Test-FromNewer @{} $base $src)" 'True False False False'
+$pd = "$root/older"; New-Item -ItemType Directory $pd | Out-Null
+Write-Text "$pd/results.json" (@{ gates = @{ works = @{ ok = $true; patch_version = 'v'; chromium_revision = $newer }; memory = @{ ok = $true; patch_version = 'old'; chromium_revision = $newer } } } | ConvertTo-Json -Depth 5)
+$g = [ordered]@{ works = @{ ok = $true }; memory = @{ ok = $true }; review = @{ ok = $true } }
+Check 'newer Chromium: only that check is left out, and only for the same version' "$(Remove-Older $g $pd v ('3' * 40) $src) $($g.Keys)" 'True memory review'
+$g.Remove('memory'); Check 'newer Chromium: nothing left to publish' (Remove-Older $g $pd v ('3' * 40) $src) False
+Check 'three checks needed' (Test-Checked $pd v ('3' * 40) $src) False
+# After a failed run, its other checks stay in the attempt while the patch and Chromium are the same.
+$pd = "$root/attempt"; New-Item -ItemType Directory $pd | Out-Null; $g = { param($v) @{ ok = $false; patch_version = $v } }
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran t1 -Attempt
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a } -Revision r1 -Ran t2 -Attempt
+$a = (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates
+Check 'a failed run of the own tests keeps the last one''s memory check' "$($a.works.ran) $($a.memory.ran)" 't2 t1'
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g b } -Revision r1 -Ran t3 -Attempt
+Check 'but not for another version' "$($null -eq (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates.memory)" True
 # Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
 $env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
 $g = Get-Content "$root/fast/three.json" -Raw | ConvertFrom-Json
