@@ -111,6 +111,8 @@ Each proposal's download menu also has its patch behind Chromium's own Experimen
 (from `templates/patch-kinds-caller.yml`) and removes a file it can't make again. `config/patch-kinds.json` has the kinds that
 are published (`publish`) and the corrections a script can't work out (`fixes`), such as a comment that mentions the flag: the script's
 notes say where one is needed. `patch.json` has each kind under `kinds.<id>`, with its own results, apart from the published patch's.
+Only the published patch is tested. The other two are compiled, all in one stack: `kinds.<id>.built` (`at`, `chromium_revision`) records it,
+and the script drops it when that kind's patch changes.
 After changing the script, run `python3 tools/test-patch-kinds.py`. It needs no Chromium.
 ### Publishing is hands-off
 The maintainer only edits or adds specs. Nothing waits for their review. Publish early (decided 2026-12-16): a patch is published once

@@ -1,6 +1,7 @@
 {
   "publish": [
-    "experimental"
+    "experimental",
+    "no-flag"
   ],
   "fixes": {
     "autocurrent-attribute": [
