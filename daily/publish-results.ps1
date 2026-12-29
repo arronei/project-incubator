@@ -24,6 +24,7 @@ param([Parameter(Mandatory)][string]$Repo,       # a checkout of the proposal re
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/patch-code.ps1"
+. "$PSScriptRoot/archived.ps1"
 $family = (Split-Path (Resolve-Path $Repo) -Leaf) -replace '-Additions$'
 $checks = 'works', 'memory', 'regressions', 'performance'
 $statuses = 'passed', 'failed', 'known failure', 'expected failure', 'unexpected pass', 'unsteady', 'less steady', 'unsteady proposal test', 'flaky in Chromium', 'optional', 'skipped', 'slower'
@@ -129,6 +130,7 @@ function Get-Versions([string]$ref, [string]$path) {
 function Publish-Result($r) {
   $name = $r.proposal; $dir = "$Repo/$name/patch"; $path = "$name/patch/$name.patch"
   if (-not (Test-Path "$Repo/$name/README.md")) { return "left out: there's no proposal $name" }
+  if (Test-Archived $Repo $name) { return 'left out: the proposal is archived, and its last results stay' }
   $mainVersion = Get-PatchVersion "$dir/$name.patch"
   $candidate = $false
   if ($r.patch_version -ne $mainVersion) {

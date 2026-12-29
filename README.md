@@ -65,6 +65,7 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `config/args.gn` | GN args for `out\Default`. |
 | `config/args-asan.gn` | GN args for `out\Asan`, the AddressSanitizer build the memory-safety check uses. |
 | `config/drafts.txt` | Specs that are still being drafted. The daily run ignores them until their line is removed. |
+| `tools/archive-proposal.py` | Archives a proposal: moves it to its repo's archive page, marks its spec as archived, and records why and its last commit. |
 | `templates/patch-README.md` | The README for each proposal's `patch/` folder, with placeholders the daily scripts fill in. |
 | `index.html`, `status.json` | The [health dashboard](https://arronei.github.io/project-incubator/). The daily run writes `status.json`, and the page renders it. |
 | `design/` | The [design guide](design/README.md) and the logo files. |

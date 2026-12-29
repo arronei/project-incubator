@@ -113,6 +113,9 @@
   .prose ul { margin: 6px 0 10px; } .prose li + li { margin-top: 6px; } .prose li ul { margin-bottom: 0; } .prose > ul:first-child { margin-top: 0; }
   #empty { padding: 28px 0; }
 
+  #archived summary { width: fit-content; cursor: pointer; } #archived summary h2 { display: inline; }
+  #archived table { margin-top: 20px; }
+
   footer { padding-block: 32px; background: #141414; color: #ffffff; --link: #7ad9d2; font-size: 15px; line-height: 1.55; }
   [data-theme=dark] footer { background: #0b0b0a; }
   footer p { max-width: 640px; margin: 0; } footer a { text-decoration: underline; }
@@ -199,6 +202,14 @@
       <button role="tab" id="tab-JavaScript" aria-controls="families"></button>
     </div>
     <div id="families" role="tabpanel"></div>
+  </section>
+
+  <section id="archived" aria-labelledby="archive" hidden>
+    <details>
+      <summary><h2 id="archive"></h2></summary>
+      <p class="lead">These proposals are archived: they are no longer built, tested or maintained. Each row shows the last state recorded when the proposal was archived. The archive pages for <a href="https://arronei.github.io/HTML-Additions/archive/">HTML</a>, <a href="https://arronei.github.io/CSS-Additions/archive/">CSS</a> and <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript</a> have more about each one.</p>
+      <div id="archive-rows"></div>
+    </details>
   </section>
 </main>
 
@@ -335,14 +346,21 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     if (!t) return '<span class="soft">Not yet</span>';
     return [day(f ?? t),
       v && v !== s.chromium.revision && `<span class="soft">Chromium ${commit(v)}</span>`].filter(Boolean).join('<br> '); };
+  // Why and when an archived proposal stopped. The reason can hold `code`, **bold** and [links](https://...).
+  const reason = s => s.split(/(\[[^\]]+\]\(https?:\/\/[^\s)]+\))/).map((t, i) => { const m = i % 2 && /^\[(.+)\]\((.+)\)$/.exec(t); return m ? `<a href="${esc(m[2])}">${inline(m[1])}</a>` : inline(t); }).join('');
+  const gone = p => { const a = p.archived, by = a.replaced_by, repo = `https://arronei.github.io/${p.family}-Additions/`;
+    return [`<strong>Archived ${new Date(`${a.date}T12:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.</strong> ${reason(a.reason ?? '')}`,
+      by && `Replaced by <a href="${esc(/^https?:/.test(by.url) ? by.url : repo + by.url)}">${esc(by.name)}</a>`,
+      `Last state: ${kinds[kind(p)][0].toLowerCase()}, at commit <a href="https://github.com/arronei/${p.family}-Additions/tree/${esc(a.commit)}/${esc(p.name)}"><code>${esc(a.commit.slice(0, 10))}</code></a>`]; };
   const row = (p, i) => {
     const pages = `https://arronei.github.io/${p.family}-Additions/`, site = pages + p.name, k = kind(p), more = p.patch && detail(p);
     // The patch lives on the proposal repo's Pages site, the same origin as this page, so download saves the file.
     const links = p.patch ? `<div class="links"><a href="${esc(`${site}/patch/`)}">Info</a><a href="${esc(`${pages}diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`)}">Diff</a>${p.demo ? `<a href="${esc(pages + p.demo)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a><a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a></div>` : '';
     const known = ['Not built or tested yet', 'Needs a patch'];
     const tags = [
+      ...(p.archived ? gone(p) : []),
       changed(p) && `<span class="warn">● ${changes(p)} changed</span>`,
-      p.separate && '<span>Built separately, without the other patches</span>',
+      p.separate && !p.archived && '<span>Built separately, without the other patches</span>',
       p.note && !known.includes(p.note) && !isChange.test(p.note) && !p.note.startsWith('Failed ') && local(p.note)
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
     return `<tr role="row" class="row"><th role="rowheader" scope="row"><a href="${esc(pages + (p.spec ?? `${p.name}/spec/`))}">${esc(p.name)}</a>${links}${tags}</th>${k === 'nopatch' ? steps.map(([, l]) => `<td role="cell" class="check" data-label="${l}"><span class="soft">–</span></td>`).join('') : steps.map(x => cell(p, x)).join('')}
@@ -356,6 +374,14 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   let show = kinds[q.get('show')] || q.get('show') === 'changed' ? q.get('show') : '';
   $('sort').value = q.get('sort') || 'name'; if (!$('sort').value) $('sort').value = 'name';
   $('find').value = q.get('find') || '';
+
+  const table = bodies => `<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Proposal</th>${steps.map(([, label]) => `<th role="columnheader" scope="col">${label}</th>`).join('')}<th role="columnheader" scope="col">Full check</th><th role="columnheader" scope="col"><span class="sr">Details</span></th></tr></thead>${bodies}</table>`;
+  const archived = [...(s.archived ?? [])].sort((a, b) => b.archived.date.localeCompare(a.archived.date) || a.name.localeCompare(b.name));
+  if (archived.length) {
+    $('archived').hidden = false;
+    $('archive').textContent = `Archived (${archived.length})`;
+    $('archive-rows').innerHTML = table(`<tbody role="rowgroup">${archived.map((p, i) => row(p, `a${i}`)).join('')}</tbody>`);
+  }
 
   const render = () => {
     const inFamily = all.filter(p => family === 'All' || p.family === family), count = f => inFamily.filter(f).length;
@@ -374,7 +400,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     const rows = inFamily.filter(p => (!show || (show === 'changed' ? changed(p) : kind(p) === show)) && p.name.toLowerCase().includes(text)).sort(order);
     const bodies = Object.entries(kinds).map(([k, [label, , text]]) => { const ps = rows.filter(p => kind(p) === k);
       return ps.length ? `<tbody role="rowgroup"><tr role="row" class="group"><th role="columnheader" colspan="10" scope="colgroup"><h3>${label} (${ps.length})</h3> ${text}</th></tr>${ps.map(p => row(p, all.indexOf(p))).join('')}</tbody>` : ''; }).join('');
-    $('families').innerHTML = rows.length ? `<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Proposal</th>${steps.map(([, label]) => `<th role="columnheader" scope="col">${label}</th>`).join('')}<th role="columnheader" scope="col">Full check</th><th role="columnheader" scope="col"><span class="sr">Details</span></th></tr></thead>${bodies}</table>`
+    $('families').innerHTML = rows.length ? table(bodies)
       : '<p id="empty">No proposals match. Clear the search or choose Everything.</p>';
   };
   // The tab, filter, sort and search are kept in the address so a view can be bookmarked.
@@ -387,7 +413,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     const f = { ArrowLeft: families[(i + n - 1) % n], ArrowRight: families[(i + 1) % n], Home: families[0], End: families[n - 1] }[e.key];
     if (f) { e.preventDefault(); pick(f, true); } };
   $('filters').onclick = e => { const b = e.target.closest('button'); if (!b) return; show = b.value; save(); document.querySelector(`#filters [value="${show}"]`)?.focus(); };
-  $('families').onclick = e => { const b = e.target.closest('.more'); if (!b) return;
+  $('families').onclick = $('archive-rows').onclick = e => { const b = e.target.closest('.more'); if (!b) return;
     const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); $(b.getAttribute('aria-controls')).hidden = !open;
     b.textContent = open ? 'Close' : 'Details'; b.closest('tr').classList.toggle('open', open); };
   $('sort').onchange = save; $('find').oninput = save;

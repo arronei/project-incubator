@@ -172,6 +172,11 @@ try {
   Set-Content $hook "#!/bin/sh`n[ -e $d/raced ] && exit 0`ntouch $d/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $w && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"; chmod +x $hook
   Send pcA linux-2 one (Patch 'second – “é”') $new (At 90) @{ memory = (Memory $true) } | Out-Null
   $out = Publish
+  git -C $w pull -q origin main; New-Item -ItemType Directory "$w/_data" | Out-Null; Set-Content "$w/_data/archived.json" '[{ "folder": "one", "archived": "2026-01-02" }]'
+  git -C $w add -A; git -C $w commit -q -m archive; git -C $w push -q origin HEAD:main; $h = Head
+  Send pcA linux-2 one (Patch 'second – “é”') $new (At 95) @{ memory = (Memory $false) } | Out-Null
+  $archivedOut = Publish
+  Check 'nothing is published for an archived proposal' "$(Head) $($archivedOut -match 'one.*the proposal is archived')" "$h True"
   Check 'a push race starts again and keeps both' "$($out -match 'starting again') $((git -C "$d/origin.git" show main:theirs.txt)) $((Json one patch.json).gates.memory.ok)" 'True theirs True'
 } finally { Remove-Item -Recurse -Force $d }
 if ($script:bad) { "$($script:bad) failed"; exit 1 } else { 'All passed.' }

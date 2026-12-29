@@ -13,6 +13,8 @@ param(
 $ErrorActionPreference = 'Stop'
 # A hold file stops queued separate builds, so the full build can go first when it's ready.
 if (Test-Path D:\src\.tmp\hold-separate) { throw "held: D:\src\.tmp\hold-separate exists" }
+. "$PSScriptRoot/archived.ps1"
+if (Test-Archived $Repo $Proposal) { throw "$Proposal is archived" }
 function Invoke-Git { git @args; if ($LASTEXITCODE) { throw "git $args failed" } }
 $patchDir = Join-Path $Repo "$Proposal/patch"
 $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable

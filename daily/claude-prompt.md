@@ -10,7 +10,8 @@ yours to handle:
 - `patch`: the proposal has no patch yet. Write the first one.
 
 Ignore the proposals in `D:\src\project-incubator\config\drafts.txt`. Their specs are still being drafted, so they aren't
-in `status.json`, and they get no patch until their line is removed.
+in `status.json`, and they get no patch until their line is removed. Leave the ones under `archived` in `status.json` alone too:
+they are no longer worked on.
 
 Updates come first, then new patches in the order of `D:\src\project-incubator\config\order.txt` (smallest first;
 anything not listed after it). Keep going down the list: publish each proposal before you start the next, and stop

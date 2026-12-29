@@ -31,6 +31,7 @@ param(
   [switch]$NoPush
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/archived.ps1"
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/web-tests.ps1"
 Enter-BatchJob $PSCommandPath   # nothing this run starts outlives it
@@ -48,7 +49,7 @@ $work = [Collections.Generic.List[object]]::new(); $patches = [ordered]@{}
 foreach ($repo in $ProposalRepos) {
   foreach ($file in Get-ChildItem "$repo/*/patch/results.json" -ErrorAction SilentlyContinue) {
     $dir = $file.Directory.FullName; $name = $file.Directory.Parent.Name
-    if ($Proposal -and $name -notin $Proposal) { continue }
+    if (($Proposal -and $name -notin $Proposal) -or (Test-Archived $repo $name)) { continue }
     $results = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
     $latest = if ($results.attempt) { $results.attempt.gates } else { $results.gates }   # the attempt is the newer run
     $found = $false; $foundVersion = $null; $version = Get-PatchVersion "$dir/$name.patch"

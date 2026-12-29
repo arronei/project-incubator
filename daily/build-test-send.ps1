@@ -27,6 +27,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/flaky.ps1"
+. "$PSScriptRoot/archived.ps1"
 $tools = "$PSScriptRoot/../tools"
 $list = @($Proposals -split '[,\s]+' | Where-Object { $_ })
 foreach ($p in $list) { if ($p -cnotmatch '^(HTML|CSS|JavaScript)/[a-z0-9][a-z0-9-]*$') { throw "$p should be a family and a proposal, such as HTML/toasts" } }
@@ -54,7 +55,7 @@ foreach ($f in $families) {
   $tested[$f] = git -C $r rev-parse HEAD
 }
 $patches = @(foreach ($p in $list) {
-  $f, $n = $p -split '/'; $r = "$Repos/$f-Additions"; $path = "$n/patch/$n.patch"; $file = "$run/$n.patch"; $from = 'origin/main'
+  $f, $n = $p -split '/'; $r = "$Repos/$f-Additions"; if (Test-Archived $r $n) { throw "$p is archived" }; $path = "$n/patch/$n.patch"; $file = "$run/$n.patch"; $from = 'origin/main'
   if ($NextBuild) { git -C $r cat-file -e "origin/next-build:$path" 2>$null; if (-not $LASTEXITCODE) { $from = 'origin/next-build' } }
   git -C $r show "${from}:$path" > $file; if ($LASTEXITCODE) { throw "$p has no patch on $from" }
   [ordered]@{ family = $f; proposal = $n; file = "$n.patch"; from = $from; patch_version = Get-PatchVersion $file; sha256 = (Get-FileHash $file).Hash.ToLower()

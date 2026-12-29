@@ -45,6 +45,7 @@ $level2 = @(Get-Content "$incubator/config/level2.txt" -ErrorAction SilentlyCont
 $attention = [System.Collections.Generic.List[string]]::new()
 $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
+. "$PSScriptRoot/archived.ps1"
 function Invoke-Git { git @args; if ($LASTEXITCODE) { throw "git $args failed" } }
 function Save-Json($path, $value) {
   [IO.File]::WriteAllText($path, ($value | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
@@ -55,9 +56,12 @@ $proposals = foreach ($repo in $ProposalRepos) {
   Invoke-Git -C $repo pull -q --ff-only | Out-Host   # Out-Host: an autostash message mustn't join the list
   $family = (Split-Path $repo -Leaf) -replace '-Additions$'
   $repoName = Split-Path $repo -Leaf
+  $inArchive = @{}; foreach ($a in Get-Archived $repo) { $inArchive[$a.folder] = $a }
   foreach ($dir in Get-ChildItem $repo -Directory | Where-Object { $_.Name -notin $notProposals -and $_.Name -notlike '.*' -and $_.Name -notlike '_*' -and ((Test-Path "$($_.FullName)/spec") -or (Test-Path "$($_.FullName)/patch")) -and "$repoName/$($_.Name)" -notin $drafts -and -not ((Test-Path "$($_.FullName)/README.md") -and (Select-String "$($_.FullName)/README.md" -Pattern '^\*\*Moved\.\*\*' -Quiet -ErrorAction SilentlyContinue)) }) {   # a "**Moved.**" stub points to the proposal in the other repo
     $name = $dir.Name
     $meta = if (Test-Path "$dir/patch/patch.json") { Get-Content "$dir/patch/patch.json" -Raw | ConvertFrom-Json }
+    # An archived proposal is shown as it was at its last commit, so nothing after that counts as a change.
+    $a = $inArchive[$name]; $at = $a.commit ?? 'HEAD'
     # What changed in the spec or its tests since the patch was written. The tests' README is only a page about them, so
     # editing it (or a link in it) doesn't make the patch out of date. Neither does a commit whose message has the line
     # "No-Design-Change: true", for edits that change nothing a browser does, such as the license.
@@ -65,8 +69,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
     # proposal_commit is the spec the patch matches, and tests_commit, if there, the tests it last passed
     # (record-spec-version.ps1), so a change to the tests is told apart from a change to the spec.
     $since = @($meta.proposal_commit, $meta.tests_commit | Where-Object { $_ } | ForEach-Object { "^$_" })
-    $specChange = git -C $repo log -1 --format=%H @notDesign HEAD @($since | Select-Object -First 1) -- "$name/spec"
-    $testChange = git -C $repo log -1 --format=%H @notDesign HEAD @since -- "$name/tests" ":(exclude)$name/tests/README.md"
+    $specChange = git -C $repo log -1 --format=%H @notDesign $at @($since | Select-Object -First 1) -- "$name/spec"
+    $testChange = git -C $repo log -1 --format=%H @notDesign $at @since -- "$name/tests" ":(exclude)$name/tests/README.md"
     $changed = if ($specChange -and $testChange) { 'spec and tests' } elseif ($specChange) { 'spec' } elseif ($testChange) { 'tests' }
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
                      tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; changed = $null; note = ''
@@ -75,7 +79,8 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $p.spec = if (Test-Path "$dir/spec/index.html") { "$name/spec/" } else { "$name/" }
     # The native-only demo (no polyfill), which the dashboard links after Diff, when the proposal has one.
     $p.demo = if (Test-Path "$dir/demo/index.html") { "$name/demo/" }
-    if (Test-Path "$incubator/work/$name.md") { $attention.Add("$($name): the last attempt didn't pass every check; see work/$name.md") }
+    if ($a) { $p.archived = [ordered]@{ date = $a.archived; reason = $a.reason; replaced_by = $a.replaced_by; commit = $a.commit; title = $a.name } }
+    elseif (Test-Path "$incubator/work/$name.md") { $attention.Add("$($name): the last attempt didn't pass every check; see work/$name.md") }
     if (-not $meta -and "$repoName/$($dir.Name)" -in $level2) { $p.note = 'Level 2: no patch' }
     elseif (-not $meta) { $p.needs = 'patch'; $p.note = 'Needs a patch' }
     else {
@@ -103,6 +108,10 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $p
   }
 }
+
+# Archived proposals only go on the dashboard, in a section of their own. Nothing below builds, tests or counts them.
+$archived = @($proposals | Where-Object archived)
+$proposals = @($proposals | Where-Object { -not $_.archived })
 
 # The last run's results: a day with nothing new to build reuses them.
 $previous = if (Test-Path "$incubator/status.json") { Get-Content "$incubator/status.json" -Raw | ConvertFrom-Json }
@@ -363,6 +372,7 @@ Save-Json "$incubator/status.json" ([ordered]@{
   chromium = [ordered]@{ revision = $revision; date = $(if (Test-Path $Chromium) { git -C $Chromium log -1 --format=%cI $revision } else { $previous.chromium.date }) }   # the refresh job on GitHub has no Chromium
   build = $build; stack = $stack; attention = @($attention)
   proposals = @($proposals | ForEach-Object { $_.Remove('repo'); $_ })
+  archived = @($archived | ForEach-Object { $_.Remove('repo'); $_ })
 })
 if (-not $NoPush) {
   git -C $incubator add status.json config/flaky-confirmed.json

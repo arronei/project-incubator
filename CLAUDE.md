@@ -118,6 +118,12 @@ The weekly run (Sundays, `run.ps1 -Weekly`) moves to the latest Chromium, builds
 every check on every patch. Other days stay on that Chromium: a new or changed patch gets every check, and the others
 run their own tests (`works`). Performance reruns only when a patch changes. A patch that stops building or conflicts
 is held back and its last version that built stays in the build.
+### Archived proposals
+A proposal that's no longer worked on is archived with `tools/archive-proposal.py <proposal> --repo <proposal repo> --reason "Why."
+[--replaced-by <proposal or URL>] [--push]`, which needs Bikeshed. Archive one only when the maintainer asks. It lists the proposal in the repo's
+`_data/archived.json`, which the repo's archive page shows and `daily/archived.ps1` reads: no script builds or tests it, or writes to its
+`patch/` folder. `status.json` has it under `archived`, as it was at its last commit, and the dashboard shows that in a closed section at the end.
+Nobody updates an archived proposal's spec, tests or patch. To bring one back, revert the commit and keep its `No-Design-Change: true` line.
 ### Flaky tests
 Chromium's test runner tries a failed test up to three more times. A pass on a retry doesn't clear a test here, because a patch
 can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by `gates.ps1`, `fast-pass.ps1` and `repeat-flaky.ps1`:

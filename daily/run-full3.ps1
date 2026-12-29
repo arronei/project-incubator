@@ -9,6 +9,7 @@ $inc='D:\src\project-incubator'; $src='D:\src\chromium\src'
 $started = (Get-Date).ToUniversalTime()
 $dropped = [ordered]@{}
 . "$inc\daily\flaky.ps1"   # Get-PatchVersion, Save-Stack
+. "$inc\daily\archived.ps1"
 . "$inc\daily\patch-code.ps1"   # Get-StackedRegressions
 
 function Set-Health($state, $note, $stackNote) {
@@ -48,7 +49,7 @@ try {
   $rev = git rev-parse main; $short = $rev.Substring(0, 10)
   $sep = @(Get-Content "$inc\config\separate-builds.txt" | % Trim | ? { $_ -and $_ -notlike '#*' })
   $all = foreach ($n in Get-Content "$inc\config\order.txt" | % Trim | ? { $_ -and $_ -notlike '#*' -and $_ -notin $sep }) {
-    foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') { $f = "D:\src\pub\$r\$n\patch\$n.patch"; if ($NextBuild -and $n -in ($env:INCUBATOR_NEXT -split ',') -and (Test-Path "D:\src\.tmp\nb-$r\$n\patch\$n.patch")) { $f = "D:\src\.tmp\nb-$r\$n\patch\$n.patch" }; if (Test-Path $f) { [pscustomobject]@{ name = $n; file = $f }; break } } }
+    foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') { if (Test-Archived "D:\src\pub\$r" $n) { continue }; $f = "D:\src\pub\$r\$n\patch\$n.patch"; if ($NextBuild -and $n -in ($env:INCUBATOR_NEXT -split ',') -and (Test-Path "D:\src\.tmp\nb-$r\$n\patch\$n.patch")) { $f = "D:\src\.tmp\nb-$r\$n\patch\$n.patch" }; if (Test-Path $f) { [pscustomobject]@{ name = $n; file = $f }; break } } }
 
   # The old way left the mouse fix uncommitted in the tree; stack-tree.py adds it to the stack (--local), and its
   # switch stops on any uncommitted change.

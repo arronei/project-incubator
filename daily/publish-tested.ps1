@@ -7,9 +7,11 @@ param([Parameter(Mandatory)][string[]]$Proposal, [string]$ResultsDir = 'D:\src\b
       [string[]]$Repos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions', 'D:\GitHub\JavaScript-Additions') }), [switch]$NoPush, [switch]$BuildOnly)
 $ErrorActionPreference = 'Stop'
 if (-not $Revision) { $Revision = git -C $Chromium rev-parse main }
+. "$PSScriptRoot/archived.ps1"
 $touched = @{}
 foreach ($p in $Proposal) {
   $repo = $Repos | Where-Object { Test-Path (Join-Path $_ "$p/patch/patch.json") } | Select-Object -First 1
+  if (Test-Archived $repo $p) { Write-Warning "$p is archived; not published"; continue }
   $family = (Split-Path $repo -Leaf) -replace '-Additions$'
   $dir = Join-Path $repo "$p/patch"
   # Later files win: <p>.json, then <p>.<anything>.json in name order.

@@ -22,6 +22,7 @@ Set-ExpectedEditors $src -Base $rev
 $OutputSince = (Get-Date).AddSeconds(-2)   # copies keep the time; some file systems keep only even seconds
 . "$inc/daily/web-tests.ps1"
 Enter-BatchJob $PSCommandPath   # nothing this batch starts outlives it
+. "$inc/daily/archived.ps1"
 . "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: run-full3.ps1 runs a copy of this script
 $vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
@@ -29,6 +30,7 @@ New-Item -ItemType Directory -Force $OutRoot | Out-Null
 $stacked = if ($env:INCUBATOR_STACK -and (Test-Path $env:INCUBATOR_STACK)) { Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
 $list = foreach ($n in $Names) {
   foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') {
+    if (Test-Archived "D:\src\pub\$r" $n) { continue }
     $d = "D:\src\pub\$r\$n\patch"
     # INCUBATOR_NEXT (run-full3.ps1 -NextBuild) lists patches on the repo's next-build branch (checked out in
     # D:\src\.tmp\nb-<repo>) is built instead of main's copy. Its draft patch.json, if any, is D:\src\.tmp\<name>.patch.json.

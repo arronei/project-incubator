@@ -5,10 +5,12 @@
 param([Parameter(Mandatory)][string[]]$Proposal, [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
       [string[]]$Repos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions', 'D:\GitHub\JavaScript-Additions') }), [switch]$NoPush)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/archived.ps1"
 $touched = @{}
 foreach ($p in $Proposal) {
   $repo = $Repos | Where-Object { Test-Path (Join-Path $_ "$p/patch/patch.json") } | Select-Object -First 1
   if (-not $repo) { throw "$p has no patch/patch.json in $($Repos -join ' or ')" }
+  if (Test-Archived $repo $p) { throw "$p is archived" }
   $family = (Split-Path $repo -Leaf) -replace '-Additions$'
   $dir = Join-Path $repo "$p/patch"
   # --output, not a PowerShell pipe: piping drops the line breaks.
