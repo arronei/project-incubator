@@ -347,7 +347,7 @@ function Read-Git([string[]]$Arguments) {
 # The project's name in a patch's comments and descriptions, as it was before the rename (2026-12-29): a patch that only
 # got the new name is the same version, so its results still count. The same in send-results.py.
 function Get-OldName([string]$Text) {
-  $Text -creplace 'Web Platform Incubator|\bWPI\b', 'Project Incubator' -creplace 'Web Platform(\s*"?\r?\n[+ -]?\s*(?://+|#|\*|")?\s*)Incubator', 'Project$1Incubator'
+  $Text -creplace 'Web Platform Incubator|(?<![A-Za-z0-9_])WPI(?![A-Za-z0-9_])', 'Project Incubator' -creplace 'Web Platform([ \t]*"?\r?\n[+ -]?[ \t]*(?://+|#|\*|")?[ \t]*)Incubator', 'Project$1Incubator'
 }
 function Get-PatchTextVersion([string[]]$Text) {
   $lines = $Text -match '^(diff --git |[+-])' -notmatch '^(\+\+\+|---) '

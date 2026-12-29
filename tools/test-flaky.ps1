@@ -198,6 +198,12 @@ Check 'page after repeat' ((Get-Content "$dir/RESULTS.md" -Raw) -match 'flaky-bo
 $clean = [ordered]@{ 'wpt_internal/two/good.html' = @{}; "$w/pass.html" = @{} }
 Write-Text $env:FAKE_SCENARIO ($clean | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"
 $gates = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance
+# The project's new name alone doesn't make another version. Any other difference does.
+$named = "diff --git a/x.cc b/x.cc`nindex 11111..22222 100644`n--- a/x.cc`n+++ b/x.cc`n@@ -1 +1,3 @@`n+// Project Incubator: a`n+// (Project`n+// Incubator)`n+int x;`n"
+$renamed = $named.Replace('Project Incubator', 'WPI').Replace('(Project', '(Web Platform').Replace('22222', '33333')
+Check 'the new name is the same version' (Get-PatchTextVersion ($renamed -split "`n")) (Get-PatchTextVersion ($named -split "`n"))
+Check 'other changes are another version' ((Get-PatchTextVersion ($renamed.Replace('int x', 'int WPIx') -split "`n")) -ne (Get-PatchTextVersion ($named.Replace('int x', 'int Project Incubatorx') -split "`n"))) $true
+Check 'the new name isn''t new code' (& { . "$PSScriptRoot/../daily/patch-code.ps1"; (Get-PatchCode $renamed) -ceq (Get-PatchCode $named); (Get-PatchCode $renamed.Replace('int x', 'int y')) -ceq (Get-PatchCode $named) } | Join-String -Separator ' ') 'True False'
 Check 'version from the published file' $gates.works.patch_version (Get-PatchVersion "$repo/two/patch/two.patch")
 foreach ($g in 'works', 'memory', 'regressions') { Check "clean $g ($($gates[$g].detail))" $gates[$g].ok $true }
 Check 'clean: one run a gate' (@(Get-Content "$env:FAKE_SCENARIO.log").Count) 3

@@ -50,6 +50,14 @@ for order in "old new" "new old"; do
   [ "$(git log -2 --format=%s | sort | tr '\n' '|')" = "new|old|" ]   # git am drops the [name]
 done
 
+# So does an old patch that builds on another old one, when it needs a merge.
+git checkout -qb parent main; printf '// Project Incubator: one\n1\n2\n3\n4\n5\n6\n' > code.cc; git add code.cc; git commit -qm parent; git format-patch -1 -q -o pparent
+git checkout -qb child parent; printf '// Project Incubator: one\n1\n2 child\n3\n4\n5\n6\n' > code.cc; git commit -qam child; git format-patch -1 -q -o pchild
+git checkout -qb between parent; printf '// Project Incubator: one\n1\n2\n3\n4\n5 between\n6\n' > code.cc; git commit -qam between; git format-patch -1 -q -o pbetween
+git checkout -q -b family main; python3 "$script" pparent/*.patch pbetween/*.patch pchild/*.patch
+[ "$(tr '\n' '|' < code.cc)" = "// WPI: one|1|2 child|3|4|5 between|6|" ]
+if python3 "$script" missing.patch > missing.log; then exit 1; fi; grep -q '^missing.patch: conflict needs a person' missing.log
+
 git checkout -qb clash main; echo different > flags.cc; git commit -qam clash
 if python3 "$script" pa/*.patch; then echo "FAIL: real conflict was not stopped"; exit 1; fi
 git am --abort

@@ -42,8 +42,8 @@ def patch_version(path):
     if not lines:
         sys.exit(f'{path} has no changes in it')
     # The project's new name doesn't make another version (Get-OldName there).
-    text = re.sub(r'Web Platform Incubator|\bWPI\b', 'Project Incubator', '\n'.join(lines))
-    text = re.sub(r'Web Platform(\s*"?\r?\n[+ -]?\s*(?://+|#|\*|")?\s*)Incubator', r'Project\1Incubator', text)
+    text = re.sub(r'Web Platform Incubator|(?<![A-Za-z0-9_])WPI(?![A-Za-z0-9_])', 'Project Incubator', '\n'.join(lines))
+    text = re.sub(r'Web Platform([ \t]*"?\r?\n[+ -]?[ \t]*(?://+|#|\*|")?[ \t]*)Incubator', r'Project\1Incubator', text)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
