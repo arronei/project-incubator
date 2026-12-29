@@ -298,7 +298,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     if (names.has(name)) (about[name] ??= []).push(a.slice(name.length + 2));
     else if (!/^\d+ proposals need a patch$/.test(a)) general.push(a);
   }
-  if ((Date.now() - new Date(s.updated)) / 36e5 > 26) general.unshift("This page is out of date: the daily run may have stopped.");
+  if ((Date.now() - new Date(s.updated)) / 36e5 > 26) general.unshift("This page is out of date: the job that refreshes it may have stopped.");
   $('attention').hidden = !general.length;
   $('alerts').innerHTML = general.map(a => `<li><span class="warn" aria-hidden="true">●</span> ${local(a)}</li>`).join('');
 
