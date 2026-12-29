@@ -1,0 +1,17 @@
+{"time":"2026-12-29T23:46:43Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"listed-off","label":"toolbar-element-Asan-listed-off","patch_version":"8b81c3547f49d2c4","proposal":"toolbar-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":1,"result":"FAIL","seconds":2.69,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":2,"result":"FAIL","seconds":3.05,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":3,"result":"FAIL","seconds":2.67,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":4,"result":"FAIL","seconds":2.39,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":1,"result":"FAIL","seconds":3.04,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":2,"result":"FAIL","seconds":3.32,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":3,"result":"FAIL","seconds":2.4,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":4,"result":"FAIL","seconds":2.5,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":1,"result":"FAIL","seconds":2.6,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":2,"result":"FAIL","seconds":2.98,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":3,"result":"FAIL","seconds":2.58,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":4,"result":"FAIL","seconds":2.45,"failure":"FAIL: asserts failed"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":1,"result":"FAIL","seconds":3.42,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":2,"result":"FAIL","seconds":3.78,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":3,"result":"FAIL","seconds":3.99,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":4,"result":"FAIL","seconds":4.0,"failure":"FAIL: image diff"}

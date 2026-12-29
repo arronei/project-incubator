@@ -1,0 +1,5 @@
+{"time":"2026-12-29T23:10:27Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Default","feature":"own","label":"watch-selector-Default-own","patch_version":"0bcc3daf56f891db","proposal":"watch-selector","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":1,"result":"FAIL","seconds":2.73,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":2,"result":"FAIL","seconds":2.46,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":3,"result":"FAIL","seconds":2.51,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":4,"result":"PASS","seconds":3.13,"failure":null}
