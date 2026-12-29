@@ -1,0 +1,157 @@
+{"time":"2026-12-29T20:44:59Z","platform":"windows","at_once":5,"first_try_passes":0,"build":"Default","feature":"off","label":"event-state-Default-off","patch_version":"a35448a680539d82","proposal":"event-state","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html","attempt":1,"result":"TIMEOUT","seconds":14.25,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html","attempt":2,"result":"TIMEOUT","seconds":14.33,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html","attempt":3,"result":"TIMEOUT","seconds":14.47,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html","attempt":4,"result":"TIMEOUT","seconds":14.35,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/focus/activeelement-after-calling-window-focus.sub.html","attempt":1,"result":"FAIL","seconds":1.43,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-calling-window-focus.sub.html","attempt":2,"result":"FAIL","seconds":3.04,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-calling-window-focus.sub.html","attempt":3,"result":"FAIL","seconds":3.15,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-calling-window-focus.sub.html","attempt":4,"result":"FAIL","seconds":3.0,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe-contentwindow.html","attempt":1,"result":"FAIL","seconds":3.88,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe-contentwindow.html","attempt":2,"result":"FAIL","seconds":3.58,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe-contentwindow.html","attempt":3,"result":"FAIL","seconds":4.04,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe-contentwindow.html","attempt":4,"result":"FAIL","seconds":3.86,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe-then-immediately-focusing-back.html","attempt":1,"result":"FAIL","seconds":0.16,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe-then-immediately-focusing-back.html","attempt":2,"result":"FAIL","seconds":1.14,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe-then-immediately-focusing-back.html","attempt":3,"result":"FAIL","seconds":1.38,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe-then-immediately-focusing-back.html","attempt":4,"result":"FAIL","seconds":1.17,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe.html","attempt":1,"result":"FAIL","seconds":1.8,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe.html","attempt":2,"result":"FAIL","seconds":2.95,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe.html","attempt":3,"result":"FAIL","seconds":3.36,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-different-site-iframe.html","attempt":4,"result":"FAIL","seconds":3.25,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-same-site-iframe-contentwindow.html","attempt":1,"result":"FAIL","seconds":1.65,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-same-site-iframe-contentwindow.html","attempt":2,"result":"FAIL","seconds":2.77,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-same-site-iframe-contentwindow.html","attempt":3,"result":"FAIL","seconds":2.74,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-same-site-iframe-contentwindow.html","attempt":4,"result":"FAIL","seconds":2.85,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-same-site-iframe.html","attempt":1,"result":"FAIL","seconds":1.64,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-same-site-iframe.html","attempt":2,"result":"FAIL","seconds":2.61,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-same-site-iframe.html","attempt":3,"result":"FAIL","seconds":2.79,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/activeelement-after-focusing-same-site-iframe.html","attempt":4,"result":"FAIL","seconds":2.85,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/focus-event-after-focusing-iframes.html","attempt":1,"result":"FAIL","seconds":0.23,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/focus-event-after-focusing-iframes.html","attempt":2,"result":"FAIL","seconds":1.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/focus-event-after-focusing-iframes.html","attempt":3,"result":"FAIL","seconds":1.37,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/focus-event-after-focusing-iframes.html","attempt":4,"result":"FAIL","seconds":1.54,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/focus-event-after-iframe-gets-focus.html","attempt":1,"result":"FAIL","seconds":1.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/focus-event-after-iframe-gets-focus.html","attempt":2,"result":"FAIL","seconds":3.82,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/focus-event-after-iframe-gets-focus.html","attempt":3,"result":"FAIL","seconds":5.47,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/focus-event-after-iframe-gets-focus.html","attempt":4,"result":"FAIL","seconds":4.01,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/hasfocus-different-site.html","attempt":1,"result":"FAIL","seconds":0.16,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/hasfocus-different-site.html","attempt":2,"result":"FAIL","seconds":1.3,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/hasfocus-different-site.html","attempt":3,"result":"FAIL","seconds":1.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/hasfocus-different-site.html","attempt":4,"result":"FAIL","seconds":1.63,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/hasfocus-same-site.html","attempt":1,"result":"FAIL","seconds":0.55,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/hasfocus-same-site.html","attempt":2,"result":"FAIL","seconds":1.89,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/hasfocus-same-site.html","attempt":3,"result":"FAIL","seconds":2.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/hasfocus-same-site.html","attempt":4,"result":"FAIL","seconds":2.67,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-contentwindow-focus-with-different-site-intermediate-frame.html","attempt":1,"result":"FAIL","seconds":3.4,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-contentwindow-focus-with-different-site-intermediate-frame.html","attempt":2,"result":"FAIL","seconds":4.38,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-contentwindow-focus-with-different-site-intermediate-frame.html","attempt":3,"result":"FAIL","seconds":4.34,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-contentwindow-focus-with-different-site-intermediate-frame.html","attempt":4,"result":"FAIL","seconds":4.49,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-contentwindow-focus-with-same-as-top-intermediate-frame.html","attempt":1,"result":"FAIL","seconds":2.52,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-contentwindow-focus-with-same-as-top-intermediate-frame.html","attempt":2,"result":"FAIL","seconds":3.76,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-contentwindow-focus-with-same-as-top-intermediate-frame.html","attempt":3,"result":"FAIL","seconds":4.11,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-contentwindow-focus-with-same-as-top-intermediate-frame.html","attempt":4,"result":"FAIL","seconds":4.25,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-focus-with-different-site-intermediate-frame.html","attempt":1,"result":"FAIL","seconds":3.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-focus-with-different-site-intermediate-frame.html","attempt":2,"result":"FAIL","seconds":4.52,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-focus-with-different-site-intermediate-frame.html","attempt":3,"result":"FAIL","seconds":4.72,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-focus-with-different-site-intermediate-frame.html","attempt":4,"result":"FAIL","seconds":4.97,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-focus-with-same-as-top-intermediate-frame.html","attempt":1,"result":"FAIL","seconds":2.17,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-focus-with-same-as-top-intermediate-frame.html","attempt":2,"result":"FAIL","seconds":3.03,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-focus-with-same-as-top-intermediate-frame.html","attempt":3,"result":"FAIL","seconds":3.26,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/focus/iframe-focus-with-same-as-top-intermediate-frame.html","attempt":4,"result":"FAIL","seconds":3.14,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/compat/pointerevent_mouseevent_key_pressed.html","attempt":1,"result":"FAIL","seconds":3.63,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/compat/pointerevent_mouseevent_key_pressed.html","attempt":2,"result":"FAIL","seconds":1.94,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/compat/pointerevent_mouseevent_key_pressed.html","attempt":3,"result":"FAIL","seconds":2.98,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/compat/pointerevent_mouseevent_key_pressed.html","attempt":4,"result":"FAIL","seconds":2.3,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_cross_origin.html","attempt":1,"result":"FAIL","seconds":2.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_cross_origin.html","attempt":2,"result":"FAIL","seconds":2.92,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_cross_origin.html","attempt":3,"result":"FAIL","seconds":3.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_cross_origin.html","attempt":4,"result":"FAIL","seconds":3.06,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Alt","attempt":1,"result":"FAIL","seconds":0.19,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Alt","attempt":2,"result":"FAIL","seconds":1.66,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Alt","attempt":3,"result":"FAIL","seconds":1.67,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Alt","attempt":4,"result":"FAIL","seconds":1.59,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Control","attempt":1,"result":"FAIL","seconds":0.23,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Control","attempt":2,"result":"FAIL","seconds":2.48,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Control","attempt":3,"result":"FAIL","seconds":2.65,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Control","attempt":4,"result":"FAIL","seconds":2.55,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Meta","attempt":1,"result":"FAIL","seconds":0.66,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Meta","attempt":2,"result":"FAIL","seconds":2.12,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Meta","attempt":3,"result":"FAIL","seconds":3.11,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Meta","attempt":4,"result":"FAIL","seconds":4.15,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Shift","attempt":1,"result":"FAIL","seconds":0.08,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Shift","attempt":2,"result":"FAIL","seconds":0.92,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Shift","attempt":3,"result":"FAIL","seconds":0.95,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_modifier_no_pointer_movement.html?Shift","attempt":4,"result":"FAIL","seconds":0.96,"failure":"FAIL: text diff"}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=","attempt":1,"result":"FAIL","seconds":0.91,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=","attempt":2,"result":"FAIL","seconds":1.53,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=","attempt":3,"result":"FAIL","seconds":1.77,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=","attempt":4,"result":"FAIL","seconds":2.0,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=pointerdown","attempt":1,"result":"FAIL","seconds":0.9,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=pointerdown","attempt":2,"result":"FAIL","seconds":2.29,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=pointerdown","attempt":3,"result":"FAIL","seconds":2.35,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=pointerdown","attempt":4,"result":"FAIL","seconds":2.51,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=touchstart","attempt":1,"result":"FAIL","seconds":0.54,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=touchstart","attempt":2,"result":"FAIL","seconds":1.55,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=touchstart","attempt":3,"result":"FAIL","seconds":1.68,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_during_parent_capture.html?pointerType=touch&preventDefault=touchstart","attempt":4,"result":"FAIL","seconds":1.44,"failure":"FAIL: harness_status.status = # , harness_status.message = Uncaught NotFoundError: Failed to execute 'releasePointerCapture' on 'Element': No active pointer with the given id is found."}
+{"test":"external/wpt/pointerevents/pointerevent_click_on_chorded_mouse_button.tentative.html","attempt":1,"result":"FAIL","seconds":1.2,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_click_on_chorded_mouse_button.tentative.html","attempt":2,"result":"FAIL","seconds":1.5,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_click_on_chorded_mouse_button.tentative.html","attempt":3,"result":"FAIL","seconds":1.5,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_click_on_chorded_mouse_button.tentative.html","attempt":4,"result":"FAIL","seconds":1.44,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_fractional_coordinates_untrusted.html","attempt":1,"result":"FAIL","seconds":0.11,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_fractional_coordinates_untrusted.html","attempt":2,"result":"FAIL","seconds":1.14,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_fractional_coordinates_untrusted.html","attempt":3,"result":"FAIL","seconds":1.25,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_fractional_coordinates_untrusted.html","attempt":4,"result":"FAIL","seconds":1.21,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_multiple_pointerover_no_pointer_movement.html","attempt":1,"result":"TIMEOUT","seconds":13.26,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/pointerevents/pointerevent_multiple_pointerover_no_pointer_movement.html","attempt":2,"result":"TIMEOUT","seconds":14.11,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/pointerevents/pointerevent_multiple_pointerover_no_pointer_movement.html","attempt":3,"result":"TIMEOUT","seconds":14.27,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/pointerevents/pointerevent_multiple_pointerover_no_pointer_movement.html","attempt":4,"result":"TIMEOUT","seconds":14.32,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/pointerevents/pointerevent_pointercapture_in_frame.html?mouse","attempt":1,"result":"FAIL","seconds":1.47,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointercapture_in_frame.html?mouse","attempt":2,"result":"FAIL","seconds":2.53,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointercapture_in_frame.html?mouse","attempt":3,"result":"FAIL","seconds":2.99,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointercapture_in_frame.html?mouse","attempt":4,"result":"FAIL","seconds":2.68,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointercapture_in_frame.html?touch","attempt":1,"result":"FAIL","seconds":0.98,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_pointercapture_in_frame.html?touch","attempt":2,"result":"FAIL","seconds":2.08,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_pointercapture_in_frame.html?touch","attempt":3,"result":"FAIL","seconds":2.1,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_pointercapture_in_frame.html?touch","attempt":4,"result":"FAIL","seconds":2.1,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/pointerevents/pointerevent_pointermove_after_pointerup_target_removed.html","attempt":1,"result":"FAIL","seconds":0.17,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointermove_after_pointerup_target_removed.html","attempt":2,"result":"FAIL","seconds":1.17,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointermove_after_pointerup_target_removed.html","attempt":3,"result":"FAIL","seconds":1.39,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointermove_after_pointerup_target_removed.html","attempt":4,"result":"FAIL","seconds":1.21,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?mouse","attempt":1,"result":"FAIL","seconds":0.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?mouse","attempt":2,"result":"FAIL","seconds":1.1,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?mouse","attempt":3,"result":"FAIL","seconds":1.32,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?mouse","attempt":4,"result":"FAIL","seconds":1.34,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?pen","attempt":1,"result":"FAIL","seconds":0.16,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?pen","attempt":2,"result":"FAIL","seconds":0.99,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?pen","attempt":3,"result":"FAIL","seconds":1.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?pen","attempt":4,"result":"FAIL","seconds":1.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?touch","attempt":1,"result":"FAIL","seconds":0.14,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?touch","attempt":2,"result":"FAIL","seconds":1.22,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?touch","attempt":3,"result":"FAIL","seconds":1.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate_coalesced_events_attributes.https.html?touch","attempt":4,"result":"FAIL","seconds":1.13,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate.https.html","attempt":1,"result":"FAIL","seconds":2.29,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate.https.html","attempt":2,"result":"FAIL","seconds":2.65,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate.https.html","attempt":3,"result":"FAIL","seconds":3.97,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_pointerrawupdate.https.html","attempt":4,"result":"FAIL","seconds":2.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-auto-child-none_touch.html","attempt":1,"result":"FAIL","seconds":0.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-auto-child-none_touch.html","attempt":2,"result":"FAIL","seconds":1.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-auto-child-none_touch.html","attempt":3,"result":"FAIL","seconds":1.37,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-auto-child-none_touch.html","attempt":4,"result":"FAIL","seconds":1.26,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-x_touch.html","attempt":1,"result":"FAIL","seconds":0.92,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-x_touch.html","attempt":2,"result":"FAIL","seconds":1.96,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-x_touch.html","attempt":3,"result":"FAIL","seconds":2.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-x_touch.html","attempt":4,"result":"FAIL","seconds":2.13,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-y_touch.html","attempt":1,"result":"FAIL","seconds":0.19,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-y_touch.html","attempt":2,"result":"FAIL","seconds":1.13,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-y_touch.html","attempt":3,"result":"FAIL","seconds":1.19,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-inherit_child-pan-x-child-pan-y_touch.html","attempt":4,"result":"FAIL","seconds":1.09,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-svg-none-test_touch.html","attempt":1,"result":"FAIL","seconds":0.44,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-svg-none-test_touch.html","attempt":2,"result":"FAIL","seconds":1.65,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-svg-none-test_touch.html","attempt":3,"result":"FAIL","seconds":2.13,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/pointerevents/pointerevent_touch-action-svg-none-test_touch.html","attempt":4,"result":"FAIL","seconds":1.87,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/uievents/order-of-events/mouse-events/wheel-multiple-sources-deadlock.html","attempt":1,"result":"FAIL","seconds":3.52,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/uievents/order-of-events/mouse-events/wheel-multiple-sources-deadlock.html","attempt":2,"result":"FAIL","seconds":2.61,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/uievents/order-of-events/mouse-events/wheel-multiple-sources-deadlock.html","attempt":3,"result":"FAIL","seconds":3.16,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/uievents/order-of-events/mouse-events/wheel-multiple-sources-deadlock.html","attempt":4,"result":"FAIL","seconds":2.22,"failure":"FAIL: asserts failed"}

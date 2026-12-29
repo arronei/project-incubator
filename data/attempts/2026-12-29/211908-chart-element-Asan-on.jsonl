@@ -1,0 +1,8 @@
+{"time":"2026-12-29T21:19:08Z","platform":"windows","at_once":4,"first_try_passes":317,"build":"Asan","feature":"on","label":"chart-element-Asan-on","patch_version":"a099b852ac5bc381","proposal":"chart-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/dom/elements/global-attributes/dir-auto-form-associated.window.html","attempt":1,"result":"CRASH","seconds":2.56,"failure":"CRASH"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-painting-order.html","attempt":1,"result":"FAIL","seconds":0.85,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-resize.html","attempt":1,"result":"FAIL","seconds":0.82,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-block-margins-2.html","attempt":1,"result":"FAIL","seconds":0.98,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-block-margins.html","attempt":1,"result":"FAIL","seconds":0.87,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-display-rendering.html","attempt":1,"result":"FAIL","seconds":0.97,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-tall.html","attempt":1,"result":"FAIL","seconds":0.87,"failure":"FAIL: reference mismatch"}
