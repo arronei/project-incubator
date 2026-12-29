@@ -76,7 +76,7 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `daily/fast-pass.ps1` | The same checks, except performance, for many patches in one test run per build. |
 | `daily/flaky.ps1`, `daily/repeat-flaky.ps1` | The rules for tests that don't give the same result every time, and the script that repeats them to find out whether the patch is why. `tools/test-flaky.ps1` tests both. |
 | `config/flaky-confirmed.json` | Tests shown to be flaky with or without a patch. The scripts write it, and entries expire. |
-| `data/attempts/` | Every test attempt that wasn't a first-try pass, one file per run. |
+| `data/attempts/` | Every test attempt that wasn't a first-try pass, one file per run, for the last 30 days. |
 | `daily/claude-prompt.md` | The daily Claude run, started by `run.ps1` when a proposal needs a new or updated patch. It writes patches in [`config/order.txt`](config/order.txt) order, smallest first, and publishes each as soon as it's written, with no review step; the checks fill in after. Notes on an attempt that didn't pass go in `work/`. |
 | `cloud/` | Running the daily run on a Google Cloud Spot VM instead of the PC, with a switch back to the PC and a monthly spend cap. See [`cloud/README.md`](cloud/README.md). |
 | `.github/workflows/daily.yml` | Starts the daily run each morning, on the VM or the PC. |

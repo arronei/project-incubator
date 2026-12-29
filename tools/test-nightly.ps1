@@ -65,6 +65,7 @@ New-Item -ItemType Directory $inc | Out-Null
 foreach ($f in 'daily', 'tools', 'config') { Copy-Item -Recurse "$here/$f" $inc }
 Text "$inc/config/order.txt" "one`ntwo`nthree`nfour`nfive`n"; Text "$inc/config/separate-builds.txt" ''
 Text "$inc/config/local-tree/no-cursor-warp.diff" "diff --git a/ui/mouse.cc b/ui/mouse.cc`n--- a/ui/mouse.cc`n+++ b/ui/mouse.cc`n@@ -1,2 +1,2 @@`n a`n-b`n+c`n"
+foreach ($day1 in 31, 29) { Text "$inc/data/attempts/$([datetime]::UtcNow.AddDays(-$day1).ToString('yyyy-MM-dd'))/x.jsonl" "$day1`n" }; Text "$inc/data/attempts/notes/x.txt" "kept`n"
 Text "$inc/daily/run.ps1" 'param([switch]$DetectOnly, [switch]$NoClaude)'
 Text "$inc/status.json" (@{ updated = 'x'; proposals = @(); attention = @(); chromium = @{ revision = $base }; stack = @{ state = 'ok' }
   build = @{ state = 'ok'; finished = [datetime]::UtcNow.AddDays(-1).ToString('o'); minutes = 60; note = '' } } | ConvertTo-Json -Depth 5)
@@ -115,6 +116,7 @@ try {
   Night 0
   Check 'first night: every check for all, no new Chromium' "$said|$builds|$tests" 'Ended: finished.|gclient quick Default Asan|one,two,three,four 0/4 next='
   Check 'the health page' "$($b.state) [$($b.problems)] $($null -ne $b.last) $($null -eq $b.started) $($b.revision -eq $base)" 'ok [] True True True'
+  Check 'attempts older than 30 days are deleted' ((git -C $inc ls-tree -r --name-only '@{u}' data | ForEach-Object { git -C $inc show "@{u}:$_" }) -join ' ') '29 kept'
   Set-Full 0; Night 0 '18:30'
   Check 'once a night' "$said|$builds" "Tonight's run: finished.|"
   Night 1

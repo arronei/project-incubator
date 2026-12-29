@@ -272,6 +272,7 @@ if (-not $run.daily) { $last.full = @{ started = $run.started; finished = $now.T
 Save-State $lastFile $last
 $build = @{ state = 'ok'; finished = $now.ToString('o'); last = $now.ToString('o'); started = $null; revision = $rev; minutes = $mins; note = ''; problems = @($run.problems) }
 if (-not $run.daily) { $build.full = $now.ToString('o') }
-Set-BuildStatus $inc $build @{ chromium = [ordered]@{ revision = $rev; date = git -C $src log -1 --format=%cI $rev } } 'Full build finished'
+try { Remove-OldAttempts "$inc/data/attempts" } catch { "=== old attempts couldn't be deleted: $_" }
+Set-BuildStatus $inc $build @{ chromium = [ordered]@{ revision = $rev; date = git -C $src log -1 --format=%cI $rev } } 'Full build finished' -Also 'data/attempts'
 $run.phase = 'done'; Save-Run
 "=== done $(Get-Date -Format s)"

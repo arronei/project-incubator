@@ -472,6 +472,12 @@ function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = ($env:INCUBAT
   [IO.File]::WriteAllText($file, $text, [Text.UTF8Encoding]::new($false))
 }
 
+# Deletes the days of attempts older than this. Nothing reads them back, and git's history keeps them.
+function Remove-OldAttempts([string]$Root, [int]$Days = 30) {
+  $first = [datetime]::UtcNow.Date.AddDays(-$Days).ToString('yyyy-MM-dd')
+  Get-ChildItem $Root -Directory -ErrorAction Ignore | Where-Object { $_.Name -match '^\d{4}-\d\d-\d\d$' -and [string]::CompareOrdinal($_.Name, $first) -lt 0 } | Remove-Item -Recurse -Force
+}
+
 # A proposal's own tests must pass every time, so one that passed only on a retry is its own status and is never excused.
 function Set-OwnTestVerdicts($Items, [string]$OwnFolder) {
   foreach ($i in $Items | Where-Object { $_.status -eq 'unsteady' -and $_.test -like "$OwnFolder/*" }) {

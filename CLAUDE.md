@@ -181,7 +181,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   (`-PlainTarget`). Anything worse is **less steady**, which counts.
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.
-- Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run.
+- Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run. A finished full or nightly run
+  deletes days older than 30 days (`Remove-OldAttempts`); git's history keeps them.
 
 `daily/web-tests.ps1` starts Chromium's test runner for all three scripts. It logs a test browser that hangs on exit instead of
 waiting for it, and missing, old or incomplete results count as not run, never as passed.
