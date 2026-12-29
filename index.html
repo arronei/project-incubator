@@ -108,6 +108,9 @@
   .detail dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; margin: 0; padding: 4px 0 0; max-width: 900px; }
   .detail dt { font-weight: 600; } .detail dd { margin: 0; overflow-wrap: anywhere; }
   .detail ul { margin: 4px 0 0; padding-left: 20px; }
+  .prose { max-width: 72ch; }
+  .prose p { margin: 0; } .prose * + p { margin-top: 12px; }
+  .prose ul { margin: 6px 0 10px; } .prose li + li { margin-top: 6px; } .prose li ul { margin-bottom: 0; } .prose > ul:first-child { margin-top: 0; }
   #empty { padding: 28px 0; }
 
   footer { padding-block: 32px; background: #141414; color: #ffffff; --link: #7ad9d2; font-size: 15px; line-height: 1.55; }
@@ -211,6 +214,44 @@ const day = iso => new Date(iso).toLocaleDateString(undefined, { month: 'long', 
 const when = iso => new Date(iso).toLocaleString(undefined, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // Notes written by the scripts hold UTC times such as 2026-12-24 20:42:42Z: show them in the reader's time.
 const local = s => esc(s).replace(/\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d(\.\d+)?)?Z/g, t => when(t.replace(' ', 'T')));
+// Inline Markdown: code spans and bold. Tags and C++ names that were written without backticks are shown as code too.
+const inline = s => s.split(/(`[^`]+`|\*\*.+?\*\*)/).map((t, i) => i % 2 ? (t[0] === '`' ? `<code>${esc(t.slice(1, -1))}</code>` : `<strong>${inline(t.slice(2, -2))}</strong>`)
+  : t.split(/((?<![\w:])(?:[A-Za-z_]\w*::)+\w+(?:\(\))?|\b[A-Za-z_]\w*\(\)|\b[A-Za-z_]\w*<(?:[\w:]|<[\w:]*>)*>|<\/?[a-z][^<>]*>|(?<=^|[\s(])::?[a-z][\w-]*(?:\(\))?)/).map((u, j) => j % 2 ? `<code>${esc(u)}</code>` : local(u)).join('')).join('');
+// Splits prose after each match of end, except inside code, parentheses and brackets. No text is dropped.
+const split = (s, end) => {
+  let depth = 0, at = 0;
+  const mask = s.replace(/`[^`]+`/g, c => 'x'.repeat(c.length)).replace(/[^]/g, c => { if ('(['.includes(c)) depth++; const hide = depth; if (depth && ')]'.includes(c)) depth--; return hide ? 'x' : c; });
+  const parts = [...mask.matchAll(end)].map(m => { const part = s.slice(at, m.index + 1); at = m.index + m[0].length; return part.trim(); });
+  return [...parts, s.slice(at).trim()].filter(Boolean);
+};
+const sentences = s => split(s, /(?<!\b(?:e\.g|i\.e|vs|etc))\.\s+(?=\S)/g);
+// Lays out a long note written in Markdown (paragraphs, bold headings and lists). One dense paragraph becomes an opening
+// sentence and a list, and a very long list item gets a list of its own: the same rules as daily/markdown.ps1.
+const prose = text => {
+  const lead = s => inline(s.replace(/^([^`*:.()<>]{2,60}):(?= \S)/, '**$1:**'));   // "Lifetimes: ..." starts with its topic in bold
+  const list = items => items.length ? `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>` : '';
+  const item = s => {
+    const parts = split(s, /;\s+/g);
+    if (s.length < 250 || parts.length < 3) return lead(s);
+    const [head, ...rest] = split(parts[0], /:\s+/g);
+    return rest.length && head.length < 120 ? lead(head).replace(/^[^<]*:$/, '<strong>$&</strong>') + list([parts[0].slice(head.length).trim(), ...parts.slice(1)].map(inline)) : lead(parts[0]) + list(parts.slice(1).map(inline));
+  };
+  const long = s => { const all = s.length > 400 ? sentences(s) : []; return all.length > 2 ? lead(all[0]) + list(all.slice(1).map(item)) : item(s); };
+  const blocks = [];   // a string is a paragraph, an array is a list
+  let open = false;
+  for (const line of text.replace(/\r/g, '').split('\n')) {
+    const bullet = /^\s*[-*]\s+(.*)/.exec(line), last = blocks.at(-1);
+    if (bullet) { if (Array.isArray(last)) last.push(bullet[1]); else blocks.push([bullet[1]]); open = true; }
+    else if (!line.trim()) open = false;
+    else if (open) { if (Array.isArray(last)) last.push(`${last.pop()} ${line.trim()}`); else blocks.push(`${blocks.pop()} ${line.trim()}`); }
+    else { blocks.push(line.trim()); open = true; }
+  }
+  return blocks.map(b => {
+    if (Array.isArray(b)) return list(b.map(long));
+    const all = sentences(b);
+    return all.length < 3 ? `<p>${lead(b)}</p>` : `<p>${lead(all[0])}</p>${list(all.slice(1).map(item))}`;
+  }).join('');
+};
 const commit = r => `<a href="https://chromium.googlesource.com/chromium/src/+/${esc(r)}"><code>${esc(r.slice(0, 10))}</code></a>`;
 const state = s => ({ ok: '<span class="ok">✓ OK</span>', failed: '<span class="bad">✗ Failed</span>', conflicts: '<span class="bad">✗ Conflicts</span>',
   running: '<span class="warn">● Running</span>', 'not-run': '<span class="soft">Not run yet</span>', skipped: '<span class="soft">Skipped: nothing changed</span>' }[s] || `<span class="soft">${esc(s)}</span>`);
@@ -280,10 +321,10 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   };
   const detail = p => {
     const items = steps.slice(2).filter(([k]) => p.gates?.[k]?.detail).map(([k, label]) => {
-      const g = p.gates[k], [text, failures] = g.detail.split(/\s*New failures: /);
+      const g = p.gates[k], review = k === 'review', [text, failures] = review ? [g.detail] : g.detail.split(/\s*New failures: /);
       const at = ran(p, k);
       return `<dt>${label}: ${g.ok ? '<span class="ok">✓ passed</span>' : g.ok === false ? '<span class="bad">✗ failed</span>' : '<span class="soft">not run yet</span>'}</dt>
-        <dd>${local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${at ? ` <span class="soft">${day(at)}${version(p) ? `, Chromium ${commit(g.chromium_revision || version(p))}` : ''}.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
+        <dd${review ? ' class="prose"' : ''}>${review ? prose(text) : local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${at ? ` <span class="soft">${day(at)}${version(p) ? `, Chromium ${commit(g.chromium_revision || version(p))}` : ''}.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
     for (const a of about[p.name] ?? []) if (!isChange.test(a)) items.push(`<dt>Note</dt><dd>${local(a)}</dd>`);
     if (p.revision && !tested(p)) items.push(`<dt>Written for Chromium</dt><dd>${commit(p.revision)}</dd>`);
     if (p.flag) items.push(`<dt>Flag</dt><dd><code>${esc(p.flag)}</code></dd>`);
