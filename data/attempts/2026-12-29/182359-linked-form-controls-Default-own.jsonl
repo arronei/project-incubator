@@ -1,0 +1,9 @@
+{"time":"2026-12-29T18:23:59Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Default","feature":"own","label":"linked-form-controls-Default-own","patch_version":"c72f79dc799a9ef6","proposal":"linked-form-controls","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/input-events/input-events-cut-paste.html","attempt":1,"result":"FAIL","seconds":2.54,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-cut-paste.html","attempt":2,"result":"FAIL","seconds":2.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-cut-paste.html","attempt":3,"result":"FAIL","seconds":2.74,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-cut-paste.html","attempt":4,"result":"FAIL","seconds":2.68,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges.html","attempt":1,"result":"FAIL","seconds":0.8,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges.html","attempt":2,"result":"FAIL","seconds":3.28,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges.html","attempt":3,"result":"FAIL","seconds":3.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges.html","attempt":4,"result":"FAIL","seconds":3.55,"failure":"FAIL: asserts failed"}

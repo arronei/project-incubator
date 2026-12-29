@@ -1,0 +1,2 @@
+{"time":"2026-12-29T19:04:25Z","platform":"windows","at_once":3,"first_try_passes":112,"build":"Asan","feature":"on","label":"collector-element-Asan-on","patch_version":"17776a52f082d1b6","proposal":"collector-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-label-element/proxy-modifier-click-to-associated-element.tentative.html","attempt":1,"result":"FAIL","seconds":0.54,"failure":"FAIL: asserts failed"}
