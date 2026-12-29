@@ -1,4 +1,4 @@
-# Independent pre-build review of a Project Incubator patch
+# Independent pre-build review of a Web Platform Incubator patch
 
 You did not write this patch. Find what would fail to compile, crash, leak, or contradict the spec before an hour-long
 build. The patch is the single commit on `incubator/<proposal>` in the sparse worktree `D:\src\wt-<proposal>`

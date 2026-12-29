@@ -1,4 +1,4 @@
-# Writing a Project Incubator Chromium patch (no build)
+# Writing a Web Platform Incubator (WPI) Chromium patch (no build)
 
 You write one experimental Blink patch that implements a proposal from the HTML-Additions or CSS-Additions repos.
 Nobody builds it while you work: a combined build of every patch runs after all writers finish, so the code must be
@@ -33,7 +33,7 @@ Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patc
    (IDL), `runtime_flag: "<FeatureName>"` (a new CSS property in css_properties.json5) or `runtime_enabled_keywords`
    (a new keyword of an existing CSS property). With the feature off, behavior must not change at all.
    - New HTML attributes go in `html_attribute_names.json5`; new CSS keywords in `css_value_keywords.json5`.
-   - Comments: a short `// Project Incubator: ...` with the spec URL where the new code starts. Mark any shortcut or
+   - Comments: a short `// Web Platform Incubator: ...` with the spec URL where the new code starts. Mark any shortcut or
      deliberate gap with `// TODO: arronei: ...` (never `ponytail:` and never invented crbug numbers).
    - Follow Blink style (`third_party/blink/renderer/AGENTS.md`, `styleguide/c++/blink-c++.md`) and Oilpan rules
      (`Member<>`/`WeakMember<>` for GC objects, `Trace()` every member). New .cc/.h files must be added to the right
@@ -47,11 +47,11 @@ Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patc
    Tests run in content_shell with only `--enable-blink-features=<FeatureName>`; testdriver works there.
 4. Line endings LF. Then commit with the configured identity (already set up; don't change git config), message:
    ```
-   [Project Incubator] <short title>
+   [WPI] <short title>
 
    <2-6 lines: what it adds, how it's gated, where the tests are.>
 
-   Not upstreamed: an experiment published by Project Incubator.
+   Not upstreamed: an experiment published by Web Platform Incubator.
    ```
    One commit only: amend (`git commit --amend`) if you change anything after.
 

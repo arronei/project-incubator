@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Project Incubator's daily run: refresh every proposal's Chromium patch, check it, publish it, and update the dashboard.
+  Web Platform Incubator's daily run: refresh every proposal's Chromium patch, check it, publish it, and update the dashboard.
 
 .DESCRIPTION
   1. Pull the proposal repos and find what changed: new proposals, and proposals whose spec or tests changed since

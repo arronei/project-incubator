@@ -84,7 +84,7 @@ The steps marked **(you)** need your own accounts. Nothing here costs money unti
    - **GitHub push access** to project-incubator, HTML-Additions, CSS-Additions and JavaScript-Additions: a fine-grained token with
      Contents read and write on those three repos only.
      ```
-     git config --global credential.helper store && git config --global user.name "Project Incubator" && git config --global user.email "<your noreply address>"
+     git config --global credential.helper store && git config --global user.name "Web Platform Incubator" && git config --global user.email "<your noreply address>"
      ```
      The first push asks for the token once.
    - **Claude Code**, for the daily patch-writing run:

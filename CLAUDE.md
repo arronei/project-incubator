@@ -1,4 +1,4 @@
-# CLAUDE.md — Chromium checkout (Project Incubator)
+# CLAUDE.md — Chromium checkout (Web Platform Incubator (WPI))
 
 Source of truth: github.com/arronei/project-incubator. Copied into the Chromium `src` checkout, where it is listed in `.git/info/exclude`.
 

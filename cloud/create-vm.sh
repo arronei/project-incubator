@@ -46,7 +46,7 @@ elif ! create SPOT 2> >(tee /tmp/create-vm.err >&2); then
 fi
 
 # A service account that can only start, stop and resize VMs in this project.
-gcloud iam service-accounts create "$SA" --display-name="Project Incubator GitHub Actions"
+gcloud iam service-accounts create "$SA" --display-name="WPI GitHub Actions"
 gcloud projects add-iam-policy-binding "$PROJECT" \
   --member="serviceAccount:$SA@$PROJECT.iam.gserviceaccount.com" \
   --role=roles/compute.instanceAdmin.v1 --condition=None

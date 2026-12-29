@@ -44,10 +44,10 @@ UNIT
 
 services=(incubator-report)
 if [[ -n $computers ]]; then
-  unit incubator-dashboard "Incubator status dashboard" "$python $dir/server.py $dir/computers.local.json"
+  unit incubator-dashboard "WPI status dashboard" "$python $dir/server.py $dir/computers.local.json"
   services=(incubator-dashboard incubator-report)
 fi
-unit incubator-report "Incubator status reporter" "$python $dir/report.py $dir/report.local.json"
+unit incubator-report "WPI status reporter" "$python $dir/report.py $dir/report.local.json"
 sudo systemctl daemon-reload
 sudo systemctl enable "${services[@]}"
 sudo systemctl restart "${services[@]}"

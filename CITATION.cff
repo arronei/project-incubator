@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: If you use or build on this work, please credit it.
-title: Project Incubator
+title: Web Platform Incubator
 abstract: Daily Chromium patches that prototype the proposals in HTML Additions and CSS Additions.
 type: software
 authors:

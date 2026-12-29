@@ -1,8 +1,8 @@
-# Project Incubator design guide
+# Web Platform Incubator design guide
 
-<img src="logo/logo.svg" alt="Project Incubator logo" width="160" height="160">
+<img src="logo/logo.svg" alt="Web Platform Incubator logo" width="160" height="160">
 
-Project Incubator turns early ideas for HTML, CSS and JavaScript into Chromium patches, then builds and tests them. Its look is calm and warm: a teal frame, one amber light, plain words and clear results.
+Web Platform Incubator (WPI) turns early ideas for HTML, CSS and JavaScript into Chromium patches, then builds and tests them. Its look is calm and warm: a teal frame, one amber light, plain words and clear results.
 
 ## Logo
 
@@ -21,7 +21,7 @@ Project Incubator turns early ideas for HTML, CSS and JavaScript into Chromium p
 - Use `logo/favicon.svg` for browser tabs and anything smaller than 32px.
 - Use `logo/wordmark-light.svg` or `logo/wordmark-dark.svg` where the logo stands alone, such as a slide or a social picture. In a page header, use the logo and set the name as real text in `title`.
 - Leave a quarter of the logo's width empty on every side.
-- Write the name as "Project Incubator", with both capitals. Don't shorten it to PI.
+- Write the name as "Web Platform Incubator", with all three capitals. The short name is "WPI". Where a page or document uses it, write "Web Platform Incubator (WPI)" the first time and "WPI" after that. File paths can use the short name alone.
 - Don't stretch, tilt or recolor the logo, and don't add shadows, gradients or outlines. The only border is the one in `logo/logo-on-teal.svg`.
 - Don't combine it with the Chromium, Chrome or W3C logos.
 
@@ -29,7 +29,7 @@ Project Incubator turns early ideas for HTML, CSS and JavaScript into Chromium p
 
 | Name | Light | Dark | Used for |
 | --- | --- | --- | --- |
-| `band` | `#0f6e74` | `#0f6e74` | Incubator teal. The header band and the logo frame on light pages. The same in both themes, as on the HTML, CSS and JavaScript sites. |
+| `band` | `#0f6e74` | `#0f6e74` | WPI teal. The header band and the logo frame on light pages. The same in both themes, as on the HTML, CSS and JavaScript sites. |
 | `on-band` | `#ffffff` | `#ffffff` | Text, links, icons and button borders on band. |
 | `frame` | `#0f6e74` | `#1e8c92` | The logo frame. Lighter on dark pages so the logo stands off page. |
 | `amber` | `#f5a21b` | `#ffb93b` | The warm light in the logo, and small solid accents next to it. Never text, never a status. |
@@ -169,6 +169,6 @@ Every proposal, one per row, grouped by the state of its patch.
 ## With the HTML, CSS and JavaScript sites
 
 - The three headers share one layout: a 64px logo, the name in `title`, links on the right, then a short introduction. Only the band color and the logo differ.
-- Teal is for Project Incubator, blue for HTML Additions, purple for CSS Additions and yellow for JavaScript Additions. Don't mix them.
-- On the HTML, CSS and JavaScript sites, Project Incubator appears as a text link or as its logo at 32px or larger beside its name. It never replaces the site's own logo.
+- Teal is for Web Platform Incubator, blue for HTML Additions, purple for CSS Additions and yellow for JavaScript Additions. Don't mix them.
+- On the HTML, CSS and JavaScript sites, Web Platform Incubator appears as a text link or as its logo at 32px or larger beside its name. It never replaces the site's own logo.
 - The HTML, CSS and JavaScript logos have their own guides: [HTML Additions](https://github.com/arronei/HTML-Additions/blob/main/home/logo/README.md), [CSS Additions](https://github.com/arronei/CSS-Additions/blob/main/home/logo/README.md) and [JavaScript Additions](https://github.com/arronei/JavaScript-Additions/blob/main/home/logo/README.md). Follow those for anything about those three marks.
