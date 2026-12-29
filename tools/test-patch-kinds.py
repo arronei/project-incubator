@@ -38,6 +38,7 @@ same('not or', cpp(f'  if (!{ON} || x) {{\n    return;\n  }}\n  A();\n'), '  if 
 same('or drops the test', cpp(f'  if (x || {ON}) {{\n    A();\n  }}\n'), '  A();\n')
 same('else', cpp(f'  if ({ON}) {{\n    A();\n  }} else {{\n    B();\n  }}\n'), '  A();\n')
 same('code after a return', cpp(f'  if ({ON}) {{\n    return A();\n  }}\n  return B();\n'), '  return A();\n')
+same('a last return', cpp(f'  if ({ON}) {{\n    A();\n    return;\n  }}\n  // Theirs.\n', '  // Theirs.\n'), '  A();\n  // Theirs.\n')
 same('early out', cpp(f'  // Ours.\n  if (!{ON}) {{\n    return;\n  }}\n  A();\n'), '  A();\n')
 same("Chromium's comment stays", cpp(f'  // Theirs.\n  if (!{ON}) {{\n    return;\n  }}\n  A();\n', '  // Theirs.\n  A();\n'), '  // Theirs.\n  A();\n')
 same('variable', cpp(f'  const bool on = {ON};\n  A(on && x);\n'), '  A(x);\n')

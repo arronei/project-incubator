@@ -350,6 +350,11 @@ class Folder:
                 new = b'\n'.join([lines[0]] + [l[2:] if l.startswith(b'  ') and not l.startswith(b'#') else l for l in lines[1:]])
                 if not new:
                     return self.drop(node)
+        if outer.type == 'compound_statement' and outer.parent.type == 'function_definition' and self.ends(body):
+            # `return;` as the last thing in a function does nothing, and would cut off what another patch adds after it.
+            new = re.sub(rb'(?:^|(?<=\n)|(?<=[ {]))[ ]*return;\s*(?=\}?$)', b'', new).rstrip()
+            if not new or new == b'{':
+                return self.drop(node)
         self.edit(node.start_byte, node.end_byte, new)
 
     def declared(self, declaration):
