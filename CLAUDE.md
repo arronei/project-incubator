@@ -1,6 +1,6 @@
 # CLAUDE.md — Chromium checkout (Web Platform Incubator (WPI))
 
-Source of truth: github.com/arronei/project-incubator. Copied into the Chromium `src` checkout, where it is listed in `.git/info/exclude`.
+Source of truth: github.com/arronei/web-platform-incubator. Copied into the Chromium `src` checkout, where it is listed in `.git/info/exclude`.
 
 ## Focus
 Experimental Blink web platform patches that prototype proposals from

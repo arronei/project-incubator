@@ -23,11 +23,11 @@ The `BUILDER` repository variable says where the daily run goes:
 Flip it any time:
 
 ```
-gh variable set BUILDER --body local --repo arronei/project-incubator
+gh variable set BUILDER --body local --repo arronei/web-platform-incubator
 ```
 
 ```
-gh variable set BUILDER --body cloud --repo arronei/project-incubator
+gh variable set BUILDER --body cloud --repo arronei/web-platform-incubator
 ```
 
 A manual run (Actions > Daily run > Run workflow) can pick a builder and a VM size for that run only.
@@ -40,7 +40,7 @@ to `CAP_FALLBACK` (`local` by default, or `off`) until the month ends. The estim
 with the GCP billing page now and then.
 
 ```
-gh variable set MONTHLY_CAP --body 90 --repo arronei/project-incubator
+gh variable set MONTHLY_CAP --body 90 --repo arronei/web-platform-incubator
 ```
 
 Two more limits sit on the GCP side: the VM stops itself 8 hours after any start (`--max-run-duration`), and a GCP
@@ -70,7 +70,7 @@ The steps marked **(you)** need your own accounts. Nothing here costs money unti
    all outside collaborators.
 4. **(you)** In Cloud Shell, create the VM and the GitHub identity. This is the step that creates paid resources.
    ```
-   git clone https://github.com/arronei/project-incubator && project-incubator/cloud/create-vm.sh <project-id>
+   git clone https://github.com/arronei/web-platform-incubator wpi && wpi/cloud/create-vm.sh <project-id>
    ```
    It prints the repository variables to set; set them, with `BUILDER` = `local` for now.
 5. SSH in and set the VM up (a few hours, mostly the Chromium download):
@@ -78,10 +78,10 @@ The steps marked **(you)** need your own accounts. Nothing here costs money unti
    gcloud compute ssh chromium-builder --zone=us-central1-a
    ```
    ```
-   git clone https://github.com/arronei/project-incubator ~/GitHub/project-incubator && ~/GitHub/project-incubator/cloud/setup-vm.sh
+   git clone https://github.com/arronei/web-platform-incubator ~/GitHub/wpi && ~/GitHub/wpi/cloud/setup-vm.sh
    ```
 6. **(you)** On the VM, sign in to the two things the daily run uses:
-   - **GitHub push access** to project-incubator, HTML-Additions, CSS-Additions and JavaScript-Additions: a fine-grained token with
+   - **GitHub push access** to web-platform-incubator, HTML-Additions, CSS-Additions and JavaScript-Additions: a fine-grained token with
      Contents read and write on those three repos only.
      ```
      git config --global credential.helper store && git config --global user.name "Web Platform Incubator" && git config --global user.email "<your noreply address>"
@@ -94,7 +94,7 @@ The steps marked **(you)** need your own accounts. Nothing here costs money unti
 7. **(you)** Register the VM as a runner: repo Settings > Actions > Runners > New self-hosted runner > Linux. Run
    GitHub's download commands, then:
    ```
-   ./config.sh --url https://github.com/arronei/project-incubator --token <TOKEN> --labels chromium-builder --unattended
+   ./config.sh --url https://github.com/arronei/web-platform-incubator --token <TOKEN> --labels chromium-builder --unattended
    ```
    ```
    echo "source $HOME/.incubator.env" >> ~/.bashrc && sudo ./svc.sh install && sudo ./svc.sh start
@@ -129,7 +129,7 @@ expect the first build to take about three times as long as on the PC.
 
 1. **(you)** In Cloud Shell, create the VM:
    ```
-   git clone https://github.com/arronei/project-incubator && MACHINE_TYPE=c3d-standard-8 DISK_SIZE=300GB MAX_RUN=20h project-incubator/cloud/create-vm.sh project-incubator-517917
+   git clone https://github.com/arronei/web-platform-incubator wpi && MACHINE_TYPE=c3d-standard-8 DISK_SIZE=300GB MAX_RUN=20h wpi/cloud/create-vm.sh project-incubator-517917
    ```
 2. SSH in and set it up (about 2 hours, mostly the Chromium download), in tmux so a closed window doesn't stop it:
    ```
@@ -139,7 +139,7 @@ expect the first build to take about three times as long as on the PC.
    tmux new -s setup
    ```
    ```
-   git clone https://github.com/arronei/project-incubator ~/GitHub/project-incubator && BUILD_DIRS=Default ~/GitHub/project-incubator/cloud/setup-vm.sh
+   git clone https://github.com/arronei/web-platform-incubator ~/GitHub/wpi && BUILD_DIRS=Default ~/GitHub/wpi/cloud/setup-vm.sh
    ```
 3. Build at a Chromium commit, with patches or none, and run a proposal's tests. With no patches, the tests run as
    a baseline (what already passes on plain Chromium). The VM stops itself when it's done; the log is
@@ -148,7 +148,7 @@ expect the first build to take about three times as long as on the PC.
    tmux new -s build
    ```
    ```
-   TESTS=<proposal> ~/GitHub/project-incubator/cloud/build-one.sh <chromium-commit> [<patch-file-or-https-url>]
+   TESTS=<proposal> ~/GitHub/wpi/cloud/build-one.sh <chromium-commit> [<patch-file-or-https-url>]
    ```
 4. To start it again later, then SSH in as in step 2:
    ```

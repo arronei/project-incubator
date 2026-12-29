@@ -155,7 +155,7 @@ if ($meta.test_changes) {
   }
   $page += ''
 }
-$page += "Config: [confirmed flaky tests](https://github.com/arronei/project-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)"
+$page += "Config: [confirmed flaky tests](https://github.com/arronei/web-platform-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/web-platform-incubator#quality-gates)"
 [IO.File]::WriteAllText("$PatchDir/RESULTS.md", (($page -join "`n") -replace "`r`n", "`n" -replace "`n{3,}", "`n`n") + "`n", [Text.UTF8Encoding]::new($false))
 # The repo's front page lists every published patch; refresh it now that this one changed.
 & "$PSScriptRoot/fill-patch-index.ps1" -Repo (Join-Path $PatchDir ../..) -Family $Family

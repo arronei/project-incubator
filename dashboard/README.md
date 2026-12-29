@@ -2,7 +2,7 @@
 
 A private web page that shows what each build computer is doing right now: the current build or test run, how far along
 it is, when it should finish, what failed, and what comes next. It is separate from the public
-[health dashboard](https://arronei.github.io/project-incubator/), which shows the state of each patch.
+[health dashboard](https://arronei.github.io/web-platform-incubator/), which shows the state of each patch.
 
 - A small reporter on each computer reads the logs that the builds and tests already write, and sends a summary every
   15 seconds. It only reads: it never starts, stops or changes a build.

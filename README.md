@@ -26,7 +26,7 @@ Chromium revision it names; each result shows as Pending on its page until it fi
 changed patch gets all five. After that,
 every day against the latest Chromium, it gets the works, regressions and security checks again; the memory-safety
 check reruns weekly over every patch, and performance whenever the patch changes. Between reruns, a check's last
-result stands. Each patch's page lists its results and links a results page with every test behind them, and the [dashboard](https://arronei.github.io/project-incubator/)
+result stands. Each patch's page lists its results and links a results page with every test behind them, and the [dashboard](https://arronei.github.io/web-platform-incubator/)
 shows them for every proposal.
 
 | Check | What it checks | Passes when |
@@ -67,7 +67,7 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `config/drafts.txt` | Specs that are still being drafted. The daily run ignores them until their line is removed. |
 | `tools/archive-proposal.py` | Archives a proposal: moves it to its repo's archive page, marks its spec as archived, and records why and its last commit. |
 | `templates/patch-README.md` | The README for each proposal's `patch/` folder, with placeholders the daily scripts fill in. |
-| `index.html`, `status.json` | The [health dashboard](https://arronei.github.io/project-incubator/). The daily run writes `status.json`, and the page renders it. |
+| `index.html`, `status.json` | The [health dashboard](https://arronei.github.io/web-platform-incubator/). The daily run writes `status.json`, and the page renders it. |
 | `design/` | The [design guide](design/README.md) and the logo files. |
 | `dashboard/` | A private live page that shows what each build computer is doing now. See [`dashboard/README.md`](dashboard/README.md). |
 | `daily/run.ps1` | The daily run: finds new proposals and spec or test changes, rebases every patch onto the latest Chromium, applies them all together, builds once, runs each proposal's tests, publishes each patch to its `patch/` folder with its results, and updates the dashboard. `-DetectOnly` skips the Chromium work. |
@@ -94,4 +94,4 @@ as you keep the copyright notice. The patches live with their proposals, under t
 
 To credit the project, you can copy this line:
 
-> Based on [Web Platform Incubator](https://github.com/arronei/project-incubator) by Arron Eicholz
+> Based on [Web Platform Incubator](https://github.com/arronei/web-platform-incubator) by Arron Eicholz

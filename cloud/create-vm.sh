@@ -11,7 +11,7 @@ VM=${VM_NAME:-chromium-builder}
 MACHINE_TYPE=${MACHINE_TYPE:-c3d-highcpu-60}
 DISK_SIZE=${DISK_SIZE:-500GB}
 MAX_RUN=${MAX_RUN:-8h}
-REPO=arronei/project-incubator
+REPO=arronei/web-platform-incubator
 SA=incubator-actions
 
 gcloud config set project "$PROJECT"

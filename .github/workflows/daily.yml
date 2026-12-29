@@ -2,7 +2,7 @@
 #   cloud  the GCP Spot VM (60 vCPU, resized to 180 for big builds and the Sunday ASan pass)
 #   local  the Windows PC, through a self-hosted runner labelled local-pc
 #   off    nothing runs (also when BUILDER isn't set)
-# Flip it any time:  gh variable set BUILDER --body local --repo arronei/project-incubator
+# Flip it any time:  gh variable set BUILDER --body local --repo arronei/web-platform-incubator
 # A monthly cap (MONTHLY_CAP, USD) sends cloud runs to CAP_FALLBACK (local, or off) once this month's estimated
 # spend reaches it. See cloud/README.md.
 #
@@ -92,9 +92,9 @@ jobs:
     outputs:
       size: ${{ steps.count.outputs.size }}
     steps:
-      - run: git -C "$HOME/GitHub/project-incubator" pull -q --ff-only
+      - run: git -C "$HOME/GitHub/wpi" pull -q --ff-only
       - id: count
-        run: ~/GitHub/project-incubator/cloud/plan.sh
+        run: ~/GitHub/wpi/cloud/plan.sh
         env:
           WEEKLY: ${{ inputs.weekly }}
 

@@ -2,7 +2,7 @@
 # One-off build on the VM: put Chromium at one commit, apply patches (or none, for a plain build), build, run a
 # proposal's tests, then stop the VM. Run it inside tmux, so closing the SSH window doesn't stop it:
 #   tmux new -s build
-#   TESTS=tabs-element ~/GitHub/project-incubator/cloud/build-one.sh <chromium-commit> [<patch> ...]
+#   TESTS=tabs-element ~/GitHub/wpi/cloud/build-one.sh <chromium-commit> [<patch> ...]
 # A patch is a file path or an https URL. The commit can be a short hash from the last 60 days of main.
 # TESTS names proposals in HTML-Additions or CSS-Additions (exact folder names: tabs-element does not include tabs-element-v2). With patches, their tests run with the features on; with
 # no patches, they run as --baseline, which lists the tests that pass on plain Chromium and so prove nothing.

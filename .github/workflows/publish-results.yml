@@ -24,9 +24,9 @@ jobs:
           path: ${{ github.repository }}   # its folder name says which family it is
       - uses: actions/checkout@v4
         with:
-          repository: arronei/project-incubator
+          repository: arronei/web-platform-incubator
           ref: main
-          path: project-incubator
+          path: wpi
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -40,4 +40,4 @@ jobs:
         run: |
           git config --global user.name "Arron Eicholz"
           git config --global user.email "4141737+arronei@users.noreply.github.com"
-          ./project-incubator/daily/publish-results.ps1 -Repo $env:REPO -Inbox incubator-results -Push
+          ./wpi/daily/publish-results.ps1 -Repo $env:REPO -Inbox incubator-results -Push

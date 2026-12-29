@@ -24,10 +24,11 @@ sudo apt-get install -y nodejs
 export PATH="$WORK/depot_tools:$PATH"
 
 mkdir -p "$GITHUB_DIR"
-for repo in project-incubator HTML-Additions CSS-Additions JavaScript-Additions; do
+[[ -d $GITHUB_DIR/wpi ]] || git clone https://github.com/arronei/web-platform-incubator.git "$GITHUB_DIR/wpi"
+for repo in HTML-Additions CSS-Additions JavaScript-Additions; do
   [[ -d $GITHUB_DIR/$repo ]] || git clone "https://github.com/arronei/$repo.git" "$GITHUB_DIR/$repo"
 done
-INCUBATOR=$GITHUB_DIR/project-incubator
+INCUBATOR=$GITHUB_DIR/wpi
 
 mkdir -p "$CHROMIUM_DIR"
 cd "$CHROMIUM_DIR"

@@ -7,7 +7,7 @@ authors:
   - family-names: Eicholz
     given-names: Arron
     alias: arronei
-repository-code: https://github.com/arronei/project-incubator
-url: https://arronei.github.io/project-incubator/
+repository-code: https://github.com/arronei/web-platform-incubator
+url: https://arronei.github.io/web-platform-incubator/
 license:
   - BSD-3-Clause
