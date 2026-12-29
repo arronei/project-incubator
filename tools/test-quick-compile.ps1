@@ -14,18 +14,29 @@ function Check($what, $got, $want) { if ("$got" -eq "$want") { "ok    $what" } e
 #!/usr/bin/env python3
 import os, sys
 d = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-files = [a[6:-1] for a in sys.argv[1:] if a.startswith('../../') and a.endswith('^')]
+files = [a[4:-2] + '.cc' for a in sys.argv[1:] if a.startswith('obj/')]
 open(d + '/runs.txt', 'a').write(f"{len(' '.join(sys.argv[1:]))} {len(files)}\n")
 open(d + '/files.txt', 'a').write(''.join(f + '\n' for f in files))
 bad = False
 if os.path.exists(d + '/broken'): print('siso: the build files are broken'); bad = True
 for f in files:
+    if 'lazy' not in f: o = f'out/Default/obj/{f[:-3]}.o'; os.makedirs(os.path.dirname(o), exist_ok=True); open(o, 'w').close()
     for n, line in enumerate(open(f), 1):
         if 'BAD' in line: print(f'../../{f}({n},3): error: bad code in {f}'); bad = True
         if 'FATAL' in line: print(f'../../{f}:{n}:3: fatal error: {f} not found'); bad = True
 print('done')
 sys.exit(bad)
 '@.Replace("`r", '')); chmod +x "$d/bin/autoninja"
+# gn names each file's object, and stops at a file that no target has.
+[IO.File]::WriteAllText("$d/bin/gn", @'
+#!/usr/bin/env python3
+import sys
+assert sys.argv[1] == 'outputs'
+files = [a[2:] for a in sys.argv[3:]]
+for f in files:
+    if 'other_system' in f: print(f"ERROR No targets reference the file '//{f}'."); sys.exit(1)
+for f in files: print('obj/' + f[:-3] + '.o')
+'@.Replace("`r", '')); chmod +x "$d/bin/gn"
 $env:PATH = "$d/bin:$env:PATH"
 
 $c = "$d/c"; $names = 'third_party/blink/renderer/platform/runtime_enabled_features.json5'
@@ -52,10 +63,17 @@ try {
   $many = Patch many { 1..200 | ForEach-Object { Set-Content "core/a_folder_with_a_long_name/a_source_file_with_a_long_name_$_.cc" 'int x;' }; Set-Content core/many_unittest.cc BAD; Set-Content core/many.h BAD }
   $style = Patch style { Set-Content core/style.cc 'int size;', 'int more;', 'int end;', 'int style;' }
   Stack $many, $style; Quick $many, $style
-  Check 'everything compiles' "$rc $($out -split "`n" | Select-Object -Last 1)" '0 All changed files compile.'
+  Check 'everything compiles' "$rc $($out -split "`n" | Select-Object -Last 1)" '0 All changed files compile (201 object files).'
   Check 'every changed .cc file once, and no unit test' "$(@(Get-Content "$d/files.txt").Count) $(@(Get-Content "$d/files.txt" | Sort-Object -Unique).Count) $(@(Get-Content "$d/files.txt") -match 'unittest')" '201 201 '
   $runs = @(Get-Content "$d/runs.txt" | ForEach-Object { [int]($_ -split ' ')[0] })
   Check 'no command line too long for cmd.exe' "$($runs.Count -gt 1) $(($runs | Measure-Object -Maximum).Maximum -lt 7000)" 'True True'
+
+  $other = Patch other { Set-Content core/x_other_system.cc, core/y_other_system.cc BAD }
+  Stack $style, $other; Quick $style, $other
+  Check 'files of another system are left out, and said' "$rc $($out -replace "`n", '; ')" '0 Compiling 3 changed files; Not part of this build: core/x_other_system.cc; Not part of this build: core/y_other_system.cc; All changed files compile (1 object files).'
+  $lazy = Patch lazy { Set-Content core/lazy.cc 'int x;' }
+  Stack $lazy; Quick $lazy
+  Check 'a build tool that did nothing isn''t believed' "$rc $($out -match '1 of 1 object files weren.t built, such as obj/core/lazy.o')" '2 True'
 
   # Errors in the first run's files and in a later run's, in both compilers' formats.
   $one = Patch one { Set-Content core/a.cc 'int a;', 'BAD' }

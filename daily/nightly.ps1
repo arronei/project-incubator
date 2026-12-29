@@ -49,7 +49,7 @@ try {
   }
   if (-not $resume -and -not $Now) {
     if ($state.night -eq $tonight) { Say "Tonight's run: $($state.outcome)."; return }
-    if (($At - $night - $begin).TotalHours -gt ($set.window_hours ?? 10)) { Say "Tonight's start was missed; the next is at $($set.start ?? '18:00')."; return }
+    if (($At - $night - $begin).TotalHours -gt ($set.window_hours ?? 10)) { Say "Not time yet; the next start is at $($set.start ?? '18:00')."; return }
   }
 
   # Someone may be building or testing by hand, in this checkout or on this computer.
@@ -63,7 +63,9 @@ try {
   else {
     $runs = Read-State "$tmp/last-runs.json"; $full = $runs.full
     if (-not $full) {   # the last full build started by hand
-      $b = (Read-State "$inc/status.json").build
+      # GitHub's copy: the one here may be from before that build ended.
+      git -C $inc fetch -q origin main 2>&1 | Out-Null
+      $b = try { ((git -C $inc show origin/main:status.json 2>$null) -join "`n" | ConvertFrom-Json -AsHashtable).build } catch { }
       if ($b.state -eq 'ok' -and $b.finished) { $full = @{ started = (Get-UtcTime $b.finished).AddMinutes(-[double]($b.minutes ?? 0)).ToString('o') }
         # Kept, because tonight's run writes over it.
         if (-not $Plan) { $runs.full = $full; Save-State "$tmp/last-runs.json" $runs } }

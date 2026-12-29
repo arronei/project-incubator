@@ -23,7 +23,7 @@ $pwsh = (Get-Command pwsh).Source
 $command = "& '$($script -replace "'", "''")' *>> '$($log -replace "'", "''")'"
 $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$pwsh`" -NoProfile -ExecutionPolicy Bypass -Command `"$command`""
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 30)
-$options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([timespan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -Priority 6
+$options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([timespan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -Priority 6
 $who = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName $Name -Action $action -Trigger $trigger -Settings $options -Principal $who -Force -Description 'Builds and tests the proposal patches each night. daily/nightly.ps1 in web-platform-incubator.' | Out-Null
 "Installed. It looks every 30 minutes; what it would do now:"

@@ -17,16 +17,23 @@ Tool autoninja @'
 #!/usr/bin/env python3
 import os, sys
 d = os.environ['INCUBATOR_ROOT']; out = sys.argv[2]
-files = [a[6:-1] for a in sys.argv if a.startswith('../../') and a.endswith('^')]
+files = [a[4:-2] + '.cc' for a in sys.argv if a.startswith('obj/')]
 open(d + '/builds.txt', 'a').write(('quick' if files else os.path.basename(out)) + '\n')
 if os.path.exists(d + '/kill'): os.remove(d + '/kill'); import subprocess; subprocess.run(['pkill', '-9', '-f', d + '/wpi/daily/'])
 bad = False
 for f in files:
+    o = f'{out}/obj/{f[:-3]}.o'; os.makedirs(os.path.dirname(o), exist_ok=True); open(o, 'w').close()
     for n, line in enumerate(open(f), 1):
         if 'BAD' in line: print(f'../../{f}({n},3): error: bad code'); bad = True
 if not files and 'LATE' in open('late.h').read(): print('../../late.h(1,3): error: late'); bad = True
 if 'Asan' in out and os.path.exists(d + '/asan-broken'): print('error'); bad = True
 sys.exit(bad)
+'@
+# gn names each file's object.
+Tool gn @'
+#!/usr/bin/env python3
+import sys
+for a in sys.argv[3:]: print('obj/' + a[2:-3] + '.o')
 '@
 Tool gclient "#!/bin/sh`necho gclient >> '$d/builds.txt'`n"
 
@@ -107,7 +114,7 @@ function Set-Full([int]$n) {
 }
 try {
   Night 0 '17:30' '-Plan'
-  Check 'plan: starts nothing' "$said|$(Test-Path "$d/.tmp/nightly.json")" "Tonight's start was missed; the next is at 18:00.|False"
+  Check 'plan: starts nothing' "$said|$(Test-Path "$d/.tmp/nightly.json")" "Not time yet; the next start is at 18:00.|False"
   Text "$inc/daily/nightly.local.json" '{ "paused": true }'; Night 0
   Check 'paused' "$said $tests" 'Paused in nightly.local.json. '
   Remove-Item "$inc/daily/nightly.local.json"
