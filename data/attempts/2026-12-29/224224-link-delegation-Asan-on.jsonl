@@ -1,0 +1,60 @@
+{"time":"2026-12-29T22:42:24Z","platform":"windows","at_once":4,"first_try_passes":1394,"build":"Asan","feature":"on","label":"link-delegation-Asan-on","patch_version":"84d15ba67ecaf128","proposal":"link-delegation","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/selectors/invalidation/has-complexity.html","attempt":1,"result":"TIMEOUT","seconds":13.26,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/Event-stopPropagation-cancel-bubbling.html","attempt":1,"result":"FAIL","seconds":0.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/dom/events/scrolling/scrollend-event-fires-on-visual-viewport.html","attempt":1,"result":"TIMEOUT","seconds":13.19,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html","attempt":1,"result":"TIMEOUT","seconds":13.24,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html","attempt":2,"result":"TIMEOUT","seconds":15.01,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html","attempt":3,"result":"TIMEOUT","seconds":14.83,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-no-scroll-after-prevent-default.html","attempt":4,"result":"TIMEOUT","seconds":14.88,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-basic.html?include=scroll-over-scrollable-child","attempt":1,"result":"TIMEOUT","seconds":13.33,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-basic.html?include=target-basic","attempt":1,"result":"TIMEOUT","seconds":13.23,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-basic.html?include=transaction-not-bound-to-scroll-frame","attempt":1,"result":"TIMEOUT","seconds":13.24,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-target-display-change.html?include=contents","attempt":1,"result":"TIMEOUT","seconds":13.21,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-target-display-change.html?include=none","attempt":1,"result":"TIMEOUT","seconds":13.18,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-target-elements.html","attempt":1,"result":"TIMEOUT","seconds":13.24,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-target-move.html","attempt":1,"result":"TIMEOUT","seconds":13.22,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-target-removal.html","attempt":1,"result":"TIMEOUT","seconds":13.28,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-target-resize.html?include=passive-false","attempt":1,"result":"TIMEOUT","seconds":13.24,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/dom/events/scrolling/wheel-event-transactions-target-resize.html?include=passive-true","attempt":1,"result":"TIMEOUT","seconds":13.2,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":1,"result":"FAIL","seconds":4.15,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":2,"result":"FAIL","seconds":6.14,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":3,"result":"FAIL","seconds":5.82,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":4,"result":"FAIL","seconds":5.91,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html","attempt":1,"result":"TIMEOUT","seconds":13.2,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":1,"result":"FAIL","seconds":0.61,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":2,"result":"FAIL","seconds":2.61,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":3,"result":"FAIL","seconds":2.35,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":4,"result":"FAIL","seconds":2.57,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":1,"result":"FAIL","seconds":4.51,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":2,"result":"FAIL","seconds":3.54,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":3,"result":"FAIL","seconds":3.27,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":4,"result":"FAIL","seconds":3.3,"failure":"FAIL: text diff by newlines only"}
+{"test":"fast/events/context-no-deselect.html","attempt":1,"result":"FAIL","seconds":0.59,"failure":"FAIL: image diff"}
+{"test":"fast/events/hit-test-counts.html","attempt":1,"result":"FAIL","seconds":1.55,"failure":"FAIL: Unexpected Diff (+got, -want): +TouchScroll: #+# +MouseWheelScroll: #+#"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":1,"result":"FAIL","seconds":1.13,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/pointer-events-2.html","attempt":1,"result":"FAIL","seconds":0.82,"failure":"FAIL: image diff"}
+{"test":"fast/events/pointer-events-2.html","attempt":2,"result":"FAIL","seconds":3.39,"failure":"FAIL: image diff"}
+{"test":"fast/events/pointer-events-2.html","attempt":3,"result":"FAIL","seconds":2.97,"failure":"FAIL: image diff"}
+{"test":"fast/events/pointer-events-2.html","attempt":4,"result":"FAIL","seconds":3.1,"failure":"FAIL: image diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":1,"result":"FAIL","seconds":5.55,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/pointer-event-in-slop-region.html","attempt":1,"result":"FAIL","seconds":1.19,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-area-use-counter.html","attempt":1,"result":"FAIL","seconds":0.8,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-area-use-counter.html","attempt":2,"result":"PASS","seconds":2.71,"failure":null}
+{"test":"fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html","attempt":1,"result":"FAIL","seconds":0.83,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html","attempt":2,"result":"FAIL","seconds":2.78,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html","attempt":3,"result":"FAIL","seconds":2.56,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html","attempt":4,"result":"FAIL","seconds":2.66,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-use-counter.html","attempt":1,"result":"FAIL","seconds":0.96,"failure":"LEAK: leak detected"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-use-counter.html","attempt":2,"result":"PASS","seconds":2.95,"failure":null}
+{"test":"fast/events/reveal-link-when-focused.html","attempt":1,"result":"FAIL","seconds":0.59,"failure":"FAIL: image diff"}
+{"test":"fast/events/reveal-link-when-focused.html","attempt":2,"result":"FAIL","seconds":3.13,"failure":"FAIL: image diff"}
+{"test":"fast/events/reveal-link-when-focused.html","attempt":3,"result":"FAIL","seconds":2.82,"failure":"FAIL: image diff"}
+{"test":"fast/events/reveal-link-when-focused.html","attempt":4,"result":"FAIL","seconds":3.09,"failure":"FAIL: image diff"}
+{"test":"fast/events/touch/compositor-touch-hit-rects-continuation.html","attempt":1,"result":"FAIL","seconds":0.4,"failure":"FAIL: Unexpected Diff (+got, -want): +continuation: layer(#x#) has hit test rect (#,# #x#) +continuation: layer(#x#) has hit test rect (#,# #x#)"}
+{"test":"fast/events/touch/compositor-touch-hit-rects-list-translate.html","attempt":1,"result":"FAIL","seconds":0.48,"failure":"FAIL: Unexpected Diff (+got, -want): +list: layer(#x#) has hit test rect (#,# #x#) +list: layer(#x#) has hit test rect (#,# #x#)"}
+{"test":"fast/events/touch/compositor-touch-hit-rects.html","attempt":1,"result":"FAIL","seconds":1.52,"failure":"FAIL: Unexpected Diff (+got, -want): +normalFlow: layer(#x#) has hit test rect (#,# #x#) -normalFlow: layer(#,# #x#) has hit test rect (#,# #x#)"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":1,"result":"FAIL","seconds":1.32,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/link-delegation/edge-cases.html","attempt":1,"result":"FAIL","seconds":1.31,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/link-delegation/edge-cases.html","attempt":2,"result":"FAIL","seconds":4.19,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/link-delegation/edge-cases.html","attempt":3,"result":"FAIL","seconds":3.42,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/link-delegation/edge-cases.html","attempt":4,"result":"FAIL","seconds":3.53,"failure":"FAIL: asserts failed"}

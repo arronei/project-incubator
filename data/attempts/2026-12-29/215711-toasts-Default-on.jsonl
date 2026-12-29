@@ -1,0 +1,22 @@
+{"time":"2026-12-29T21:57:11Z","platform":"windows","at_once":7,"first_try_passes":292,"build":"Default","feature":"on","label":"toasts-Default-on","patch_version":"fdbcb628e721c53e","proposal":"toasts","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html","attempt":1,"result":"FAIL","seconds":1.81,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html","attempt":2,"result":"FAIL","seconds":3.22,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html","attempt":3,"result":"FAIL","seconds":3.39,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html","attempt":4,"result":"FAIL","seconds":3.42,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-drag.html","attempt":1,"result":"FAIL","seconds":0.14,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-drag.html","attempt":2,"result":"FAIL","seconds":1.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-drag.html","attempt":3,"result":"FAIL","seconds":1.27,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-drag.html","attempt":4,"result":"FAIL","seconds":1.29,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html","attempt":1,"result":"FAIL","seconds":0.3,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html","attempt":2,"result":"FAIL","seconds":1.82,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html","attempt":3,"result":"FAIL","seconds":2.42,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html","attempt":4,"result":"FAIL","seconds":2.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/showmodal-iframe-removed-in-beforetoggle.tentative.html","attempt":1,"result":"CRASH","seconds":1.88,"failure":"CRASH"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":1,"result":"FAIL","seconds":0.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":2,"result":"FAIL","seconds":1.77,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":3,"result":"FAIL","seconds":1.79,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":4,"result":"FAIL","seconds":1.71,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":1,"result":"FAIL","seconds":0.42,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":2,"result":"FAIL","seconds":1.96,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":3,"result":"FAIL","seconds":2.59,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":4,"result":"FAIL","seconds":2.65,"failure":"FAIL: text diff by newlines only"}

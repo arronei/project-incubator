@@ -1,0 +1,26 @@
+{"time":"2026-12-29T22:42:18Z","platform":"windows","at_once":4,"first_try_passes":440,"build":"Asan","feature":"on","label":"connectors-Asan-on","patch_version":"7fc7ee9241393d5f","proposal":"connectors","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":1,"result":"FAIL","seconds":1.84,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":2,"result":"FAIL","seconds":4.54,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":3,"result":"FAIL","seconds":3.98,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-backdrop-filter.html","attempt":4,"result":"FAIL","seconds":4.03,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-borders/border-shape/border-shape-outline-double-path.html","attempt":1,"result":"FAIL","seconds":0.98,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-003.html","attempt":1,"result":"FAIL","seconds":4.12,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-004.html","attempt":1,"result":"FAIL","seconds":1.08,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-fractional-position-001.html","attempt":1,"result":"FAIL","seconds":1.03,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-fractional-position-002.html","attempt":1,"result":"FAIL","seconds":1.06,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-fractional-position-003.html","attempt":1,"result":"FAIL","seconds":0.9,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-fractional-position-004.html","attempt":1,"result":"FAIL","seconds":1.01,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-halfBorderBox-1a.html","attempt":1,"result":"FAIL","seconds":0.89,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-halfBorderBox-1b.html","attempt":1,"result":"FAIL","seconds":0.97,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-halfBorderBox-1c.html","attempt":1,"result":"FAIL","seconds":0.93,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-halfBorderBox-1d.html","attempt":1,"result":"FAIL","seconds":0.8,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-halfBorderBox-2a.html","attempt":1,"result":"FAIL","seconds":1.06,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-halfBorderBox-radii-001.tentative.html","attempt":1,"result":"FAIL","seconds":0.97,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-masking/clip-path/clip-path-inset-round-rendering.html","attempt":1,"result":"FAIL","seconds":0.99,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/motion/offset-path-ray-022.html","attempt":1,"result":"FAIL","seconds":0.99,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/motion/offset-path-ray-out-of-flow-move-001.html","attempt":1,"result":"FAIL","seconds":0.95,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/motion/offset-path-shape-circle-008.html","attempt":1,"result":"FAIL","seconds":0.88,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/motion/offset-path-shape-ellipse-007.html","attempt":1,"result":"FAIL","seconds":0.97,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/motion/offset-path-url-008.html","attempt":1,"result":"FAIL","seconds":0.87,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/motion/offset-path-url-009.html","attempt":1,"result":"FAIL","seconds":1.02,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/motion/offset-path-url-010.html","attempt":1,"result":"FAIL","seconds":0.86,"failure":"FAIL: reference mismatch"}
