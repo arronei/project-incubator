@@ -34,7 +34,7 @@ foreach ($p in $list) { if ($p -cnotmatch '^(HTML|CSS|JavaScript)/[a-z0-9][a-z0-
 if (-not $Chromium -or -not $Repos) { throw 'Set INCUBATOR_CHROMIUM and INCUBATOR_REPOS_DIR' }
 $started = [datetime]::UtcNow
 $run = "$Runs/$($started.ToString('yyyyMMdd-HHmmss'))"; New-Item -ItemType Directory $run | Out-Null
-$env:INCUBATOR_ATTEMPTS = "$Runs/attempts"   # this computer can't push them to project-incubator
+$env:INCUBATOR_ATTEMPTS = "$Runs/attempts"   # this computer can't push them to web-platform-incubator
 function Utc { [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') }
 function Write-Step($text) { Add-Content "$Runs/steps.log" "STEP $text $(Utc)" }
 function Step($name, [scriptblock]$do) {

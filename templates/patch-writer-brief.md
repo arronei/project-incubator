@@ -5,7 +5,7 @@ Nobody builds it while you work: a combined build of every patch runs after all 
 right by reading. Read carefully, model on existing Blink code, and keep the patch as small as the spec allows.
 
 ## Read first
-- `D:\src\project-incubator\CLAUDE.md`: the Chromium map, the flags design and where patches live.
+- `D:\src\wpi\CLAUDE.md`: the Chromium map, the flags design and where patches live.
 - The proposal: `D:\GitHub\<Family>-Additions\<proposal>\README.md`, `spec\index.bs` (or the spec source there), and
   every file in `tests\`. The spec is the source of truth; the tests are what must pass.
 - A finished example of a patch: `git -C D:\src\chromium\src show incubator/hidden-visually` (HTML) and
@@ -27,7 +27,7 @@ Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patc
 
 ## What the patch contains (one commit on top of main)
 1. The switch and the feature, from your worktree's root:
-   `python3 D:\src\project-incubator\tools\add-switch.py HTML|CSS --feature <FeatureName> --comment "<what it is>." --url https://arronei.github.io/<Family>-Additions/<proposal>/`
+   `python3 D:\src\wpi\tools\add-switch.py HTML|CSS --feature <FeatureName> --comment "<what it is>." --url https://arronei.github.io/<Family>-Additions/<proposal>/`
    Never write or edit the switch code by hand. FeatureName is CamelCase, e.g. OutlineRadius, EnabledbyAttribute.
 2. The implementation, gated on `RuntimeEnabledFeatures::<FeatureName>Enabled()` (C++), `[RuntimeEnabled=<FeatureName>]`
    (IDL), `runtime_flag: "<FeatureName>"` (a new CSS property in css_properties.json5) or `runtime_enabled_keywords`
@@ -62,7 +62,7 @@ Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patc
   that shows the old test was wrong, or null for a harness bug). The results page lists them, and the independent
   reviewer checks each one against the spec before the patch is rebuilt. If the test is right, fix the code.
 ## Self-review before you finish (there's no compiler, so be the compiler)
-- First go through `D:\src\project-incubator\config\known-mistakes.md`: every mistake there broke a past build.
+- First go through `D:\src\wpi\config\known-mistakes.md`: every mistake there broke a past build.
 - Every identifier you use exists with that exact signature: open the header and check. Every include is present.
 - Generated names: a CSS property `foo-bar` gets `CSSPropertyID::kFooBar`, `GetCSSPropertyFooBar()`, and a longhand
   class in `properties/longhands/` only if you write one; a keyword `foo-bar` becomes `CSSValueID::kFooBar`;
