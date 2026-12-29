@@ -1,8 +1,8 @@
 # Get-PatchCode: a patch file's changes without its commit message and its copies of the proposal's tests, to tell
-# whether two versions of a patch differ in code.
+# whether two versions of a patch differ in code. The project's new name isn't a difference (Get-OldName in flaky.ps1).
 function Get-PatchCode([string]$text) {
   $blocks = [regex]::Split($text.Replace("`r`n", "`n"), '(?m)^(?=diff --git )') | Select-Object -Skip 1
-  (($blocks | Where-Object { $_ -notmatch '^diff --git a/third_party/blink/web_tests/wpt_internal/' }) -join '') -replace '(?ms)^-- \n[^\n]*\n*\z' -replace '\s+\z'
+  (Get-OldName (($blocks | Where-Object { $_ -notmatch '^diff --git a/third_party/blink/web_tests/wpt_internal/' }) -join '')) -replace '(?ms)^-- \n[^\n]*\n*\z' -replace '\s+\z'
 }
 # What a next-build patch's draft patch.json says, put in the published one's data. When the patch is the same as the
 # published one, a draft that isn't newer changes nothing that's there: it may only be an old file left on this computer.

@@ -41,7 +41,10 @@ def patch_version(path):
              if re.match(r'diff --git |[+-]', l, re.I) and not re.match(r'(\+\+\+|---) ', l)]
     if not lines:
         sys.exit(f'{path} has no changes in it')
-    return hashlib.sha256('\n'.join(lines).encode()).hexdigest()[:16]
+    # The project's new name doesn't make another version (Get-OldName there).
+    text = re.sub(r'Web Platform Incubator|\bWPI\b', 'Project Incubator', '\n'.join(lines))
+    text = re.sub(r'Web Platform(\s*"?\r?\n[+ -]?\s*(?://+|#|\*|")?\s*)Incubator', r'Project\1Incubator', text)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def private():

@@ -5,7 +5,7 @@
 
 Run it on a checkout of the proposal repo's main with nothing uncommitted. It makes one commit that:
 - moves the proposal from _data/proposals.yml to _data/archived.json, with the date, the reason and its last commit.
-  The archive page shows that list, and Project Incubator's scripts leave everything in it alone (daily/archived.ps1).
+  The archive page shows that list, and Web Platform Incubator's scripts leave everything in it alone (daily/archived.ps1).
 - takes it out of the tables in README.md and tests/README.md,
 - marks its README, patch pages and spec as archived, and builds the spec again (needs Bikeshed).
 The folder stays where it is, so links keep working. Without --push, check the commit and push it yourself.
@@ -247,7 +247,7 @@ def main():
         if page.exists():
             text = after_title(read(page), f'**The proposal was archived on {day}**, so this patch is no longer built, tested or updated. '
                                'What this page says is the last state that was recorded. [Why it was archived](../)')
-            changes[page] = text.replace('\nProject Incubator updates the patch every day so that it still applies to the latest Chromium.', '')
+            changes[page] = text.replace('\nWeb Platform Incubator (WPI) updates the patch every day so that it still applies to the latest Chromium.', '')
 
     specs = sorted(here.glob('spec/index.bs')) + sorted(here.glob('*/spec/index.bs'))
     for spec in specs:

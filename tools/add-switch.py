@@ -20,14 +20,14 @@ import sys
 
 FAMILIES = {
     'HTML': dict(
-        what='new HTML "\n    "elements and attributes being explored by Project Incubator.',
+        what='new HTML "\n    "elements and attributes being explored by Web Platform Incubator.',
         about_anchor='    {"enable-experimental-web-platform-features",\n',
         about_after=True,
         desc_anchor='inline constexpr char kExperimentalWebPlatformFeaturesDescription[] =\n'
                     '    "Enables experimental Web Platform features that are in development.";\n\n',
         umbrella_before='    // Extra steps in HTML Agency Adoption algorithm to remove elements from the\n'),
     'CSS': dict(
-        what='new CSS "\n    "properties, values, selectors and at-rules being explored by Project "\n    "Incubator.',
+        what='new CSS "\n    "properties, values, selectors and at-rules being explored by Web Platform "\n    "Incubator.',
         about_anchor='    {"enable-experimental-web-platform-features",\n',
         about_after=False,
         desc_anchor='inline constexpr char kExperimentalWebPlatformFeaturesName[] =',
@@ -35,7 +35,7 @@ FAMILIES = {
                         '      // https://drafts.csswg.org/css-color-5/#relative-alpha\n'),
     # Anchored away from the HTML and CSS entries, so the three switches never touch the same lines.
     'JavaScript': dict(
-        what='new "\n    "JavaScript APIs being explored by Project Incubator.',
+        what='new "\n    "JavaScript APIs being explored by Web Platform Incubator.',
         about_anchor='    {"enable-javascript-harmony", flag_descriptions::kJavascriptHarmonyName,\n',
         about_after=False,
         desc_anchor='inline constexpr char kJavascriptHarmonyName[] =',
@@ -87,19 +87,19 @@ def switch(family):
             end = text.index('},\n', start) + 3
             text = text[:start - len(entry)] + text[start:end] + entry + text[end:]
             write('chrome/browser/about_flags.cc', text)
-    insert('chrome/browser/flag_descriptions.h', f['desc_anchor'], desc, after=f['about_after'])
+    insert('chrome/browser/flag_descriptions.h', f['desc_anchor'], desc, after=f['about_after'], done=f'k{family}AdditionsName[]')
     meta = read('chrome/browser/flag-metadata.json')
     name = f'enable-{lower}-additions'
     after = next(n for n in re.findall(r'^    "name": "([^"]+)",', meta, re.M) if n > name)
     insert('chrome/browser/flag-metadata.json', f'  {{\n    "name": "{after}",',
            f'  {{\n    "name": "{name}",\n'
            '    "owners": [ "//third_party/blink/renderer/OWNERS" ],\n'
-           f'    // Project Incubator: turns on the {family} Additions proposals patched into\n'
+           f'    // WPI: turns on the {family} Additions proposals patched into\n'
            '    // this build. Never upstreamed, so it doesn\'t expire.\n'
            '    "expiry_milestone": -1\n  },\n', done=f'"name": "{name}"')
     permit(family)
     insert(FEATURES, f['umbrella_before'],
-           f'    // Project Incubator: the Enable {family} Additions switch in chrome://flags.\n'
+           f'    // WPI: the Enable {family} Additions switch in chrome://flags.\n'
            f'    // Turns on every {family} Additions proposal patched into this build.\n'
            f'    // {url}\n'
            f'    {{\n      name: "{family}Additions",\n      status: "experimental",\n    }},\n',
@@ -140,7 +140,7 @@ def feature(family, name, comment, url):
     text = read(FEATURES)
     if f'name: "{name}",' in text:
         return
-    block = (f'    // Project Incubator: {comment}\n    // {url}\n'
+    block = (f'    // WPI: {comment}\n    // {url}\n'
              f'    {{\n      name: "{name}",\n      status: "experimental",\n'
              f'      implied_by: ["{family}Additions"],\n    }},\n')
     # Before the first entry whose name sorts after ours, at the start of that entry's block (its comments included).

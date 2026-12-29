@@ -39,6 +39,17 @@ git checkout -q entries; python3 "$script" peM/*.patch peK/*.patch
 if python3 "$script" peother/*.patch; then echo "FAIL: two versions of an entry were not stopped"; exit 1; fi
 git am --abort
 
+# A patch with the project's old name stacks with one that has the new name, and shared lines are kept once.
+for n in old new; do
+  [ $n = old ] && x='Project Incubator' y='Project' || { x='WPI'; y='Web Platform'; }
+  git checkout -qb name$n main; printf 'base\n// %s: the switch\n// by %s\n// Incubator\nHTMLAdditions switch\n' "$x" "$y" > flags.cc; echo $n > $n.txt
+  git add flags.cc $n.txt; git commit -qm "[Project Incubator] $n"; git format-patch -1 -q -o "pname$n"; done
+for order in "old new" "new old"; do
+  git checkout -qB names main; for n in $order; do python3 "$script" pname$n/*.patch; done
+  [ "$(tr '\n' '|' < flags.cc)" = "base|// WPI: the switch|// by Web Platform|// Incubator|HTMLAdditions switch|" ]
+  [ "$(git log -2 --format=%s | sort | tr '\n' '|')" = "new|old|" ]   # git am drops the [name]
+done
+
 git checkout -qb clash main; echo different > flags.cc; git commit -qam clash
 if python3 "$script" pa/*.patch; then echo "FAIL: real conflict was not stopped"; exit 1; fi
 git am --abort

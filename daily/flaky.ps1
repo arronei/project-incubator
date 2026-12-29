@@ -344,9 +344,14 @@ function Read-Git([string[]]$Arguments) {
   $p.WaitForExit()
   if (-not $p.ExitCode) { , $lines.ToArray() }
 }
+# The project's name in a patch's comments and descriptions, as it was before the rename (2026-12-29): a patch that only
+# got the new name is the same version, so its results still count. The same in send-results.py.
+function Get-OldName([string]$Text) {
+  $Text -creplace 'Web Platform Incubator|\bWPI\b', 'Project Incubator' -creplace 'Web Platform(\s*"?\r?\n[+ -]?\s*(?://+|#|\*|")?\s*)Incubator', 'Project$1Incubator'
+}
 function Get-PatchTextVersion([string[]]$Text) {
   $lines = $Text -match '^(diff --git |[+-])' -notmatch '^(\+\+\+|---) '
-  [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($lines -join "`n")))).Substring(0, 16).ToLower()
+  [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes((Get-OldName ($lines -join "`n"))))).Substring(0, 16).ToLower()
 }
 
 # Which kind of computer ran the tests. Never its name: these files are public.

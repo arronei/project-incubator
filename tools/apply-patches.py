@@ -11,16 +11,30 @@ resolves exactly that case by keeping both insertions, and stops on any other co
 import re
 import subprocess
 import sys
+import tempfile
 
 # A diff3 conflict whose base section is empty: both sides only inserted lines at the same spot.
 INSERT_CONFLICT = re.compile(
     r"^<<<<<<< [^\n]*\n(.*?)^\|\|\|\|\|\|\| [^\n]*\n^=======\n(.*?)^>>>>>>> [^\n]*\n", re.M | re.S)
 LIST_ENTRY = re.compile(r"^(?=(?:interface|namespace|html element|svg element) )", re.M)   # each has indented lines under it
+# The line end between two words of a wrapped comment or a split string, in a patch.
+WRAP = r'(\s*"?\r?\n[+ -]?\s*(?://+|#|\*|")?\s*)'
 MARKER = re.compile(r"^(<<<<<<<|\|\|\|\|\|\|\||=======|>>>>>>>)( |$)", re.M)
 
 
 def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True)
+
+
+def rename(patch):
+    """The patch's text with the project's new name in place of its old one, line for line. Shared code, such as the
+    switch, has to be the same in every patch of a stack, and patches written before 2026-12-29 have the old name."""
+    old = 'Project Incubator'
+    head, start, body = patch.partition('\ndiff --git ')
+    head = head.replace(f'[{old}]', '[WPI]').replace(old, 'Web Platform Incubator (WPI)', 1).replace(old, 'WPI')
+    head = re.sub(r'Project(\r?\n)Incubator', r'Web Platform\1Incubator', head)
+    body = body.replace(f'being explored by {old}.', 'being explored by Web Platform Incubator.').replace(old, 'WPI')
+    return head + start + re.sub(rf'Project{WRAP}Incubator', r'Web Platform\1Incubator', body)
 
 
 def is_shared(theirs, ours):
@@ -65,7 +79,15 @@ def resolve_insertions(path):
 
 
 def apply(patch):
-    am = git("-c", "merge.conflictStyle=diff3", "am", "-3", patch)
+    with open(patch, encoding="utf-8", errors="surrogateescape", newline="") as f:
+        text = f.read()
+    with tempfile.TemporaryDirectory() as tmp:
+        file = patch
+        if rename(text) != text:
+            file = f"{tmp}/renamed.patch"
+            with open(file, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+                f.write(rename(text))
+        am = git("-c", "merge.conflictStyle=diff3", "am", "-3", file)
     if am.returncode == 0:
         return True
     files = git("diff", "--name-only", "--diff-filter=U").stdout.split()

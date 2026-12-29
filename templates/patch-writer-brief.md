@@ -33,7 +33,7 @@ Implement level 1 only. A spec may mark parts as **level 2** (later). Don't patc
    (IDL), `runtime_flag: "<FeatureName>"` (a new CSS property in css_properties.json5) or `runtime_enabled_keywords`
    (a new keyword of an existing CSS property). With the feature off, behavior must not change at all.
    - New HTML attributes go in `html_attribute_names.json5`; new CSS keywords in `css_value_keywords.json5`.
-   - Comments: a short `// Web Platform Incubator: ...` with the spec URL where the new code starts. Mark any shortcut or
+   - Comments: a short `// WPI: ...` with the spec URL where the new code starts. Mark any shortcut or
      deliberate gap with `// TODO: arronei: ...` (never `ponytail:` and never invented crbug numbers).
    - Follow Blink style (`third_party/blink/renderer/AGENTS.md`, `styleguide/c++/blink-c++.md`) and Oilpan rules
      (`Member<>`/`WeakMember<>` for GC objects, `Trace()` every member). New .cc/.h files must be added to the right
