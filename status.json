@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29T11:07:05Z",
+  "updated": "2026-12-29T11:21:28Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -6725,9 +6725,9 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "113/113 proposal tests on Chromium 82d80ef58c, in a one-off build with seven other patches. Six of their features were on as well; toolbar-element's was off. web_tests: 13 tests ran as expected.",
+          "detail": "113/113 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches. The features of this patch and of two others were on. web_tests: 13 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-27T00:40:00Z",
+          "ran": "2026-12-27T08:40:10Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 113,
           "total": 113
@@ -6738,7 +6738,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-27T00:40:00Z",
+      "verified": "2026-12-27T08:40:10Z",
       "flag": "ConfirmAttribute",
       "needs": null,
       "changed": null,
@@ -6748,8 +6748,8 @@
       "demo": "confirm-attribute/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Remote",
-      "written": "2026-12-26T19:55:16Z",
-      "tested": "2026-12-27T00:40:00Z"
+      "written": "2026-12-27T03:17:45Z",
+      "tested": "2026-12-27T08:40:10Z"
     },
     {
       "family": "HTML",
@@ -6764,28 +6764,20 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "126/126 proposal tests; web_tests: All 11 tests ran as expected.",
+          "detail": "126/126 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches. The features of this patch and of two others were on. web_tests: 11 tests ran as expected.",
           "minutes": null,
+          "ran": "2026-12-27T08:40:10Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 126,
           "total": 126
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "325 tests ran as expected, 1 didn't: 1 of them also fail without the feature.",
-          "minutes": null
         },
         "review": {
           "ok": true,
           "detail": "No new IPC, parsing of untrusted bytes, or cross-origin data. The attribute value is only used as an ID lookup in the element's own tree scope (Element::GetElementAttribute). The registry is a Document supplement holding Member<> references to connected elements, removed in RemovedFrom; the IdTargetObserver holds a Member<Document> and is unregistered when the entry goes; the scheduled microtask binds a WeakPersistent. Recursion in the dormancy algorithm is bounded by the cycle path (each element appears at most once on it), so depth is bounded by the number of elements with the attribute. Recompute is reentrancy-guarded, runs no script (restyle and disabled-state invalidation only, inside an EventDispatchForbiddenScope), and is deferred to a microtask only when the lifecycle doesn't allow tree mutations; when it runs in the middle of an insertion or removal it only reads the tree, restyles and resets cached disabled state, as a fieldset's disabled change does. The dormantchange events and focus moves run from PageAnimator after animation frame callbacks, where script may run; the elements to fire at are copied first and each is checked to be still connected, in the same document and with the attribute before its event. Disconnected-tree updates are guarded against reentrancy.",
           "minutes": null
-        },
-        "memory": {
-          "ok": true,
-          "detail": "336 tests ran as expected, 1 didn't: 1 of them also fail without the feature.",
-          "minutes": null
         }
       },
-      "verified": "2026-12-26T19:27:00.6488246Z",
+      "verified": "2026-12-27T08:40:10Z",
       "flag": "EnabledbyAttribute",
       "needs": null,
       "changed": null,
@@ -6793,10 +6785,10 @@
       "separate": false,
       "spec": "enabledby-attribute/spec/",
       "demo": "enabledby-attribute/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-22T18:03:06Z",
-      "tested": "2026-12-26T19:27:00.6488246Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-27T03:17:45Z",
+      "tested": "2026-12-27T08:40:10Z"
     },
     {
       "family": "HTML",
@@ -81695,5 +81687,6 @@
       "written": "2026-12-26T03:09:21Z",
       "tested": "2026-12-27T01:05:50.1763147Z"
     }
-  ]
+  ],
+  "archived": []
 }
