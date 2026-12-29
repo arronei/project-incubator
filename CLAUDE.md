@@ -103,6 +103,9 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   worktree (`make`), says what the difference recompiles (`cost`), and moves the checkout straight to it (`switch`).
   A patch left out with `--absent` keeps its entries in the shared name lists (`NAME_LISTS` in the script), so the
   headers generated from them don't change. Published patches aren't affected. `tools/test-stack-tree.sh` checks it.
+- `daily/quick-compile.ps1` compiles only the C++ files the patches change. `run-full3.ps1` runs it right after stacking
+  and stops there on a compile error, with every error and its patch listed: fix them all, then start the run again.
+  After changing either, run `pwsh tools/test-quick-compile.ps1` on Linux. It needs no Chromium.
 - `--enable-blink-features=<Feature>` still turns on one proposal, which content_shell needs because it has no flags page.
 ### Publishing is hands-off
 The maintainer only edits or adds specs. Nothing waits for their review. Publish early (decided 2026-12-16): a patch is published once

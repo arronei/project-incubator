@@ -1,6 +1,7 @@
 # Full build, fast version: sync Chromium, stack every full-build patch, build Default + Asan, then test with
-# fast-pass.ps1 in batches (each batch publishes its patches). A patch that doesn't apply, or whose files break the
-# build, is dropped from this build and reported (the coordinator: one patch must not hold up the build).
+# fast-pass.ps1 in batches (each batch publishes its patches). The C++ files that the patches change compile first, and a
+# compile error there stops the run, with every error listed. A patch that doesn't apply, or that breaks the build
+# later, is dropped from this build and reported (the coordinator: one patch must not hold up the build).
 param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild)
 $ErrorActionPreference = 'Stop'
 $env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'; $env:VPYTHON_VIRTUALENV_ROOT='D:\src\.vpython-root'
@@ -97,6 +98,14 @@ try {
     $synced = $true
     Set-Health 'running' "Building $($list.Count) patches together on Chromium $short, started $($started.ToString('u'))" "$($list.Count) patches applied together"
     "=== build Default $(Get-Date -Format s)"
+    # The patches' own files first: an error there is ours to fix, and shows in minutes with every other one.
+    & "$inc/daily/quick-compile.ps1" -Base $rev -Patches @($list.file) | Tee-Object -Variable quick
+    if ($LASTEXITCODE -eq 1) {
+      $culprits = if ("$($quick[-1])" -match ' -> (.+)$') { " ($($Matches[1]))" }
+      Set-Health 'failed' "Compile errors in the patches' files on Chromium $short$culprits; the full build didn't start"
+      throw "compile errors in the patches' files$culprits"
+    }
+    if ($LASTEXITCODE) { "The quick compile failed without a compile error. The full build will tell more." }
     & "$inc/daily/move-locked.ps1" -Out out/Default   # files a frozen test browser holds
     $log = autoninja -C out/Default chrome blink_tests 2>&1 | Tee-Object -Append -FilePath D:\src\.tmp\full3-build.log | Out-String
     if ($LASTEXITCODE) {
