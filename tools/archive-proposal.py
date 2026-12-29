@@ -187,6 +187,11 @@ def main():
     archived = json.loads(read(data))
     if any(e['folder'] == folder for e in archived):
         stop(f'{folder} is already archived')
+    gone = {e['folder'] for e in archived}
+    users = [m.parent.parent.name for m in sorted(repo.glob('*/patch/patch.json'))
+             if m.parent.parent.name not in gone and folder in (json.loads(read(m)).get('depends_on') or [])]
+    if users:
+        stop(f"the patch of {', '.join(users)} builds on {folder}'s: change that first, or it can't be built anymore")
     site = 'https://github.com/arronei/' + re.sub(r'\.git$', '', git(repo, 'remote', 'get-url', 'origin').rstrip('/').split('/')[-1])
     commit = git(repo, 'log', '-1', '--format=%H', '--', folder)
     day = f'{date:%B} {date.day}, {date.year}'
