@@ -1,0 +1,13 @@
+{"time":"2026-12-29T17:55:37Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"own","label":"image-placeholder-attribute-Asan-own","patch_version":"08390e4bfcf0fdc0","proposal":"image-placeholder-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/resize-during-playback.html","attempt":1,"result":"FAIL","seconds":3.8,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/resize-during-playback.html","attempt":2,"result":"FAIL","seconds":3.74,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/resize-during-playback.html","attempt":3,"result":"FAIL","seconds":4.06,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/resize-during-playback.html","attempt":4,"result":"FAIL","seconds":3.81,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-poster-shown-after-play-before-first-frame.html","attempt":1,"result":"TIMEOUT","seconds":14.73,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-poster-shown-after-play-before-first-frame.html","attempt":2,"result":"TIMEOUT","seconds":14.71,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-poster-shown-after-play-before-first-frame.html","attempt":3,"result":"TIMEOUT","seconds":14.91,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-poster-shown-after-play-before-first-frame.html","attempt":4,"result":"TIMEOUT","seconds":14.88,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-solid-color-frames.html","attempt":1,"result":"TIMEOUT","seconds":13.21,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-solid-color-frames.html","attempt":2,"result":"TIMEOUT","seconds":14.66,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-solid-color-frames.html","attempt":3,"result":"TIMEOUT","seconds":14.87,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-video-element/video-solid-color-frames.html","attempt":4,"result":"TIMEOUT","seconds":14.64,"failure":"TIMEOUT: test timed out"}

@@ -1,0 +1,5 @@
+{"time":"2026-12-29T17:07:44Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"truncated-text-copy-Default-listed-off","patch_version":"4858c25fea88fa33","proposal":"truncated-text-copy","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html","attempt":1,"result":"FAIL","seconds":3.38,"failure":"LEAK: leak detected"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html","attempt":2,"result":"FAIL","seconds":2.87,"failure":"LEAK: leak detected"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html","attempt":3,"result":"FAIL","seconds":2.89,"failure":"LEAK: leak detected"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html","attempt":4,"result":"FAIL","seconds":2.43,"failure":"LEAK: leak detected"}
