@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-29T20:21:31Z",
+  "updated": "2026-12-29T21:00:12Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
     "state": "running",
@@ -14,7 +14,9 @@
     "conflicts": [],
     "note": "66 patches applied together"
   },
-  "attention": [],
+  "attention": [
+    "format-attribute: spec changed since its patch was made"
+  ],
   "proposals": [
     {
       "family": "HTML",
@@ -27279,9 +27281,9 @@
       },
       "verified": "2026-12-29T18:02:23.3760182Z",
       "flag": "FormatAttribute",
-      "needs": null,
-      "changed": null,
-      "note": "",
+      "needs": "update",
+      "changed": "spec",
+      "note": "Spec changed since the patch was made",
       "separate": false,
       "spec": "format-attribute/spec/",
       "demo": "format-attribute/demo/",
