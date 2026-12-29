@@ -48,11 +48,15 @@ class Unknown(Exception):
     """The patch does something this script doesn't know how to convert."""
 
 
+class Trouble(Exception):
+    """Something other than the patch, such as the network: the files there are stay."""
+
+
 def git(*args, cwd, data=None, env=None):
     r = subprocess.run(['git', '-c', 'core.autocrlf=false', '-c', 'core.abbrev=13', *args], cwd=cwd, input=data,
                        capture_output=True, env={**os.environ, **(env or {})})
     if r.returncode:
-        raise Unknown(f"git {' '.join(args[:3])}: {r.stderr.decode(errors='replace').strip()[:600]}")
+        raise Trouble(f"git {' '.join(args[:3])}: {r.stderr.decode(errors='replace').strip()[:600]}")
     return r.stdout
 
 
@@ -75,7 +79,7 @@ class Chromium:
         if subprocess.run(['git', 'cat-file', '-e', revision], cwd=self.path, capture_output=True,
                           env={**os.environ, 'GIT_NO_LAZY_FETCH': '1'}).returncode:
             if not self.partial:
-                raise Unknown(f'{self.path} does not have Chromium {revision}')
+                raise Trouble(f'{self.path} does not have Chromium {revision}')
             git('fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', revision, cwd=self.path)
         blobs = {}
         for line in git('ls-tree', '-z', revision, '--', *paths, cwd=self.path).split(b'\0'):
@@ -846,7 +850,7 @@ def main():
             f = f'{root}/{name}/patch/{name}.patch'
             if os.path.exists(f):
                 return f
-        raise Unknown(f'needs {name}, which is not here')
+        raise Trouble(f'needs {name}, which is not here')
     def read(path):
         with open(path, encoding='utf-8', newline='') as f:
             return f.read()
@@ -877,10 +881,10 @@ def main():
                 bad += 1
                 continue
             made = make(chromium, chain, meta['chromium_revision'], [{**f, 'own': n == name} for n, _ in chain for f in fixes.get(n, [])], warn)
-        except Unknown as e:
+        except (Unknown, Trouble) as e:
             bad += 1
             print(f'{name}: FAILED {e}')
-            if not o.out and not o.check:
+            if isinstance(e, Unknown) and not o.out and not o.check:
                 for k, s in kinds.items():
                     if os.path.exists(f'{folder}/{name}{s}.patch'):
                         os.remove(f'{folder}/{name}{s}.patch')

@@ -30,14 +30,20 @@ jobs:
       - env:
           REPO: ${{ github.repository }}
         run: |
+          for other in HTML CSS JavaScript; do   # a patch can build on one in another family
+            dir="arronei/$other-Additions"
+            [ -d "$dir" ] && continue
+            git clone -q --depth 1 --filter=blob:none --no-checkout "https://github.com/$dir" "$dir"
+            git -C "$dir" checkout -q HEAD -- '*/patch/*.patch' '*/patch/patch.json'
+          done
           python3 wpi/tools/patch-kinds.py --chromium cr --check "$REPO" && exit 0
           pip install -q tree-sitter==0.27.0 tree-sitter-cpp==0.23.4 clang-format==23.1.8
           result=0
-          python3 wpi/tools/patch-kinds.py --chromium cr "$REPO" || result=$?   # a patch it can't convert loses the old file
+          python3 wpi/tools/patch-kinds.py --chromium cr "$REPO" || result=$?   # a patch it can't convert loses its old file
           cd "$REPO"
           git config user.name "Arron Eicholz"
           git config user.email "4141737+arronei@users.noreply.github.com"
-          git add -A -- '*/patch'
+          git add -A -- '*/patch/*'
           git diff --cached --quiet && exit $result
           git commit -q -m "Other patch downloads, made again from the published patches"
           for wait in 5 15 30 0; do
