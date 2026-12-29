@@ -26,7 +26,10 @@
   h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
   .tools { display: flex; align-items: center; gap: 14px; position: relative; }
   #clock { font-weight: 600; padding-right: 14px; border-right: 1px solid #ffffff80; line-height: 28px; }
-  #clock span { white-space: nowrap; } #clock span + span::before { content: "· "; }
+  /* The time has equal-width digits and room for its longest text, so nothing beside it moves when it changes. */
+  #clock span { white-space: nowrap; } #clock span:first-child::after { content: " ·"; }
+  #clock span + span { display: inline-grid; justify-items: end; font-variant-numeric: tabular-nums; }
+  #clock span + span::after { content: "10:00:00 AM Pacific\A 10:00:00 PM Pacific"; white-space: pre; height: 0; overflow: hidden; visibility: hidden; }
   header button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border: 2px solid transparent; border-radius: 6px; background: none; color: #fff; cursor: pointer; }
   header button:hover, header button[aria-expanded=true] { border-color: #fff; }
   header button:focus-visible { outline-color: #fff; }
@@ -73,7 +76,7 @@
   @media (max-width: 900px) { #computers { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 480px) {
     h1 { font-size: 26px; } .tools { width: 100%; }
-    #clock { flex: 1; line-height: 22px; } #clock span { display: block; } #clock span + span::before { content: none; }
+    #clock { flex: 1; line-height: 22px; } #clock span:first-child { display: block; } #clock span:first-child::after { content: none; } #clock span + span { justify-items: start; }
   }
 </style>
 </head>
