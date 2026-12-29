@@ -1,0 +1,9 @@
+{"time":"2026-12-29T19:49:55Z","platform":"windows","at_once":6,"first_try_passes":161,"build":"Default","feature":"on","label":"tooltip-pseudo-Default-on","patch_version":"5d805a27bccae188","proposal":"tooltip-pseudo","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":1,"result":"FAIL","seconds":0.45,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":2,"result":"FAIL","seconds":1.61,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":3,"result":"FAIL","seconds":1.41,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":4,"result":"FAIL","seconds":1.51,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":1,"result":"FAIL","seconds":0.43,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":2,"result":"FAIL","seconds":1.99,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":3,"result":"FAIL","seconds":1.94,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":4,"result":"FAIL","seconds":1.75,"failure":"FAIL: Unexpected Diff (+got, -want): +event-attribute: none +event-fire: none"}

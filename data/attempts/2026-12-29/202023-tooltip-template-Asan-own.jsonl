@@ -1,0 +1,9 @@
+{"time":"2026-12-29T20:20:23Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"own","label":"tooltip-template-Asan-own","patch_version":"fbaed70aac15faea","proposal":"tooltip-template","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":1,"result":"FAIL","seconds":1.12,"failure":"FAIL: text diff"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":2,"result":"FAIL","seconds":3.04,"failure":"FAIL: text diff"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":3,"result":"FAIL","seconds":2.97,"failure":"FAIL: text diff"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","attempt":4,"result":"FAIL","seconds":3.05,"failure":"FAIL: text diff"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":1,"result":"FAIL","seconds":3.01,"failure":"FAIL: text diff"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":2,"result":"FAIL","seconds":2.95,"failure":"FAIL: text diff"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":3,"result":"FAIL","seconds":2.91,"failure":"FAIL: text diff"}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","attempt":4,"result":"FAIL","seconds":2.96,"failure":"FAIL: text diff"}

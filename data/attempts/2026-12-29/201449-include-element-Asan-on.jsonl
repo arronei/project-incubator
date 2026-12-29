@@ -1,0 +1,11 @@
+{"time":"2026-12-29T20:14:49Z","platform":"windows","at_once":3,"first_try_passes":398,"build":"Asan","feature":"on","label":"include-element-Asan-on","patch_version":"3eb1d9fc42a650f5","proposal":"include-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-display/display-contents-inline-002.html","attempt":1,"result":"FAIL","seconds":0.75,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-display/display-contents-svg-tspan-text-fill.html","attempt":1,"result":"FAIL","seconds":0.85,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-display/display-contents-text-line-height-quirks.html","attempt":1,"result":"FAIL","seconds":0.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-display/display-contents-text-line-height.html","attempt":1,"result":"FAIL","seconds":0.9,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-display/display-visibility/tentative/display-visibility-none-rendering.html","attempt":1,"result":"FAIL","seconds":1.23,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/dom/elements/global-attributes/dir-auto-form-associated.window.html","attempt":1,"result":"CRASH","seconds":2.4,"failure":"CRASH"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":1,"result":"FAIL","seconds":0.5,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":2,"result":"FAIL","seconds":3.02,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":3,"result":"FAIL","seconds":2.87,"failure":"FAIL: image diff"}
+{"test":"fast/dom/HTMLElement/bdo.html","attempt":4,"result":"FAIL","seconds":2.93,"failure":"FAIL: image diff"}
