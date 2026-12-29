@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-29T23:47:24Z",
+  "updated": "2026-12-29T23:59:52Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
     "state": "ok",
@@ -17,7 +17,12 @@
     "note": "66 patches applied together"
   },
   "attention": [
-    "format-attribute: spec changed since its patch was made"
+    "format-attribute: spec changed since its patch was made",
+    "note-element: spec changed since its patch was made",
+    "reveal-attribute: spec changed since its patch was made",
+    "switch-element: spec changed since its patch was made",
+    "tabs-element: spec and tests changed since its patch was made",
+    "hit-area: tests changed since its patch was made"
   ],
   "proposals": [
     {
@@ -95,6 +100,16 @@
         "review": {
           "ok": true,
           "detail": "A new interface between the page's process and the browser process, `blink.mojom.AutosaveDraftStore`.\n\n- The storage key comes from the browser's own record of the document (`RenderFrameHost::GetStorageKey()`), never from the page's process, so a compromised renderer reaches no other site's drafts. Opaque origins and sandboxed frames get no store.\n- Nothing a renderer sends reaches a CHECK. The browser stores the entries without interpreting them, and mojo rejects missing fields.\n- Memory is limited to 10 MB for one storage key and 100 MB for a storage partition.\n- The interface has sync methods, so prerendered pages may use it (`kGrant`), as with Cache Storage and IndexedDB.\n- Script runs only where the spec fires events: the restore, input and change events, dispatched just before DOMContentLoaded and from DidNotifySubtreeInsertionsToDocument, never during style or layout. The restore loop works on copies of the draft entries and the control list.\n- Drafts can hold personal text and stay until the browser exits or a week has passed, which on a shared profile matches the spec's shared-device note.\n\nIndependent review: ok. It asked for the 100 MB limit, for removing a draft that no longer fits, and for a second try when the connection was lost. Those three were added after the review.",
+          "minutes": null
+        },
+        "memory": {
+          "ok": false,
+          "detail": "301 tests ran as expected, 5 didn't: 3 of them also fail without the feature. New failures: wpt_internal/autosave-attribute/stale.html, wpt_internal/autosave-attribute/restore.html",
+          "minutes": null
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "289 tests ran as expected, 3 didn't: 3 of them also fail without the feature.",
           "minutes": null
         }
       },
@@ -204,34 +219,26 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 236,
-        "total": 236
+        "passed": 259,
+        "total": 259
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "236/236 proposal tests; web_tests: All 21 tests ran as expected.",
+          "detail": "259/259 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 23 tests ran as expected. 1 couldn't be fully checked, because of a precondition: keyboard.html.",
           "minutes": null,
-          "passed": 236,
-          "total": 236
+          "ran": "2026-12-29T19:52:33Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 259,
+          "total": 259
         },
         "review": {
           "ok": true,
-          "detail": "Memory and script safety look fine: no new parsing of untrusted input, no IPC, nothing cross-origin. The clear and remove-a-file algorithms run script (beforeinput, input, change) only from a default event handler on a trusted click or key, never during style or layout; after beforeinput they re-check that the button is shown, or that the file is still in the list, and every object they touch is garbage-collected and held on the stack. The file list is rebuilt in the user agent shadow tree only from SetFiles, the multiple and clearable attributes, focus, blur and the arrow keys; DisabledAttributeChanged, which can run while a fieldset's descendants are walked, only restyles the remove buttons. The style callbacks only read the host's state and the clear button's computed style. The StyleResolver change only keeps collecting outer-scope rules for elements in a ::file-item's shadow tree, behind the flag. Writer's finding: a page can style ::file-item and replace a remove button's `content` with any string, so it can draw text beside or over a real file's name, and the forced ellipsis can be bypassed (overflow, white-space and others aren't locked). Independent review: ok, with conditions. A page can draw any text or image in a ::file-item (its ::before/::after, its content, or its remove button's content), beside or in place of the real name, and can cut a name off with no ellipsis. That adds no new power: a page can already make the file control show any name by setting input.files to files it made, draw text in the control with input[type=file]::before, or replace the control with its own; the names a file control draws are not a trusted record of what the user picked, the OS file picker is. The remove and clear buttons act only on trusted input, behind a cancelable beforeinput, and can only remove files, never add one or open the picker. Conditions: (1) the html.css comment now says the !important only matches the control's own rule (done); (2) the spec's Security and privacy considerations should say drawn names and ::file-list/::file-item are author-stylable presentation, not a trusted indicator (done in the spec, d41dc69). The last change, which makes the file control's extra boxes only when the attribute is there, had an independent review: ok.",
-          "minutes": null
-        },
-        "memory": {
-          "ok": true,
-          "detail": "532 tests ran as expected, 29 didn't: 29 of them also fail without the feature.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "511 tests ran as expected, 29 didn't: 29 of them also fail without the feature.",
+          "detail": "Memory and script safety look fine: no new parsing of untrusted input, no IPC, nothing cross-origin. The clear and remove-a-file algorithms run script (beforeinput, input, change) only from a default event handler on a trusted click or key, never during style or layout; after beforeinput they re-check that the button is shown, or that the file is still in the list, and every object they touch is garbage-collected and held on the stack. The file list is rebuilt in the user agent shadow tree only from SetFiles, the multiple and clearable attributes, focus, blur and the arrow keys; DisabledAttributeChanged, which can run while a fieldset's descendants are walked, only restyles the remove buttons. The style callbacks only read the host's state and the clear button's computed style. The StyleResolver change only keeps collecting outer-scope rules for elements in a ::file-item's shadow tree, behind the flag. Writer's finding: a page can style ::file-item and replace a remove button's `content` with any string, so it can draw text beside or over a real file's name, and the forced ellipsis can be bypassed (overflow, white-space and others aren't locked). Independent review: ok, with conditions. A page can draw any text or image in a ::file-item (its ::before/::after, its content, or its remove button's content), beside or in place of the real name, and can cut a name off with no ellipsis. That adds no new power: a page can already make the file control show any name by setting input.files to files it made, draw text in the control with input[type=file]::before, or replace the control with its own; the names a file control draws are not a trusted record of what the user picked, the OS file picker is. The remove and clear buttons act only on trusted input, behind a cancelable beforeinput, and can only remove files, never add one or open the picker. Conditions: (1) the html.css comment now says the !important only matches the control's own rule (done); (2) the spec's Security and privacy considerations should say drawn names and ::file-list/::file-item are author-stylable presentation, not a trusted indicator (done in the spec, d41dc69). An earlier change, which makes the file control's extra boxes only when the attribute is there, had an independent review: ok.\n\nThe last change adds `:clearable`, which matches while the clear button is shown. That depends only on the attribute and on whether the control has a value, which script in the page can already read. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T19:37:02.9713999Z",
+      "verified": "2026-12-29T19:52:33Z",
       "flag": "ClearableAttribute",
       "needs": null,
       "changed": null,
@@ -239,10 +246,10 @@
       "separate": false,
       "spec": "clearable-attribute/spec/",
       "demo": "clearable-attribute/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-26T14:31:00Z",
-      "tested": "2026-12-29T19:37:02.9713999Z"
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:52:33Z"
     },
     {
       "family": "HTML",
@@ -298,34 +305,26 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 113,
-        "total": 113
+        "passed": 119,
+        "total": 119
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "113/113 proposal tests; web_tests: All 13 tests ran as expected.",
+          "detail": "119/119 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches. web_tests: 13 tests ran as expected.",
           "minutes": null,
-          "passed": 113,
-          "total": 113
+          "ran": "2026-12-29T20:05:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 119,
+          "total": 119
         },
         "review": {
           "ok": true,
-          "detail": "No new parsing or IPC. The message is set as text content and as an aria-label of user-agent elements in a closed user-agent shadow root, never parsed as markup. The prompt is an ordinary modal <dialog> in the page's own document (top layer, inert, close watcher), so it can't show anything a page couldn't show with showModal(), it doesn't look like browser UI, and it doesn't block other pages. Script runs at the same points as before (activation behavior, form submission) plus when the user answers, never during style or layout. Removing an element closes its prompt before the removal starts (from RemoveChild/RemoveChildren, at the point where blur events already run), skipped whenever script or event dispatch is forbidden; RemoveChild re-checks the child's parent afterwards as it already does for blur handlers. Other removals only update a map and post a task to close the dialog. The check for elements that can no longer ask runs from an internal animation frame callback, after the page's own callbacks and before style and layout, works on a copy of the open prompts and re-reads the map after each decline event. All references are Oilpan Members, the posted task holds a Persistent only until it runs, and the controller re-checks state after script: a prompt whose dialog went away is discarded, the confirmed-action pass-through is consumed once, and PrepareForSubmission re-checks the frame and connection as it always does. Nothing is cross-origin.",
-          "minutes": null
-        },
-        "memory": {
-          "ok": true,
-          "detail": "173 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "160 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+          "detail": "No new parsing or IPC. The message is set as text content and as an aria-label of user-agent elements in a closed user-agent shadow root, never parsed as markup. The prompt is an ordinary modal <dialog> in the page's own document (top layer, inert, close watcher), so it can't show anything a page couldn't show with showModal(), it doesn't look like browser UI, and it doesn't block other pages. Script runs at the same points as before (activation behavior, form submission) plus when the user answers, never during style or layout. Removing an element closes its prompt before the removal starts (from RemoveChild/RemoveChildren, at the point where blur events already run), skipped whenever script or event dispatch is forbidden; RemoveChild re-checks the child's parent afterwards as it already does for blur handlers. Other removals only update a map and post a task to close the dialog. The check for elements that can no longer ask runs from an internal animation frame callback, after the page's own callbacks and before style and layout, works on a copy of the open prompts and re-reads the map after each decline event. All references are Oilpan Members, the posted task holds a Persistent only until it runs, and the controller re-checks state after script: a prompt whose dialog went away is discarded, the confirmed-action pass-through is consumed once, and PrepareForSubmission re-checks the frame and connection as it always does. Nothing is cross-origin.\n\nThe last change lets pages style the prompt's message and buttons. A page could already restyle or cover the whole prompt with `::confirm`, so the prompt isn't a trusted indicator. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T16:42:15.9282758Z",
+      "verified": "2026-12-29T20:05:00Z",
       "flag": "ConfirmAttribute",
       "needs": null,
       "changed": null,
@@ -333,10 +332,10 @@
       "separate": false,
       "spec": "confirm-attribute/spec/",
       "demo": "confirm-attribute/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-27T03:17:45Z",
-      "tested": "2026-12-29T16:42:15.9282758Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T20:05:00Z"
     },
     {
       "family": "HTML",
@@ -35371,34 +35370,26 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 166,
-        "total": 166
+        "passed": 171,
+        "total": 171
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "166/166 proposal tests; web_tests: All 23 tests ran as expected.",
+          "detail": "171/171 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches. web_tests: 24 tests ran as expected.",
           "minutes": null,
-          "passed": 166,
-          "total": 166
+          "ran": "2026-12-29T19:14:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 171,
+          "total": 171
         },
         "review": {
           "ok": true,
-          "detail": "The attribute value is parsed with the existing CSS color parser and KURL; no new parsing code, buffers or arithmetic on untrusted input. A placeholder url() is fetched through the standard CSS image path (StylePendingImage, ElementStyleResources), so CSP img-src, CORS mode, referrer policy and the memory cache apply as for background-image, and the image is only painted, never exposed to drawImage(), createImageBitmap() or naturalWidth. The painter draws only into the element's own display items with fixed geometry clamped to its box. :stalled exposes nothing that load and progress timing don't already. New Oilpan members (StyleImagePlaceholder::image_, PseudoElementData::image_placeholder_) are traced; the repaint and stall timers are TaskHandles bound with WrapWeakPersistent and cancelled on Dispose and state changes. Restyles requested from image callbacks are skipped during style recalc, so no script or DOM mutation runs during style, layout or paint.",
-          "minutes": null
-        },
-        "memory": {
-          "ok": true,
-          "detail": "385 tests ran as expected, 3 didn't: 3 of them also fail without the feature.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "361 tests ran as expected, 4 didn't: 3 of them also fail without the feature.",
+          "detail": "The attribute value is parsed with the existing CSS color parser and KURL; no new parsing code, buffers or arithmetic on untrusted input. A placeholder url() is fetched through the standard CSS image path (StylePendingImage, ElementStyleResources), so CSP img-src, CORS mode, referrer policy and the memory cache apply as for background-image, and the image is only painted, never exposed to drawImage(), createImageBitmap() or naturalWidth. The painter draws only into the element's own display items with fixed geometry clamped to its box. :stalled exposes nothing that load and progress timing don't already. New Oilpan members (StyleImagePlaceholder::image_, PseudoElementData::image_placeholder_) are traced; the repaint and stall timers are TaskHandles bound with WrapWeakPersistent and cancelled on Dispose and state changes. Restyles requested from image callbacks are skipped during style recalc, so no script or DOM mutation runs during style, layout or paint.\n\nThe last change adds `:image-placeholder-shown`. It matches while an image's placeholder is shown, which a page can already tell from the image's load and error events. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T18:02:23.3760182Z",
+      "verified": "2026-12-29T19:14:00Z",
       "flag": "ImagePlaceholderAttribute",
       "needs": null,
       "changed": null,
@@ -35406,10 +35397,10 @@
       "separate": false,
       "spec": "image-placeholder-attribute/spec/",
       "demo": "image-placeholder-attribute/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-26T16:48:12Z",
-      "tested": "2026-12-29T18:02:23.3760182Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "Remote",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:14:00Z"
     },
     {
       "family": "HTML",
@@ -45585,45 +45576,37 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 147,
-        "total": 147
+        "passed": 157,
+        "total": 159
       },
       "gates": {
         "works": {
-          "ok": true,
-          "detail": "147/147 proposal tests; web_tests: All 7 tests ran as expected.",
+          "ok": false,
+          "detail": "157/159 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 8 tests ran as expected. Two proposal tests didn't pass, both about selecting text: in this one-off build's browser, dragging over the text selected nothing. They passed when the last version of the patch was tested, on Chromium 82d80ef58c. 1 couldn't be fully checked, because of a precondition: edge-cases.html.",
           "minutes": null,
-          "passed": 147,
-          "total": 147
+          "ran": "2026-12-29T19:53:11Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 157,
+          "total": 159
         },
         "review": {
           "ok": true,
-          "detail": "The patch adds no new IPC and nothing that crosses origins. It parses no input in C++, and every GC pointer is traced or on the stack.\n\n**Input and parsing**\n\n- `activates` is an ID, looked up through the tree scope's ID map. Nothing is parsed by hand.\n- The pseudo-class names are compared as whole strings.\n\n**Lifetimes**\n\n- `:delegate-hover` and `:delegate-active` targets are `WeakMember`s in a `Supplement<Document>`.\n- The scope that holds the press and the release is `STACK_ALLOCATED`, with raw pointers that live only on the stack during one click's dispatch.\n- The area found before dispatch is a stack pointer, so Oilpan keeps it alive.\n- A disposed pseudo-element is never followed to its element (independent review finding, fixed).\n\n**Script and lifecycle**\n\n- The delegated event is dispatched after the first one's post-processing, outside any script-forbidden scope.\n- Style is brought up to date only where events are handled, never during style or layout. At the start of a frame the pseudo-classes read the style there is and force nothing.\n- A delegated click can't delegate again, because its target is a built-in control. An element with its own activation behavior in an area stops the delegation, so one click activates one thing.\n- Light dismiss maps a node to its button only for the invoker lookup, with no recursion.\n\n**Origins and trust**\n\n- An ID only finds a target in the area's own tree, and an element set by script is returned only while it is in that tree or one around it. Markup can't reach into a shadow tree or another document.\n- The delegated event is trusted only when the user's click was, so script can't make a trusted click.\n- The context menu passes on the link's `download` and `rel=noreferrer`.\n\n**Independent review**\n\n- OK after four fixes: the disposed pseudo-element, the context menu's referrer policy, a selection made before the press, and a style update on every click with no popover open.\n- OK after a second review's six fixes: the popover lookup, the drag threshold, double activation, the modifiers, the per-frame style update and the cost with the flag off.",
-          "minutes": null
-        },
-        "memory": {
-          "ok": false,
-          "detail": "1416 tests ran as expected, 10 didn't: 6 of them also fail without the feature. New failures: fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html, fast/events/pointerevents/synthesized-middle-click-area-use-counter.html, fast/events/pointerevents/synthesized-middle-click-use-counter.html",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": false,
-          "detail": "1410 tests ran as expected, 9 didn't: 6 of them also fail without the feature. Unsteady: fast/events/middleClickAutoscroll-click.html, fast/events/open-window-from-another-frame.html.",
+          "detail": "The patch adds no new IPC and nothing that crosses origins. It parses no input in C++, and every GC pointer is traced or on the stack.\n\n**Input and parsing**\n\n- `activates` is an ID, looked up through the tree scope's ID map. Nothing is parsed by hand.\n- The pseudo-class names are compared as whole strings.\n\n**Lifetimes**\n\n- `:delegate-hover` and `:delegate-active` targets are `WeakMember`s in a `Supplement<Document>`.\n- The scope that holds the press and the release is `STACK_ALLOCATED`, with raw pointers that live only on the stack during one click's dispatch.\n- The area found before dispatch is a stack pointer, so Oilpan keeps it alive.\n- A disposed pseudo-element is never followed to its element (independent review finding, fixed).\n\n**Script and lifecycle**\n\n- The delegated event is dispatched after the first one's post-processing, outside any script-forbidden scope.\n- Style is brought up to date only where events are handled, never during style or layout. At the start of a frame the pseudo-classes read the style there is and force nothing.\n- A delegated click can't delegate again, because its target is a built-in control. An element with its own activation behavior in an area stops the delegation, so one click activates one thing.\n- Light dismiss maps a node to its button only for the invoker lookup, with no recursion.\n\n**Origins and trust**\n\n- An ID only finds a target in the area's own tree, and an element set by script is returned only while it is in that tree or one around it. Markup can't reach into a shadow tree or another document.\n- The delegated event is trusted only when the user's click was, so script can't make a trusted click.\n- The context menu passes on the link's `download` and `rel=noreferrer`.\n\n**Independent review**\n\n- OK after four fixes: the disposed pseudo-element, the context menu's referrer policy, a selection made before the press, and a style update on every click with no popover open.\n- OK after a second review's six fixes: the popover lookup, the drag threshold, double activation, the modifiers, the per-frame style update and the cost with the flag off.\n\nThe last change adds `:delegates`, which matches an area that has a target. It tells a page only what its own attributes and tree say. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T22:56:30.8812665Z",
+      "verified": null,
       "flag": "LinkDelegation",
       "needs": null,
       "changed": null,
-      "note": "",
+      "note": "Built; some tests fail",
       "separate": false,
       "spec": "link-delegation/spec/",
       "demo": "link-delegation/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-27T01:17:36Z",
-      "tested": "2026-12-29T22:56:30.8812665Z"
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:53:11Z"
     },
     {
       "family": "HTML",
@@ -45760,9 +45743,9 @@
       },
       "verified": "2026-12-29T20:20:54.6348292Z",
       "flag": "NoteElement",
-      "needs": null,
-      "changed": null,
-      "note": "",
+      "needs": "update",
+      "changed": "spec",
+      "note": "Spec changed since the patch was made",
       "separate": false,
       "spec": "note-element/spec/",
       "demo": "note-element/demo/",
@@ -45778,34 +45761,26 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 126,
-        "total": 126
+        "passed": 127,
+        "total": 127
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "126/126 proposal tests; web_tests: All 7 tests ran as expected.",
+          "detail": "127/127 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 7 tests ran as expected.",
           "minutes": null,
-          "passed": 126,
-          "total": 126
-        },
-        "memory": {
-          "ok": true,
-          "detail": "612 tests ran as expected, 2 didn't: 2 of them also fail without the feature.",
-          "minutes": null
+          "ran": "2026-12-29T19:53:33Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 127,
+          "total": 127
         },
         "review": {
           "ok": true,
-          "detail": "Independent review of the engine code, 2026-12-25: ok. Checked opening, closing, groups, commands, focus return and find-in-page reveal for script that could run at an unsafe time or leave stale state. Changes made while nodes are inserted only remove an attribute and queue a task, so no script runs there. After each event the code checks again that the element is still openable and still in the expected state. No security problem was found.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "605 tests ran as expected, 2 didn't: 2 of them also fail without the feature.",
+          "detail": "Independent review of the engine code, 2026-12-25: ok. Checked opening, closing, groups, commands, focus return and find-in-page reveal for script that could run at an unsafe time or leave stale state. Changes made while nodes are inserted only remove an attribute and queue a task, so no script runs there. After each event the code checks again that the element is still openable and still in the expected state. No security problem was found.\n\nThe last change only adds rules to the user agent style sheet. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T22:56:30.8812665Z",
+      "verified": "2026-12-29T19:53:33Z",
       "flag": "OpenableAttribute",
       "needs": null,
       "changed": null,
@@ -45813,10 +45788,10 @@
       "separate": false,
       "spec": "openable-attribute/spec/",
       "demo": "openable-attribute/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-25T20:37:42Z",
-      "tested": "2026-12-29T22:56:30.8812665Z"
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:53:33Z"
     },
     {
       "family": "HTML",
@@ -45946,34 +45921,26 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 234,
-        "total": 234
+        "passed": 242,
+        "total": 242
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "234/234 proposal tests; web_tests: All 31 tests ran as expected.",
+          "detail": "242/242 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 34 tests ran as expected.",
           "minutes": null,
-          "passed": 234,
-          "total": 234
-        },
-        "memory": {
-          "ok": true,
-          "detail": "334 tests ran as expected, 6 didn't: 6 of them also fail without the feature.",
-          "minutes": null
+          "ran": "2026-12-29T19:52:03Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 242,
+          "total": 242
         },
         "review": {
           "ok": true,
-          "detail": "No new IPC beyond a new value in the existing FormControlType mojom enum (handled in every switch found; autofill treats it as non-fillable). Values are parsed with the existing ParseToDecimalForNumberType and Decimal arithmetic. The symbol count is no longer capped (the spec sets no limit), so a page can build a large shadow tree with a huge max, as it could with script; the double-to-size conversions are clamped to an int before the cast. Shadow DOM is only mutated from value, attribute, pointer-event and task paths, not during style or layout: rating-preview: none ends a preview from a posted task (weak persistent) after style recalc. AdjustStyle on the symbol elements only rewrites content and color in the builder. Events (input, change, and the clear button's trusted beforeinput) fire from user input only; picking ignores untrusted and label-forwarded clicks. GC members (shadow parts, radios, the owner back-pointer of the accessible items) are Member<> / HeapVector and traced. Nothing cross-origin.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": false,
-          "detail": "303 tests ran as expected, 6 didn't: 5 of them also fail without the feature. New failures: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+          "detail": "No new IPC beyond a new value in the existing FormControlType mojom enum (handled in every switch found; autofill treats it as non-fillable). Values are parsed with the existing ParseToDecimalForNumberType and Decimal arithmetic. The symbol count is no longer capped (the spec sets no limit), so a page can build a large shadow tree with a huge max, as it could with script; the double-to-size conversions are clamped to an int before the cast. Shadow DOM is only mutated from value, attribute, pointer-event and task paths, not during style or layout: rating-preview: none ends a preview from a posted task (weak persistent) after style recalc. AdjustStyle on the symbol elements only rewrites content and color in the builder. Events (input, change, and the clear button's trusted beforeinput) fire from user input only; picking ignores untrusted and label-forwarded clicks. GC members (shadow parts, radios, the owner back-pointer of the accessible items) are Member<> / HeapVector and traced. Nothing cross-origin.\n\nThe last change adds `::rating-fill`, an element in the user agent shadow tree that pages can style, and `:clearable`. Neither parses input, runs script, or tells a page something it couldn't know. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T19:37:02.9713999Z",
+      "verified": "2026-12-29T19:52:03Z",
       "flag": "RatingInput,ClearableAttribute",
       "needs": null,
       "changed": null,
@@ -45981,10 +45948,10 @@
       "separate": false,
       "spec": "rating-input/spec/",
       "demo": "rating-input/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-26T06:04:58Z",
-      "tested": "2026-12-29T19:37:02.9713999Z"
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:52:03Z"
     },
     {
       "family": "HTML",
@@ -46074,9 +46041,9 @@
       },
       "verified": "2026-12-29T18:02:23.3760182Z",
       "flag": "RevealAttribute,CSSRevealedPseudoClass",
-      "needs": null,
-      "changed": null,
-      "note": "",
+      "needs": "update",
+      "changed": "spec",
+      "note": "Spec changed since the patch was made",
       "separate": false,
       "spec": "reveal-attribute/spec/",
       "demo": "reveal-attribute/demo/",
@@ -46267,9 +46234,9 @@
       },
       "verified": "2026-12-29T22:56:30.8812665Z",
       "flag": "SwitchElement",
-      "needs": null,
-      "changed": null,
-      "note": "",
+      "needs": "update",
+      "changed": "spec",
+      "note": "Spec changed since the patch was made",
       "separate": false,
       "spec": "switch-element/spec/",
       "demo": "switch-element/demo/",
@@ -46303,9 +46270,9 @@
       },
       "verified": null,
       "flag": "TabsElement",
-      "needs": null,
-      "changed": null,
-      "note": "Built; some tests fail",
+      "needs": "update",
+      "changed": "spec and tests",
+      "note": "Spec and tests changed since the patch was made",
       "separate": true,
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
@@ -46321,34 +46288,26 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 300,
-        "total": 300
+        "passed": 301,
+        "total": 301
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "300/300 proposal tests; web_tests: All 15 tests ran as expected.",
+          "detail": "301/301 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 15 tests ran as expected.",
           "minutes": null,
-          "passed": 300,
-          "total": 300
-        },
-        "memory": {
-          "ok": true,
-          "detail": "424 tests ran as expected, 4 didn't: 4 of them also fail without the feature.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "409 tests ran as expected, 4 didn't: 4 of them also fail without the feature.",
-          "minutes": null
+          "ran": "2026-12-29T19:53:23Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 301,
+          "total": 301
         },
         "review": {
           "ok": true,
-          "detail": "Rule of 2: the code handles untrusted page input (markup, script, keys) in C++, but only in the sandboxed renderer, with no new IPC, Mojo or browser-process code. Parser changes only reorder where HTML elements are inserted and reopen an existing wrapper child as a second body start tag does; the stack depth limit and Attach() checks still apply. Attribute writes in insertion and removal steps follow the details element's precedent and dispatch no events. beforetoggle listeners can mutate the tree, so select-a-tab-for-the-user re-checks that the tab is still a tab of the element, enabled, and unselected before selecting. The focus-navigation loop that skips a strip's tabs moves forward on each step and ends at null. The collection_type_ bitfield is widened from 5 to 6 bits so the stacked collection types don't overflow. Independent review: ok. It found one robustness issue in the new parser code: script that moved an open wrapper under its own tabs element could get that element onto the stack of open elements twice; reopening now skips any element already on the stack. Everything else runs only in the sandboxed renderer with no new IPC. Attribute merges still go through the Sanitizer, beforetoggle listeners are re-checked before the selection changes, and the focus-skipping loop always moves forward and ends.",
+          "detail": "Rule of 2: the code handles untrusted page input (markup, script, keys) in C++, but only in the sandboxed renderer, with no new IPC, Mojo or browser-process code. Parser changes only reorder where HTML elements are inserted and reopen an existing wrapper child as a second body start tag does; the stack depth limit and Attach() checks still apply. Attribute writes in insertion and removal steps follow the details element's precedent and dispatch no events. beforetoggle listeners can mutate the tree, so select-a-tab-for-the-user re-checks that the tab is still a tab of the element, enabled, and unselected before selecting. The focus-navigation loop that skips a strip's tabs moves forward on each step and ends at null. The collection_type_ bitfield is widened from 5 to 6 bits so the stacked collection types don't overflow. Independent review: ok. It found one robustness issue in the new parser code: script that moved an open wrapper under its own tabs element could get that element onto the stack of open elements twice; reopening now skips any element already on the stack. Everything else runs only in the sandboxed renderer with no new IPC. Attribute merges still go through the Sanitizer, beforetoggle listeners are re-checked before the selection changes, and the focus-skipping loop always moves forward and ends.\n\nThe last change only adds rules to the user agent style sheet. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T22:56:30.8812665Z",
+      "verified": "2026-12-29T19:53:23Z",
       "flag": "TabsElementV2",
       "needs": null,
       "changed": null,
@@ -46356,10 +46315,10 @@
       "separate": false,
       "spec": "tabs-element-v2/spec/",
       "demo": "tabs-element-v2/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-26T09:00:08Z",
-      "tested": "2026-12-29T22:56:30.8812665Z"
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:53:23Z"
     },
     {
       "family": "HTML",
@@ -46368,34 +46327,26 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 127,
-        "total": 127
+        "passed": 147,
+        "total": 147
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "127/127 proposal tests; web_tests: All 13 tests ran as expected.",
+          "detail": "147/147 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 14 tests ran as expected.",
           "minutes": null,
-          "passed": 127,
-          "total": 127
-        },
-        "memory": {
-          "ok": true,
-          "detail": "293 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
-          "minutes": null
+          "ran": "2026-12-29T20:04:06Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 147,
+          "total": 147
         },
         "review": {
           "ok": true,
-          "detail": "No new IPC or browser-process code. All state is per document (ToastController, GC-traced; the origin element is a WeakMember). Script reentrancy: hiding toasts that timed out fires toggle events, so the timed-out list is collected first and each toast is checked again before it is hidden; stale entries (moved to another document, no longer a toast or open) are dropped at each step. The trial layout of waiting toasts runs no script. Escape handling and holding by pointer only act on trusted events. Display times are whole seconds, so the timing leaks little. Toasts can cover content above modal dialogs (spoofing risk is the same as any popover the page draws itself). Independent review: ok for an experiment (one fix: moved toasts kept their implicit anchor). Displayed toasts escape the inertness of a modal dialog or fullscreen element only for themselves and their subtree; the inert attribute and interactivity: inert still apply, and no cross-origin capability is added. The spec lets a page put interactive content over its own modal dialog or a fullscreened cross-origin iframe, which is low risk because the fullscreen notice names the embedding page. Escape closes a toast only for trusted events and doesn't change close-watcher activation; announcements use ariaNotify's existing path and permissions policy, with no further rate limit.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "280 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+          "detail": "No new IPC or browser-process code. All state is per document (ToastController, GC-traced; the origin element is a WeakMember). Script reentrancy: hiding toasts that timed out fires toggle events, so the timed-out list is collected first and each toast is checked again before it is hidden; stale entries (moved to another document, no longer a toast or open) are dropped at each step. The trial layout of waiting toasts runs no script. Escape handling and holding by pointer only act on trusted events. Display times are whole seconds, so the timing leaks little. Toasts can cover content above modal dialogs (spoofing risk is the same as any popover the page draws itself). Independent review: ok for an experiment (one fix: moved toasts kept their implicit anchor). Displayed toasts escape the inertness of a modal dialog or fullscreen element only for themselves and their subtree; the inert attribute and interactivity: inert still apply, and no cross-origin capability is added. The spec lets a page put interactive content over its own modal dialog or a fullscreened cross-origin iframe, which is low risk because the fullscreen notice names the embedding page. Escape closes a toast only for trusted events and doesn't change close-watcher activation; announcements use ariaNotify's existing path and permissions policy, with no further rate limit.\n\nThe last change adds the `::toasts` box, one pseudo-element for each document that ToastController makes and removes. The displayed toasts are laid out in it, and it is taken down with them, also when the page is read by assistive technology. It runs no script. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T22:56:30.8812665Z",
+      "verified": "2026-12-29T20:04:06Z",
       "flag": "Toasts",
       "needs": null,
       "changed": null,
@@ -46403,10 +46354,10 @@
       "separate": false,
       "spec": "toasts/spec/",
       "demo": "toasts/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-26T06:04:58Z",
-      "tested": "2026-12-29T22:56:30.8812665Z"
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T19:55:00Z",
+      "tested": "2026-12-29T20:04:06Z"
     },
     {
       "family": "HTML",
@@ -46421,28 +46372,20 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "110/110 proposal tests; web_tests: All 12 tests ran as expected.",
+          "detail": "110/110 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 12 tests ran as expected.",
           "minutes": null,
+          "ran": "2026-12-29T19:53:39Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 110,
           "total": 110
         },
-        "memory": {
-          "ok": true,
-          "detail": "117 tests ran as expected, 2 didn't: 2 of them also fail without the feature.",
-          "minutes": null
-        },
         "review": {
           "ok": true,
-          "detail": "No new IPC, no parsing of untrusted input beyond attribute keyword comparison (EqualIgnoringAsciiCase, AtomicString equality), no arithmetic or buffers. Script runs only where it already can: the input and change events are dispatched from activation behavior after the click event, as a checkbox does, never during style or layout. Group enforcement removes the pressed attribute of other buttons from ParseAttribute and from InsertedInto, as HTMLDetailsElement's name groups already do (no synchronous script: custom element reactions and mutation records are queued). Form owner changes set a flag and enqueue a microtask bound with WrapWeakPersistent, so a collected button is never touched; the microtask copies the pending buttons into a HeapVector before it mutates attributes. Traversals copy into HeapVector<Member<>> before removing attributes. Accessibility reads the command target's muted, paused and fullscreen state through existing const getters. Nothing is cross-origin: groups are limited to one tree and one form owner. Independent review: ok. No memory-safety or cross-origin issues: group changes collect the affected buttons into garbage-collected vectors before changing them, the deferred form-owner check holds only a weak reference, and the patch follows the same attribute-changing pattern as <details name> at base. The only script it runs is the trusted input and change events after a toggle, and the only data it exposes (a form entry for a pressed, named button, and the accessibility pressed state) is already visible through the page's attributes.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "105 tests ran as expected, 2 didn't: 2 of them also fail without the feature.",
+          "detail": "No new IPC, no parsing of untrusted input beyond attribute keyword comparison (EqualIgnoringAsciiCase, AtomicString equality), no arithmetic or buffers. Script runs only where it already can: the input and change events are dispatched from activation behavior after the click event, as a checkbox does, never during style or layout. Group enforcement removes the pressed attribute of other buttons from ParseAttribute and from InsertedInto, as HTMLDetailsElement's name groups already do (no synchronous script: custom element reactions and mutation records are queued). Form owner changes set a flag and enqueue a microtask bound with WrapWeakPersistent, so a collected button is never touched; the microtask copies the pending buttons into a HeapVector before it mutates attributes. Traversals copy into HeapVector<Member<>> before removing attributes. Accessibility reads the command target's muted, paused and fullscreen state through existing const getters. Nothing is cross-origin: groups are limited to one tree and one form owner. Independent review: ok. No memory-safety or cross-origin issues: group changes collect the affected buttons into garbage-collected vectors before changing them, the deferred form-owner check holds only a weak reference, and the patch follows the same attribute-changing pattern as <details name> at base. The only script it runs is the trusted input and change events after a toggle, and the only data it exposes (a form entry for a pressed, named button, and the accessibility pressed state) is already visible through the page's attributes.\n\nThe last change only changes the default look. It had an independent review, and what that found is fixed.",
           "minutes": null
         }
       },
-      "verified": "2026-12-29T21:42:30.1616886Z",
+      "verified": "2026-12-29T19:53:39Z",
       "flag": "ToggleButton",
       "needs": null,
       "changed": null,
@@ -46450,10 +46393,10 @@
       "separate": false,
       "spec": "toggle-button/spec/",
       "demo": "toggle-button/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
-      "written": "2026-12-26T05:43:01Z",
-      "tested": "2026-12-29T21:42:30.1616886Z"
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:53:39Z"
     },
     {
       "family": "HTML",
@@ -114881,9 +114824,9 @@
       },
       "verified": "2026-12-29T21:42:30.1616886Z",
       "flag": "HitArea",
-      "needs": null,
-      "changed": null,
-      "note": "",
+      "needs": "update",
+      "changed": "tests",
+      "note": "Tests changed since the patch was made",
       "separate": false,
       "spec": "hit-area/spec/",
       "demo": "hit-area/demo/",
@@ -125334,6 +125277,45 @@
     },
     {
       "family": "CSS",
+      "name": "touch-action-axes",
+      "patch": "touch-action-axes.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 27,
+        "total": 27
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "27/27 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 3 tests ran as expected.",
+          "minutes": null,
+          "ran": "2026-12-29T19:53:54Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 27,
+          "total": 27
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parsing beyond two keywords in the existing keyword table, gated on the runtime feature. They become `pan-x` or `pan-y` when the style is computed, so hit testing, the compositor, and the browser process see only values that they already know. No new allocations, pointers, IPC, or cross-origin behavior, and no script runs.\n\nThe patch had an independent review, and what that found is fixed.",
+          "minutes": null
+        }
+      },
+      "verified": "2026-12-29T19:53:54Z",
+      "flag": "TouchActionLogicalAxes",
+      "needs": null,
+      "changed": null,
+      "note": "",
+      "separate": false,
+      "spec": "touch-action-axes/spec/",
+      "demo": "touch-action-axes/demo/",
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:53:54Z"
+    },
+    {
+      "family": "CSS",
       "name": "truncated-text-copy",
       "patch": "truncated-text-copy.patch",
       "applies": true,
@@ -125370,6 +125352,45 @@
       "built_on": "Remote",
       "written": "2026-12-29T20:00:00Z",
       "tested": "2026-12-29T20:05:00Z"
+    },
+    {
+      "family": "CSS",
+      "name": "visibility-hidden-until-found",
+      "patch": "visibility-hidden-until-found.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 34,
+        "total": 34
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "34/34 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 6 tests ran as expected.",
+          "minutes": null,
+          "ran": "2026-12-29T19:53:45Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 34,
+          "total": 34
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parsing beyond one keyword in the existing keyword table, gated on the runtime feature. No new allocations, raw pointers, IPC, or cross-origin behavior, and no script runs during style or layout.\n\n- The style adjuster sets `content-visibility` and `position` on the style being built, and sometimes `display`. The values from before are kept in small fields of the style, each wide enough for its enum, and put back before an animation is applied.\n- Hidden contents are skipped by the same display lock that `content-visibility: hidden` uses. Whether find-in-page can open them is still up to HTML.\n- A page learns that find-in-page matched only through the events and attribute changes that HTML already has.\n\nThe patch had an independent review, and what that found is fixed.",
+          "minutes": null
+        }
+      },
+      "verified": "2026-12-29T19:53:45Z",
+      "flag": "VisibilityHiddenUntilFound",
+      "needs": null,
+      "changed": null,
+      "note": "",
+      "separate": false,
+      "spec": "visibility-hidden-until-found/spec/",
+      "demo": "visibility-hidden-until-found/demo/",
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "Cloud",
+      "written": "2026-12-29T18:30:00Z",
+      "tested": "2026-12-29T19:53:45Z"
     },
     {
       "family": "CSS",
