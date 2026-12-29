@@ -909,7 +909,8 @@ def main():
                     meta = dict([first, ('kinds', {}), *rest])
                 entry = meta['kinds'].get(kind, {})
                 if changed or 'written' not in entry or entry.get('chromium_revision') != meta['chromium_revision']:
-                    entry = {'written': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+                    built = {} if changed or 'built' not in entry else {'built': entry['built']}   # the same code on another Chromium
+                    entry = {**built, 'written': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
                 entry.update(chromium_revision=meta['chromium_revision'], made_from=version, made_by=stamp)
                 meta['kinds'][kind] = entry
         if not o.out:

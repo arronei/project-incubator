@@ -70,3 +70,5 @@ expiring-storage
 calmer-events
 watch-selector
 selector-observer
+touch-action-axes
+visibility-hidden-until-found

@@ -1,0 +1,6 @@
+{"time":"2026-12-29T21:57:08Z","platform":"windows","at_once":8,"first_try_passes":437,"build":"Default","feature":"on","label":"fit-priority-Default-on","patch_version":"70449504007a7300","proposal":"fit-priority","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-conditional/container-queries/query-style-color.html","attempt":1,"result":"FAIL","seconds":0.98,"failure":"FAIL: reference mismatch"}
+{"test":"wpt_internal/fit-priority/fit-priority-collapse.html","attempt":1,"result":"FAIL","seconds":0.43,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/fit-priority/fit-priority-collapse.html","attempt":2,"result":"FAIL","seconds":1.67,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/fit-priority/fit-priority-collapse.html","attempt":3,"result":"FAIL","seconds":1.7,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/fit-priority/fit-priority-collapse.html","attempt":4,"result":"FAIL","seconds":1.65,"failure":"FAIL: asserts failed"}

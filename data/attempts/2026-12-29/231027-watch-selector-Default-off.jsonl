@@ -1,0 +1,21 @@
+{"time":"2026-12-29T23:10:27Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Default","feature":"off","label":"watch-selector-Default-off","patch_version":"0bcc3daf56f891db","proposal":"watch-selector","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":1,"result":"FAIL","seconds":2.69,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":2,"result":"FAIL","seconds":2.7,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":3,"result":"FAIL","seconds":2.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","attempt":4,"result":"FAIL","seconds":2.94,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":1,"result":"FAIL","seconds":0.44,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":2,"result":"FAIL","seconds":1.58,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":3,"result":"FAIL","seconds":1.5,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":4,"result":"FAIL","seconds":2.02,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":1,"result":"FAIL","seconds":2.3,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":2,"result":"FAIL","seconds":2.14,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":3,"result":"FAIL","seconds":2.22,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":4,"result":"FAIL","seconds":2.35,"failure":"FAIL: text diff"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":1,"result":"FAIL","seconds":1.09,"failure":"FAIL: Unexpected Diff (+got, -want): - property enabledBy - property enabledByElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":2,"result":"FAIL","seconds":1.99,"failure":"FAIL: Unexpected Diff (+got, -want): - property enabledBy - property enabledByElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":3,"result":"FAIL","seconds":1.97,"failure":"FAIL: Unexpected Diff (+got, -want): - property enabledBy - property enabledByElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":4,"result":"FAIL","seconds":2.18,"failure":"FAIL: Unexpected Diff (+got, -want): - property enabledBy - property enabledByElement"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":4.54,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":5.32,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":5.4,"failure":"FAIL: text diff"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":6.24,"failure":"FAIL: text diff"}
