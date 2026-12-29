@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $here = Split-Path $PSScriptRoot
 $d = Join-Path ([IO.Path]::GetTempPath()) "test-nightly-$([guid]::NewGuid())"; New-Item -ItemType Directory "$d/bin", "$d/.tmp", "$d/pub", "$d/chromium" | Out-Null
 $env:GIT_CONFIG_GLOBAL = "$d/gitconfig"; $env:INCUBATOR_ROOT = $d; $env:INCUBATOR_WAIT = '0'; $env:PATH = "$d/bin:$env:PATH"
-$env:INCUBATOR_HOME = $inc = "$d/project-incubator"
+$env:INCUBATOR_HOME = $null; $inc = "$d/wpi"
 git config --global user.name Tester; git config --global user.email tester@example.com; git config --global init.defaultBranch main; git config --global advice.detachedHead false
 $script:bad = 0
 function Check($what, $got, $want) { if ("$got" -eq "$want") { "ok    $what" } else { $script:bad++; "FAIL  $what`n      got:  $got`n      want: $want" } }
@@ -19,7 +19,7 @@ import os, sys
 d = os.environ['INCUBATOR_ROOT']; out = sys.argv[2]
 files = [a[6:-1] for a in sys.argv if a.startswith('../../') and a.endswith('^')]
 open(d + '/builds.txt', 'a').write(('quick' if files else os.path.basename(out)) + '\n')
-if os.path.exists(d + '/kill'): os.remove(d + '/kill'); import subprocess; subprocess.run(['pkill', '-9', '-f', d + '/project-incubator/daily/'])
+if os.path.exists(d + '/kill'): os.remove(d + '/kill'); import subprocess; subprocess.run(['pkill', '-9', '-f', d + '/wpi/daily/'])
 bad = False
 for f in files:
     for n, line in enumerate(open(f), 1):
@@ -73,7 +73,7 @@ Text "$inc/daily/fast-pass.ps1" @'
 param([string]$Names, [string]$OutRoot, [string]$Total, [int]$Offset, [switch]$OwnOnly, [switch]$NoAsan)
 $d = $env:INCUBATOR_ROOT; . "$PSScriptRoot/run-state.ps1"
 Add-Content "$d/tests.txt" "$Names$(if ($OwnOnly) { ' own' })$(if ($NoAsan) { ' no-asan' }) $Offset/$Total next=$env:INCUBATOR_NEXT"
-if (Test-Path "$d/power-cut") { Remove-Item "$d/power-cut"; pkill -9 -f "$d/project-incubator/daily/" }
+if (Test-Path "$d/power-cut") { Remove-Item "$d/power-cut"; pkill -9 -f "$d/wpi/daily/" }
 $stack = Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable
 foreach ($n in $Names -split ',') {
   if (Test-Path "$d/$n.fails") { $left = [int](Get-Content "$d/$n.fails") - 1; if ($left) { Set-Content "$d/$n.fails" $left } else { Remove-Item "$d/$n.fails" }; exit 1 }
