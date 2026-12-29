@@ -254,6 +254,8 @@ function Read-Attempts([string]$Path, [string]$Prefix) {
     $message = if ($leak) { 'leak detected' } elseif ($r.type -eq 'CRASH') { "$($r.crash_site)" } elseif ($r.failure_reason.primary_error_message) { $r.failure_reason.primary_error_message } else { $messages -join '; ' }
     if (-not $tests.ContainsKey($name)) { $tests[$name] = [Collections.Generic.List[object]]::new() }
     $tests[$name].Add([pscustomobject]@{
+      # What stayed alive, such as numberOfLiveDocuments: two leaks are the same kind when the same things do.
+      leaked = @(if ($leak) { [regex]::Matches($messages -join ' ', '"(numberOf\w+)"') | ForEach-Object { $_.Groups[1].Value } })
       type = $r.type; leak = $leak; expected = @($r.expected_results)
       seconds = [math]::Round([double]($r.total_run_time ?? 0), 2); worker = $r.worker_number
       signature = $(if ($r.type -ne 'PASS') { Get-FailureSignature $(if ($leak) { 'LEAK' } else { $r.type }) $message }) })
@@ -270,6 +272,7 @@ function Test-SameFailure($a, $b) {
 
 # What the items of the feature-off and own-feature reruns say about the tests that didn't pass with the feature on.
 # Both reruns must allow 3 retries, so that "failed" means it failed four times out of four.
+function Test-LeakOnly($Signatures) { $s = @($Signatures | Where-Object { $_ }); $s.Count -gt 0 -and -not @($s -notmatch '^LEAK\b').Count }
 function Test-Crash($Signatures) { [bool]@($Signatures | Where-Object { $_ -match '^(CRASH|LEAK)\b' }).Count }
 # $OnDir and $OwnDir (test -> folder): the layout-test-results of the first run and of the Own reruns, and $OffDir of the Off rerun, to name the patches whose names are missing from an expected file,
 # or whose code runs with its feature off. $Proposal is the patch whose items these are.
@@ -310,6 +313,8 @@ function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDi
         $i.status = 'known failure'; $i.reason = 'Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.'
       }
     }
+    # Chromium's own leak tests may show a leak too: repeat-flaky.ps1 finds out. It counts until then.
+    if ($i.status -eq 'failed' -and (Test-LeakOnly $i.signatures)) { $i.recheck = $true }
   }
 }
 
@@ -401,25 +406,33 @@ function Measure-Attempts($Attempts) {
   $a = @($Attempts | Where-Object { $_ })
   $bad = @($a | Where-Object type -ne 'PASS')
   [pscustomobject]@{ runs = $a.Count; failed = $bad.Count; signatures = @($bad.signature | Where-Object { $_ } | Select-Object -Unique)
-                     crashed = [bool]@($bad | Where-Object { $_.type -eq 'CRASH' -or $_.leak }).Count }
+                     crashed = [bool]@($bad | Where-Object { $_.type -eq 'CRASH' -or $_.leak }).Count
+                     leaks = @($bad | Where-Object leak).Count; leaked = @($bad.leaked | Where-Object { $_ } | Sort-Object -Unique) }
 }
 
 # The verdict on a repeated test, from Measure-Attempts of each side ($Plain is $null when there's no plain Chromium
 # build to compare with). Only "flaky" excuses a test.
 #   crash        crashed or leaked with the feature on: never excused as flaky
+#   leaks in Chromium  the one leak that isn't held against a patch (Arron, 2026-12-29): it's about as common with every
+#                proposal off, the same things leak, and Chromium's own leak tests show it. $LeakRecord, a script block,
+#                reads their record (Get-LeakRecord) and only runs when the rest is shown. Without it, every leak counts.
 #   flaky        about as flaky with the feature off, in the same way, and flaky in plain Chromium too
 #   less steady  fails more often with the feature on, or in a way it doesn't with it off
 #   needs plain  everything but plain Chromium is shown
 #   undecided    more runs could settle it
 #   not seen     never failed again on either side
-function Get-FlakyVerdict($On, $Off, $Plain) {
+function Get-FlakyVerdict($On, $Off, $Plain, [scriptblock]$LeakRecord) {
   if (-not $On.runs -or -not $Off.runs) { return 'undecided' }
   if ($On.crashed) {
     # The one crash that isn't held against a patch: plain Chromium crashes in the same place, and no less often.
-    # A leak, or a crash with no place recorded, can't be shown to be the same one.
+    # A crash with no place recorded can't be shown to be the same one.
     if ($Plain -and $Plain.failed -ge $FlakyMinFailures -and -not @($On.signatures | Where-Object { $_ -notmatch '^CRASH: .' }).Count -and -not @($On.signatures | Where-Object { $_ -notin $Plain.signatures }).Count -and
         (Get-RateDifference $On.failed $On.runs $Plain.failed $Plain.runs).high -lt $FlakyMargin) { return 'crashes in Chromium' }
-    return 'crash'
+    if (-not $LeakRecord -or $On.leaks -ne $On.failed -or -not $On.leaked -or @($On.leaked | Where-Object { $_ -notin $Off.leaked -and $Off.leaks }).Count) { return 'crash' }
+    $d = Get-RateDifference $On.leaks $On.runs $Off.leaks $Off.runs
+    if ($d.low -gt 0) { return 'crash' }
+    if ($Off.leaks -lt $FlakyMinFailures -or $d.high -ge $FlakyMargin) { return $(if ($On.runs -lt $FlakyRepeatsMax) { 'undecided' } else { 'crash' }) }
+    return $(if (Test-LeakRecord (& $LeakRecord)) { 'leaks in Chromium' } else { 'crash' })
   }
   if (-not $On.failed -and -not $Off.failed) { return $(if ($On.runs -lt $FlakyRepeatsMax) { 'undecided' } else { 'not seen' }) }
   $d = Get-RateDifference $On.failed $On.runs $Off.failed $Off.runs
@@ -431,6 +444,45 @@ function Get-FlakyVerdict($On, $Off, $Plain) {
     return $(if ($Plain.runs -lt $FlakyRepeatsMax) { 'undecided' } else { 'less steady' })
   }
   'undecided'
+}
+
+# How often a test failed lately on Chromium's own computers, from Chromium's public test history: on the builder that looks
+# for leaks, and on the ASan builder, which runs the same tests without looking for leaks. $null when it can't be read.
+# Only the test's name is sent. The tests give another address in $INCUBATOR_TEST_HISTORY.
+$LeakBuilder = 'linux-blink-leak-rel'; $NoLeakBuilder = 'linux-blink-asan-rel'
+function Get-LeakRecord([string]$Test, [string]$Url = ($env:INCUBATOR_TEST_HISTORY ?? 'https://analysis.api.luci.app/prpc/luci.analysis.v1.TestHistory/QueryStats')) {
+  $path, $query = $Test -split '(?=\?)', 2
+  $id = "$(($path -replace '/[^/]*$') -replace '[\\:!#]', '\$0')#$("$($path -replace '.*/')$query" -replace '[\\:!#]', '\$0')"
+  # Chromium runs web-platform-tests in another suite.
+  $suites = if ($path -match '(^|/)(external/wpt|wpt_internal)/') { 'headless_shell_wpt', 'blink_web_tests' } else { 'blink_web_tests' }
+  $now = [datetime]::UtcNow; $time = { $args[0].ToString('yyyy-MM-ddTHH:mm:ssZ', [cultureinfo]::InvariantCulture) }
+  foreach ($suite in $suites) {
+    $record = [ordered]@{ days = $FlakyDays }
+    foreach ($builder in $LeakBuilder, $NoLeakBuilder) {
+      $failed = 0; $runs = 0; $page = ''
+      do {
+        $ask = @{ project = 'chromium'; testId = "://\:$suite!webtest::$id"; pageSize = 1000; pageToken = $page
+          predicate = @{ subRealm = 'ci'; variantPredicate = @{ contains = @{ def = @{ builder = $builder } } }
+            partitionTimeRange = @{ earliest = (& $time $now.AddDays(-$FlakyDays)); latest = (& $time $now) } } } | ConvertTo-Json -Depth 8 -Compress
+        try {
+          $answer = Invoke-WebRequest $Url -Method Post -Body $ask -ContentType 'application/json' -Headers @{ Accept = 'application/json' } -TimeoutSec 30 -MaximumRetryCount 2 -RetryIntervalSec 5 -UseBasicParsing
+          $text = if ($answer.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($answer.Content) } else { $answer.Content }
+          $data = $text.Substring($text.IndexOf('{')) | ConvertFrom-Json   # it starts with )]}'
+        } catch { return $null }
+        # Its "flaky" is a test that failed and then passed. "skipped" says nothing.
+        foreach ($c in $data.groups.verdictCounts | Where-Object { $_ }) { $bad = [int]$c.failed + [int]$c.flaky; $failed += $bad; $runs += $bad + [int]$c.passed }
+        $page = "$($data.nextPageToken)"
+      } while ($page)
+      $record[$(if ($builder -eq $LeakBuilder) { 'leak' } else { 'other' })] = [ordered]@{ failed = $failed; runs = $runs }
+    }
+    if ($record.leak.runs) { break }
+  }
+  [pscustomobject]$record
+}
+# Whether that shows a leak: it fails where leaks are looked for, and clearly less often where they aren't.
+function Test-LeakRecord($Record) {
+  $Record -and $Record.leak.failed -ge $FlakyMinFailures -and $Record.other.runs -and
+    (Get-RateDifference $Record.leak.failed $Record.leak.runs $Record.other.failed $Record.other.runs).low -gt 0
 }
 
 # A gate's result from its items. summary is what run_web_tests said, kept so the detail can be written again later.

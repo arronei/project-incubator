@@ -135,7 +135,11 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   test, and is a known failure on the other pages, which name the patch. Otherwise it counts where it was found, and
   `fast-pass.ps1` adds the test to that patch's `regression_tests` for the next run. It needs `$INCUBATOR_STACK` (below).
 - A crash, memory error or leak on any attempt is a failure, also when it happens with every proposal off, because the patches' code
-  is still in that build. The one exception is the same crash in plain Chromium, found by `repeat-flaky.ps1`. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
+  is still in that build. `repeat-flaky.ps1` finds the two exceptions: the same crash in plain Chromium, and the leak below. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
+- A leak is a **known failure**, and stays on the page, only if all of this holds (decided 2026-12-29): it leaks at least 3 times with every
+  proposal off, the same things leak on both sides, the leak rate is less than 10 points higher with the feature on (95% confidence), and
+  Chromium's own leak tests show it in the last 14 days. For that, `Get-LeakRecord` reads Chromium's public test history: the test must fail at least 3 times on
+  `linux-blink-leak-rel`, and clearly more often than on `linux-blink-asan-rel`, which doesn't look for leaks. If the history can't be read, the leak counts.
 - A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
   apart, because that file holds the names of every patch that edits it. Its "only this proposal on" rerun also turns on the
   features of every patch that edits the same file. It's a **known failure** only if it passes then; failing with every proposal

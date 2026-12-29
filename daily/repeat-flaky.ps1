@@ -15,6 +15,9 @@
   Only a test that's about as flaky with the feature off, fails in the same way, and is flaky in plain Chromium too is
   excused (Get-FlakyVerdict in flaky.ps1). It goes in config/flaky-confirmed.json for 14 days or until the next Chromium.
   Every other test keeps counting, with its failure rates on the results page.
+  A test that leaks memory is excused only if it leaks about as often with every proposal off, and Chromium's own leak tests
+  show it too (Get-LeakRecord in flaky.ps1, which asks Chromium's public test history). Naming a proposal with -Proposal
+  also repeats the leaks in its results that were checked before.
 
 .EXAMPLE
   pwsh daily/repeat-flaky.ps1 -PlainTarget Plain
@@ -66,10 +69,11 @@ foreach ($repo in $ProposalRepos) {
           # They also excused a crash that happened with the features off too. The patches' code is in that build.
           $i.status = 'failed'; $i.recheck = $true; $i.legacy = $true
         }
-        if (-not $i.recheck -and $i.status -ne 'unsteady proposal test') { continue }
+        $again = $Proposal -and $i.status -in 'failed', 'unsteady' -and $i.test -notlike "wpt_internal/$name/*" -and (Test-LeakOnly $i.signatures)
+        if (-not $i.recheck -and -not $again -and $i.status -ne 'unsteady proposal test') { continue }
         $found = $true; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
-                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; alone = '' })
+                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; alone = ''; record = $null; asked = $false })
       }
     }
     if ($found) {
@@ -115,7 +119,9 @@ function Measure-Work($w) {
     $on = Measure-Attempts $w.on
     if ($on.failed -and -not $on.crashed) { return 'shared file' }
   }
-  if (-not $w.own) { return Get-FlakyVerdict (Measure-Attempts $w.on) (Measure-Attempts $w.off) $plain }
+  # With other features on, a leak on the other side may be another patch's.
+  $record = if (-not $w.item.features) { { $w.asked = $true; $w.record = Get-LeakRecord $w.test; $w.record } }
+  if (-not $w.own) { return Get-FlakyVerdict (Measure-Attempts $w.on) (Measure-Attempts $w.off) $plain $record }
   $on = Measure-Attempts $w.on
   if ($on.crashed) { 'crash' } elseif ($on.failed) { 'own' } elseif ($on.runs -lt $FlakyRepeats) { 'undecided' } else { 'own clean' }
 }
@@ -206,8 +212,22 @@ foreach ($w in $work) {
         signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
+    'leaks in Chromium' {
+      $r = $w.record
+      $i.reason = "Leaks memory with or without this patch: $rates. Chromium's own leak tests show it too: it failed in $($r.leak.failed) of $($r.leak.runs) runs there in the last $($r.days) days, and in $($r.other.failed) of $($r.other.runs) without the leak check. $checked"
+      if (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
+      $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
+        signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; chromium_leak_tests = $r.leak; chromium_without_leak_check = $r.other
+        confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
+    }
     'less steady' { $i.status = 'less steady'; $i.reason = "Fails more often with this patch, or in a different way: $rates. $checked" }
-    'crash' { $i.status = 'failed'; $i.reason = "Crashed or leaked memory when repeated ($($on.failed) of $($on.runs) runs failed with the feature on). $checked" }
+    'crash' {
+      $i.status = 'failed'
+      $i.reason = "$(if ($on.leaks -eq $on.failed) { 'Leaked memory' } else { 'Crashed or leaked memory' }) when repeated: $rates. $(
+        if ($w.asked -and -not $w.record) { 'Chromium''s own leak tests couldn''t be read, so it counts until they are. ' }
+        elseif ($w.asked) { "Chromium's own leak tests don't clearly show it: it failed in $($w.record.leak.failed) of $($w.record.leak.runs) runs there in the last $($w.record.days) days. " })$checked"
+      $i.recheck = $w.asked -and -not $w.record
+    }
     'own' { $i.reason = "This proposal's own test doesn't pass every time: $($on.failed) of $($on.runs) runs failed. $checked" }
     'own clean' { $i.reason = "This proposal's own test failed once and then passed $($on.runs) times in a row. It counts until the next full run passes. $checked" }
     'shared file' { $i.reason = "Doesn't pass every time: $rates. Its expected results hold several patches' names, so it can't be compared with those features off or with plain Chromium, and it counts. $checked" }
