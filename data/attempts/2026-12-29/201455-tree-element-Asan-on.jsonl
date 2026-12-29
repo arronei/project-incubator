@@ -1,0 +1,13 @@
+{"time":"2026-12-29T20:14:55Z","platform":"windows","at_once":4,"first_try_passes":330,"build":"Asan","feature":"on","label":"tree-element-Asan-on","patch_version":"8d76bbe7d99a4aad","proposal":"tree-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/css/invalidation/fieldset-disabled.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/fieldset-disabled.html","attempt":2,"result":"FAIL","seconds":2.22,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/fieldset-disabled.html","attempt":3,"result":"FAIL","seconds":2.17,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/fieldset-disabled.html","attempt":4,"result":"FAIL","seconds":2.19,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/nth-pseudo.html","attempt":1,"result":"FAIL","seconds":0.4,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/nth-pseudo.html","attempt":2,"result":"FAIL","seconds":2.37,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/nth-pseudo.html","attempt":3,"result":"FAIL","seconds":2.24,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/nth-pseudo.html","attempt":4,"result":"FAIL","seconds":2.16,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/rule-change.html","attempt":1,"result":"FAIL","seconds":0.33,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/rule-change.html","attempt":2,"result":"FAIL","seconds":2.42,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/rule-change.html","attempt":3,"result":"FAIL","seconds":2.16,"failure":"FAIL: asserts failed"}
+{"test":"fast/css/invalidation/rule-change.html","attempt":4,"result":"FAIL","seconds":2.12,"failure":"FAIL: asserts failed"}

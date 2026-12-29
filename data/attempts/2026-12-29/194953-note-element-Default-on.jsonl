@@ -1,0 +1,21 @@
+{"time":"2026-12-29T19:49:53Z","platform":"windows","at_once":12,"first_try_passes":465,"build":"Default","feature":"on","label":"note-element-Default-on","patch_version":"37f451d2715c3b1e","proposal":"note-element","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-7.html","attempt":1,"result":"FAIL","seconds":0.41,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-8.html","attempt":1,"result":"FAIL","seconds":0.54,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/float-nowrap-9.html","attempt":1,"result":"FAIL","seconds":0.37,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule3-outside-left-002.xht","attempt":1,"result":"FAIL","seconds":0.83,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule3-outside-right-002.xht","attempt":1,"result":"FAIL","seconds":0.74,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule7-outside-left-001.xht","attempt":1,"result":"FAIL","seconds":0.39,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-rule7-outside-right-001.xht","attempt":1,"result":"FAIL","seconds":0.51,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-006.xht","attempt":1,"result":"FAIL","seconds":0.78,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-006.tentative.html","attempt":1,"result":"FAIL","seconds":0.82,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-007.tentative.html","attempt":1,"result":"FAIL","seconds":0.75,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-008.tentative.html","attempt":1,"result":"FAIL","seconds":0.61,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/CSS2/floats/floats-wrap-bfc-with-margin-009.tentative.html","attempt":1,"result":"FAIL","seconds":0.4,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html-aam/accname-computation-by-element/other-form-elements.html","attempt":1,"result":"FAIL","seconds":0.73,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html-aam/accname-computation-by-element/other-form-elements.html","attempt":2,"result":"FAIL","seconds":2.19,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html-aam/accname-computation-by-element/other-form-elements.html","attempt":3,"result":"FAIL","seconds":2.03,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html-aam/accname-computation-by-element/other-form-elements.html","attempt":4,"result":"FAIL","seconds":2.07,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html-aam/roles.tentative.html","attempt":1,"result":"FAIL","seconds":0.3,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html-aam/roles.tentative.html","attempt":2,"result":"FAIL","seconds":1.95,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html-aam/roles.tentative.html","attempt":3,"result":"FAIL","seconds":1.53,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html-aam/roles.tentative.html","attempt":4,"result":"FAIL","seconds":1.59,"failure":"FAIL: text diff by newlines only"}

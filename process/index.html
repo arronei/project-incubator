@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a proposal is made | Web Platform Incubator</title>
+<meta name="description" content="How Web Platform Incubator turns an early idea for HTML, CSS or JavaScript into a specification, tests, demos and an experimental browser patch.">
+<link rel="icon" href="../design/logo/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="../design/logo/favicon-32.png" sizes="32x32" type="image/png">
+<script>document.documentElement.dataset.theme = localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<style>
+  /* Colors, type and spacing come from design/README.md. */
+  :root {
+    color-scheme: light;
+    --band: #0f6e74; --page: #ffffff; --text: #141414; --soft: #55554f; --line: #c9c9c4;
+    --tab: #f1f1ed; --mark: #eef8f7; --link: #0f6e74;
+    --ok: #1a7f37; --bad: #cf222e; --warn: #9a6700;
+    --width: 1200px;
+  }
+  [data-theme=dark] {
+    color-scheme: dark;
+    --page: #161615; --text: #f3f3ef; --soft: #b9b9b2; --line: #50504a;
+    --tab: #262624; --mark: #12302f; --link: #7ad9d2;
+    --ok: #3fb950; --bad: #f85149; --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif; }
+  header, main, footer { padding-inline: max(20px, calc(50% - var(--width) / 2)); }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+  .ok, .bad, .warn { font-weight: 600; }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  header { padding-block: 48px 32px; background: var(--band); color: #ffffff; --link: #ffffff; }
+  .top { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: center; }
+  .name { display: flex; align-items: center; gap: 18px; }
+  h1 { margin: 0; font-size: 48px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+  .top { flex-wrap: nowrap; } .name { min-width: 0; }   /* the menu stays at the right edge */
+  .tools { display: flex; gap: 4px; position: relative; }
+  .icon { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border: 2px solid transparent; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+  .icon:hover, .icon[aria-expanded=true] { border-color: currentColor; }
+  .icon svg { width: 20px; height: 20px; fill: currentColor; }
+  #theme .sun, [data-theme=dark] #theme .moon { display: none; }
+  [data-theme=dark] #theme .sun { display: block; }
+  #menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; width: 220px; padding: 8px 0; background: var(--page); color: var(--text); border: 1px solid var(--soft); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+  #menu ul { margin: 0; padding: 0; list-style: none; }
+  #menu a { display: block; padding: 0 16px; font-weight: 600; line-height: 44px; color: var(--text); text-decoration: none; }
+  #menu a:hover { background: var(--tab); text-decoration: underline; } #menu a:focus-visible { outline-color: var(--text); outline-offset: -3px; }
+  #menu hr { margin: 8px 0; border: 0; border-top: 1px solid var(--line); }
+  .intro { max-width: 640px; margin: 16px 0 0; font-size: 19px; line-height: 1.45; }
+
+  main { padding-block: 0 56px; }
+  main section { max-width: 640px; }
+  main .page { padding-top: 36px; } h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+  main section { padding-top: 28px; }
+  main p { margin: 12px 0 0; } main p a, main p a:hover { text-decoration: underline; }
+  table { width: 100%; margin-top: 16px; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+  th, td { padding: 10px 20px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  thead th { font-size: 14px; line-height: 1.3; color: var(--soft); }
+  tbody th { white-space: nowrap; }
+
+  footer { padding-block: 32px; background: #141414; color: #ffffff; --link: #7ad9d2; font-size: 15px; line-height: 1.55; }
+  [data-theme=dark] footer { background: #0b0b0a; }
+  footer p { max-width: 640px; margin: 0; } footer a { text-decoration: underline; }
+  footer .copyright { max-width: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid #50504a; }
+
+  @media (max-width: 480px) {
+    header { padding-block: 32px 24px; }
+    .name { gap: 14px; } .name img { width: 48px; height: 48px; } h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="name">
+      <img src="../design/logo/logo-on-teal.svg" alt="" width="64" height="64">
+      <h1>Web Platform Incubator</h1>
+    </div>
+    <div class="tools">
+      <button class="icon" id="open" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5h14v2H1zM1 7h14v2H1zM1 11.5h14v2H1z"/></svg>
+      </button>
+      <nav id="menu" aria-label="Site" hidden>
+        <ul>
+          <li><a href="../">Health</a></li>
+          <li><a href="./" aria-current="page">Process</a></li>
+        </ul>
+        <hr>
+        <ul>
+          <li><a href="https://arronei.github.io/HTML-Additions/">HTML</a></li>
+          <li><a href="https://arronei.github.io/CSS-Additions/">CSS</a></li>
+          <li><a href="https://arronei.github.io/JavaScript-Additions/">JavaScript</a></li>
+        </ul>
+        <hr>
+        <ul><li><a href="https://github.com/arronei/web-platform-incubator">GitHub</a></li></ul>
+      </nav>
+      <button class="icon" id="theme" type="button" aria-label="Toggle light/dark mode" title="Toggle light/dark mode">
+        <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.598 1.591a.75.75 0 0 1 .785-.175 7 7 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786z"/></svg>
+        <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><path d="M8 0v2.5M8 13.5V16M0 8h2.5M13.5 8H16M2.3 2.3l1.8 1.8M11.9 11.9l1.8 1.8M2.3 13.7l1.8-1.8M11.9 4.1l1.8-1.8" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </div>
+  </div>
+  <p class="intro">Web Platform Incubator turns early ideas for HTML, CSS and JavaScript into something you can read and try: a specification (spec for short), tests, demos and an experimental browser patch.</p>
+</header>
+
+<main>
+  <h2 class="page">How a proposal is made</h2>
+
+  <section aria-labelledby="idea">
+    <h3 id="idea">Have an idea?</h3>
+    <p>Open an issue for <a href="https://github.com/arronei/HTML-Additions/issues">HTML</a>, <a href="https://github.com/arronei/CSS-Additions/issues">CSS</a> or <a href="https://github.com/arronei/JavaScript-Additions/issues">JavaScript</a>. Say what problem it solves and give an example. You can report mistakes the same way.</p>
+    <p>Work starts once an idea is approved. When it’s published, the issue is closed with links to the result.</p>
+  </section>
+
+  <section aria-labelledby="made">
+    <h3 id="made">What gets made</h3>
+    <table>
+      <thead><tr><th scope="col">Step</th><th scope="col">What it is</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1. Research</th><td>What exists already, and what others have proposed</td></tr>
+        <tr><th scope="row">2. Specification</th><td>The exact rules for how the feature works</td></tr>
+        <tr><th scope="row">3. Polyfill</th><td>JavaScript that imitates the feature in today’s browsers</td></tr>
+        <tr><th scope="row">4. Tests</th><td>Checks for each rule in the spec</td></tr>
+        <tr><th scope="row">5. Demos</th><td>Pages where you can try it</td></tr>
+        <tr><th scope="row">6. Patch</th><td>The feature built into a browser, behind a flag</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="tested">
+    <h3 id="tested">How patches are tested</h3>
+    <p>A patch is published once it builds and passes its own tests. It’s also checked for memory errors, slowdowns, security risks, and anything it breaks in the browser. The <a href="../">health page</a> shows the results, failures included.</p>
+    <p>The patches are for Chromium today, and they move to a new version of it every week. Firefox and WebKit are planned.</p>
+    <p>The patches are experiments. Use them in a separate test build, not in a browser you rely on.</p>
+  </section>
+
+  <section aria-labelledby="next">
+    <h3 id="next">What happens next</h3>
+    <p>When a spec changes, its tests and patch are updated to match. Until then, the health page marks the patch.</p>
+    <p>Every proposal starts at stage 0 and moves up when a standards group takes an interest. <a href="https://arronei.github.io/HTML-Additions/process/">What the stages mean</a>.</p>
+    <p>A proposal that stops goes to the archive, with the reason. Its links keep working, and it can come back.</p>
+  </section>
+</main>
+
+<footer><p>Copyright © 2026 Arron Eicholz. Licensed under the <a href="https://github.com/arronei/web-platform-incubator/blob/main/LICENSE">BSD 3-Clause License</a>.</p></footer>
+
+<script>
+const $ = id => document.getElementById(id), root = document.documentElement;
+matchMedia('(prefers-color-scheme: dark)').onchange = e => { if (!localStorage.theme) root.dataset.theme = e.matches ? 'dark' : 'light'; };
+$('theme').onclick = () => { root.dataset.theme = localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
+
+// The menu: Escape, a click elsewhere, or leaving it with Tab closes it.
+const opener = document.getElementById('open'), menu = document.getElementById('menu');
+const showMenu = (open) => { menu.hidden = !open; opener.setAttribute('aria-expanded', open); };
+opener.onclick = () => showMenu(menu.hidden);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { showMenu(false); opener.focus(); } });
+addEventListener('pointerdown', (e) => { if (!menu.contains(e.target) && !opener.contains(e.target)) showMenu(false); });
+menu.addEventListener('focusout', (e) => { if (e.relatedTarget && e.relatedTarget !== opener && !menu.contains(e.relatedTarget)) showMenu(false); });
+</script>
+</body>
+</html>
