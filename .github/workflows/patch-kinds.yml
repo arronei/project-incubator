@@ -1,0 +1,48 @@
+# Keeps the other downloads of each patch (behind Chromium's Experimental Web Platform features flag, and with no flag) in
+# step with the published patch. Each proposal repo calls this from a small workflow of its own, so it writes to that repo with
+# GitHub's built-in access. tools/patch-kinds.py makes them; config/patch-kinds.json says which kinds are published.
+name: Make the other patch downloads
+on:
+  workflow_call:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: patch-kinds-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ${{ github.repository }}
+      - uses: actions/checkout@v4
+        with:
+          repository: arronei/web-platform-incubator
+          ref: main
+          path: wpi
+          persist-credentials: false
+      - env:
+          REPO: ${{ github.repository }}
+        run: |
+          python3 wpi/tools/patch-kinds.py --chromium cr --check "$REPO" && exit 0
+          pip install -q tree-sitter==0.27.0 tree-sitter-cpp==0.23.4 clang-format==23.1.8
+          result=0
+          python3 wpi/tools/patch-kinds.py --chromium cr "$REPO" || result=$?   # a patch it can't convert loses the old file
+          cd "$REPO"
+          git config user.name "Arron Eicholz"
+          git config user.email "4141737+arronei@users.noreply.github.com"
+          git add -A -- '*/patch'
+          git diff --cached --quiet && exit $result
+          git commit -q -m "Other patch downloads, made again from the published patches"
+          for wait in 5 15 30 0; do
+            git pull -q --rebase && git push -q && exit $result
+            git rebase --abort 2>/dev/null || true
+            sleep $wait
+          done
+          exit 1

@@ -104,6 +104,14 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   A patch left out with `--absent` keeps its entries in the shared name lists (`NAME_LISTS` in the script), so the
   headers generated from them don't change. Published patches aren't affected. `tools/test-stack-tree.sh` checks it.
 - `--enable-blink-features=<Feature>` still turns on one proposal, which content_shell needs because it has no flags page.
+### Other downloads of a patch
+Each proposal's download menu also has its patch behind Chromium's own Experimental Web Platform features flag
+(`<proposal>-experimental.patch`) and with no flag, always on (`<proposal>-no-flag.patch`). `tools/patch-kinds.py` makes both from
+`<proposal>.patch`, so never edit them by hand. `.github/workflows/patch-kinds.yml` runs it in each proposal repo when a patch changes
+(from `templates/patch-kinds-caller.yml`) and removes a file it can't make again. `config/patch-kinds.json` has the kinds that
+are published (`publish`) and the corrections a script can't work out (`fixes`), such as a comment that mentions the flag: the script's
+notes say where one is needed. `patch.json` has each kind under `kinds.<id>`, with its own results, apart from the published patch's.
+After changing the script, run `python3 tools/test-patch-kinds.py`. It needs no Chromium.
 ### Publishing is hands-off
 The maintainer only edits or adds specs. Nothing waits for their review. Publish early (decided 2026-12-16): a patch is published once
 it builds and passes `works`; the other checks fill in after, and a failure is flagged, not unpublished. The checks are in
