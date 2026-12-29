@@ -43,7 +43,7 @@ also change a header most of Blink includes, such as `element.h`, `css_selector.
 On the Windows PC, after the night's tests, with no build running. About an hour, plus step 5 if there's time. It uses the
 branch `claude/project-thread-93jx87` in a second worktree, so `main`'s scripts stay as they are.
 
-Set up, in the project-incubator folder:
+Set up, in the web-platform-incubator folder:
 
 ```
 git fetch origin

@@ -14,7 +14,7 @@ param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild, [switch]$Nightly, [
 $ErrorActionPreference = 'Stop'
 $root = $env:INCUBATOR_ROOT ?? 'D:\src'
 $tmp = Join-Path $root '.tmp'; $pub = Join-Path $root 'pub'; $src = Join-Path $root 'chromium/src'
-$inc = $env:INCUBATOR_HOME ?? (Join-Path $root 'project-incubator')
+$inc = $env:INCUBATOR_HOME ?? (Split-Path $PSScriptRoot)
 $families = 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions'
 $python = $IsWindows ? 'python' : 'python3'
 $env:TEMP = $tmp; $env:TMP = $tmp; $env:VPYTHON_VIRTUALENV_ROOT = Join-Path $root '.vpython-root'

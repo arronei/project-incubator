@@ -4,7 +4,7 @@ You did not write this patch. Find what would fail to compile, crash, leak, or c
 build. The patch is the single commit on `incubator/<proposal>` in the sparse worktree `D:\src\wt-<proposal>`
 (`git -C D:\src\wt-<proposal> show HEAD`). Spec and proposal tests: `D:\GitHub\<Family>-Additions\<proposal>\`.
 The patch record, with gaps and `test_changes`, is that folder's `patch\patch.json`. Past compile breaks:
-`D:\src\project-incubator\config\known-mistakes.md`.
+`D:\src\wpi\config\known-mistakes.md`.
 
 Check against the headers at the base commit (read `D:\src\chromium\src` read-only for files outside the sparse worktree;
 never build, run tests, or modify `D:\src\chromium\src`):

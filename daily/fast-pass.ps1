@@ -17,7 +17,7 @@ $skip = @(if (-not $env:INCUBATOR_NIGHTLY) { Get-Content D:\src\.tmp\skip-tests.
 if ($skip) { $skipped = @($Names | Where-Object { $_ -in $skip }); if ($skipped) { "=== skipped (replacement on next-build): $($skipped -join ', ')" }; $Names = @($Names | Where-Object { $_ -notin $skip }) }
 $env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'; $env:VPYTHON_VIRTUALENV_ROOT='D:\src\.vpython-root'
 $env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\pub\JavaScript-Additions'
-$inc = $env:INCUBATOR_HOME ?? 'D:\src\project-incubator'; $src = 'D:\src\chromium\src'
+$inc = $env:INCUBATOR_HOME ?? (Split-Path $PSScriptRoot); $src = 'D:\src\chromium\src'
 # The Chromium base: run-full3.ps1 says it (its stack is one commit); otherwise the patches are one commit each on it.
 $rev = $env:INCUBATOR_BASE ?? (git -C $src rev-parse "HEAD~$Total"); if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
