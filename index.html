@@ -121,10 +121,18 @@
   #kinds li:not(.soon):hover, #kinds li:focus-within { background: var(--tab); }
   #kinds small { display: block; margin-top: 2px; color: var(--soft); font-size: 13px; font-weight: 400; }
   .soon { opacity: 0.65; cursor: not-allowed; }
-  .built { position: relative; width: 48px; padding: 0; border: 0; background: none; color: var(--soft); font-size: 18px; font-weight: 700; }
-  .built.ok { color: var(--ok); } .built.bad { color: var(--bad); }
-  .built span { position: absolute; bottom: calc(100% - 4px); right: 4px; z-index: 1; width: max-content; max-width: 260px; padding: 8px 12px; border-radius: 6px; background: var(--text); color: var(--page); font-size: 13px; font-weight: 600; line-height: 1.4; text-align: left; visibility: hidden; }
-  .built:hover span, .built:focus span { visibility: visible; }
+  #kinds li a { position: relative; display: flex; align-items: center; anchor-name: --row; anchor-scope: --row; text-decoration: none; }
+  .marks { display: flex; flex: none; justify-content: flex-end; gap: 6px; min-width: 48px; margin-inline-start: auto; padding-inline: 10px 16px; color: var(--soft); font-size: 18px; font-weight: 700; }
+  .marks .ok { color: var(--ok); } .marks .bad { color: var(--bad); } .marks .warn { color: var(--warn); }
+  /* A row's status: beside the menu, or above the row where there's no space. */
+  .tip { position: absolute; bottom: 100%; right: 4px; z-index: 1; width: max-content; max-width: 310px; padding: 8px 12px; border-radius: 6px; background: var(--text); color: var(--page); font-size: 13px; font-weight: 600; line-height: 1.4; pointer-events: none; display: none; }
+  .tip span { display: block; } .tip span + span { margin-top: 6px; }
+  @supports (position-area: span-all inline-end) { .tip { position: fixed; inset: auto; margin: 8px; position-anchor: --row; position-area: span-all inline-end; position-try-fallbacks: flip-inline, block-start; } }
+  #kinds li a:hover { text-decoration: none; }
+  #kinds li a:is(:hover, :focus-visible) .tip:not(:empty) { display: block; }
+  #kinds:has(a:hover) li a:not(:hover) .tip:not(:empty) { display: none; }
+  /* A touch screen has no hover, so each row says it. */
+  @media (hover: none) { #kinds li a { flex-wrap: wrap; } #kinds li a > :first-child { flex: 1; } #kinds li a .tip { position: static; width: 100%; max-width: none; margin: 4px 0 0; padding: 0 16px 0 0; background: none; color: var(--text); } #kinds li a .tip:not(:empty) { display: block !important; } .tip span + span { margin-top: 2px; } .tip .since { color: var(--warn); } }
   .tag { display: block; color: var(--soft); }
   .check { white-space: nowrap; }
   .when { min-width: 118px; }
@@ -391,15 +399,17 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     const soon = ['Firefox', 'Safari'].map(b => `<li class="soon"><span>${b}<small>Not available yet. It will use ${b}'s own flag.</small></span></li>`).join('');
     const folder = `https://arronei.github.io/${p.family}-Additions/${p.name}/patch/`;
     const date = time => new Date(time).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-    const mark = m => {
+    const mark = (m, id) => {
       const works = m.gates?.works ?? {}, at = works.ran ?? m.verified ?? m.tested;
       const stale = works.ok != null && at && m.written && new Date(m.written) > new Date(at);
       const [color, sign, text] = works.ok == null ? ['', '–', m.built ? `Built ${date(m.built.at)}, on Chromium ${m.built.chromium_revision.slice(0, 10)}, not tested` : 'Not built or tested yet'] : stale ? ['', '–', 'Changed since it was last tested']
         : [works.ok ? 'ok' : 'bad', works.ok ? '✓' : '✗', `Built and tested${at ? ` ${date(at)}` : ''}, on Chromium ${(works.chromium_revision ?? m.chromium_revision ?? m.revision ?? '').slice(0, 10)}${works.ok ? '' : '. Some tests fail.'}`];
-      return `<button class="built ${color}" type="button" aria-label="${esc(text)}">${sign}<span>${esc(text)}</span></button>`;
+      const change = changed(p) && `● ${changes(p)} changed since this patch was made`;
+      return `<span class="marks" aria-hidden="true">${change ? '<span class="warn">●</span>' : ''}<span class="${color}">${sign}</span></span>`
+        + `<span class="tip" id="kind-${id}-status" aria-hidden="true">${change ? `<span class="since">${esc(change)}</span>` : ''}<span>${esc(text)}</span></span>`;
     };
     return patch => `<h3>Download the patch</h3><ul>${kindsOf.map(([id, label, text]) => { const m = id ? patch.kinds?.[id] : patch;
-      return m ? `<li><a href="${esc(`${folder}${p.name}${id && `-${id}`}.patch`)}" download>${label}<small>${text}</small></a>${mark(m)}</li>` : ''; }).join('')}${soon}</ul>`;
+      return m ? `<li><a href="${esc(`${folder}${p.name}${id && `-${id}`}.patch`)}" download aria-describedby="kind-${id}-status"><span>${label}<small>${text}</small></span>${mark(m, id)}</a></li>` : ''; }).join('')}${soon}</ul>`;
   };
   const opened = b => {
     const p = [...all, ...(s.archived ?? [])].find(p => p.name === b.dataset.proposal), menu = menuOf(p);
