@@ -1,0 +1,411 @@
+{
+  "publish": [
+    "experimental",
+    "no-flag"
+  ],
+  "fixes": {
+    "autocurrent-attribute": [
+      {
+        "file": "autocurrent_links.h",
+        "old": "changes. Only used when the AutocurrentAttribute feature is\n// enabled.\n",
+        "new": "changes.\n"
+      },
+      {
+        "file": "autocurrent_links.h",
+        "old": "attribute change on an\n  // HTML element, when the feature is enabled.\n",
+        "new": "attribute change on an\n  // HTML element.\n"
+      }
+    ],
+    "autosave-attribute": [
+      {
+        "file": "html_element.cc",
+        "old": "restore event. Gated here,\n      // so SVG and MathML elements ignore onrestore with the feature off too.\n",
+        "new": "restore event.\n"
+      }
+    ],
+    "builtin-commands": [
+      {
+        "file": "builtin_commands.h",
+        "old": "// HTMLCommandActionsV2. Only used when the BuiltinCommands feature is enabled.\n",
+        "new": "// HTMLCommandActionsV2.\n"
+      },
+      {
+        "file": "html_element.cc",
+        "old": "// WPI: with BuiltinCommands, exiting depends",
+        "new": "// WPI: exiting depends"
+      }
+    ],
+    "calmer-events": [
+      {
+        "file": "event_target.cc",
+        "old": "      // These options exist only if CalmerEvents is enabled.\n",
+        "new": ""
+      }
+    ],
+    "chart-element": [
+      {
+        "file": "html_chart_element.h",
+        "old": "for every node while the\n  // feature is on, so that a chart",
+        "new": "for every node, so\n  // that a chart"
+      }
+    ],
+    "collector-element": [
+      {
+        "file": "html_collector_element.h",
+        "old": "collector ancestor. False when the CollectorElement feature is disabled.\n",
+        "new": "collector ancestor.\n"
+      },
+      {
+        "file": "html_collector_element.h",
+        "old": "`element` is, or null. Null\n  // when the CollectorElement feature is disabled.\n",
+        "new": "`element` is, or null.\n"
+      },
+      {
+        "file": "linked_form_controls.h",
+        "old": "//\n// Every function returns early, and changes nothing, unless the\n// LinkedFormControls runtime feature is enabled, or the CollectorElement\n// feature, whose linked collectors make link groups too.\n",
+        "new": "// Linked collectors make link groups too.\n"
+      }
+    ],
+    "linked-form-controls": [
+      {
+        "file": "linked_form_controls.h",
+        "old": "//\n// Every function returns early, and changes nothing, unless the\n// LinkedFormControls runtime feature is enabled.\n",
+        "new": ""
+      }
+    ],
+    "confirm-attribute": [
+      {
+        "file": "confirm_prompt.h",
+        "old": "may run now: the feature is off, the\n  // element has",
+        "new": "may run now: the\n  // element has"
+      },
+      {
+        "file": "html_element.cc",
+        "old": "event handler, set only\n      // while the feature is on.\n",
+        "new": "event handler.\n"
+      },
+      {
+        "file": "html_element.h",
+        "old": "may run now. If the\n  // ConfirmAttribute feature is on and this element has",
+        "new": "may run now. If\n  // this element has"
+      }
+    ],
+    "event-state": [
+      {
+        "file": "css_event_state.h",
+        "old": "  // listens for them. Call it only when CSSEventState is enabled.\n",
+        "new": "  // listens for them.\n"
+      }
+    ],
+    "expiring-storage": [
+      {
+        "file": "storage.idl",
+        "old": "    // Not [RuntimeEnabled]: overload resolution counts disabled overloads, so a\n    // gated three-argument overload would make setItem(k, v, x) throw with the\n    // feature off. The options are taken as `any` and converted to\n    // StorageItemOptions in C++ only when ExpiringStorage is enabled; with it\n    // off they are ignored, as an extra argument is today. A required third\n    // argument keeps",
+        "new": "    // The options are taken as `any` and converted to StorageItemOptions in C++.\n    // A required third argument keeps"
+      },
+      {
+        "file": "storage_area.h",
+        "old": "maxAge or expires. |options| is ignored\n  // unless ExpiringStorage is enabled.\n",
+        "new": "maxAge or expires.\n"
+      },
+      {
+        "file": "storage_area.cc",
+        "old": "    // Without the feature a third argument is ignored, as it always was.\n",
+        "new": ""
+      }
+    ],
+    "fielderror-element": [
+      {
+        "file": "html_field_error_element.h",
+        "old": "  // Hooks from the rest of Blink. Each one does nothing unless the\n  // FieldErrorElement feature is on.\n",
+        "new": "  // Hooks from the rest of Blink.\n"
+      }
+    ],
+    "fit-priority": [
+      {
+        "file": "fit_priority.h",
+        "old": "that don't fit:\n  // the feature is on, 'overflow-items'",
+        "new": "that don't fit:\n  // 'overflow-items'"
+      }
+    ],
+    "formatter-attribute": [
+      {
+        "file": "formatter_template.h",
+        "old": "With the FormatterAttribute feature off, an empty\n// or missing attribute, or an empty value, returns",
+        "new": "An empty or missing\n// attribute, or an empty value, returns"
+      }
+    ],
+    "highlight-attribute": [
+      {
+        "file": "css_default_style_sheets.h",
+        "old": "  // Only created when HighlightAttribute is enabled.\n",
+        "new": ""
+      }
+    ],
+    "iframe-poster": [
+      {
+        "file": "html_frame_owner_element.h",
+        "old": "(iframe, embed\n  // and object, with the IframePoster feature).",
+        "new": "(iframe, embed\n  // and object)."
+      },
+      {
+        "file": "html_iframe_element.idl",
+        "old": "\"lazy\", \"eager\" and \"auto\",\n    // plus \"interaction\" with the IframePoster feature (WPI):",
+        "new": "\"lazy\", \"eager\", \"auto\"\n    // and \"interaction\" (WPI):"
+      }
+    ],
+    "image-placeholder-attribute": [
+      {
+        "file": "css_default_style_sheets.cc",
+        "old": "are only loaded once a placeholder is styled, which needs the\n      // ImagePlaceholderAttribute feature, and they are pseudo-element rules, which\n      // can't be",
+        "new": "are only loaded once a placeholder is styled, and they are\n      // pseudo-element rules, which can't be"
+      }
+    ],
+    "json-enctype": [
+      {
+        "file": "navigation_request.cc",
+        "old": "// (Blink's JsonEnctype feature) to a URL",
+        "new": "// to a URL"
+      },
+      {
+        "file": "navigation_request.cc",
+        "old": "of the navigation. Only\n  // Blink's JsonEnctype feature makes such a submission.\n",
+        "new": "of the navigation.\n"
+      }
+    ],
+    "link-delegation": [
+      {
+        "file": "link_delegation.h",
+        "old": "// target. All of it is behind the LinkDelegation runtime feature.\n",
+        "new": "// target.\n"
+      }
+    ],
+    "pending-forms": [
+      {
+        "file": "pending_form_submissions.h",
+        "old": "navigation is over. Each does nothing unless\n// the PendingForms feature is enabled.\n",
+        "new": "navigation is over.\n"
+      }
+    ],
+    "range-multiple": [
+      {
+        "file": "html_input_element.h",
+        "old": "with a multiple attribute while the RangeMultiple\n  // feature is on.\n",
+        "new": "with a multiple attribute.\n"
+      },
+      {
+        "file": "html_input_element.idl",
+        "old": "it is a\n    // DOMString here so that it changes nothing while RangeMultiple is off,\n    // and HTMLInputElement converts it.",
+        "new": "it is a\n    // DOMString here, and HTMLInputElement converts it."
+      },
+      {
+        "file": "html_input_element.cc",
+        "old": "The IDL\n  // takes a DOMString so that the argument changes nothing while the feature\n  // is off, and the enum conversion is done here.\n",
+        "new": "The IDL\n  // takes a DOMString, and the enum conversion is done here.\n"
+      }
+    ],
+    "rating-input": [
+      {
+        "file": "input_type.cc",
+        "old": "// WPI: <input type=rating>, only while the feature is on.",
+        "new": "// WPI: <input type=rating>."
+      }
+    ],
+    "reveal-attribute": [
+      {
+        "file": "html_input_element.h",
+        "old": "with a reveal attribute, while\n  // the feature is on. Its value",
+        "new": "with a reveal attribute.\n  // Its value"
+      },
+      {
+        "file": "html_input_element.h",
+        "old": "\"can be revealed\": the feature is on, it is a\n",
+        "new": "\"can be revealed\": it is a\n"
+      }
+    ],
+    "select-multiple": [
+      {
+        "file": "html_selected_content_element.cc",
+        "old": "  // SelectMultiple implies SelectedcontentMultiple but can't depend on\n  // SelectedcontentSpec3 (implied_by and depends_on don't mix), and the queued\n  // update needs it.\n",
+        "new": "  // The queued update needs SelectedcontentSpec3.\n"
+      },
+      {
+        "file": "css_supports_parser.cc",
+        "old": "    // WPI: select-multiple. The features that SelectMultiple\n    // implies (implied_by) aren't in the feature states that\n    // IsFeatureEnabledFromString() reads, so the user agent rules that check\n    // them would be skipped.\n    // https://arronei.github.io/HTML-Additions/select-multiple/spec/\n    if ((feature_name.Value() == \"SelectMultiple\" ||\n         feature_name.Value() == \"CustomizableSelectMultiplePopup\" ||\n         feature_name.Value() == \"SelectedcontentMultiple\") &&\n        guard.Release()) {\n      stream.ConsumeWhitespace();\n      return true;\n    }\n",
+        "new": ""
+      },
+      {
+        "file": "COMMIT_MSG",
+        "old": "don't fit, which are hidden.",
+        "new": "don't fit, which are hidden. Chromium's CustomizableSelectMultiplePopup and\nSelectedcontentMultiple features become stable, which this needs."
+      }
+    ],
+    "selection": [
+      {
+        "file": "selection_property.h",
+        "old": "// holds. Every function here does nothing unless the SelectionProperty runtime\n// feature is enabled. \"In\" an element means the element itself or a descendant\n// of it in the flat tree.\n",
+        "new": "// holds. \"In\" an element means the element itself or a descendant of it in the\n// flat tree.\n"
+      }
+    ],
+    "tabs-element": [
+      {
+        "file": "html_tree_builder.cc",
+        "old": "// unknown element. The tag lookup gives kTabs only when TabsElement is on.\n",
+        "new": "// unknown element.\n"
+      },
+      {
+        "file": "tabs.css",
+        "old": " * CSSDefaultStyleSheets adds it only when a <tabs> or <tab> element is styled,\n * which happens only when TabsElement is enabled.\n",
+        "new": " * CSSDefaultStyleSheets adds it only when a <tabs> or <tab> element is styled.\n"
+      },
+      {
+        "file": "html_tree_builder.cc",
+        "old": "details is. The tag lookup gives kTab and kTabs only when TabsElement is\n    // enabled.\n",
+        "new": "details is.\n"
+      }
+    ],
+    "tabs-element-v2": [
+      {
+        "file": "html_tree_builder.cc",
+        "old": "version 2. The tags are kUnknown\n    // unless the feature is on.\n",
+        "new": "version 2.\n"
+      }
+    ],
+    "toasts": [
+      {
+        "file": "html_element.cc",
+        "old": "does, with \"toast\" when the feature is on.\n",
+        "new": "does, with \"toast\" too.\n"
+      },
+      {
+        "file": "html_element.idl",
+        "old": "reflects \"toast\" too when the Toasts feature is on.",
+        "new": "reflects \"toast\" too."
+      }
+    ],
+    "date-media-queries": [
+      {
+        "file": "date_media_query.h",
+        "old": "// The media features of the spec, and their min-/max- forms. Callers check\n// RuntimeEnabledFeatures::DateMediaQueriesEnabled() first.\n",
+        "new": "// The media features of the spec, and their min-/max- forms.\n"
+      }
+    ],
+    "astronomy-holiday-media-queries": [
+      {
+        "file": "astronomy_media_query.h",
+        "old": "// moon-phase and season. Callers check\n// RuntimeEnabledFeatures::AstronomyHolidayMediaQueriesEnabled() first.\n",
+        "new": "// moon-phase and season.\n"
+      }
+    ],
+    "hidden-visually": [
+      {
+        "file": "html.css",
+        "old": "spec/#rendering).\n   Without the HiddenVisually feature, HTMLElement maps these values to\n   display: none. */",
+        "new": "spec/#rendering). */"
+      },
+      {
+        "file": "html_element.cc",
+        "old": "hidden-visually/. Without the\n// feature they are ordinary hidden values, and so is every other value,\n// including the earlier drafts' \"visually\" and \"visually-until-focus\".\n",
+        "new": "hidden-visually/. Every\n// other value is an ordinary hidden value, including the earlier drafts'\n// \"visually\" and \"visually-until-focus\".\n"
+      },
+      {
+        "file": "COMMIT_MSG",
+        "old": "- With the feature on, the keywords don't map to display: none; a UA rule\n  in",
+        "new": "- The keywords don't map to display: none; a UA rule\n  in"
+      }
+    ],
+    "native-picker-size": [
+      {
+        "file": "internal_popup_menu.cc",
+        "old": "own layout. Writes nothing when the feature is\n// off, so the popup is sized as before.\n",
+        "new": "own layout.\n"
+      }
+    ],
+    "clearable-attribute": [
+      {
+        "file": "ax_node_object.cc",
+        "old": "// WPI: with ClearableAttribute the button is in a row, not",
+        "new": "// WPI: the button can be in a row, not"
+      }
+    ],
+    "image-rendering": [
+      {
+        "file": "longhands_custom.cc",
+        "old": "// image-rendering is a keyword_custom property. Without ImageRenderingFilters\n// this parses a single keyword, as the keyword fast path would.\n",
+        "new": "// image-rendering is a keyword_custom property.\n"
+      },
+      {
+        "file": "css_properties.json5",
+        "old": "parse the\n      // `in <color-space>` clause of ImageRenderingFilters.\n",
+        "new": "parse the\n      // `in <color-space>` clause.\n"
+      }
+    ],
+    "openable-attribute": [
+      {
+        "file": "openable_element.h",
+        "old": "//\n// Everything here is gated on\n// RuntimeEnabledFeatures::OpenableAttributeEnabled() by the callers, or returns\n// early when it is off.\n",
+        "new": ""
+      }
+    ],
+    "range-multiple-v2": [
+      {
+        "file": "rule_set.cc",
+        "old": "is searched for those. The name\n  // only parses with RangeGroupV2.\n",
+        "new": "is searched for those.\n"
+      },
+      {
+        "file": "html_range_group_element.h",
+        "old": "behavior of the group, behind RangeGroupV2.\n",
+        "new": "behavior of the group.\n"
+      },
+      {
+        "file": "html_range_group_element.h",
+        "old": "or null. Always null unless RangeGroupV2\n  // is enabled.\n",
+        "new": "or null.\n"
+      },
+      {
+        "file": "html_range_group_element.cc",
+        "old": "// WPI: helpers for RangeGroupV2.\n",
+        "new": "// WPI: helpers for the behavior of the group.\n"
+      },
+      {
+        "file": "html_range_group_element.cc",
+        "old": "// WPI: RangeGroupV2, the behavior of the group.\n",
+        "new": "// WPI: the behavior of the group.\n"
+      },
+      {
+        "file": "COMMIT_MSG",
+        "old": "moving limits for\naccessibility.",
+        "new": "moving limits for\naccessibility. Chromium's RangeGroup feature becomes stable, which this\nneeds."
+      }
+    ],
+    "system-media-queries": [
+      {
+        "file": "system_media_query.h",
+        "old": "take one keyword, and are gated on\n// RuntimeEnabledFeatures::SystemMediaQueriesEnabled().\n",
+        "new": "and take one keyword.\n"
+      }
+    ],
+    "toolbar-element": [
+      {
+        "file": "html_toolbar_element.h",
+        "old": "  // Hooks, each called only while RuntimeEnabledFeatures::\n  // ToolbarElementEnabled().\n",
+        "new": "  // Hooks from the rest of Blink.\n"
+      }
+    ],
+    "truncated-text-copy": [
+      {
+        "file": "editor_command.cc",
+        "old": "don't see it, and never\n      // enabled without TruncatedTextCopy.\n",
+        "new": "don't see it.\n"
+      }
+    ],
+    "z-index": [
+      {
+        "file": "paint_layer_stacking_node.cc",
+        "old": "  const auto& object = paint_layer.GetLayoutObject();\n  const auto& style = object.Style();\n\n  // WPI: a flex",
+        "new": "  const auto& object = paint_layer.GetLayoutObject();\n\n  // WPI: a flex"
+      }
+    ]
+  }
+}

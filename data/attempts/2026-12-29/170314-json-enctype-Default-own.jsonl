@@ -1,0 +1,29 @@
+{"time":"2026-12-29T17:03:14Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Default","feature":"own","label":"json-enctype-Default-own","patch_version":"9ae3b9f7cf14b08a","proposal":"json-enctype","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":1,"result":"FAIL","seconds":1.47,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":2,"result":"FAIL","seconds":1.77,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":3,"result":"FAIL","seconds":1.62,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":4,"result":"FAIL","seconds":1.78,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":1,"result":"TIMEOUT","seconds":63.44,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":2,"result":"TIMEOUT","seconds":62.72,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":3,"result":"TIMEOUT","seconds":63.09,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":4,"result":"TIMEOUT","seconds":62.96,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":1,"result":"FAIL","seconds":1.29,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":2,"result":"FAIL","seconds":2.1,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":3,"result":"FAIL","seconds":2.18,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":4,"result":"FAIL","seconds":2.16,"failure":"FAIL: text diff"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-click-crossdocument-crossorigin-sameorigindomain.sub.html","attempt":1,"result":"FAIL","seconds":0.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-click-crossdocument-crossorigin-sameorigindomain.sub.html","attempt":2,"result":"FAIL","seconds":2.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-click-crossdocument-crossorigin-sameorigindomain.sub.html","attempt":3,"result":"FAIL","seconds":2.36,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-click-crossdocument-crossorigin-sameorigindomain.sub.html","attempt":4,"result":"FAIL","seconds":2.71,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-click-samedocument-crossorigin-sameorigindomain.sub.html","attempt":1,"result":"FAIL","seconds":0.16,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-click-samedocument-crossorigin-sameorigindomain.sub.html","attempt":2,"result":"FAIL","seconds":2.56,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-click-samedocument-crossorigin-sameorigindomain.sub.html","attempt":3,"result":"FAIL","seconds":2.29,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-click-samedocument-crossorigin-sameorigindomain.sub.html","attempt":4,"result":"FAIL","seconds":2.09,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-submit-crossdocument-crossorigin-sameorigindomain.sub.html","attempt":1,"result":"FAIL","seconds":0.17,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-submit-crossdocument-crossorigin-sameorigindomain.sub.html","attempt":2,"result":"FAIL","seconds":2.65,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-submit-crossdocument-crossorigin-sameorigindomain.sub.html","attempt":3,"result":"FAIL","seconds":2.17,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-submit-crossdocument-crossorigin-sameorigindomain.sub.html","attempt":4,"result":"FAIL","seconds":2.65,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-submit-samedocument-crossorigin-sameorigindomain.sub.html","attempt":1,"result":"FAIL","seconds":2.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-submit-samedocument-crossorigin-sameorigindomain.sub.html","attempt":2,"result":"FAIL","seconds":3.09,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-submit-samedocument-crossorigin-sameorigindomain.sub.html","attempt":3,"result":"FAIL","seconds":2.57,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/navigation-api/navigate-event/cross-window/sourceElement-submit-samedocument-crossorigin-sameorigindomain.sub.html","attempt":4,"result":"FAIL","seconds":3.7,"failure":"FAIL: asserts failed"}

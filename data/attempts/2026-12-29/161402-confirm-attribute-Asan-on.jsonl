@@ -1,0 +1,23 @@
+{"time":"2026-12-29T16:14:02Z","platform":"windows","at_once":4,"first_try_passes":171,"build":"Asan","feature":"on","label":"confirm-attribute-Asan-on","patch_version":"7dbd655ad25cd8f6","proposal":"confirm-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":1,"result":"FAIL","seconds":4.02,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":2,"result":"FAIL","seconds":5.94,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":3,"result":"FAIL","seconds":5.98,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":4,"result":"FAIL","seconds":6.02,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation_multi_globals.html","attempt":1,"result":"TIMEOUT","seconds":13.18,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":2.54,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":1,"result":"FAIL","seconds":0.77,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":2,"result":"FAIL","seconds":2.81,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":3,"result":"FAIL","seconds":2.81,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":4,"result":"FAIL","seconds":2.79,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":1,"result":"FAIL","seconds":0.55,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":2,"result":"FAIL","seconds":2.36,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":3,"result":"FAIL","seconds":2.35,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":4,"result":"FAIL","seconds":2.4,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":1,"result":"FAIL","seconds":2.61,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":2,"result":"FAIL","seconds":4.76,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":3,"result":"FAIL","seconds":4.72,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":4,"result":"FAIL","seconds":4.91,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":11.65,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":13.39,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":13.17,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":13.36,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}

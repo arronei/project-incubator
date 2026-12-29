@@ -1,0 +1,23 @@
+{"time":"2026-12-29T15:35:36Z","platform":"windows","at_once":19,"first_try_passes":355,"build":"Default","feature":"on","label":"enabledby-attribute-Default-on","patch_version":"853ffc06d20e3d59","proposal":"enabledby-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/interaction/focus/document-level-focus-apis/document-has-system-focus.html","attempt":1,"result":"TIMEOUT","seconds":14.16,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":1,"result":"FAIL","seconds":3.44,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":2,"result":"FAIL","seconds":6.12,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":3,"result":"FAIL","seconds":5.68,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/sequential-focus-navigation-starting-point.tentative.html","attempt":4,"result":"FAIL","seconds":5.64,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/interaction/focus/the-autofocus-attribute/update-the-rendering.html","attempt":1,"result":"FAIL","seconds":0.84,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":1,"result":"FAIL","seconds":0.49,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":2,"result":"FAIL","seconds":1.78,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":3,"result":"FAIL","seconds":1.81,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":4,"result":"FAIL","seconds":1.76,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":2,"result":"FAIL","seconds":2.15,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":3,"result":"FAIL","seconds":1.94,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/css-property-listing.html","attempt":4,"result":"FAIL","seconds":2.52,"failure":"FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":1,"result":"FAIL","seconds":1.45,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":2,"result":"FAIL","seconds":2.68,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":3,"result":"FAIL","seconds":2.29,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":4,"result":"FAIL","seconds":2.48,"failure":"FAIL: Unexpected Diff (+got, -want): + property activatesElement"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":6.95,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":6.66,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":6.54,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":6.44,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}

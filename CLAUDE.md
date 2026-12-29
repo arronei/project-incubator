@@ -68,8 +68,8 @@ Each proposal's patches live beside it in its proposal repo, for example
 `D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `<proposal>.patch` (from `git format-patch -1 --output=<file> incubator/<proposal>`;
 git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit and tests_commit: the spec it matches and the tests it last passed, and the daily results),
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
-Each proposal repo has one `diff/index.html` (identical in both repos) that shows any patch side by side with a file list:
-`https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. The patch README links to it (`{{DIFF_URL}}`).
+Each proposal repo has one `diff/index.html` (identical in every proposal repo) that shows any patch side by side with a file list:
+`https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. `&version=experimental` or `no-flag` opens another version of the patch (below). The patch README links to it (`{{DIFF_URL}}`).
 `fill-readme.ps1` also runs `fill-patch-index.ps1`, which fills the Patch column (Info · Diff · Demo · Results · Download; Demo only when the proposal has a native-only demo at `<proposal>/demo/`) of the proposal's row
 in the proposal repo's index tables (front `README.md` and umbrella pages such as `system-media-queries/README.md`) and ends its "What it adds" cell with the last verified date.
 The dashboard has the same links.
@@ -107,6 +107,16 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
   and stops there on a compile error, with every error and its patch listed: fix them all, then start the run again.
   After changing either, run `pwsh tools/test-quick-compile.ps1` on Linux. It needs no Chromium.
 - `--enable-blink-features=<Feature>` still turns on one proposal, which content_shell needs because it has no flags page.
+### Other downloads of a patch
+Each proposal's download menu also has its patch behind Chromium's own Experimental Web Platform features flag
+(`<proposal>-experimental.patch`) and with no flag, always on (`<proposal>-no-flag.patch`). `tools/patch-kinds.py` makes both from
+`<proposal>.patch`, so never edit them by hand. `.github/workflows/patch-kinds.yml` runs it in each proposal repo when a patch changes
+(from `templates/patch-kinds-caller.yml`) and removes a file it can't make again. `config/patch-kinds.json` has the kinds that
+are published (`publish`) and the corrections a script can't work out (`fixes`), such as a comment that mentions the flag: the script's
+notes say where one is needed. `patch.json` has each kind under `kinds.<id>`, with its own results, apart from the published patch's.
+Only the published patch is tested. The other two are compiled, all in one stack: `kinds.<id>.built` (`at`, `chromium_revision`) records it,
+and the script drops it when that kind's patch changes.
+After changing the script, run `python3 tools/test-patch-kinds.py`. It needs no Chromium.
 ### Publishing is hands-off
 The maintainer only edits or adds specs. Nothing waits for their review. Publish early (decided 2026-12-16): a patch is published once
 it builds and passes `works`; the other checks fill in after, and a failure is flagged, not unpublished. The checks are in
@@ -167,7 +177,9 @@ A computer that tests without push access to the proposal repos sends its result
 `daily/publish-results.ps1` (from `templates/publish-results-caller.yml`), and this repo runs `daily/refresh-status.ps1` for
 `status.json`. A result is published only for the newest version of a patch, and only over an older run: an older Chromium, or
 the same one and an earlier time. A `next-build` version goes to main with its results when its own tests pass. Failures are
-published as they are. That repo is public, so `send-results.py` refuses anything named in `tools/send-results.local.json`
+published as they are. The jobs read it
+with a read-only key, the secret `RESULTS_READ_KEY` in each proposal repo, so it can be private. What's in it still ends up on
+public pages, so `send-results.py` refuses anything named in `tools/send-results.local.json`
 (computer names, addresses, folders; git ignores the file), and sends nothing without it. The publishing side trusts nothing in
 a result file: it checks the format and keeps only known fields, as plain text. `daily/build-test-send.ps1` does a whole run on
 such a computer: it stacks and builds the patches it's given, tests each with `gates.ps1` and sends the results; after changing

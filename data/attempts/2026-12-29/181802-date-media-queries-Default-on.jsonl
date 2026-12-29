@@ -1,0 +1,4 @@
+{"time":"2026-12-29T18:18:02Z","platform":"windows","at_once":5,"first_try_passes":286,"build":"Default","feature":"on","label":"date-media-queries-Default-on","patch_version":"d81f6477b0b3e8fa","proposal":"date-media-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/mediaqueries/at-custom-media-basic.html","attempt":1,"result":"FAIL","seconds":0.65,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/mediaqueries/mq-non-matching-lazy-load.tentative.html","attempt":1,"result":"FAIL","seconds":1.23,"failure":"FAIL: asserts failed"}
+{"test":"fast/media/mq-color-gamut-picture.html","attempt":1,"result":"TIMEOUT","seconds":62.12,"failure":"TIMEOUT: test timed out"}

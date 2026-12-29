@@ -1,0 +1,24 @@
+{"time":"2026-12-29T19:04:25Z","platform":"windows","at_once":3,"first_try_passes":112,"build":"Asan","feature":"on","label":"linked-form-controls-Asan-on","patch_version":"c72f79dc799a9ef6","proposal":"linked-form-controls","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/input-events/input-events-cut-paste.html","attempt":1,"result":"FAIL","seconds":0.49,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-cut-paste.html","attempt":2,"result":"FAIL","seconds":2.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-cut-paste.html","attempt":3,"result":"FAIL","seconds":2.46,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-cut-paste.html","attempt":4,"result":"FAIL","seconds":2.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-backspace.tentative.html","attempt":1,"result":"FAIL","seconds":6.43,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-deleting-in-list-items.tentative.html?Backspace,ol","attempt":1,"result":"CRASH","seconds":6.82,"failure":"CRASH"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-deleting-in-list-items.tentative.html?Backspace,ul","attempt":1,"result":"CRASH","seconds":8.21,"failure":"CRASH"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-deleting-in-list-items.tentative.html?Delete,ol","attempt":1,"result":"CRASH","seconds":6.56,"failure":"CRASH"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-deleting-in-list-items.tentative.html?Delete,ul","attempt":1,"result":"CRASH","seconds":6.05,"failure":"CRASH"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-during-and-after-dispatch.tentative.html","attempt":1,"result":"FAIL","seconds":0.59,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-forwarddelete.tentative.html","attempt":1,"result":"FAIL","seconds":6.71,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-joining-dl-element-and-another-list.tentative.html?Backspace","attempt":1,"result":"FAIL","seconds":6.16,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-joining-dl-element-and-another-list.tentative.html?Delete","attempt":1,"result":"FAIL","seconds":6.41,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-joining-dl-elements.tentative.html?Backspace","attempt":1,"result":"FAIL","seconds":16.69,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-joining-dl-elements.tentative.html?Delete","attempt":1,"result":"FAIL","seconds":17.04,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-non-collapsed-selection.tentative.html?Backspace","attempt":1,"result":"FAIL","seconds":3.15,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-non-collapsed-selection.tentative.html?Delete","attempt":1,"result":"FAIL","seconds":3.05,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges-non-collapsed-selection.tentative.html?TypingA","attempt":1,"result":"FAIL","seconds":5.43,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges.html","attempt":1,"result":"FAIL","seconds":1.2,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges.html","attempt":2,"result":"FAIL","seconds":3.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges.html","attempt":3,"result":"FAIL","seconds":3.59,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-get-target-ranges.html","attempt":4,"result":"FAIL","seconds":3.38,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/input-events/input-events-typing.html","attempt":1,"result":"FAIL","seconds":2.43,"failure":"FAIL: asserts failed"}

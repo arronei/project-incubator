@@ -1,0 +1,5 @@
+{"time":"2026-12-29T17:03:12Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Default","feature":"own","label":"autocurrent-attribute-Default-own","patch_version":"01fb1a81fc0463ec","proposal":"autocurrent-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":1,"result":"FAIL","seconds":5.62,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":2,"result":"FAIL","seconds":6.08,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":3,"result":"FAIL","seconds":6.04,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":4,"result":"FAIL","seconds":5.71,"failure":"FAIL: asserts failed"}

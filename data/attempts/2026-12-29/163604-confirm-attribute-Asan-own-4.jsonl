@@ -1,0 +1,1 @@
+{"time":"2026-12-29T16:36:04Z","platform":"windows","at_once":1,"first_try_passes":2,"build":"Asan","feature":"own","features":["ConfirmAttribute","CSSRevealedPseudoClass","RevealAttribute"],"label":"confirm-attribute-Asan-own","patch_version":"7dbd655ad25cd8f6","proposal":"confirm-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}

@@ -42,16 +42,24 @@
   .top { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: center; }
   .name { display: flex; align-items: center; gap: 18px; }
   h1 { margin: 0; font-size: 48px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
-  nav { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; font-weight: 600; line-height: 44px; }
-  #theme { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 2px solid #ffffff; border-radius: 6px; background: none; color: #ffffff; cursor: pointer; }
-  #theme svg { width: 18px; height: 18px; fill: currentColor; }
+  .top { flex-wrap: nowrap; } .name { min-width: 0; }   /* the menu stays at the right edge */
+  .tools { display: flex; gap: 4px; position: relative; }
+  .icon { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border: 2px solid transparent; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+  .icon:hover, .icon[aria-expanded=true] { border-color: currentColor; }
+  .icon svg { width: 20px; height: 20px; fill: currentColor; }
   #theme .sun, [data-theme=dark] #theme .moon { display: none; }
   [data-theme=dark] #theme .sun { display: block; }
+  #menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 5; width: 220px; padding: 8px 0; background: var(--page); color: var(--text); border: 1px solid var(--soft); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+  #menu ul { margin: 0; padding: 0; list-style: none; }
+  #menu a { display: block; padding: 0 16px; font-weight: 600; line-height: 44px; color: var(--text); text-decoration: none; }
+  #menu a:hover { background: var(--tab); text-decoration: underline; } #menu a:focus-visible { outline-color: var(--text); outline-offset: -3px; }
+  #menu hr { margin: 8px 0; border: 0; border-top: 1px solid var(--line); }
   .intro { max-width: 640px; margin: 16px 0 0; font-size: 19px; line-height: 1.45; }
 
   main { padding-block: 0 56px; }
   main > section { padding-top: 36px; }
   .lead { max-width: 640px; margin: 8px 0 0; color: var(--soft); font-size: 15px; line-height: 1.45; }
+  .lead p { margin: 0; } .lead ul { margin: 8px 0 0; padding-left: 20px; } .lead li + li { margin-top: 4px; } .lead strong { color: var(--text); }
   #updated { display: block; white-space: nowrap; }
 
   #alerts { padding: 0; margin: 12px 0 0; list-style: none; }
@@ -99,7 +107,32 @@
   .row.open > * { border-bottom-color: transparent; }
   .row th { width: 30%; font-weight: 400; }
   .row th > a { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
-  .links { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  .links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+  .get { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 48px; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--link); cursor: pointer; }
+  .get:hover, .get.on { border-color: var(--link); background: var(--link); color: var(--page); }
+  .get svg { width: 16px; height: 16px; fill: currentColor; } .get svg + svg { width: 10px; height: 10px; }
+  .get.on { anchor-name: --get; }
+  #kinds { width: min(340px, calc(100vw - 24px)); padding: 8px 0; overflow: visible; border: 1px solid var(--soft); border-radius: 6px; background: var(--page); color: var(--text); box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); }
+  @supports (position-area: block-end) { #kinds { inset: auto; margin: 6px 0; position-anchor: --get; position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; } }
+  #kinds h3 { margin: 0; padding: 4px 16px 6px; font-size: 14px; line-height: 1.3; color: var(--soft); }
+  #kinds ul { margin: 0; padding: 0; list-style: none; line-height: 1.35; }
+  #kinds li { display: flex; }
+  #kinds li a, .soon > span { flex: 1; padding: 9px 0 9px 16px; color: var(--text); font-size: 15px; font-weight: 600; }
+  #kinds li:not(.soon):hover, #kinds li:focus-within { background: var(--tab); }
+  #kinds small { display: block; margin-top: 2px; color: var(--soft); font-size: 13px; font-weight: 400; }
+  .soon { opacity: 0.65; cursor: not-allowed; }
+  #kinds li a { position: relative; display: flex; align-items: center; anchor-name: --row; anchor-scope: --row; text-decoration: none; }
+  .marks { display: flex; flex: none; justify-content: flex-end; gap: 6px; min-width: 48px; margin-inline-start: auto; padding-inline: 10px 16px; color: var(--soft); font-size: 18px; font-weight: 700; }
+  .marks .ok { color: var(--ok); } .marks .bad { color: var(--bad); } .marks .warn { color: var(--warn); }
+  /* A row's status: beside the menu, or above the row where there's no space. */
+  .tip { position: absolute; bottom: 100%; right: 4px; z-index: 1; width: max-content; max-width: 310px; padding: 8px 12px; border-radius: 6px; background: var(--text); color: var(--page); font-size: 13px; font-weight: 600; line-height: 1.4; pointer-events: none; display: none; }
+  .tip span { display: block; } .tip span + span { margin-top: 6px; }
+  @supports (position-area: span-all inline-end) { .tip { position: fixed; inset: auto; margin: 8px; position-anchor: --row; position-area: span-all inline-end; position-try-fallbacks: flip-inline, block-start; } }
+  #kinds li a:hover { text-decoration: none; }
+  #kinds li a:is(:hover, :focus-visible) .tip:not(:empty) { display: block; }
+  #kinds:has(a:hover) li a:not(:hover) .tip:not(:empty) { display: none; }
+  /* A touch screen has no hover, so each row says it. */
+  @media (hover: none) { #kinds li a { flex-wrap: wrap; } #kinds li a > :first-child { flex: 1; } #kinds li a .tip { position: static; width: 100%; max-width: none; margin: 4px 0 0; padding: 0 16px 0 0; background: none; color: var(--text); } #kinds li a .tip:not(:empty) { display: block !important; } .tip span + span { margin-top: 2px; } .tip .since { color: var(--warn); } }
   .tag { display: block; color: var(--soft); }
   .check { white-space: nowrap; }
   .when { min-width: 118px; }
@@ -119,6 +152,7 @@
   footer { padding-block: 32px; background: #141414; color: #ffffff; --link: #7ad9d2; font-size: 15px; line-height: 1.55; }
   [data-theme=dark] footer { background: #0b0b0a; }
   footer p { max-width: 640px; margin: 0; } footer a { text-decoration: underline; }
+  footer .copyright { max-width: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid #50504a; }
 
   @media (max-width: 900px) {
     .facts { grid-template-columns: 1fr 1fr; }
@@ -135,11 +169,10 @@
   }
   @media (max-width: 480px) {
     header { padding-block: 32px 24px; }
-    .name { gap: 14px; } .name img { width: 48px; height: 48px; } h1 { font-size: 30px; }
+    .name { gap: 14px; } .name img { width: 48px; height: 48px; } h1 { font-size: 26px; }
     .facts { grid-template-columns: 1fr; } .facts > div + div { padding-top: 0; }
     .controls > * { flex: 1 1 100%; } .controls select { width: 100%; }
-    [role=tab] { flex: 1; padding: 0 8px; }
-    [role=tab] .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    [role=tab] { flex: 1 1 auto; padding: 0 4px; font-size: 13px; }
   }
 </style>
 </head>
@@ -150,16 +183,24 @@
       <img src="design/logo/logo-on-teal.svg" alt="" width="64" height="64">
       <h1>Web Platform Incubator</h1>
     </div>
-    <nav aria-label="Site">
-      <a href="https://arronei.github.io/HTML-Additions/">HTML Additions</a>
-      <a href="https://arronei.github.io/CSS-Additions/">CSS Additions</a>
-      <a href="https://arronei.github.io/JavaScript-Additions/">JavaScript Additions</a>
-      <a href="https://github.com/arronei/web-platform-incubator">GitHub</a>
-      <button id="theme" type="button" aria-label="Toggle light/dark mode" title="Toggle light/dark mode">
+    <div class="tools">
+      <button class="icon" id="open" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5h14v2H1zM1 7h14v2H1zM1 11.5h14v2H1z"/></svg>
+      </button>
+      <nav id="menu" aria-label="Site" hidden>
+        <ul>
+          <li><a href="https://arronei.github.io/HTML-Additions/">HTML</a></li>
+          <li><a href="https://arronei.github.io/CSS-Additions/">CSS</a></li>
+          <li><a href="https://arronei.github.io/JavaScript-Additions/">JavaScript</a></li>
+        </ul>
+        <hr>
+        <ul><li><a href="https://github.com/arronei/web-platform-incubator">GitHub</a></li></ul>
+      </nav>
+      <button class="icon" id="theme" type="button" aria-label="Toggle light/dark mode" title="Toggle light/dark mode">
         <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.598 1.591a.75.75 0 0 1 .785-.175 7 7 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786z"/></svg>
         <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><path d="M8 0v2.5M8 13.5V16M0 8h2.5M13.5 8H16M2.3 2.3l1.8 1.8M11.9 11.9l1.8 1.8M2.3 13.7l1.8-1.8M11.9 4.1l1.8-1.8" stroke="currentColor" stroke-width="1.5"/></svg>
       </button>
-    </nav>
+    </div>
   </div>
   <p class="intro">Early ideas for HTML, CSS and JavaScript, built into Chromium and tested. This page shows how every patch is doing.</p>
 </header>
@@ -183,7 +224,15 @@
 
   <section aria-labelledby="list">
     <h2 id="list">Patches by proposal</h2>
-    <p class="lead">Once a week, every patch moves to the newest Chromium and gets every check. In between, a patch that changes gets every check again, and the others rerun their own tests. Each row shows the patch's own last check, which can be from an older Chromium commit or another computer than the run above. A mark such as “Spec changed” means that it changed since the patch was written.</p>
+    <div class="lead">
+      <p>Each row shows how one patch did when it was last checked.</p>
+      <ul>
+        <li><strong>Once a week,</strong> every patch moves to the newest Chromium and gets every check.</li>
+        <li><strong>In between,</strong> a patch that changes gets every check, and the others rerun their own tests.</li>
+        <li><strong>Older results:</strong> a row can be from an earlier Chromium than the current run.</li>
+        <li><strong>“Spec changed”</strong> and similar marks mean that it changed after the patch was written.</li>
+      </ul>
+    </div>
     <div id="bar" aria-hidden="true"></div>
     <div class="filters" id="filters" role="group" aria-label="Show"></div>
     <div class="controls">
@@ -213,12 +262,23 @@
   </section>
 </main>
 
-<footer><p>These patches are experiments. They come with no guarantee that they build, work correctly, or are secure. A patch is published as soon as it's written, and then runs five <a href="https://github.com/arronei/web-platform-incubator#quality-gates">quality checks</a>. One that fails stays published and is flagged here.</p></footer>
+<div id="kinds" popover aria-label="Download the patch"></div>
+
+<footer><p>These patches are experiments. They come with no guarantee that they build, work correctly, or are secure. A patch is published as soon as it's written, and then runs five <a href="https://github.com/arronei/web-platform-incubator#quality-gates">quality checks</a>. One that fails stays published and is flagged here.</p>
+<p class="copyright">Copyright © 2026 Arron Eicholz. Licensed under the <a href="https://github.com/arronei/web-platform-incubator/blob/main/LICENSE">BSD 3-Clause License</a>.</p></footer>
 
 <script>
 const $ = id => document.getElementById(id), root = document.documentElement;
 matchMedia('(prefers-color-scheme: dark)').onchange = e => { if (!localStorage.theme) root.dataset.theme = e.matches ? 'dark' : 'light'; };
 $('theme').onclick = () => { root.dataset.theme = localStorage.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; };
+
+// The menu: Escape, a click elsewhere, or leaving it with Tab closes it.
+const opener = document.getElementById('open'), menu = document.getElementById('menu');
+const showMenu = (open) => { menu.hidden = !open; opener.setAttribute('aria-expanded', open); };
+opener.onclick = () => showMenu(menu.hidden);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { showMenu(false); opener.focus(); } });
+addEventListener('pointerdown', (e) => { if (!menu.contains(e.target) && !opener.contains(e.target)) showMenu(false); });
+menu.addEventListener('focusout', (e) => { if (e.relatedTarget && e.relatedTarget !== opener && !menu.contains(e.relatedTarget)) showMenu(false); });
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const day = iso => new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(new Date(iso).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
@@ -330,6 +390,39 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
       : `<span class="${v ? 'ok' : 'bad'}"><span aria-hidden="true">${v ? '✓' : '✗'}</span><span class="sr">${words}</span>${n && (v || n.passed < n.total) ? ` ${n.passed}/${n.total}` : ''}</span>`;
     return `<td role="cell" class="check" data-label="${label}">${body}</td>`;
   };
+  // The download menu. The kinds are those in _data/patches.yml in each proposal repo, which its home page's menus use.
+  // patch.json describes today's patch directly, and any other kind that has a file under kinds.<id>.
+  const menuOf = p => {
+    const kindsOf = [['', `Chromium, ${p.family} Additions flag`, `Off until you turn on Enable ${p.family} Additions in chrome://flags.`],
+      ['experimental', 'Chromium, experimental features flag', 'On with Experimental Web Platform features in chrome://flags.'],
+      ['no-flag', 'Chromium, no flag', 'Always on, for a browser that wants the change without a flag.']];
+    const soon = ['Firefox', 'Safari'].map(b => `<li class="soon"><span>${b}<small>Not available yet. It will use ${b}'s own flag.</small></span></li>`).join('');
+    const folder = `https://arronei.github.io/${p.family}-Additions/${p.name}/patch/`;
+    const date = time => new Date(time).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    const mark = (m, id) => {
+      const works = m.gates?.works ?? {}, at = works.ran ?? m.verified ?? m.tested;
+      const stale = works.ok != null && at && m.written && new Date(m.written) > new Date(at);
+      const [color, sign, text] = works.ok == null ? ['', '–', m.built ? `Built ${date(m.built.at)}, on Chromium ${m.built.chromium_revision.slice(0, 10)}, not tested` : 'Not built or tested yet'] : stale ? ['', '–', 'Changed since it was last tested']
+        : [works.ok ? 'ok' : 'bad', works.ok ? '✓' : '✗', `Built and tested${at ? ` ${date(at)}` : ''}, on Chromium ${(works.chromium_revision ?? m.chromium_revision ?? m.revision ?? '').slice(0, 10)}${works.ok ? '' : '. Some tests fail.'}`];
+      const change = changed(p) && `● ${changes(p)} changed since this patch was made`;
+      return `<span class="marks" aria-hidden="true">${change ? '<span class="warn">●</span>' : ''}<span class="${color}">${sign}</span></span>`
+        + `<span class="tip" id="kind-${id}-status" aria-hidden="true">${change ? `<span class="since">${esc(change)}</span>` : ''}<span>${esc(text)}</span></span>`;
+    };
+    return patch => `<h3>Download the patch</h3><ul>${kindsOf.map(([id, label, text]) => { const m = id ? patch.kinds?.[id] : patch;
+      return m ? `<li><a href="${esc(`${folder}${p.name}${id && `-${id}`}.patch`)}" download aria-describedby="kind-${id}-status"><span>${label}<small>${text}</small></span>${mark(m, id)}</a></li>` : ''; }).join('')}${soon}</ul>`;
+  };
+  const opened = b => {
+    const p = [...all, ...(s.archived ?? [])].find(p => p.name === b.dataset.proposal), menu = menuOf(p);
+    for (const o of document.querySelectorAll('.get.on')) o.classList.remove('on');
+    b.classList.add('on');
+    $('kinds').innerHTML = menu(p);   // today's patch at once, then every kind there is
+    fetch(`https://arronei.github.io/${p.family}-Additions/${p.name}/patch/patch.json`).then(r => r.json()).then(patch => { if (b.classList.contains('on')) $('kinds').innerHTML = menu(patch); }).catch(() => {});
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('.get'); if (!b) return;
+    if (!b.classList.contains('on')) $('kinds').hidePopover();   // another row's menu: the click then opens it here
+    opened(b); }, true);
+  $('kinds').addEventListener('toggle', e => { if (!e.target.matches(':popover-open')) for (const o of document.querySelectorAll('.get.on')) o.classList.remove('on'); });
+
   const detail = p => {
     const items = steps.slice(2).filter(([k]) => p.gates?.[k]?.detail).map(([k, label]) => {
       const g = p.gates[k], review = k === 'review', [text, failures] = review ? [g.detail] : g.detail.split(/\s*New failures: /);
@@ -355,7 +448,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   const row = (p, i) => {
     const pages = `https://arronei.github.io/${p.family}-Additions/`, site = pages + p.name, k = kind(p), more = p.patch && detail(p);
     // The patch lives on the proposal repo's Pages site, the same origin as this page, so download saves the file.
-    const links = p.patch ? `<div class="links"><a href="${esc(`${site}/patch/`)}">Info</a><a href="${esc(`${pages}diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`)}">Diff</a>${p.demo ? `<a href="${esc(pages + p.demo)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a><a href="${esc(`${site}/patch/${p.patch}`)}" download>Download</a></div>` : '';
+    const links = p.patch ? `<div class="links"><a href="${esc(`${site}/patch/`)}">Info</a><a href="${esc(`${pages}diff/?patch=${encodeURIComponent(p.name).replace(/%2F/g, '/')}`)}">Diff</a>${p.demo ? `<a href="${esc(pages + p.demo)}" title="Native demo: the browser's own implementation, no polyfill">Demo</a>` : ''}<a href="${esc(`${site}/patch/RESULTS.html`)}">Results</a><button class="get" type="button" popovertarget="kinds" data-proposal="${esc(p.name)}" aria-label="Download the ${esc(p.name)} patch" title="Download the patch"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v6.6l2.3-2.3 1.4 1.4L8 11.4 3.3 6.7l1.4-1.4L7 7.6zM2 13h12v2H2z"/></svg><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3h8L5 7.5z"/></svg></button></div>` : '';
     const known = ['Not built or tested yet', 'Needs a patch'];
     const tags = [
       ...(p.archived ? gone(p) : []),
@@ -385,8 +478,8 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
 
   const render = () => {
     const inFamily = all.filter(p => family === 'All' || p.family === family), count = f => inFamily.filter(f).length;
-    for (const f of families) { const on = f === family, tab = $(`tab-${f}`), n = f === 'All' ? all.length : all.filter(p => p.family === f).length;
-      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1; tab.innerHTML = `${f}${f === 'All' ? '' : '<span class="long"> Additions</span>'} (${n})`; }
+    for (const f of families) { const on = f === family, tab = $(`tab-${f}`), of = all.filter(p => f === 'All' || p.family === f), n = of.filter(p => kind(p) === 'passing').length;
+      tab.setAttribute('aria-selected', on); tab.tabIndex = on ? 0 : -1; tab.innerHTML = `${f} <span aria-hidden="true">(${n}/${of.length})</span><span class="sr">${n} of ${of.length} passing</span>`; tab.title = `${n} of ${of.length} passing`; }
     $('families').setAttribute('aria-labelledby', `tab-${family}`);
     const totals = Object.entries(kinds).map(([k, [label, color]]) => [k, label, color, count(p => kind(p) === k)]).filter(t => t[3]);
     $('bar').innerHTML = totals.map(([, , color, n]) => `<i class="${color}" style="flex: ${n}"></i>`).join('');
