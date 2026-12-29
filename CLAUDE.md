@@ -174,7 +174,9 @@ A computer that tests without push access to the proposal repos sends its result
 `daily/publish-results.ps1` (from `templates/publish-results-caller.yml`), and this repo runs `daily/refresh-status.ps1` for
 `status.json`. A result is published only for the newest version of a patch, and only over an older run: an older Chromium, or
 the same one and an earlier time. A `next-build` version goes to main with its results when its own tests pass. Failures are
-published as they are. That repo is public, so `send-results.py` refuses anything named in `tools/send-results.local.json`
+published as they are. The jobs read it
+with a read-only key, the secret `RESULTS_READ_KEY` in each proposal repo, so it can be private. What's in it still ends up on
+public pages, so `send-results.py` refuses anything named in `tools/send-results.local.json`
 (computer names, addresses, folders; git ignores the file), and sends nothing without it. The publishing side trusts nothing in
 a result file: it checks the format and keeps only known fields, as plain text. `daily/build-test-send.ps1` does a whole run on
 such a computer: it stacks and builds the patches it's given, tests each with `gates.ps1` and sends the results; after changing

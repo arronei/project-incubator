@@ -4,6 +4,9 @@
 name: Publish results
 on:
   workflow_call:
+    secrets:
+      RESULTS_READ_KEY:   # a read-only key for incubator-results, needed once that repo is private
+        required: false
 
 permissions:
   contents: write
@@ -32,6 +35,7 @@ jobs:
         with:
           repository: arronei/incubator-results
           ref: main
+          ssh-key: ${{ secrets.RESULTS_READ_KEY }}   # without it, this works only while the repo is public
           path: incubator-results
           persist-credentials: false
       - shell: pwsh
