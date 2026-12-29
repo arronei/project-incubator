@@ -68,8 +68,8 @@ Each proposal's patches live beside it in its proposal repo, for example
 `D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `<proposal>.patch` (from `git format-patch -1 --output=<file> incubator/<proposal>`;
 git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit and tests_commit: the spec it matches and the tests it last passed, and the daily results),
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
-Each proposal repo has one `diff/index.html` (identical in both repos) that shows any patch side by side with a file list:
-`https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. The patch README links to it (`{{DIFF_URL}}`).
+Each proposal repo has one `diff/index.html` (identical in every proposal repo) that shows any patch side by side with a file list:
+`https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. `&version=experimental` or `no-flag` opens another version of the patch (below). The patch README links to it (`{{DIFF_URL}}`).
 `fill-readme.ps1` also runs `fill-patch-index.ps1`, which fills the Patch column (Info · Diff · Demo · Results · Download; Demo only when the proposal has a native-only demo at `<proposal>/demo/`) of the proposal's row
 in the proposal repo's index tables (front `README.md` and umbrella pages such as `system-media-queries/README.md`) and ends its "What it adds" cell with the last verified date.
 The dashboard has the same links.
