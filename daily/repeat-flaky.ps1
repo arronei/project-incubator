@@ -211,7 +211,7 @@ foreach ($w in $work) {
   if ($w.steady) { $i.repeated = $true }   # once for each run of the checks
   switch ($w.verdict) {
     'flaky' {
-      # A test that failed every time in the results, but not here, still counts there.
+      # A test that failed every time in the results is excused only here, by the whole comparison ($w.steady; Arron, 2026-12-30).
       $i.reason = "Fails now and then with or without this patch: $rates. $checked"
       if (($i.status -eq 'unsteady' -or $w.steady) -and -not $i.listed -and ($i.legacy -or @($i.signatures | Where-Object { $_ }).Count) -and -not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures + $off.signatures }).Count) { $i.status = 'flaky in Chromium' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision
