@@ -5,12 +5,13 @@
     "date": "2026-12-26T04:22:34-08:00"
   },
   "build": {
-    "state": "ok",
-    "finished": "2026-12-30T07:32:31.1631561Z",
-    "note": "",
+    "state": "running",
+    "finished": null,
+    "note": "Building 68 patches together on Chromium 37b5b9c89f, started 2026-12-30 23:01:48Z",
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "last": "2026-12-30T07:32:31.1631561Z",
-    "minutes": 332.0
+    "problems": "tooltip-template: its new version doesn't apply, so the published one was built",
+    "started": "2026-12-30T23:01:48.0561701Z"
   },
   "stack": {
     "state": "ok",
