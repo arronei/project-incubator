@@ -87,6 +87,8 @@ repeats = {"flaky-out/progress.log": (D + "10:30:05 starting repeat-flaky.ps1\n"
                                     "200 runs each way, 56 min; still open: 3\n", D + "11:26:00")}
 r = look(D + "11:30:00", {**files, **repeats})
 check("repeats: both bars", (bar(r["part"]), bar(r["progress"])), ((200, 300, "runs each way at most"), (3, 5, "steps")))
+earlier = {"full-20260309-180003.log": ("=== full build 2026-03-09T18:00:04\n=== done 2026-03-09T18:03:05\n", "2026-03-09T18:03:05")}
+check("repeats: the same after a full build", bar(look(D + "11:30:00", {**files, **repeats, **earlier})["progress"]), (3, 5, "steps"))
 check("repeats: what is open", (r["headline"], r["note"]), ("Repeat a test", "3 of 7 results still unclear"))
 
 # ---- what a computer that sends its results says about a step
@@ -189,8 +191,8 @@ check("nightly repeats: the end, and no lost step", (r["state"], r["note"]), ("i
 # ---- the nightly schedule
 for line, want in [("Paused in nightly.local.json.", (["Nightly runs are paused"], [])),
                    ("Waiting: a build or test is running (siso 12).", (["The nightly run, as soon as the present work ends"], [])),
-                   ("Ended: failed.", (["The nightly run once more, within 30 minutes"], [])),
-                   ("Not started: this computer's copy has commits that aren't on GitHub.", (["Nightly run at 6:00 PM"], ["The nightly run didn't start: this computer's copy has commits that aren't on GitHub."]))]:
+                   ("Ended: failed.", (["The nightly run once more, within 30 minutes"], ["The last nightly run failed."])),
+                   ("Not started: this computer's copy has commits that aren't on GitHub.", (["The nightly run, within 30 minutes"], ["The nightly run didn't start: this computer's copy has commits that aren't on GitHub."]))]:
     r = look(D + "20:10:00", {"nightly.log": (f"{D}17:30:01 Not time yet; the next start is at 18:00.\n{D}20:00:01 {line}\n", D + "20:00:01")})
     check("schedule: " + line, (r["next"], r["warnings"]), want)
 for full, want in [("2026-03-05T02:00:00.1234567Z", "Nightly run at 6:00 PM"), ("2026-03-04T03:00:00.1234567Z", "Weekly run on a new Chromium, with every check, at 6:00 PM")]:
@@ -205,6 +207,59 @@ with tempfile.TemporaryDirectory() as folder:
         NOW[0] = R.when(D + "09:00:00") + minute * 60
         warned.append(bool(n.read()["warnings"]))
     check("schedule: a warning only after this computer was on for a while", (warned[30], warned[60]), (False, True))
+
+# A look while the repeats go on, and a start that the computer missed.
+after["nightly.log"] = (said + f"{D}22:00:01 The nightly run is going.\n", D + "22:00:01")
+r = look(D + "22:05:00", after)
+check("nightly repeats: still going after the next look", (r["state"], r["headline"]), ("working", "Repeating unsteady tests"))
+after["nightly.log"] = (said + "2026-03-11T08:00:10 The repeats ended.\n", "2026-03-11T08:00:10")
+after["repeat-20260310-212905.log"] = ("5 unsteady results to check, in 2 patches, on Chromium 0\nStopped at 07:58, before 08:00: 3 not settled yet (x)\n", "2026-03-11T07:58:00")
+check("nightly repeats: out of time", look("2026-03-11T08:10:00", after)["note"], "Last job: Repeating unsteady tests. Its time was up with 3 results not settled yet.")
+r = look(D + "20:05:00", {"nightly.log": (f"{D}09:00:01 Tonight's run: finished.\n", D + "09:00:01")})
+check("schedule: a missed start", r["next"], ["The nightly run, within 30 minutes"])
+
+# ---- cases from the independent review of 2026-12-30
+bad_a = LISTED + publish("full-a", 1, "21:20:00", ("works        False  5/9 proposal tests; web_tests: All 2 tests ran as expected.",)) + publish("full-b", 2, "21:20:05") + f"=== done {D}21:20:20\n"
+rest = f"=== full build {D}21:30:00\n=== going on with the run of x\n=== stack 12 patches on 0123456789 (attempt 1) {D}21:30:10\n"
+state_file = lambda **more: ({"started": "2026-03-11T01:00:04Z", "daily": True, "plan": [{"names": ["full-a", "full-b"], "own": False, "done": True}, {"names": own, "own": True, "done": True}], **more}, D + "21:40:00")
+both = {"full-20260310-180003.log": (bad_a, D + "21:20:20"), "run-state.json": state_file()}
+r = look(D + "22:00:00", {**both, "full-20260310-213000.log": (rest + f"=== fast pass: 10 patches {D}21:30:20\nproposal tests own-a {D}21:30:20\n=== done {D}21:39:00\n=== done {D}21:40:00\n", D + "21:40:00")})
+check("going on: the first part's failures count", (r["failures"][0]["name"], r["note"]), ("full-a", "2 had every check, 10 only their own tests. 1 patch needs a look."))
+r = look(D + "21:30:15", {**both, "full-20260310-213000.log": (rest, D + "21:30:10")})
+check("going on: the builds are done", [s["state"] for s in r["steps"][:2]], ["done", "done"])
+r = look(D + "18:32:00", files(START + f"patch full-a doesn't apply: x\n=== problem: full-a: its new version doesn't apply, so the published one was built\n", "18:31:00"))
+check("only a new version was left out", [f["note"] for f in r["failures"]], ["Its new version doesn't apply, so the published one was built."])
+said = f"{D}18:00:03 Starting the nightly run. Its log: D:\\x\\{LOG}\n{D}18:40:00 Ended: failed.\n"
+r = look(D + "18:41:00", files(START, "18:39:00", **{"nightly.log": (said, D + "18:40:00"), "nightly.json": ({"failures": 2}, D + "18:40:00")}))
+check("nightly.ps1 saw it fail", (r["state"], r["next"]), ("failed", ["Nightly run at 6:00 PM"]))
+r = look(D + "22:00:00", files(END, "21:29:00", **{"run-state.json": state_file(asan=False)}))
+check("no memory build", (r["steps"][2]["label"], r["note"][:35]), ("Batch 1: 2 patches, every check but memory", "2 had every check but memory, 10 on"))
+r = look(D + "22:00:00", files(END.replace("=== fast pass: 2 patches", "=== skipped (replacement on next-build): full-a\n=== fast pass: 1 patches"), "21:29:00", **{"run-state.json": state_file(daily=False)}))
+check("skipped patches aren't counted", r["note"][:12], "1 had every ")
+r = look(D + "20:00:30", files(ASAN + f"=== fast pass: 2 patches {D}20:00:00\n", "20:00:00", **{"run-state.json": ({"started": "2026-03-11T01:00:04Z", "plan": [{"names": ["full-a", "full-b"], "own": False, "done": False}, {}]}, D + "20:00:00")}))
+check("a batch that hasn't named a patch yet", r["headline"], "Testing 12 patches, batch 1 of 1")
+look(D + "18:32:00", {LOG: (START + "=== fast pass: 2 patches 2026-03-1", D + "18:31:00"), "run-state.json": ({"started": "x", "plan": 3}, D + "18:31:00"), "last-runs.json": ({"full": 3}, D + "18:31:00"),
+                      "nightly.log": (f"{D}17:30:01 Not time yet; the next start is at 18:00.\n", D + "17:30:01")})
+
+
+def chain(plan, log, at="10:59:00"):
+    lines = "".join(f"STEP {name} {kind} 2026-03-10T17:{minute:02}:00Z\n" for name, kind, minute in log)
+    r = look(D + at, {"steps.log": (lines, D + "10:30:00"), "steps-plan.txt": ("".join(f"{n} = {n.upper()}\n" for n in plan), D + "09:00:00")})
+    return r["state"], r.get("headline"), [(s["label"], s["state"]) for s in r.get("steps", [])]
+
+
+END0 = "END rc=0"
+check("a step planned twice, first time", chain("xaba", [("x", "START", 0), ("x", END0, 1), ("a", "START", 2)]), ("working", "A", [("X", "done"), ("A", "now"), ("B", "todo"), ("A", "todo")]))
+check("the first step planned twice, second time", chain("aba", [("a", "START", 0), ("a", END0, 1), ("b", "START", 2), ("b", END0, 3), ("a", "START", 4)]), ("working", "A", [("A", "done"), ("B", "done"), ("A", "now")]))
+check("a running step that isn't in the plan", chain("ab", [("z", "START", 0)]), ("working", "z", [("z", "now"), ("A", "todo"), ("B", "todo")]))
+check("a step that never wrote its end", chain("ab", [("a", "START", 0), ("b", "START", 5), ("b", END0, 9)]), ("idle", "Nothing running", []))
+build = {"build-full.log": ("== 2026-03-10T17:00:00Z build-full 0123456789, 30 patches\nPATCHES APPLIED: 30 of 30\nBUILD START 2026-03-10T17:01:00Z\n[20000/50000] 30m1.00s S CXX x\n", D + "10:31:00"),
+         "steps.log": ("STEP a START 2026-03-10T17:20:00Z\n", D + "10:20:00"), "steps-plan.txt": ("a = A\n", D + "09:00:00")}
+r = look(D + "10:31:10", build)
+check("a build that began before the step", (r["headline"], bar(r["part"])), ("A", (20000, 50000, "build steps")))
+R.running = lambda: True
+old_log = {"results/pt/one.txt": ("FILES 10\n" + "ok   a.html   3/3\n" * 3, D + "10:18:00"), "steps.log": ("STEP a START 2026-03-10T17:20:00Z\n", D + "10:20:00"), "steps-plan.txt": ("a = A\n", D + "09:00:00")}
+check("a test log from before the step isn't the step's", look(D + "10:21:00", old_log)["part"], None)
 
 # ---- speed checks and patches built by themselves
 speed = {f"incubator-perf-my-patch-blink_perf.dom-{on}-{n}-77.log": ("x", D + at) for on, n, at in [("False", 1, "10:07:00"), ("True", 1, "10:15:00"), ("False", 2, "10:20:00")]}
