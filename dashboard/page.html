@@ -228,6 +228,25 @@
     return box;
   }
 
+  // What a computer that was turned off left behind.
+  function left(c) {
+    const steps = c.steps || [], begun = steps.filter(s => s.start), working = c.state === "working";
+    const now = steps.filter(s => s.state === "now"), last = begun.at(-1);
+    const todo = steps.slice(steps.lastIndexOf(last) + 1).filter(s => s.state === "todo");   // one before the last that ran was left out
+    const names = some => some.map(s => s.label).join("; ");
+    const say = c.state === "failed" ? `Its last work failed: ${c.headline}.`
+      : !working ? "Its work was done."
+      : now.length ? `It was still working: ${names(now)}.`
+      : !steps.length ? `It was still working: ${c.headline}.`
+      : todo.length ? "It was turned off between two steps."
+      : last?.state === "failed" ? `Its last step stopped with an error: ${last.label}.` : "Its work was done.";
+    const out = [el("p", working && (now.length || !steps.length || todo.length) || /failed|error/.test(say) ? "is-warn" : "", say)];
+    if (working && todo.length) out.push(el("p", "soft", `Not begun: ${names(todo)}.`));
+    out.push(...list("To look at", "fails", (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)))));
+    if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
+    return out;
+  }
+
   function computer(c) {
     const [tone, word, edge] = status(c), live = !["Off", "Not reporting", "Not set up yet"].includes(word);
     const dot = el("i", "", word === "Failed" ? "✗" : "●");
@@ -246,7 +265,8 @@
     } else {
       box.append(el("p", "headline", word === "Off" ? `Turned off at ${at(c.off)}` : `Last heard from at ${at(c.received)}`));
       if (word !== "Off") box.append(el("p", "soft", "It may be off, asleep or offline."));
-      if (c.headline) box.append(fold("before", "What it was doing then", el("p", "", c.headline),
+      else if (c.received) box.append(...left(c));
+      if (c.headline && word !== "Off") box.append(fold("before", "What it was doing then", el("p", "", c.headline),
         c.progress ? el("p", "soft", `${c.progress.done.toLocaleString("en-US")} of ${c.progress.total.toLocaleString("en-US")} ${c.progress.unit}`) : null));
       box.append(cost(c.cost, false) ?? "");
     }

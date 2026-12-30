@@ -254,6 +254,9 @@ check("a step planned twice, first time", chain("xaba", [("x", "START", 0), ("x"
 check("the first step planned twice, second time", chain("aba", [("a", "START", 0), ("a", END0, 1), ("b", "START", 2), ("b", END0, 3), ("a", "START", 4)]), ("working", "A", [("A", "done"), ("B", "done"), ("A", "now")]))
 check("a running step that isn't in the plan", chain("ab", [("z", "START", 0)]), ("working", "z", [("z", "now"), ("A", "todo"), ("B", "todo")]))
 check("a step that never wrote its end", chain("ab", [("a", "START", 0), ("b", "START", 5), ("b", END0, 9)]), ("idle", "Nothing running", []))
+two = [("b", "START", 0), ("m", "START", 0), ("b", END0, 2), ("o", "START", 2)]
+check("two at a time", chain("bmo", two)[2], [("B", "done"), ("M", "now"), ("O", "now")])
+check("two at a time, later", chain("bmxo", [("x", "START", 0)] + [(a, b, c + 1) for a, b, c in two] + [("m", END0, 9)])[2][-3:], [("B", "done"), ("M", "done"), ("O", "now")])
 build = {"build-full.log": ("== 2026-03-10T17:00:00Z build-full 0123456789, 30 patches\nPATCHES APPLIED: 30 of 30\nBUILD START 2026-03-10T17:01:00Z\n[20000/50000] 30m1.00s S CXX x\n", D + "10:31:00"),
          "steps.log": ("STEP a START 2026-03-10T17:20:00Z\n", D + "10:20:00"), "steps-plan.txt": ("a = A\n", D + "09:00:00")}
 r = look(D + "10:31:10", build)

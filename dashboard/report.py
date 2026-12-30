@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.5"
+VERSION = "2026-12-30.6"
 
 WINDOWS = os.name == "nt"
 
@@ -377,24 +377,31 @@ class Chain:
                 found = found[i:]
                 break
         # Each start is the next step of that name in the plan. One that isn't planned, or not so often, comes after the
-        # step before it. The steps come one after the other, so a start also ends a step that didn't write its end.
+        # step before it. The steps come one after the other, so a start also ends a step that didn't write its end, unless
+        # the script runs two at a time: then it started both within a minute, or the step's end comes later.
         steps = [{"name": name, "label": label, "state": "todo", **({"said": int(m[1]) * 60} if m else {})} for (name, label), m in zip(plan, said)]
-        labels, place, now = dict(plan), -1, None
-        for name, kind, rest, at in found:
+        labels, place, going = dict(plan), -1, []
+        for k, (name, kind, rest, at) in enumerate(found):
             if kind == "START":
-                if now:
-                    now.update(state="stopped", end=at, note="never wrote its end")
+                for x in going[:]:
+                    beside = any(f[:2] == (x["name"], "END") for f in found[k:]) or name != x["name"] and (
+                        at - x["start"] <= 60 or any(y is not x and y.get("start") and abs(y["start"] - x["start"]) <= 60 and (y["end"] or at) > x["start"] for y in steps))
+                    again = next((f[1] for f in found[k:] if f[0] == x["name"]), "END") == "START"   # it began again without an end
+                    if again or not beside:
+                        x.update(state="stopped", end=at, note="never wrote its end")
+                        going.remove(x)
                 i = next((i for i in range(place + 1, len(steps)) if steps[i]["name"] == name and steps[i]["state"] == "todo"), None)
                 if i is None:
                     i = place + 1
                     steps.insert(i, {"name": name, "label": labels.get(name, name)})
-                place, now = i, steps[i]
-                now.update(state="now", start=at, end=None)
-            elif now and now["name"] == name:
+                place = i
+                steps[i].update(state="now", start=at, end=None)
+                going.append(steps[i])
+            elif now := next((x for x in going if x["name"] == name), None):
                 # The exit code only says whether the step ran to its end, not whether its tests passed.
                 state = "stopped" if "stopped" in rest else "failed" if re.search(r"rc=[1-9]", rest) else "done"
                 now.update(state=state, end=at, note={"stopped": "stopped before its end", "failed": "stopped with an error"}.get(state, ""))
-                now = None
+                going.remove(now)
         # What the plan has before the last step that began, and didn't run, was left out or is from an earlier run.
         steps = [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
         # Earlier times say nothing when one name stands for different work, nor for a build, which takes from seconds to hours.
