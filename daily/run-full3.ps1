@@ -159,7 +159,7 @@ try {
         & $python "$inc/tools/stack-tree.py" switch; if ($LASTEXITCODE) { throw 'the checkout has uncommitted changes' }
         Sync-Dependencies
         & "$inc/daily/move-locked.ps1" -Out out/Asan
-        $code = Invoke-Limited autoninja @('-C', 'out/Asan', 'content_shell', '-j', '16') "$tmp/plain-build.log" ([double]($env:INCUBATOR_PLAIN_MINUTES ?? 360))
+        $code = Invoke-Limited ($IsWindows ? 'autoninja.bat' : 'autoninja') @('-C', 'out/Asan', 'content_shell', '-j', '16') "$tmp/plain-build.log" ([double]($env:INCUBATOR_PLAIN_MINUTES ?? 360))
         if ($code) { Get-Content "$tmp/plain-build.log" -Tail 5; throw "the build $(if ($code -eq 'stopped') { 'took too long' } else { 'failed' })" }
         & $python "$inc/tools/get-plain-shell.py" --chromium $src --base $rev --name PlainAsanOwn --keep-built; if ($LASTEXITCODE) { throw "it couldn't be copied" }
         $plain.done = $true; Save-State $lastFile $last
