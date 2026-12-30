@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T16:21:37Z",
+  "updated": "2026-12-30T17:21:28Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -107,8 +107,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "289 tests ran as expected, 3 didn't: 2 of them also fail without the feature. New failures: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+          "ok": true,
+          "detail": "289 tests ran as expected, 3 didn't: 2 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null
         }
       },
@@ -248,8 +248,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "511 tests ran as expected, 29 didn't: 28 of them also fail without the feature. New failures: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+          "ok": true,
+          "detail": "511 tests ran as expected, 29 didn't: 28 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null
         }
       },
@@ -8736,8 +8736,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "420 tests ran as expected, 7 didn't: 6 of them also fail without the feature. New failures: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+          "ok": true,
+          "detail": "420 tests ran as expected, 7 didn't: 6 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null
         },
         "review": {
@@ -8966,8 +8966,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "262 tests ran as expected, 3 didn't: 2 of them also fail without the feature. New failures: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+          "ok": true,
+          "detail": "262 tests ran as expected, 3 didn't: 2 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null
         },
         "performance": {
@@ -9345,8 +9345,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "424 tests ran as expected, 22 didn't: 21 of them also fail without the feature. Unsteady: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html.",
+          "ok": true,
+          "detail": "424 tests ran as expected, 22 didn't: 21 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null
         }
       },

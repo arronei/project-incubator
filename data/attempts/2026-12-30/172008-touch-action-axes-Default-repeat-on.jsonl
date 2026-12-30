@@ -1,0 +1,2 @@
+{"time":"2026-12-30T17:20:08Z","platform":"windows","at_once":15,"first_try_passes":0,"build":"Default","feature":"on","label":"touch-action-axes-Default-repeat-on","patch_version":"94bbf72d1884cf4f","proposal":"touch-action-axes","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/pointerevents/pointerevent_boundary_events_on_image_map.html","runs":25,"failed":3,"seconds":4.6,"failures":["FAIL: text diff"]}

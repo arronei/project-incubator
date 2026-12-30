@@ -1,0 +1,2 @@
+{"time":"2026-12-30T17:17:30Z","platform":"windows","at_once":14,"first_try_passes":0,"build":"plain","feature":"plain","label":"link-delegation-Plain-repeat-plain","patch_version":"4f939311df16b629","proposal":"link-delegation","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/events/middleClickAutoscroll-latching.html","runs":25,"failed":11,"seconds":7.64,"failures":["TIMEOUT: test timed out"]}

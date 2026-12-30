@@ -1,0 +1,2 @@
+{"time":"2026-12-30T17:36:14Z","platform":"windows","at_once":14,"first_try_passes":0,"build":"Default","feature":"off","label":"outline-radius-Default-repeat-off","patch_version":"e9919128042cc7cf","proposal":"outline-radius","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/borders/table-borders.html","runs":25,"failed":0,"seconds":2.96,"failures":[]}

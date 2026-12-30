@@ -1,0 +1,3 @@
+{"time":"2026-12-30T17:09:05Z","platform":"windows","at_once":23,"first_try_passes":0,"build":"Default","feature":"on","label":"highlight-attribute-Default-repeat-on","patch_version":"9176da4413ee04fd","proposal":"highlight-attribute","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html","runs":25,"failed":0,"seconds":4.16,"failures":[]}
+{"test":"external/wpt/html/dom/render-blocking/tentative/module-stylesheet-link-error-blocks-until-response.html","runs":25,"failed":23,"seconds":3.57,"failures":["FAIL: asserts failed"]}

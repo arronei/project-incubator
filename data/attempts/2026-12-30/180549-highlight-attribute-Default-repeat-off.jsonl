@@ -1,0 +1,2 @@
+{"time":"2026-12-30T18:05:49Z","platform":"windows","at_once":19,"first_try_passes":0,"build":"Default","feature":"off","label":"highlight-attribute-Default-repeat-off","patch_version":"9176da4413ee04fd","proposal":"highlight-attribute","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html","runs":25,"failed":1,"seconds":3.3,"failures":["FAIL: reference mismatch"]}

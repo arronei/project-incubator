@@ -1,0 +1,2 @@
+{"time":"2026-12-30T17:27:49Z","platform":"windows","at_once":20,"first_try_passes":0,"build":"plain","feature":"plain","label":"link-delegation-Plain-repeat-plain","patch_version":"4f939311df16b629","proposal":"link-delegation","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/events/middleClickAutoscroll-latching.html","runs":25,"failed":10,"seconds":6.69,"failures":["TIMEOUT: test timed out","FAIL: harness_status.status = # , harness_status.message = Uncaught Error: assert_not_equals: got disallowed value #"]}
