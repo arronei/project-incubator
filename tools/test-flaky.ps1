@@ -198,6 +198,9 @@ $scenario = @{
   "$w/listed-ok.html" = @{ expected = 'FAIL PASS'; on = 'FAIL PASS'; off = 'PASS' }
   "$w/listed-broken.html" = @{ expected = 'FAIL PASS'; on = 'FAIL'; off = 'FAIL PASS' }
   "$w/listed-chance.html" = @{ expected = 'FAIL PASS'; on = 'FAIL FAIL FAIL FAIL FAIL ' + $often; off = "PASS $often"; plain = $often }   # five of five by chance
+  "$w/listed-leak.html" = @{ expected = 'FAIL PASS'; on = 'LEAK'; off = 'LEAK'; plain = 'LEAK' }         # leaks in plain Chromium too
+  "$w/listed-leak-patch.html" = @{ expected = 'FAIL'; on = 'LEAK'; off = 'FAIL' }                        # leaks only with the patch
+  "$w/listed-leak-later.html" = @{ expected = 'FAIL PASS'; on = 'FAIL LEAK PASS'; off = 'FAIL PASS' }    # not in the first run
   "$w/listed-fails.html" = @{ expected = 'FAIL PASS'; on = 'FAIL'; off = 'FAIL' }
   "$w/expected-fail.html" = @{ expected = 'FAIL'; on = 'FAIL' }
 }
@@ -229,6 +232,7 @@ foreach ($g in 'regressions', 'memory') {
   Check "$g listed, passes sometimes" (Status $r 'listed-ok') 'expected failure'
   Check "$g listed, broken by the patch" (Status $r 'listed-broken') 'unsteady'
   Check "$g listed, fails either way" (Status $r 'listed-fails') 'expected failure'
+  Check "$g listed, leaks" (('listed-leak', 'listed-leak-patch', 'listed-leak-later' | ForEach-Object { Status $r $_ }) -join ', ') 'failed, failed, failed'
   Check "$g expected failure" (Status $r 'expected-fail') 'expected failure'
   Check "$g pass" (Status $r 'pass') 'passed'
 }
@@ -296,6 +300,7 @@ Check 'repeat: a leak that Chromium has too says so' ($leaks.'leak-chromium'.rea
 Check 'repeat: other leaks say why they count' "$($leaks.'leak-here'.reason -match 'don''t clearly show it: it failed in 0 of 100') $($leaks.'leak-unread'.reason -match 'couldn''t be read') $($leaks.'leak-unread'.recheck) $($leaks.'leak-here'.recheck) $($leaks.'leak-patch'.reason -match "own leak tests")" 'True True True False False'
 Check 'repeat: a leak in plain Chromium says so' "$($leaks.'leak-plain'.reason -match '^Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium\. Checked') $($leaks.'leak-larger'.reason -match 'of 1000 runs .*Plain Chromium leaks too, but not shown to be as often and as much')" 'True True'
 Check 'repeat: a leak that was larger in the checks counts' "$(Status $after.gates.memory 'leak-grew') $($leaks.'leak-grew'.reason -match 'The checks found more left in memory')" 'failed True'
+foreach ($g in 'memory', 'regressions') { Check "repeat: listed leaks, $g" (('listed-leak', 'listed-leak-patch', 'listed-leak-later' | ForEach-Object { Status $after.gates.$g $_ }) -join ', ') 'known failure, failed, failed' }
 Check 'repeat: own leak never excused' (Status $after.gates.works 'leak-chromium-own') 'failed'
 $i = $after.gates.regressions.items | Where-Object { $_.test -like '*/close.html' }
 Check 'repeat: 1,000 runs settle what 300 can''t' "$($i.status) $($i.reason -match '^Fails now and then with or without this patch: 4\d\d of 1000 runs with the feature on, 4\d\d of 1000 with it off, 4\d\d of 1000 in plain Chromium')" 'flaky in Chromium True'
@@ -313,8 +318,8 @@ Check 'repeat: gate' $after.gates.regressions.ok $false
 Check 'repeat: detail' ($after.gates.regressions.detail -match '4 are flaky in Chromium with or without the patch') $true
 Check 'suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
 $list = @(Read-Confirmed "$copy/config/flaky-confirmed.json")
-Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'close.html Default True, crash-chromium.html Default True, flaky-both.html Default True, leak-chromium.html Asan True, leak-chromium.html Default True, leak-grew.html Asan True, leak-grew.html Default True, leak-plain.html Asan True, leak-plain.html Default True, listed-chance.html Default True, often-both.html Default True'
-Check 'confirmed list: leaks have amounts' (@($list | Where-Object { $_.signatures -match '^LEAK' } | ForEach-Object { $_.leaked.numberOfLiveNodes }) -join ' ') '5 5 5 5 5 5'
+Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'close.html Default True, crash-chromium.html Default True, flaky-both.html Default True, leak-chromium.html Asan True, leak-chromium.html Default True, leak-grew.html Asan True, leak-grew.html Default True, leak-plain.html Asan True, leak-plain.html Default True, listed-chance.html Default True, listed-leak.html Asan True, listed-leak.html Default True, often-both.html Default True'
+Check 'confirmed list: leaks have amounts' (@($list | Where-Object { $_.signatures -match '^LEAK' } | ForEach-Object { $_.leaked.numberOfLiveNodes }) -join ' ') '5 5 5 5 5 5 5 5'
 Check 'page after repeat' ((Get-Content "$dir/RESULTS.md" -Raw) -match 'flaky-both\.html`: \*\*flaky in Chromium\*\* \(FAIL PASS\)\. Fails now and then with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off, \d+ of \d+ in plain Chromium\. Checked') $true
 
 # Judged again from the records, without new runs. An older verdict is put back; a test that really is less steady stays so.
