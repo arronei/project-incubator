@@ -108,6 +108,7 @@ function Night([int]$n, [string]$time = '18:00', [string[]]$more = @()) {
   $log = Get-ChildItem "$d/.tmp/full-*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1; $script:log = if ($log) { Get-Content $log -Raw }
   if ($out -match 'Exception|ParserError') { $script:bad++; "FAIL  an error in nightly.ps1: $out" }
 }
+function Read-Night { Get-Content "$d/.tmp/nightly.json" -Raw | ConvertFrom-Json }
 # As if the last weekly run was that night: a run writes down the real time.
 function Set-Full([int]$n) {
   $l = Get-Content "$d/.tmp/last-runs.json" -Raw | ConvertFrom-Json -AsHashtable
@@ -129,6 +130,21 @@ try {
   Check 'once a night' "$said|$builds" "Tonight's run: finished.|"
   Night 1
   Check 'nothing changed: nothing built' "$said|$builds|$tests|$($b.state)|$($b.note)" 'Ended: finished.|||skipped|Nothing to build: no patch or test changed since the last run'
+
+  # The unsteady tests after a run that finished, with stand-ins for the download and the repeats.
+  Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }'
+  Text "$inc/tools/get-plain-shell.py" "import os, sys`nprint(*sys.argv[1:], file=open('$d/plain.txt', 'a')); sys.exit('--asan' in sys.argv and os.path.exists('$d/no-asan'))`n"
+  Text "$inc/daily/repeat-flaky.ps1" "param(`$Chromium, `$Base, [datetime]`$Until, `$PlainTarget, `$PlainAsanTarget) `"`$(`$Until.ToString('s')) `$PlainTarget `$PlainAsanTarget`" | Set-Content '$d/repeat.txt'; if (Test-Path '$d/no-repeat') { throw 'x' }`n"
+  git -C $inc add -A; git -C $inc commit -q -m stand-ins; git -C $inc push -q; Night 1 '18:30'
+  Check 'repeats: not without a run' "$said $(Test-Path "$d/repeat.txt")" "Tonight's run: finished. False"
+  foreach ($case in @('', 'The repeats ended.', 'Plain PlainAsan'), @('no-asan', 'The repeats ended.', 'Plain '), @('no-repeat', 'The repeats stopped with an error.', 'Plain PlainAsan')) {
+    if ($case[0]) { Set-Content "$d/$($case[0])" 1 }
+    Remove-Item "$d/.tmp/nightly.json"; Night 1
+    Check "repeats: $($case[0] ? $case[0] : 'both plain builds')" "$said|$((Get-Content "$d/repeat.txt") -join '')|$((Read-Night).outcome)" "$($case[1])|$($day.AddDays(2).ToString('yyyy-MM-dd'))T08:00:00 $($case[2])|finished"
+    if ($case[0]) { Remove-Item "$d/$($case[0])" }
+  }
+  Check 'repeats: fetched only when needed' "$(@(Get-Content "$d/plain.txt" | Where-Object { $_ -match "--base $base --keep --name Plain(Asan --asan)?`$" }).Count)" 6
+  Remove-Item "$inc/daily/nightly.local.json"
 
   Push-Patch two (Code two v2) next-build
   Night 2 '22:00'

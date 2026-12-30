@@ -11,6 +11,8 @@
     commits that aren't pushed, or another branch than main. It looks again the next time;
   - starts tonight's run (run-full3.ps1 -Nightly): once a week on a new Chromium with every check, otherwise with -Daily;
   - goes on with a run that the computer cut off, or tries once more after one that failed.
+  - after a run that finished, with "repeat_unsteady" set: repeats the unsteady tests (repeat-flaky.ps1), also in Google's builds of
+    plain Chromium, which it fetches when there's a new Chromium. It ends before "repeat_until"; the next night does what's left.
   A run has two tries. After the second the health page says what's wrong, and the next night starts a new one.
 
   Settings are in nightly.local.json beside this file, which git ignores. All are optional:
@@ -18,6 +20,8 @@
       "start": "18:00",          this computer's own time
       "window_hours": 10,        a missed start still happens this long after it
       "new_chromium_days": 7,    nights from one new Chromium to the next
+      "repeat_unsteady": false,  true: repeat the unsteady tests after a run that finished
+      "repeat_until": "08:00",   and be done by then
       "paused": false }          true: start nothing
 .EXAMPLE
   pwsh daily/nightly.ps1 -Plan    # says what it would do now
@@ -55,6 +59,22 @@ function Write-Obstacle([string]$why) {
     Set-BuildStatus $copy @{ state = 'failed'; started = $null; finished = $null; minutes = $null; note = "The nightly run didn't start: $why" } -Message 'Nightly run held'
     git -C $copy fetch -q; -not [int](git -C $copy rev-list --count origin/main..HEAD)
   } finally { Remove-Item -Recurse -Force $copy -ErrorAction Ignore }
+}
+function Repeat-Unsteady {
+  $src = $env:INCUBATOR_CHROMIUM ?? (Join-Path $root 'chromium' 'src'); $base = (Read-State "$tmp/last-runs.json").latest.revision
+  if (-not $base) { throw 'the last run didn''t write down its Chromium' }
+  $until = $At.Date + [timespan]::Parse(($set.repeat_until ?? '08:00'), [cultureinfo]::InvariantCulture); if ($until -le $At) { $until = $until.AddDays(1) }
+  $log = Join-Path $tmp "repeat-$(Get-Date -Format yyyyMMdd-HHmmss).log"
+  $options = @('-Chromium', $src, '-Base', $base, '-Until', $until.ToString('s'))
+  # Without one of them, its tests are still repeated in our builds, and keep counting until it's there.
+  foreach ($plain in @('-PlainTarget', 'Plain'), @('-PlainAsanTarget', 'PlainAsan', '--asan')) {
+    $python = if ($IsWindows) { 'python' } else { 'python3' }
+    & $python "$inc/tools/get-plain-shell.py" --chromium $src --base $base --keep --name $plain[1] @($plain | Select-Object -Skip 2) *>> $log
+    if ($LASTEXITCODE) { Say "Plain Chromium couldn't be fetched for out/$($plain[1]): see $log" } else { $options += $plain[0..1] }
+  }
+  Say "Repeating the unsteady tests until $($until.ToString('HH:mm')) at most. Its log: $log"
+  pwsh -NoProfile -File "$inc/daily/repeat-flaky.ps1" @options *>> $log
+  Say $(if ($LASTEXITCODE) { 'The repeats stopped with an error.' } else { 'The repeats ended.' })
 }
 $repoName = 'web-platform-incubator'; $heldFile = "$tmp/nightly-held.json"
 
@@ -133,6 +153,8 @@ try {
     if ($status.build.state -ne 'failed') { Set-BuildStatus $inc @{ state = 'failed'; finished = $null; minutes = $null; note = 'The nightly run stopped twice before it finished' } -Message 'Nightly run stopped' }
   }
   Say "Ended: $($state.outcome)."
+  # The night's results are published by now, so nothing that goes wrong here can spoil them.
+  if (-not $code -and $set.repeat_unsteady) { try { Repeat-Unsteady } catch { Say "The unsteady tests couldn't be repeated: $_" } }
   # Logs of the last month are enough.
-  Get-ChildItem $tmp -Filter 'full-*.log' | Where-Object { $_.Name -match '^full-\d{8}-\d{6}\.log$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item
+  Get-ChildItem $tmp -Filter '*.log' | Where-Object { $_.Name -match '^(full|repeat)-\d{8}-\d{6}\.log$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item
 } finally { $lock.Dispose() }
