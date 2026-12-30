@@ -274,6 +274,15 @@ function Test-SameFailure($a, $b) {
 # Both reruns must allow 3 retries, so that "failed" means it failed four times out of four.
 function Test-LeakOnly($Signatures) { $s = @($Signatures | Where-Object { $_ }); $s.Count -gt 0 -and -not @($s -notmatch '^LEAK\b').Count }
 function Test-Crash($Signatures) { [bool]@($Signatures | Where-Object { $_ -match '^(CRASH|LEAK)\b' }).Count }
+# Whether a Chromium test that failed on every try may still go through repeat-flaky.ps1's comparison, like an unsteady one: a
+# test that fails 78% of the time fails four times out of four in one run of three. Failing here is no evidence of flakiness,
+# so it counts unless the whole comparison shows it. Never a crash or a leak, a test whose expected file patches edit, or
+# one whose output with every feature off names what a patch adds.
+function Test-CanRepeat($Item, [string]$Proposal) {
+  $s = @($Item.signatures | Where-Object { $_ })
+  $Item.status -eq 'failed' -and $s.Count -and -not (Test-Crash $s) -and -not $Item.crashed_once -and -not $Item.features -and
+    -not $Item.caused_by -and -not $Item.listed -and -not $Item.repeated -and $Item.test -notlike "wpt_internal/$Proposal/*"
+}
 # $OnDir and $OwnDir (test -> folder): the layout-test-results of the first run and of the Own reruns, and $OffDir of the Off rerun, to name the patches whose names are missing from an expected file,
 # or whose code runs with its feature off. $Proposal is the patch whose items these are.
 function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDir = @{}, [string]$OffDir, [string]$Proposal) {

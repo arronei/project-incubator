@@ -10,6 +10,8 @@
   With -PlainTarget (a folder under out\ with a content_shell of the same Chromium without patches, built here or Google's
   prebuilt one of that commit or a few commits from it), Default tests run there too.
   Proposal tests run only with the feature on.
+  With -PlainTarget, a Chromium test that failed on every try in out\Default is compared in the same way (Test-CanRepeat in
+  flaky.ps1): that can be chance too. It stays failed unless the comparison shows that it's flaky in Chromium.
   A test whose expected file several patches edit can't pass with their features off, or in plain Chromium. Its other side has
   the features on that its results name ("features"), and it's never excused as flaky.
 
@@ -73,10 +75,12 @@ foreach ($repo in $ProposalRepos) {
           $i.status = 'failed'; $i.recheck = $true; $i.legacy = $true
         }
         $again = $Proposal -and $i.status -in 'failed', 'unsteady' -and $i.test -notlike "wpt_internal/$name/*" -and (Test-LeakOnly $i.signatures)
-        if (-not $i.recheck -and -not $again -and $i.status -ne 'unsteady proposal test') { continue }
+        # Only plain Chromium can clear one, so without it the runs would settle nothing.
+        $steady = $PlainTarget -and $gate -eq 'regressions' -and (Test-CanRepeat $i $name)
+        if (-not $i.recheck -and -not $again -and -not $steady -and $i.status -ne 'unsteady proposal test') { continue }
         $found = $true; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
-                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; alone = ''; record = $null; asked = $false })
+                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; steady = $steady; alone = ''; record = $null; asked = $false })
       }
     }
     if ($found) {
@@ -86,7 +90,7 @@ foreach ($repo in $ProposalRepos) {
   }
 }
 if (-not $work.Count) { 'Nothing to check: no unsteady tests in the results for this build.'; return }
-"$($work.Count) unsteady results to check, in $($patches.Count) patches, on Chromium $($revision.Substring(0, 10))"
+"$($work.Count) results to check, in $($patches.Count) patches, on Chromium $($revision.Substring(0, 10))"
 
 Set-ProposalFeatures $Chromium
 $suitesFile = "$Chromium/third_party/blink/web_tests/VirtualTestSuites"
@@ -198,11 +202,12 @@ foreach ($w in $work) {
   $rates = "$($on.failed) of $($on.runs) runs with the feature on, $($off.failed) of $($off.runs) $(if ($i.features) { "with only $($i.features -join ', ') on" } else { 'with it off' })$(if ($plain.runs) { ", $($plain.failed) of $($plain.runs) in plain Chromium" })"
   $checked = "$checkedOn$($w.alone)"
   $i.recheck = $false
+  if ($w.steady) { $i.repeated = $true }   # once for each run of the checks
   switch ($w.verdict) {
     'flaky' {
       # A test that failed every time in the results, but not here, still counts there.
       $i.reason = "Fails now and then with or without this patch: $rates. $checked"
-      if ($i.status -eq 'unsteady' -and -not $i.listed -and ($i.legacy -or @($i.signatures | Where-Object { $_ }).Count) -and -not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures + $off.signatures }).Count) { $i.status = 'flaky in Chromium' }
+      if (($i.status -eq 'unsteady' -or $w.steady) -and -not $i.listed -and ($i.legacy -or @($i.signatures | Where-Object { $_ }).Count) -and -not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures + $off.signatures }).Count) { $i.status = 'flaky in Chromium' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision
         signatures = @($on.signatures + $off.signatures | Select-Object -Unique)
         on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }
@@ -223,7 +228,7 @@ foreach ($w in $work) {
         signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; chromium_leak_tests = $r.leak; chromium_without_leak_check = $r.other
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
-    'less steady' { $i.status = 'less steady'; $i.reason = "Fails more often with this patch, or in a different way: $rates. $checked" }
+    'less steady' { if (-not $w.steady) { $i.status = 'less steady' }; $i.reason = "Fails more often with this patch, or in a different way: $rates. $checked" }
     'crash' {
       $i.status = 'failed'
       $i.reason = "$(if ($on.leaks -eq $on.failed) { 'Leaked memory' } else { 'Crashed or leaked memory' }) when repeated: $rates. $(

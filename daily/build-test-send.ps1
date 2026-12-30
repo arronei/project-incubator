@@ -135,7 +135,7 @@ try {
         $ran = [ordered]@{}
         foreach ($k in @($gates.Keys)) { "{0,-12} {1,-6} {2}" -f $k, $gates[$k].ok, $gates[$k].detail | Out-Host; if ($null -ne $gates[$k].ok) { $ran[$k] = $gates[$k] } }
         $gates | ConvertTo-Json -Depth 8 | Set-Content "$run/$($p.proposal).all.json"
-        if ($plain -and @($ran.Values.items | Where-Object recheck)) { $ran = Repeat-Unsteady $p $r $ran }
+        if ($plain -and @($ran.Values.items | Where-Object { $_.recheck -or (Test-CanRepeat $_ $p.proposal) })) { $ran = Repeat-Unsteady $p $r $ran }
         $ran | ConvertTo-Json -Depth 8 | Set-Content "$run/$($p.proposal).json"
         python3 "$tools/send-results.py" --family $p.family --proposal $p.proposal --gates "$run/$($p.proposal).json" --patch "$run/$($p.file)" `
           --tested $tested[$p.family] --chromium $revision --built-on $Label --ran (Utc) @(if ($DryRun) { '--dry-run' }) | Out-Host

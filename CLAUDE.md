@@ -183,6 +183,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
   10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed). Anything worse is **less steady**, which counts.
+  With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
+  **failed** unless the same comparison shows all of the above.
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.
 - Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run.
