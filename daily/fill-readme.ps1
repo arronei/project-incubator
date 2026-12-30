@@ -147,9 +147,10 @@ $why = [ordered]@{ 'failed' = 'Failed with the patch, and not known to fail with
   'unsteady' = 'Failed, then passed when run again. Not yet compared with the feature off.'
   'less steady' = 'Fails more often with this patch than without it.'; 'unsteady proposal test' = 'This proposal''s own test doesn''t pass every time.'
   'flaky in Chromium' = 'Fails now and then with or without this patch, so it doesn''t count against it.'
+  'fine in the normal build' = 'Sometimes a wrong picture or text here, but not in the normal build, so it doesn''t count.'
   'expected failure' = 'Chromium already expects this test to fail, with or without the patch.'; 'skipped' = 'Not run.'
   'unexpected pass' = 'Passes, though Chromium expects it to fail.'; 'slower' = 'More than 10% slower with the feature on.' }
-$order = [Collections.Generic.List[string]]@('failed', 'less steady', 'unsteady proposal test', 'unsteady', 'slower', 'flaky in Chromium', 'known failure', 'expected failure', 'unexpected pass', 'optional', 'skipped', 'passed')   # worst first
+$order = [Collections.Generic.List[string]]@('failed', 'less steady', 'unsteady proposal test', 'unsteady', 'slower', 'fine in the normal build', 'flaky in Chromium', 'known failure', 'expected failure', 'unexpected pass', 'optional', 'skipped', 'passed')   # worst first
 # Results saved before the flaky test rules (2026-12-25) call every test that passed on a retry flaky.
 foreach ($g in @($results.gates, $results.attempt.gates | Where-Object { $_ } | ForEach-Object { $_.PSObject.Properties.Value })) {
   foreach ($i in $g.items | Where-Object status -eq 'flaky') { $i.status = 'unsteady'; $i.reason = $why['unsteady'] }

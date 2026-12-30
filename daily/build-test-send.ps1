@@ -55,6 +55,7 @@ function Repeat-Unsteady($p, $repo, $ran) {
     & "$PSScriptRoot/repeat-flaky.ps1" -Proposal $p.proposal -Chromium $Chromium -ProposalRepos "$run/repeat/$($p.family)-Additions" -PlainTarget $plain `
       -Base $revision -OutRoot "$run/repeat/out" -ConfirmedList "$run/repeat/flaky-confirmed.json" -ResultsOnly | Out-Host
     $after = (Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable).attempt.gates
+    Reset-MemoryMismatches $after.memory | Out-Null   # decided where they're published, with the regressions check that's there
     $new = [ordered]@{}
     foreach ($k in $ran.Keys) {
       $new[$k] = [ordered]@{}; foreach ($x in $ran[$k].Keys) { $new[$k][$x] = $ran[$k][$x] }

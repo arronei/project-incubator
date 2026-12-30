@@ -6,6 +6,8 @@
 # wasn't published: the run goes in results.json "attempt", shown above the published results, and patch.json is left alone.
 param([Parameter(Mandatory)][string]$PatchDir, [Parameter(Mandatory)]$Gates, [string]$Revision, [string]$Ran = (Get-Date).ToUniversalTime().ToString('o'),
       [switch]$Attempt)
+. "$PSScriptRoot/flaky.ps1"
+$proposal = Split-Path (Split-Path ([IO.Path]::GetFullPath($PatchDir, $PWD.Path).TrimEnd('/', '\'))) -Leaf
 function Save($path, $value) {
   [IO.File]::WriteAllText($path, (($value | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
 }
@@ -25,6 +27,7 @@ if ($Attempt) {
     $version = @($Gates.Values.patch_version | Where-Object { $_ })[0]
     foreach ($g in @($last.gates.Keys)) { if (-not $run.Contains($g) -and $version -and $last.gates[$g].patch_version -eq $version) { $run[$g] = $last.gates[$g] } }
   }
+  Set-MemoryMismatches $run $proposal | Out-Null
   $results.attempt = [ordered]@{ ran = $Ran; chromium_revision = $Revision; gates = $run }
 } else {
   if (-not $results.gates) { $results.gates = [ordered]@{} }
@@ -45,6 +48,8 @@ if ($Attempt) {
     foreach ($k in 'passed', 'total') { if ($null -ne $Gates[$g].$k) { $meta.gates[$g][$k] = $Gates[$g].$k } }
   }
   foreach ($g in $moved.Keys) { $meta.gates[$g] = [ordered]@{ ok = $moved[$g].ok; detail = $moved[$g].detail; minutes = $moved[$g].minutes } }
+  # A new regressions check can also change what counts in the memory check, whichever of the two ran now.
+  if ((Set-MemoryMismatches $results.gates $proposal) -and $meta.gates.memory) { $meta.gates.memory.ok = $results.gates.memory.ok; $meta.gates.memory.detail = $results.gates.memory.detail }
   Save "$PatchDir/patch.json" $meta
 }
 Save $file $results

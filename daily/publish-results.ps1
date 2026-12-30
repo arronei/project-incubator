@@ -97,6 +97,8 @@ function Read-Result($file) {
         $log = "$($_.log)" -replace '[^\P{C}\n\t]'
         $item = [ordered]@{ test = $_.test; status = $_.status; expected = Get-Plain $_.expected 200; actual = $(if ($_.actual) { "$($_.actual)" }); reason = Get-Plain $_.reason 1000
                     log = $(if ($log) { $log.Substring(0, [Math]::Min(8000, $log.Length)) }) }
+        # Whether it's only a wrong picture or text: true needs the kinds of failure in the file, false is taken at its word.
+        if ($_.status -eq 'unsteady') { $item.mismatch = Test-Mismatch @{ mismatch = $(if ($_.mismatch -eq $false) { $false }); signatures = @($_.signatures); actual = $_.actual; crashed_once = "$($_.log)" -match '^(Crash|Leak) log:' } }
         if ($_.features) { $item.features = @($_.features) }   # the switches of its rerun (Set-SharedFeatures in flaky.ps1)
         $item }) }
   }

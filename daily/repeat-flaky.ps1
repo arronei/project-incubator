@@ -236,6 +236,7 @@ foreach ($w in $work) {
   $rates = "$($on.failed) of $($on.runs) runs with the feature on, $($off.failed) of $($off.runs) $(if ($i.features) { "with only $($i.features -join ', ') on" } else { 'with it off' })$(if ($plain.runs) { ", $($plain.failed) of $($plain.runs) in plain Chromium" })"
   $checked = "$checkedOn$($w.alone)"
   $i.recheck = $false
+  if (@($on.signatures | Where-Object { $_ -and $_ -cnotmatch '^FAIL\b' }).Count) { $i.mismatch = $false }   # Test-Mismatch: more than a wrong picture or text
   if ($w.steady) { $i.repeated = $true }   # once for each run of the checks
   switch ($w.verdict) {
     'flaky' {
@@ -299,12 +300,13 @@ foreach ($p in $patches.Values) {
   foreach ($gate in $gateBuild.Keys) {
     $g = ($p.results.attempt ? $p.results.attempt.gates : $p.results.gates)[$gate]
     if (-not @($work | Where-Object { [object]::ReferenceEquals($_.gate, $g) }).Count -or $gate -eq 'works') { continue }   # works never excuses a test
-    # Results from before 2026-12-25 have no summary, but their detail starts with it.
-    $summary = $g.summary ?? $(if ("$($g.detail)" -match "^(All \d+ tests ran as expected\.|\d+ tests? ran as expected, \d+ didn't[^:]*:)") { $Matches[1] })
-    $new = Get-GateResult $g.items "$summary"
+    $new = Get-GateResult $g.items (Get-Summary $g)
     $g.ok = $new.ok; $g.detail = $new.detail
     if (-not $p.results.attempt -and $meta.gates[$gate]) { $meta.gates[$gate].ok = $new.ok; $meta.gates[$gate].detail = $new.detail }
   }
+  # What the regressions check now says about a test can decide whether a wrong picture or text counts in the memory check.
+  $latest = $p.results.attempt ? $p.results.attempt.gates : $p.results.gates
+  if ((Set-MemoryMismatches $latest $p.name) -and -not $p.results.attempt -and $meta.gates.memory) { $meta.gates.memory.ok = $latest.memory.ok; $meta.gates.memory.detail = $latest.memory.detail }
   [IO.File]::WriteAllText($p.file, (($p.results | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
   if ($ResultsOnly) { continue }
   [IO.File]::WriteAllText("$($p.dir)/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))

@@ -806,6 +806,43 @@ Pop-Location
 $i = [pscustomobject]@{ test = 'a.html'; status = 'failed'; crashed_once = $false; features = @(); signatures = @('FAIL: x'); reason = ''; recheck = $false }
 Set-RerunVerdicts @($i) @{} @{ 'a.html' = [pscustomobject]@{ status = 'passed' } }
 Check 'no result with every feature off: not excused' $i.status 'failed'
+# A wrong picture or text in the memory check: what the regressions check of the same version and Chromium says decides.
+$pd = "$root/mismatch/solo/patch"; New-Item -ItemType Directory $pd | Out-Null; $file = "$pd/results.json"
+$mm = { param([string]$test = 'external/wpt/a.html', [string]$status = 'unsteady', [string]$actual = 'FAIL PASS', $signatures = @('FAIL: reference mismatch'), [hashtable]$more = @{})
+  $i = [ordered]@{ test = $test; status = $status; actual = $actual; reason = 'Old reason.'; signatures = $signatures; crashed_once = $false; recheck = $true }; foreach ($k in $more.Keys) { $i[$k] = $more[$k] }; $i }
+$mg = { param($items, $v = 'v') $r = Get-GateResult $items '1 tests ran as expected, 1 didn''t:'; $r.patch_version = $v; $r }
+$there = { param($status, $v = 'v') & $mg @([ordered]@{ test = 'external/wpt/a.html'; status = $status }) $v }
+$read = { $r = Get-Content $file -Raw | ConvertFrom-Json; $m = $r.gates.memory ?? $r.attempt.gates.memory; "$($m.ok) $(@($m.items)[0].status)" }
+$try = { param($item, $regs, $rev = 'r1')
+  Remove-Item "$pd/*"; Write-Text "$pd/patch.json" '{ "flag": "F" }'
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates ([ordered]@{ memory = & $mg @($item) }) -Revision r1 -Ran t1
+  if ($regs) { & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates ([ordered]@{ regressions = $regs }) -Revision $rev -Ran t2 }
+  & $read }
+$fine = 'True fine in the normal build'
+foreach ($s in 'passed', 'expected failure', 'flaky in Chromium') { Check "mismatch: regressions $s" (& $try (& $mm) (& $there $s)) $fine }
+foreach ($s in 'failed', 'unsteady', 'less steady', 'known failure', 'skipped', 'unexpected pass') { Check "mismatch: regressions $s" (& $try (& $mm) (& $there $s)) 'False unsteady' }
+Check 'mismatch: no regressions check' (& $try (& $mm)) 'False unsteady'
+Check 'mismatch: another version, another Chromium' "$(& $try (& $mm) (& $there 'passed' 'w')), $(& $try (& $mm) (& $there 'passed') 'r2')" 'False unsteady, False unsteady'
+Check 'mismatch: regressions didn''t run the test' (& $try (& $mm 'external/wpt/b.html') (& $there 'passed')) 'False unsteady'
+Check 'mismatch: regressions couldn''t run' (& $try (& $mm) @{ ok = $null; patch_version = 'v'; items = @(@{ test = 'external/wpt/a.html'; status = 'passed' }) }) 'False unsteady'
+foreach ($c in @('timeout', 'TIMEOUT PASS', @('TIMEOUT: test timed out'), @{}), @('timeout once', 'FAIL TIMEOUT PASS', @('FAIL: x', 'TIMEOUT: x'), @{}), @('crash', 'CRASH PASS', @('CRASH: x'), @{}), @('leak', 'FAIL PASS', @('LEAK: leak detected'), @{}),
+    @('leak and a wrong picture', 'FAIL FAIL PASS', @('FAIL: x', 'LEAK: leak detected'), @{}), @('unknown kind', 'FAIL PASS', @(), @{}), @('crashed once', 'FAIL PASS', @('FAIL: x'), @{ crashed_once = $true }), @('repeats failed in another way', 'FAIL PASS', @('FAIL: x'), @{ mismatch = $false })) {
+  Check "mismatch: $($c[0]) counts" (& $try (& $mm 'external/wpt/a.html' 'unsteady' $c[1] $c[2] $c[3]) (& $there 'passed')) 'False unsteady'
+}
+foreach ($s in 'failed', 'less steady') { Check "mismatch: $s counts" (& $try (& $mm 'external/wpt/a.html' $s 'FAIL FAIL FAIL FAIL') (& $there 'passed')) "False $s" }
+$ownTest = & $mg @([ordered]@{ test = 'wpt_internal/solo/a.html'; status = 'passed' })
+Check 'mismatch: the patch''s own test counts' (& $try (& $mm 'wpt_internal/solo/a.html') $ownTest) 'False unsteady'
+# The page says why, patch.json agrees, saving again changes nothing, and a later regressions check that fails brings it back.
+& $try (& $mm) (& $there 'passed') | Out-Null; $first = Get-Content $file -Raw
+$r = $first | ConvertFrom-Json; $m = (Get-Content "$pd/patch.json" -Raw | ConvertFrom-Json).gates.memory
+Check 'mismatch: reason and detail' "$($r.gates.memory.items[0].reason -match "passed in the normal build \(Regressions check\)\. Old reason\.$") $($m.ok) $($m.detail)" 'True True 1 tests ran as expected, 1 didn''t: 1 sometimes gave a wrong picture or text here, and is fine in the normal build.'
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates ([ordered]@{ regressions = & $there 'passed' }) -Revision r1 -Ran t2
+Check 'mismatch: saved again' ((Get-Content $file -Raw) -ceq $first) True
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates ([ordered]@{ regressions = & $there 'failed' }) -Revision r1 -Ran t3
+$r = (Get-Content $file -Raw | ConvertFrom-Json).gates.memory; $i = $r.items[0]; $m = (Get-Content "$pd/patch.json" -Raw | ConvertFrom-Json).gates.memory
+Check 'mismatch: counts again' "$($r.ok) $($i.status) $($i.reason) $($i.recheck) $($null -eq $i.counted) $($m.ok) $($m.detail)" 'False unsteady Old reason. True True False 1 tests ran as expected, 1 didn''t: Unsteady: external/wpt/a.html.'
+Remove-Item "$pd/*"; & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates ([ordered]@{ memory = & $mg @(& $mm); regressions = & $there 'passed' }) -Revision r1 -Ran t1 -Attempt
+Check 'mismatch: in a run that isn''t published' (& $read) $fine
 
 $history.Kill()
 if ($env:KEEP) { "kept $root" } else { Remove-Item -Recurse -Force $root }

@@ -191,6 +191,11 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   A leak in a test that Chromium lists as failing, or whose preconditions failed, is a failure like any other leak.
 - "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
   off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
+- An unsteady wrong picture or text in the memory check is **fine in the normal build** and doesn't count when the regressions check
+  of the same patch version, on the same Chromium, ran that test and it passed, did what Chromium expects or was cleared as flaky in Chromium.
+  Plain Chromium has no ASan build, so it can't be compared there. Crashes, memory errors, leaks and timeouts on any attempt, tests that
+  failed on every try or are less steady with the patch, and the patch's own tests always count. `save-results.ps1` and
+  `repeat-flaky.ps1` decide it anew each time (`Set-MemoryMismatches`), and `counted` in the results item keeps what it was.
 - `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it, or 1,000
   if that doesn't either and the test runs in plain Chromium too. **flaky in Chromium** (doesn't
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than

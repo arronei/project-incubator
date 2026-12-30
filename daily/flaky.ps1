@@ -3,6 +3,7 @@
 #
 # Statuses that count against a patch: a retry that passes doesn't clear a test.
 $CountedStatuses = 'failed', 'unsteady', 'less steady', 'unsteady proposal test'
+$FineInNormalBuild = 'fine in the normal build'   # doesn't count: Set-MemoryMismatches
 $FlakyRepeats = 100        # runs each way before the first verdict
 $FlakyRepeatsMax = 300     # runs each way when the first verdict is "undecided"
 $FlakyRepeatsLong = 1000   # and when it still is then (Arron, 2026-12-30), for a test that plain Chromium can clear. The margin stays the same
@@ -585,6 +586,50 @@ function Test-LeakRecord($Record) {
     (Get-RateDifference $Record.leak.failed $Record.leak.runs $Record.other.failed $Record.other.runs).low -gt 0
 }
 
+# Whether an item failed only by a wrong picture or text: no crash, memory error, leak or timeout on any attempt. An item whose
+# kinds of failure aren't known isn't one. repeat-flaky.ps1 records mismatch = false when its runs failed in another way.
+function Test-Mismatch($Item) {
+  if ($null -ne $Item.mismatch) { return $Item.mismatch -eq $true }
+  $s = @($Item.signatures | Where-Object { $_ })
+  $s.Count -gt 0 -and -not @($s -cnotmatch '^FAIL\b').Count -and -not $Item.crashed_once -and -not $Item.leaked -and "$($Item.actual)" -cnotmatch 'CRASH|TIMEOUT'
+}
+# What the test runner said, for writing a check's detail again. Results from before 2026-12-25 have it only at the start of their detail.
+function Get-Summary($Gate) { "$($Gate.summary ?? $(if ("$($Gate.detail)" -match "^(All \d+ tests ran as expected\.|\d+ tests? ran as expected, \d+ didn't[^:]*:)") { $Matches[1] }))" }
+# The memory check looks for memory errors. An unsteady picture or text there can't be compared with plain Chromium, which has no
+# ASan build, so it stops counting when the regressions check of the same patch version on the same Chromium ran the test in the
+# normal build, and it was fine there or cleared by the full comparison. A test that failed on every try, or that repeats showed to be
+# less steady with the patch, still counts, and so do the patch's own tests. $Gates: the checks of one page, memory and
+# regressions among them. It's decided anew each time either is saved: counted keeps what the item was. Returns whether memory changed.
+function Set-MemoryMismatches($Gates, [string]$Proposal) {
+  $m = $Gates.memory; $r = $Gates.regressions
+  if (-not $m -or $null -eq $m.ok) { return $false }
+  $any = Reset-MemoryMismatches $m
+  if ($r -and $null -ne $r.ok -and $m.patch_version -and $m.patch_version -eq $r.patch_version -and $m.chromium_revision -and $m.chromium_revision -eq $r.chromium_revision) {
+    $there = @{}; foreach ($i in $r.items) { $there[$i.test] = $i.status }
+    foreach ($i in $m.items | Where-Object { $_.status -eq 'unsteady' -and $_.test -notlike "wpt_internal/$Proposal/*" -and (Test-Mismatch $_) }) {
+      $why = switch ($there[$i.test]) {
+        'passed' { 'the same test passed in the normal build' }
+        'expected failure' { 'the same test did what Chromium expects in the normal build' }
+        'flaky in Chromium' { 'in the normal build it was compared with plain Chromium, and it fails now and then there too' }
+      }
+      if (-not $why) { continue }
+      $i.counted = [ordered]@{ status = $i.status; reason = $i.reason; recheck = $i.recheck }
+      $i.status = $FineInNormalBuild; $i.recheck = $false; $any = $true
+      $i.reason = "Sometimes a wrong picture or text here, with no crash, memory error, leak or timeout. It doesn't count, because $why (Regressions check). $($i.counted.reason)"
+    }
+  }
+  if ($any) { $new = Get-GateResult $m.items (Get-Summary $m); $m.ok = $new.ok; $m.detail = $new.detail }
+  $any
+}
+# Puts back what Set-MemoryMismatches changed in a memory check. Returns whether it did.
+function Reset-MemoryMismatches($Memory) {
+  $set = @($Memory.items | Where-Object { $_ -and $_.counted })
+  if (-not $set.Count) { return $false }
+  foreach ($i in $set) { foreach ($k in 'status', 'reason', 'recheck') { $i[$k] = $i.counted[$k] }; $i.Remove('counted') }
+  $new = Get-GateResult $Memory.items (Get-Summary $Memory); $Memory.ok = $new.ok; $Memory.detail = $new.detail
+  $true
+}
+
 # A gate's result from its items. summary is what run_web_tests said, kept so the detail can be written again later.
 function Get-GateResult($Items, [string]$Summary) {
   $counted = @($Items | Where-Object { $_.status -in $CountedStatuses })
@@ -593,6 +638,8 @@ function Get-GateResult($Items, [string]$Summary) {
   $detail = $Summary.Trim()
   if ($known) { $detail += " $($known.Count) of them also fail without the feature." }
   if ($flaky) { $detail += " $($flaky.Count) $(if ($flaky.Count -eq 1) { 'is' } else { 'are' }) flaky in Chromium with or without the patch." }
+  $fine = @($Items | Where-Object status -eq $FineInNormalBuild)
+  if ($fine) { $detail += " $($fine.Count) sometimes gave a wrong picture or text here, and $(if ($fine.Count -eq 1) { 'is' } else { 'are' }) fine in the normal build." }
   if ($unsteady) { $detail += ' Unsteady: ' + ($unsteady.test -join ', ') + '.' }
   if ($new) { $detail += ' New failures: ' + ($new.test -join ', ') }
   @{ ok = (-not $counted); detail = $detail.Trim(); summary = $Summary.Trim(); items = @($Items) }

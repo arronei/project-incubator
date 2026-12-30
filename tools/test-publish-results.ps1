@@ -74,6 +74,16 @@ try {
   $m = Json one patch.json
   Check 'a memory check alone changes only memory' "$($m.gates.memory.ok) $($m.tests.passed) $($m.built_on) $((Json one results.json).gates.works.ok)" 'False 3 linux-2 True'
 
+  # A wrong picture or text in the memory check, compared with the regressions check that's on the page.
+  $mm = { param($signatures, $more = @{}) @{ ok = $false; detail = 'm'; items = @(@{ test = 'x/p.html'; status = 'unsteady'; actual = 'FAIL PASS'; reason = 'Unsteady.'; signatures = $signatures; log = 'Test output' } + $more) } }
+  Send pcA linux-2 two (Patch 'first') $new (At 41) @{ regressions = @{ ok = $true; detail = 'r'; items = @(@{ test = 'x/p.html'; status = 'passed' }) } } | Out-Null
+  $n = 41; foreach ($c in @('FAIL: x', @{}, 'True fine in the normal build'), @('LEAK: x', @{}, 'False unsteady'), @($null, @{ mismatch = $true }, 'False unsteady'), @('FAIL: x', @{ mismatch = $false }, 'False unsteady'), @('FAIL: x', @{ log2 = 1; crashed_once = $false }, 'True fine in the normal build')) {
+    $n++; Send pcB linux-1 two (Patch 'first') $new (At $n) @{ memory = (& $mm @($c[0]) $c[1]) } | Out-Null
+    Publish | Out-Null; $res = Json two results.json
+    Check "a wrong picture in the memory check: $($c[0]) $($c[1].mismatch)" "$($res.gates.memory.ok) $($res.gates.memory.items[0].status)" $c[2]
+    Check 'and patch.json agrees' (Json two patch.json).gates.memory.ok $res.gates.memory.ok
+  }
+
   # next-build's patch.json is older than main's, and the patch is the same: main's facts stay.
   git -C $w pull -q origin main; $m = Get-Content "$w/one/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable
   $m.gaps = 'newer gaps'; $m.changes = 'newer changes'; $m.test_changes = @(@{ file = 'f' }); $m.written = (At -10); $m | ConvertTo-Json -Depth 8 | Set-Content "$w/one/patch/patch.json"
