@@ -6,6 +6,9 @@ attempts give, in turn, and the last one repeats; "10%" fails one run in ten, ev
 "message" the failure's message (or one per side). Like the real one, it retries unexpected failures 3 times when
 given folders, virtual suites or a --test-list, and not at all when every test is named on the command line.
 
+"leaked" is what stays in memory on each side, and "after" the same when another test ran before it in the same browser: not with
+--fully-parallel, not as the first in its folder, and not after a leak, which restarts the browser.
+
 A test with "names" lists the build's features, as Chromium's webexposed tests do: names maps a feature to what the test
 prints while it's on, and "file" is the features whose names its expected file has. It fails unless they match, and then
 gives the results of its side, "some" when only some proposals are on. Only such a test may be run with only some on.
@@ -54,6 +57,7 @@ retries = a.num_retries if a.num_retries is not None else (3 if a.test_list or l
 counts_file = os.environ['FAKE_SCENARIO'] + '.counts'
 counts = json.load(open(counts_file)) if os.path.exists(counts_file) else {}
 
+last = {}   # folder -> the browser there has run a test before
 def attempt(name, base, sd, now, retry):
     if sd not in ('on', 'off', 'own', 'plain') + (('some',) if 'names' in scenario[base] else ()): sys.exit(f'{base}: wrong switches: {sd}')
     t = scenario[base]; spec = t.get(sd, t.get('off' if sd == 'plain' else 'on', 'PASS'))
@@ -74,6 +78,8 @@ def attempt(name, base, sd, now, retry):
         kind = 'CRASH'; t = dict(t, site=None)
         print('12:00:00.000 1 The content_shell process crashed while starting (exit code -6): \n"b\'[1:1:ERROR:ozone_platform_x11.cc:259] Missing X server or $DISPLAY\\n[1:1:FATAL:web_test_browser_main_runner.cc:328] DCHECK failed\'"', file=sys.stderr)
     message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
+    folder = os.path.dirname(name); before = last.get(folder) and not a.fully_parallel and not retry; last[folder] = kind == 'PASS'
+    if kind == 'LEAK' and before and sd in t.get('after', {}): t = dict(t, leaked=t['after'])
     failures = [] if kind == 'PASS' else [{'message': 'leak detected: ' + json.dumps(t.get('leaked', {}).get(sd, {'numberOfLiveNodes': [4, 9]}), separators=(',', ':'))}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
     r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,
          'crash_site': t.get('site', 'Foo::Bar') if kind == 'CRASH' else None, 'retry_attempt': retry, 'expected_results': t.get('expected', 'PASS').split()}

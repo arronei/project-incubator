@@ -357,6 +357,32 @@ Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default 
 Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
 [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
 
+# A leak that's larger when another test ran before it in the same browser, as in the checks.
+Check 'neighbours' "$(Get-Neighbours @(foreach ($n in 'a/9', 'a/1', 'a/3?x/y', 'a/b/2', 'a/5', 'a/7') { @{ test = $n; status = $(if ($n -eq 'a/7') { 'skipped' } else { 'passed' }) } }) 'a/3?x/y' 1 1) | $(Get-Neighbours @() 'a/1')" 'a/1 a/3?x/y a/5 | a/1'
+Check 'larger leak' (Get-LargerLeak ([ordered]@{ a = 2; b = 1 }) ([ordered]@{ a = 1; b = 3; c = 1 }) | ConvertTo-Json -Compress) '{"a":2,"b":3,"c":1}'
+& {
+  $scenarioWas = $env:FAKE_SCENARIO; $env:FAKE_SCENARIO = "$root/near.json"; $env:INCUBATOR_ATTEMPTS = "$root/near-attempts"
+  $n = 'external/wpt/near'; $five = @{ numberOfLiveNodes = @(4, 9) }; $six = @{ numberOfLiveNodes = @(4, 10) }; $seven = @{ numberOfLiveNodes = @(4, 11) }
+  $leak = { @{ on = 'LEAK'; off = 'LEAK'; plain = 'LEAK'; leaked = @{ on = $five; off = $five; plain = $five }; after = $args[0] } }
+  Write-Text $env:FAKE_SCENARIO (@{ "$n/a.html" = @{}; "$n/both.html" = & $leak @{ on = $six; plain = $six }; "$n/c.html" = @{}; "$n/patch.html" = & $leak @{ on = $six }; "$n/q.html" = @{}; "$n/rest.html" = & $leak @{ on = $six; plain = $six } } | ConvertTo-Json -Depth 8)
+  $r = Get-Content "$root/asan-repo/one/patch/results.json" -Raw | ConvertFrom-Json -AsHashtable; $r.Remove('attempt'); foreach ($g in 'works', 'memory') { $r.gates.Remove($g) }
+  $item = { @{ test = "$n/$($args[0]).html"; status = $(if ($args[1]) { 'failed' } else { 'passed' }); recheck = [bool]$args[1]; signatures = @(if ($args[1]) { 'LEAK: leak detected' }); actual = 'x'; leaked = $(if ($args[1]) { @{ numberOfLiveNodes = $args[1] } }) } }
+  $r.gates.regressions.items = @((& $item a), (& $item both 6), (& $item c), (& $item patch 6), (& $item q), (& $item rest 7))
+  $r.gates.regressions.patch_version = Get-PatchVersion "$root/asan-repo/one/patch/one.patch"
+  Copy-Item -Recurse "$root/asan-repo" "$root/near-repo"; $file = "$root/near-repo/one/patch/results.json"; $text = $r | ConvertTo-Json -Depth 8
+  $go = { param($more) Write-Text $file $text; Write-Text "$root/near-list.json" '{ "entries": [] }'
+    & "$copy/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos "$root/near-repo" -ConfirmedList "$root/near-list.json" -OutRoot "$root/repeat-near" -NoPush @more | Out-Host
+    $h = @{}; foreach ($i in (Get-Content $file -Raw | ConvertFrom-Json).gates.regressions.items) { $h[$i.test -replace '.*/|\.html$'] = $i }; $h }
+  $h = (& $go @{ PlainTarget = 'Plain' }) | Select-Object -Last 1
+  Check 'near: excused only where plain Chromium leaves as much' "$($h.both.status), $($h.patch.status), $($h.rest.status)" 'known failure, failed, failed'
+  Check 'near: says so' "$($h.both.reason -match 'Among other tests in the same browser, as in the checks, it leaked in 100 of 100 runs with the feature on and in 100 of 100 in plain Chromium, and about as much') $($h.patch.reason -match 'in 300 of 300 .* but not shown .* The checks found more')" 'True True'
+  Check 'near: the list has the larger amount only there' ((Read-Confirmed "$root/near-list.json" | ForEach-Object { "$($_.test -replace '.*/') $($_.leaked.numberOfLiveNodes)" }) -join ', ') 'both.html 6, patch.html 5, rest.html 6'
+  $log = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match 'inc-near' })
+  Check 'near: tests in one folder run in turn' "$($log.Count -gt 0) $(@($log -match 'fully-parallel').Count)" 'True 0'
+  Check 'near: no plain Chromium, nothing excused' ((& $go @{}) | Select-Object -Last 1).both.status 'failed'
+  $env:FAKE_SCENARIO = $scenarioWas; $env:INCUBATOR_ATTEMPTS = $null
+}
+
 # Judged again from the records, without new runs. An older verdict is put back; a test that really is less steady stays so.
 $again = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable
 $i = $again.gates.regressions.items | Where-Object { $_.test -like '*/flaky-both.html' }

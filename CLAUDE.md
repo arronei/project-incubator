@@ -184,6 +184,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   build, because the leak check counts what stays alive and doesn't depend on ASan. It gets as many runs as the other sides, 100, 300 or 1,000. The leak must be
   less than 10 points more common with the feature on, for every kind of thing that leaked and every amount: if plain
   Chromium always leaks one document, two documents still count.
+  In those runs a test follows only itself, and in the checks other tests, which can leave more in memory. So if the checks found more, it also runs
+  among its neighbours in the folder, one after another in one browser, here and in plain Chromium, 100 or 300 times. The larger amount is allowed only if the same limits hold there.
   Results items and the confirmed list keep the largest amount of each kind (`leaked`; in the list, only as much as the side without the patch showed too), and a later leak is excused only up to that. A crash or a memory error never qualifies.
 - A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
   apart, because that file holds the names of every patch that edits it. Its "only this proposal on" rerun also turns on the

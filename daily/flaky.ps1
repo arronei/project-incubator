@@ -313,12 +313,28 @@ function Get-SharedLeak($a, $b) {
   if ($a -and $b) { foreach ($what in $a.Keys) { if ($b.Contains($what)) { $both[$what] = [math]::Min($a[$what], $b[$what]) } } }
   if ($both.Count) { $both }
 }
+# The larger amount of each kind, from two comparisons that both allow what they hold.
+function Get-LargerLeak($a, $b) {
+  $most = [ordered]@{}
+  foreach ($side in $a, $b | Where-Object { $_ }) { foreach ($what in $side.Keys) { $most[$what] = [math]::Max($side[$what], ($most[$what] ?? 0)) } }
+  if ($most.Count) { $most }
+}
+# The tests around one in its folder, in name order as the runner takes them, that ran in the same check: what the browser has loaded before it.
+function Get-Neighbours($Items, [string]$Test, [int]$Before = 10, [int]$After = 5) {
+  $folder = { ($args[0] -replace '\?.*$') -replace '/[^/]*$' }; $mine = & $folder $Test
+  $all = @($Items | Where-Object { $_.status -ne 'skipped' -and (& $folder $_.test) -eq $mine } | ForEach-Object test | Sort-Object -Unique)
+  $at = [Array]::IndexOf($all, $Test); if ($at -lt 0) { return $Test }
+  $all[([math]::Max(0, $at - $Before))..([math]::Min($all.Count - 1, $at + $After))]
+}
 # Whether what an item leaked stays within $Allowed, from Get-LargestLeak: no other kind and no larger amount. An item with no
 # leak passes. Results from before 2026-12-30 have no amounts, but their log is the whole report of one attempt.
+function Get-ItemLeak($Item) {
+  if ($Item.leaked) { $Item.leaked | ConvertTo-Json | ConvertFrom-Json -AsHashtable }
+  elseif ("$($Item.log)" -match '(?s)^Leak log:\s*\(\{(.+)\}\)\s*$') { Get-Grown $Matches[1] }
+}
 function Test-LeakWithin($Item, $Allowed) {
   if (-not @($Item.signatures | Where-Object { $_ -match '^LEAK\b' }).Count) { return $true }
-  $leaked = if ($Item.leaked) { $Item.leaked | ConvertTo-Json | ConvertFrom-Json -AsHashtable }
-    elseif ("$($Item.log)" -match '(?s)^Leak log:\s*\(\{(.+)\}\)\s*$') { Get-Grown $Matches[1] }
+  $leaked = Get-ItemLeak $Item
   if (-not $Allowed -or -not $leaked.Count) { return $false }
   $Allowed = $Allowed | ConvertTo-Json | ConvertFrom-Json -AsHashtable
   -not @($leaked.Keys | Where-Object { -not $Allowed.Contains($_) -or $leaked[$_] -gt $Allowed[$_] }).Count

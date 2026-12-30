@@ -26,6 +26,9 @@
   show it too (Get-LeakRecord in flaky.ps1, which asks Chromium's public test history), or, with -PlainTarget, plain Chromium
   leaks the same things here as often and as many of them (Compare-Leaks). That goes for leaks in out\Asan too. Naming a proposal with -Proposal
   also repeats the leaks in its results that were checked before.
+  In these runs a test follows only itself, in a browser that every leak restarts. In the checks other tests ran before it, and then more can
+  stay in memory. So where the checks found more than these runs, the test also runs among its neighbours, here and in plain Chromium, with the
+  same limits: only an amount that plain Chromium leaves there about as often is allowed, and only for a leak that the runs above already explain.
   -Recorded runs nothing. It judges the tests marked "less steady" again, after a change to the rules, from the records of the
   runs that were made for the same patch and Chromium (data/attempts), and changes only those that now are flaky in Chromium.
 
@@ -97,7 +100,7 @@ foreach ($repo in $ProposalRepos) {
         if (-not $was -and -not $i.recheck -and -not $again -and -not $steady -and $i.status -ne 'unsteady proposal test') { continue }
         $found = $true; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
-                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; steady = $steady; leaks = -not $i.features -and (Test-LeakOnly $i.signatures); alone = ''; record = $null; asked = $false })
+                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; steady = $steady; leaks = -not $i.features -and (Test-LeakOnly $i.signatures); alone = ''; record = $null; asked = $false; near = $null })
       }
     }
     if ($found) {
@@ -146,14 +149,14 @@ function New-Sides($name, $mine, $compare) {
     New-Suite $prefix $group.tests @(if ($group.features) { Get-FeatureArgs $patches[$name].meta 'Own' $group.features } else { Get-FeatureArgs $patches[$name].meta 'Off' })
   }
 }
-function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
+function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs, [switch]$together) {   # -together: a suite's tests in one folder run one after another in one browser, as in the checks
   # Each patch and side is a virtual test suite with its own switches, all in one run: A on, A off, A on, A off and so on.
   $at = $original.LastIndexOf(']')
   [IO.File]::WriteAllText($suitesFile, $original.Substring(0, $at).TrimEnd().TrimEnd(',') + ",`n" + (@($suites | ForEach-Object { $_ | ConvertTo-Json -Depth 5 }) -join ",`n") + "`n]`n", [Text.UTF8Encoding]::new($false))
   $dir = Join-Path $OutRoot $target; $file = "$dir/layout-test-results/run_histories.json"
   while ($true) {
     $script:turns++
-    $out = Invoke-TestRunner $target $dir (@("--iterations=$times", '--num-retries=0', '--fully-parallel') +   # without the last, tests in one folder run one at a time
+    $out = Invoke-TestRunner $target $dir (@("--iterations=$times", '--num-retries=0') + @(if (-not $together) { '--fully-parallel' }) +   # without the last, tests in one folder run one at a time
       @(if ($jobs) { "--child-processes=$jobs" } elseif ($target -in 'Asan', $PlainAsanTarget) { "--child-processes=$AsanJobs" }) +
       @(if ($target -ne 'Default' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" }))
     # The next turn writes over these, so keep a copy.
@@ -169,6 +172,19 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
 # A test that Chromium lists as sometimes failing is unsteady here only because it failed on every try ("listed"), and in the ASan build that always counts.
 function Test-AlwaysFailed($w) { $w.build -eq 'Asan' -and $w.item.listed -and -not $w.leaks }
 function Get-PlainTarget($w) { if ($w.own -or (Test-AlwaysFailed $w)) { '' } elseif ($w.build -eq 'Default' -or $w.leaks) { $PlainTarget } else { $PlainAsanTarget } }
+# What the later checks may find in memory after a test whose leak is explained: what these runs left on both sides.
+function Get-AllowedLeak($w) {
+  $other = if ($w.verdict -eq 'leaks in plain Chromium') { $w.plain } else { $w.off }
+  $shared = Get-SharedLeak (Measure-Attempts $w.on).largest (Measure-Attempts $other).largest
+  if ($w.near.verdict -eq 'same') { $shared = Get-LargerLeak $shared (Get-SharedLeak (Measure-Attempts $w.near.on).largest (Measure-Attempts $w.near.plain).largest) }
+  $shared
+}
+function Get-NearText($w) {
+  if (-not $w.near) { return '' }
+  if ($w.near.verdict -eq 'no time') { return ' It still has to run among other tests, as in the checks.' }
+  $a = Measure-Attempts $w.near.on; $b = Measure-Attempts $w.near.plain
+  " Among other tests in the same browser, as in the checks, it leaked in $($a.leaks) of $($a.runs) runs with the feature on and in $($b.leaks) of $($b.runs) in plain Chromium, $(if ($w.near.verdict -eq 'same') { 'and about as much stayed in memory' } else { 'but not shown to be as often and as much' })."
+}
 function Measure-Work($w) {
   # Plain Chromium never clears a crash or a memory error of the ASan build.
   $plain = if ((Get-PlainTarget $w) -and ($w.build -eq 'Default' -or -not ($w.leaks -or (Measure-Attempts $w.on).crashed))) { Measure-Attempts $w.plain }
@@ -234,6 +250,38 @@ try {
     "Stopped at $(Get-Date -Format HH:mm), before $($Until.ToString('HH:mm')): $($waiting.Count) not settled yet ($(@($waiting | ForEach-Object { "$($_.proposal), $($_.test)" }) -join '; '))"
     foreach ($name in @($patches.Keys)) { if ($name -notin $work.proposal) { $patches.Remove($name) } }
   }
+  # A leak that was larger in the checks: compare it among its neighbours too.
+  $larger = @($work | Where-Object { $_.leaks -and $PlainTarget -and -not $_.own -and $_.verdict -in 'leaks in Chromium', 'leaks in plain Chromium' -and (Get-ItemLeak $_.item).Count -and -not (Test-LeakWithin $_.item (Get-AllowedLeak $_)) })
+  foreach ($w in $larger) { $w.near = [pscustomobject]@{ on = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'unclear' } }
+  $copies = 5; $each = [int][math]::Ceiling($Turn / $copies)   # suites with the same tests run side by side, each in a browser of its own
+  if ($longest.TotalMinutes -lt 10) { $longest = [timespan]::FromMinutes(10) }
+  for ($done = 0; $larger -and $done -lt $FlakyRepeatsMax; $done += $copies * $each) {
+    $open = @($larger | Where-Object { $_.near.verdict -eq 'unclear' }); if (-not $open) { break }
+    if ($stopped -or (Get-Date).Add($longest * 1.25) -ge $Until) { foreach ($w in $open) { $w.near.verdict = 'no time' }; "No time left to run $($open.Count) larger leaks among their neighbours"; break }
+    $turnStart = Get-Date
+    foreach ($target in 'Default', 'Asan', $PlainTarget) {
+      $isPlain = $target -eq $PlainTarget; $side = if ($isPlain) { 'plain' } else { 'on' }
+      $here = @($open | Where-Object { $isPlain -or $_.build -eq $target }); if (-not $here) { continue }
+      $n = 0; $groups = @(foreach ($g in $here | Group-Object proposal, build, { $_.test -replace '\?.*$' -replace '/[^/]*$' }) {
+        $n++; [pscustomobject]@{ work = @($g.Group); prefix = "inc-near$n"; tests = @($g.Group | ForEach-Object { Get-Neighbours $_.gate.items $_.test } | Select-Object -Unique) } })
+      $histories = Invoke-Turn $target @(foreach ($g in $groups) { foreach ($c in 1..$copies) { New-Suite "$($g.prefix)-$c" $g.tests @(Get-FeatureArgs $patches[$g.work[0].proposal].meta $(if ($isPlain) { 'Off' } else { 'On' })) } }) $each -together
+      foreach ($g in $groups) {
+        $kept = @{}
+        foreach ($c in 1..$copies) { $attempts = Read-Attempts $histories "$($g.prefix)-$c"; foreach ($w in $g.work) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ })) { $w.near.$side.Add($a); $kept[$w.test] += @($a) } } }
+        $name = $g.work[0].proposal
+        Save-Attempts $kept @{ label = "$name-$target-near-$side"; proposal = $name; build = $(if ($isPlain) { 'plain' } else { $target }); feature = $side; revision = $revision; patch_version = $patches[$name].version; repeats = $copies * $each }
+      }
+    }
+    if ($FlakyRepeats, $FlakyRepeatsMax | Where-Object { $done -lt $_ -and $done + $copies * $each -ge $_ }) {
+      foreach ($w in $open) {
+        $on = Measure-Attempts $w.near.on; $plain = Measure-Attempts $w.near.plain
+        # Any other failure there isn't a leak that plain Chromium explains.
+        $w.near.verdict = if (-not $on.runs -or $on.failed -ne $on.leaks) { 'more' } else { Compare-Leaks $on $plain }
+      }
+    }
+    if ((Get-Date) - $turnStart -gt $longest) { $longest = (Get-Date) - $turnStart }
+    "$($done + $copies * $each) runs each way among other tests, $([math]::Round($clock.Elapsed.TotalMinutes)) min; still open: $(@($larger | Where-Object { $_.near.verdict -eq 'unclear' }).Count)"
+  }
   foreach ($target in 'Default', 'Asan' | Where-Object { -not $stopped }) {
     $slow = @($work | Where-Object { $_.build -eq $target -and $_.on.type -contains 'TIMEOUT' -and -not @($_.on.type | Where-Object { $_ -notin 'PASS', 'TIMEOUT' }).Count })
     if (-not $slow) { continue }
@@ -294,8 +342,8 @@ foreach ($w in $work) {
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
     'leaks in Chromium' {
-      $r = $w.record; $shared = Get-SharedLeak $on.largest $off.largest
-      $i.reason = "Leaks memory with or without this patch: $rates. Chromium's own leak tests show it too: it failed in $($r.leak.failed) of $($r.leak.runs) runs there in the last $($r.days) days, and in $($r.other.failed) of $($r.other.runs) without the leak check. $checked"
+      $r = $w.record; $shared = Get-AllowedLeak $w
+      $i.reason = "Leaks memory with or without this patch: $rates. Chromium's own leak tests show it too: it failed in $($r.leak.failed) of $($r.leak.runs) runs there in the last $($r.days) days, and in $($r.other.failed) of $($r.other.runs) without the leak check.$(Get-NearText $w) $checked"
       if (-not (Test-LeakWithin $i $shared)) { $i.status = 'failed'; $i.reason += " The checks found more left in memory than these runs did, or didn't record how much, so it counts." }
       elseif (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
@@ -303,8 +351,8 @@ foreach ($w in $work) {
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
     'leaks in plain Chromium' {
-      $shared = Get-SharedLeak $on.largest $plain.largest
-      $i.reason = "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: $rates. $checked"
+      $shared = Get-AllowedLeak $w
+      $i.reason = "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: $rates.$(Get-NearText $w) $checked"
       if (-not (Test-LeakWithin $i $shared)) { $i.status = 'failed'; $i.reason += " The checks found more left in memory than these runs did, or didn't record how much, so it counts." }
       elseif (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
@@ -327,6 +375,7 @@ foreach ($w in $work) {
     'not seen' { $i.reason = "Failed, then passed when run again. It didn't fail again: $rates. It counts until the next full run passes. $checked" }
     default { $i.reason = "Unsteady, and the runs don't show why: $rates. $checked"; $i.recheck = $true }
   }
+  if ($w.near.verdict -eq 'no time') { $i.recheck = $true }
   if ($PlainAsanTarget -and $w.verdict -in 'needs plain', 'undecided', 'unclear' -and (Test-AlwaysFailed $w)) {
     $i.reason = "Failed on every try in the checks, so it counts. When repeated: $rates. $checked"; $i.recheck = $false
   }
