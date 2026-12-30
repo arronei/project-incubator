@@ -46,7 +46,7 @@ def estimate(r, old, now):
     """Add the time that a bar will be full, from its speed since it was first seen, when the reporter gave none. It is
     done here, so it works for every computer. The steps of a script differ too much in length to go by, but the bar of
     the step that runs now, if it has one, gets a time of its own."""
-    part = r.get("part")
+    part = r.get("part") if (r.get("part") or {}).get("total") else None   # a step without a count has only a time
     p = part or r.get("progress")
     if r.get("state") != "working" or not p or p.get("unit") == "steps":
         return
@@ -60,13 +60,18 @@ def estimate(r, old, now):
         pace = {"key": key, "at": now, "done": done, "counting": True}
     r["pace"] = pace
     span, more = now - pace["at"], done - pace["done"]
-    if show.get("eta") or r.get("trouble") or not pace["counting"] or done >= p["total"]:
+    guess = show.get("guess") and show.get("eta")   # from earlier runs: the speed of this one says more
+    if show.get("eta") and not guess or r.get("trouble") or not pace["counting"] or done >= p["total"]:
         return
     if span >= 300 and more >= 3 and (more >= p["total"] / 20 or span >= 1200):
         note = "Rough estimate for this step, from its speed so far"
         if p["unit"] == "runs each way at most":   # they stop as soon as every test is settled, and can go on to 1,000
             note = f"Rough estimate for {p['total']:,} runs. It ends sooner if every test is clear by then" + (", and can go on to 1,000." if p["total"] < 1000 else ".")
-        show.update(eta=now + span / more * (p["total"] - done), eta_note=note)
+        show.update(eta=now + span / more * (p["total"] - done), eta_from=None, eta_note=note)
+        if guess and r.get("eta"):   # the end of all the steps moves along
+            r["eta"] += show["eta"] - guess
+            if r.get("eta_from"):
+                r["eta_from"] += show["eta"] - guess
 
 
 class Handler(BaseHTTPRequestHandler):

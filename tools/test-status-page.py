@@ -77,7 +77,7 @@ check("days: the time is the current step's own", r["since"], R.when(D + "10:30:
 check("days: older work isn't in the list", [(s["label"], s["state"]) for s in r["steps"]],
       [("First check", "done"), ("Second check", "stopped"), ("Third check", "failed"), ("Repeat a test", "now"), ("Last check", "todo")])
 check("days: the bar", bar(r["progress"]), (3, 5, "steps"))
-check("days: how long it took before", r["note"], "It took 60 minutes the last time.")
+check("days: how long it took before", (r["part"]["eta"], r["part"]["eta_note"]), (R.when(D + "11:30:05"), "This step only. It took 60 minutes the last time"))
 check("days: exit codes don't say that tests passed", texts(r),
       ["Third check: stopped with an error", "Second check: stopped before its end", "First check: ran to its end"])
 
@@ -89,6 +89,7 @@ r = look(D + "11:30:00", {**files, **repeats})
 check("repeats: both bars", (bar(r["part"]), bar(r["progress"])), ((200, 300, "runs each way at most"), (3, 5, "steps")))
 earlier = {"full-20260309-180003.log": ("=== full build 2026-03-09T18:00:04\n=== done 2026-03-09T18:03:05\n", "2026-03-09T18:03:05")}
 check("repeats: the same after a full build", bar(look(D + "11:30:00", {**files, **repeats, **earlier})["progress"]), (3, 5, "steps"))
+check("repeats: when they end", (round((r["part"]["eta"] - R.when(D + "11:26:00")) / 60), r["part"]["eta_note"]), (28, "After 300 runs. What isn't clear by then can go on to 1,000"))
 check("repeats: what is open", (r["headline"], r["note"]), ("Repeat a test", "3 of 7 results still unclear"))
 
 # ---- what a computer that sends its results says about a step
@@ -278,9 +279,38 @@ check("build: soonest and latest", (round(soon / 60), round(late / 60)), (15, 80
 check("build: a wide guess is a range", R.expect(soon, late)["eta_from"] is not None, True)
 check("build: a narrow one isn't", R.expect(3000, 3100)["eta_from"], None)
 
-check("repeats: nothing left to repeat", R.repeat_progress("7 unsteady results to check, in 6 patches\n275 runs each way, 72 min; still open: 3\n300 runs each way, 78 min; still open: 0\n"),
-      ("No more runs needed for the 7 results, finishing up", {"done": 300, "total": 300, "unit": "runs each way"}))
-check("repeats: past 300 with some open", R.repeat_progress("7 unsteady results to check, in 6 patches\n300 runs each way, 78 min; still open: 2\n")[1]["total"], 1000)
+r = R.repeat_progress("7 unsteady results to check, in 6 patches\n275 runs each way, 72 min; still open: 3\n300 runs each way, 78 min; still open: 0\n", NOW[0])
+check("repeats: nothing left to repeat", r, {"note": "No more runs needed for the 7 results, finishing up", "progress": {"done": 300, "total": 300, "unit": "runs each way"}})
+r = R.repeat_progress("7 unsteady results to check, in 6 patches\n300 runs each way, 78 min; still open: 2\n", NOW[0])
+check("repeats: past 300 with some open", (r["progress"]["total"], round((r["eta"] - NOW[0]) / 60), r["eta_note"]), (1000, 182, "After 1,000 runs"))
+r = R.repeat_progress("5 unsteady results to check, in 2 patches\n25 runs each way, 10 min; still open: 5\n", NOW[0])
+check("repeats: early, a range", (round((r["eta_from"] - NOW[0]) / 60), round((r["eta"] - NOW[0]) / 60)), (30, 110))
+r = R.repeat_progress("5 unsteady results to check, in 2 patches\n300 runs each way, 100 min; still open: 5\n", NOW[0], NOW[0] + 3600)
+check("repeats: no longer than their time", (r["eta"], r["eta_note"]), (NOW[0] + 3600, "Its time is up then"))
+
+# ---- how long steps should take
+def expected(plan, log, at="10:59:00"):
+    r = look(D + at, {"steps.log": (log, D + "10:50:00"), "steps-plan.txt": (plan, D + "09:00:00")})
+    return r, [[round(x / 60) for x in s["about"]] if s.get("about") else None for s in r["steps"] if s["state"] in ("now", "todo")]
+
+
+log = """STEP regr-a START 2026-03-10T16:00:00Z
+STEP regr-a END rc=0 2026-03-10T16:03:00Z
+STEP regr-b START 2026-03-10T16:03:00Z
+STEP regr-b END rc=0 2026-03-10T16:11:00Z
+STEP build7 START 2026-03-10T16:11:00Z
+STEP build7 END rc=0 2026-03-10T16:41:00Z
+STEP broken START 2026-03-10T16:41:00Z
+STEP broken END rc=1 2026-03-10T16:42:00Z
+STEP build8 START 2026-03-10T17:50:00Z
+"""
+r, about = expected("build8 = Build\nregr-c = Check c\nnew = Something new ~45 min\n", log)
+check("times: similar steps, and one the plan gives", (about, r["steps"][2]["label"]), ([[30, 30], [3, 8], [45, 45]], "Something new"))
+check("times: this step's and all the steps'", (r["part"]["eta"], r["part"]["eta_note"], r["eta"]), (R.when(D + "11:20:00"), "This step only. 1 similar step took 30 minutes", R.when(D + "12:13:00")))
+r, about = expected("build8 = Build\nbroken = Broken before\nregr-c = Check c\n", log)
+check("times: none from a run that failed, and then none for them all", (about, r.get("eta")), ([[30, 30], None, [3, 8]], None))
+r, about = expected("build8 = Build\nregr-a = One thing\nregr-a = Another\n", log)
+check("times: none for a name with two meanings", about, [[30, 30], None, None])
 
 # ---- the server's own estimates, without starting it
 with open(os.path.join(HERE, "server.py")) as f:
@@ -293,6 +323,12 @@ for at, done in [(0, 200), (600, 225), (1200, 250), (1800, 275)]:
     space["estimate"](r, old, at)
     old = r
 check("server: the running step gets the time, its script none", (r["part"].get("eta"), r.get("eta")), (2400, None))
+r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "eta": 9000, "part": {"done": 275, "total": 300, "unit": "runs each way at most", "eta": 5000, "guess": True}}
+space["estimate"](r, old, 1800)
+check("server: its speed beats a time from earlier runs", (r["part"]["eta"], r["eta"]), (2400, 6400))
+r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "part": {"eta": 5000, "guess": True}}
+space["estimate"](r, old, 1800)
+check("server: a step with a time and no count", r["part"]["eta"], 5000)
 
 print(f"{count - bad} of {count} checks passed")
 sys.exit(1 if bad else 0)

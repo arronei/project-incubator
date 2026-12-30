@@ -98,9 +98,10 @@ A computer that does more than one kind of work can have a list: `"source": [{ "
 The page shows the one that is working, or else the one that ended last.
 
 A bar has an estimated finish time once there is enough progress to go by: at least 5 minutes and 3 items. Some reporters
-work it out themselves; `server.py` does it for the rest. A bar that counts the steps of a script has none, because the
-steps can take very different times. The step that runs has a bar of its own above it when its log has counts, and otherwise the
-card says how long the same step took the last time.
+work it out themselves; `server.py` does it for the rest. A bar that counts the steps of a script only has one when there is something to go by for
+every step that's left. The step that runs has a bar of its own above it when its log has counts. Without a time from its speed, a step gets one from how long
+it took the last three times, or else from the last six steps like it: those whose names differ only in the number at the end, or
+have the same first word (`regr-one` and `regr-two`). The steps still to come show that too. A name that the plan uses for different work gets no time.
 
 A build's end is shown as a range when its speed so far and its speed over the last half hour disagree, because its number of
 steps still shrinks while it runs. While a nightly run builds, only the end of the builds is estimated: how many patches get
@@ -132,6 +133,8 @@ The `plan` file names every step in order, with the text to show for it. A run b
 web-tests = Chromium's web tests, 38 patches
 speed = Speed check
 ```
+
+A text that ends in a time, `speed = Speed check ~45 min`, says how long the step should take, for work that hasn't run before.
 
 A step whose text ends in a count, like the first one, gets a bar of its own: the script adds a line that starts with
 `RESULT <patch>` or `WT <patch>` to the log as each one is done. `watch` can list more files that change while the script

@@ -130,6 +130,11 @@
   const at = s => day(s) === day(now) ? time(s) : `${day(s)}, ${time(s)}`;
   const span = s => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
+  const about = ([low, high]) => {   // how long a step should take
+    const round = s => s < 1500 ? Math.max(60, s) : Math.round(s / 300) * 300, a = span(round(low)), b = span(round(high));
+    return high < 60 ? "under 1 min" : a === b ? `about ${b}` : `${high < 3570 ? a.replace(" min", "") : a} to ${b}`;
+  };
+
   // Everything in a report is set as text, never as markup.
   const el = (tag, cls, ...kids) => {
     const e = document.createElement(tag);
@@ -180,7 +185,7 @@
     const finish = e => {
       if (!e?.eta || c.state !== "working") return;
       const five = s => at(Math.round(s / 300) * 300), wide = e.eta_from && five(e.eta_from) !== five(e.eta);   // estimates, so to the nearest five minutes
-      out.push(e.eta < now - 300 ? el("p", "soft", "It's taking longer than expected.")
+      out.push(e.eta < now - 300 ? el("p", "soft", `It's taking longer than expected. ${e.eta_note || ""}`)
         : el("div", "eta", wide ? "Expected to finish between about" : "Expected to finish about", el("b", "", wide ? `${five(e.eta_from)} and ${five(e.eta)}` : five(e.eta)), el("span", "soft", e.eta_note || "")));
     };
     // The step that runs now first, then the whole list of steps it belongs to.
@@ -189,7 +194,7 @@
     const mark = { done: "✓", now: "●", failed: "✗", stopped: "–", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad", stopped: "is-warn" };
     out.push(...list("Steps", "steps", (c.steps || []).map(s => el("li", s.state,
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
-      el("time", "", s.state === "now" && s.start ? span(now - s.start) + " so far" : s.start && s.end ? span(s.end - s.start) : ""),
+      el("time", "", s.state === "now" && s.start ? span(now - s.start) + " so far" : s.start && s.end ? span(s.end - s.start) : s.state === "todo" && s.about ? about(s.about) : ""),
       s.note ? el("small", "", s.note) : null))));
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));

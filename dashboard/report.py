@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.3"
+VERSION = "2026-12-30.4"
 
 WINDOWS = os.name == "nt"
 
@@ -232,6 +232,12 @@ def expect(soonest, latest):
     return {"eta": now + latest, "eta_from": now + soonest if latest - soonest > max(900, 0.15 * latest) else None}
 
 
+def minutes_text(low, high):
+    """Seconds, as "8 minutes" or "3 to 8 minutes"."""
+    low, high = round(low / 60), round(high / 60)
+    return "less than a minute" if not high else plural(high, "minute") if low == high else f"{low or 1} to {plural(high, 'minute')}" if high > 1 else "about a minute"
+
+
 class Steps:
     """The live step count of a Chromium build. While it runs, the build program (siso) answers on this computer, at the
     address it leaves in the build folder; "siso ps" asks the same way. This works even when the build prints nothing."""
@@ -306,6 +312,9 @@ class Chain:
 
     A step whose text ends in a count, such as "Web tests, 38 patches", gets a bar of its own from the lines that the
     script adds to the log for each one:  RESULT <patch> ...  or  WT <patch> ...
+
+    A text that ends in a time, such as "Speed check ~45 min", tells how long the step should take. Without one, the
+    page goes by how long the same step, or similar ones, took before.
     """
 
     LINE = re.compile(r"^STEP (.+?) (START|END)\b(.*?)(\d{4}-\d\d-\d\dT)?(\d\d:\d\d:\d\dZ)$", re.M)
@@ -314,7 +323,7 @@ class Chain:
         self.log, self.plan = os.path.expanduser(cfg["log"]), os.path.expanduser(cfg["plan"])
         self.watch = [os.path.expanduser(w) for w in cfg.get("watch", [])]
         self.runs = [os.path.expanduser(w) for w in cfg.get("runs", [])]
-        self.before = {}   # name -> how long the step took the last time that it ran to its end
+        self.before = []   # (name, how long it took) of each step that ran to its end, the latest last
 
     def within(self, step):
         """How many of the things that the current step counts are done, or None if it doesn't count any."""
@@ -331,6 +340,8 @@ class Chain:
         steps added at its end, so work that began more than an hour after everything before it had ended is a new run,
         and what came before isn't shown."""
         plan = [[x.strip() for x in line.split("=", 1)] for line in read_text(self.plan).splitlines() if "=" in line and not line.startswith("#")]
+        said = [re.search(r"\s*~\s*(\d+) min(?:utes?)?$", label) for _, label in plan]
+        plan = [[name, label[:m.start()] if m else label] for (name, label), m in zip(plan, said)]
         found, everything, limit = [], [], mtime(self.log) + 60
         for m in reversed(list(self.LINE.finditer(read_text(self.log)))):
             if m[4]:
@@ -353,12 +364,12 @@ class Chain:
             over = everything and everything[0][1] == "END"
             if not last or not starts and over and (last[0] not in [name for name, _ in plan] or last[3] < mtime(self.plan)):
                 found = []
-        self.before, open_at = {}, {}
+        self.before, open_at = [], {}
         for name, kind, rest, at in reversed(everything):
             if kind == "START":
                 open_at[name] = at
             elif name in open_at and re.search(r"rc=0\s*$", rest):
-                self.before[name] = at - open_at.pop(name)
+                self.before.append((name, at - open_at.pop(name)))
         found.reverse()
         for i in range(len(found) - 1, 0, -1):
             quiet = 3600 if found[i - 1][1] == "END" else 86400   # one that never ended was cut off, or can take long
@@ -367,7 +378,7 @@ class Chain:
                 break
         # Each start is the next step of that name in the plan. One that isn't planned, or not so often, comes after the
         # step before it. The steps come one after the other, so a start also ends a step that didn't write its end.
-        steps = [{"name": name, "label": label, "state": "todo"} for name, label in plan]
+        steps = [{"name": name, "label": label, "state": "todo", **({"said": int(m[1]) * 60} if m else {})} for (name, label), m in zip(plan, said)]
         labels, place, now = dict(plan), -1, None
         for name, kind, rest, at in found:
             if kind == "START":
@@ -385,7 +396,29 @@ class Chain:
                 now.update(state=state, end=at, note={"stopped": "stopped before its end", "failed": "stopped with an error"}.get(state, ""))
                 now = None
         # What the plan has before the last step that began, and didn't run, was left out or is from an earlier run.
-        return [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
+        steps = [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
+        reused = {name for name, label in plan if label != labels[name]}   # one name for different work: its times say nothing
+        for x in steps:
+            planned = x.pop("said", None)
+            if x["state"] in ("todo", "now"):
+                x["about"], x["why"] = ([planned] * 2, "As planned for this step") if planned else (None, "") if x["name"] in reused else self.usual(x["name"])
+        return steps
+
+    def usual(self, name):
+        """How long a step should take, (shortest, longest), from the last times that it or steps like it ran to their end,
+        and in words what that's based on. Steps are alike when only the number at the end of their names differs, or
+        when they have the same first word, as in regr-one and regr-two."""
+        same = [t for n, t in self.before if n == name][-3:]
+        if same:
+            return [min(same), max(same)], f"It took {minutes_text(min(same), max(same))} " + ("the last time" if len(same) == 1 else f"the last {len(same)} times")
+        plain = re.sub(r"\d+$", "", name)
+        like = [t for n, t in self.before if plain and n != plain != name and re.sub(r"\d+$", "", n) == plain][-6:]
+        if not like:
+            first = re.match(r"[^/-]+[/-]", name)
+            like = [t for n, t in self.before if first and n.startswith(first[0])][-6:]
+            if len(like) < 2:   # one other step says too little
+                return None, ""
+        return [min(like), max(like)], f"{plural(len(like), 'similar step')} took {minutes_text(min(like), max(like))}"
 
     def only_this_run(self, r, begun):
         """Leave out results and failures from before this run, and add how its steps ended."""
@@ -425,6 +458,16 @@ class Chain:
         if turn:
             r["turn"] = f"Repeating unsteady tests: {turn[1]} runs each way so far, " + (
                 f"{plural(int(turn[2]), 'result')} still unclear" if turn[2] != "0" else "finishing up")
+
+    def whole(self, r, steps, now):
+        """When all the steps are done, if there is something to go by for each one that's left."""
+        left, part = [x for x in steps if x["state"] == "todo"], r["part"] or {}
+        if not left or not all(x["about"] for x in left) or now and not part.get("eta"):
+            return
+        latest = max(part.get("eta", 0), time.time())
+        soonest = max(part.get("eta_from") or latest, time.time())
+        r.update(expect(soonest - time.time() + sum(x["about"][0] for x in left), latest - time.time() + sum(x["about"][1] for x in left)),
+                 eta_note="All the steps, from how long steps like them took")
 
     def add(self, r):
         """Put the steps on the card, and a bar for them unless a build has its own."""
@@ -472,8 +515,6 @@ class Chain:
         for key in ("eta", "eta_from", "eta_note", "ended"):
             r.pop(key, None)
         detail = r.pop("turn", None) or detail
-        if now and not r["part"] and self.before.get(now["name"], 0) >= 60:
-            detail = " ".join(filter(None, [detail and detail.rstrip(".") + ".", f"It took {plural(round(self.before[now['name']] / 60), 'minute')} the last time."]))
         r.update(state="working", headline=now["label"] if now else "Between steps", note=detail,
                  progress={"done": sum(x["state"] not in ("todo", "now") for x in steps), "total": len(steps), "unit": "steps"})
         if part := now and self.within(now):
@@ -481,6 +522,13 @@ class Chain:
             if part["done"] >= 3:
                 r["part"].update(eta=time.time() + (time.time() - now["start"]) / part["done"] * (part["total"] - part["done"]),
                                  eta_note="This step only, from its speed so far")
+        if now and now["about"] and not (r["part"] or {}).get("eta"):   # "guess": a time from the bar's own speed is better, once there is one
+            soonest, latest = (now["start"] + x for x in now["about"])
+            r["part"] = {**(r["part"] or {}), "eta": latest, "eta_from": soonest if soonest > time.time() and latest - soonest > 300 else None,
+                         "eta_note": f"This step only. {now['why']}", "guess": True}
+        self.whole(r, steps, now)
+        for x in steps:
+            x.pop("why", None)
         return r
 
 
@@ -531,17 +579,28 @@ def look_at(published):
     return out
 
 
-def repeat_progress(text):
-    """(note, progress) from what repeat-flaky.ps1 prints."""
+def repeat_progress(text, at, until=None):
+    """What repeat-flaky.ps1's output says, as a card's note, progress and expected end. at: when it last printed something.
+    It looks at the results after 100, 300 and 1,000 runs, and stops when each one is settled."""
     found = list(re.finditer(r"^(\d+) unsteady results to check", text, re.M))
     if not found:
-        return "", None
-    turns = re.findall(r"^(\d+) runs each way, \d+ min; still open: (\d+)", text[found[-1].end():], re.M)
-    done, left = (int(x) for x in turns[-1]) if turns else (0, int(found[-1][1]))
-    if turns and not left:   # it stops here: what's left is running the tests that only timed out one at a time, and writing the results
-        return f"No more runs needed for the {plural(int(found[-1][1]), 'result')}, finishing up", {"done": done, "total": done, "unit": "runs each way"}
-    note = f"{left} of {plural(int(found[-1][1]), 'result')} still unclear" if turns else f"{plural(left, 'result')} to check"
-    return note, {"done": done, "total": 300 if done < 300 else 1000, "unit": "runs each way at most"}
+        return {}
+    turns = [tuple(map(int, t)) for t in re.findall(r"^(\d+) runs each way, (\d+) min; still open: (\d+)", text[found[-1].end():], re.M)]
+    count = int(found[-1][1])
+    done, minutes, left = turns[-1] if turns else (0, 0, count)
+    if not left:   # what's left is running the tests that only timed out one at a time, and writing the results
+        return {"note": f"No more runs needed for the {plural(count, 'result')}, finishing up", "progress": {"done": done, "total": done, "unit": "runs each way"}}
+    out = {"note": f"{left} of {plural(count, 'result')} still unclear" if turns else f"{plural(left, 'result')} to check",
+           "progress": {"done": done, "total": 300 if done < 300 else 1000, "unit": "runs each way at most"}}
+    before = turns[-5] if len(turns) > 4 else (0, 0, 0)   # the runs get quicker as results are settled, so go by the latest ones
+    if turns and minutes > before[1] and done < 1000:
+        pace, looks = (minutes - before[1]) * 60 / (done - before[0]), [n for n in (100, 300, 1000) if n > done]
+        ends = [max(at + pace * (n - done), time.time() + 60) for n in (looks[0], 300 if done < 100 else looks[0])]
+        note = f"After {looks[0]:,} runs" + (" if everything is clear by then, or after 300" if done < 100 else "") + ("" if done >= 300 else ". What isn't clear by then can go on to 1,000")
+        if until and ends[1] > until:
+            ends, note = [min(e, until) for e in ends], "Its time is up then"
+        out.update(expect(*(e - time.time() for e in ends)), eta_note=note)
+    return out
 
 
 class Nightly:
@@ -593,12 +652,11 @@ class Nightly:
                 job["result"] = f"Its time was up with {plural(int(left[1]), 'result')} not settled yet."
             if not job["end"]:
                 path = os.path.join(self.folder, job["log"])
-                note, progress = repeat_progress(read_text(path))
                 hour, minute = map(int, job["until"].split(":"))
-                until = clock(datetime(2000, 1, 1, hour, minute).timestamp())
-                job["note"] = (note + ", until " if note else "Until ") + until + " at most"
-                if progress:
-                    job["progress"] = progress
+                until = datetime.fromtimestamp(job["start"]).replace(hour=hour, minute=minute, second=0, microsecond=0)
+                until += timedelta(days=until.timestamp() <= job["start"])
+                job.update(repeat_progress(read_text(path), mtime(path), until.timestamp()))
+                job["note"] = (job["note"] + ", until " if job.get("note") else "Until ") + clock(until.timestamp()) + " at most"
         if run and run > started_up() and now - run < 36 * 3600:
             return out   # the run has a card of its own
         if said.startswith("Paused"):
@@ -779,8 +837,7 @@ class FullBuild:
             return [{**job, "end": when(ended[0][0]), "result": "It ran to its end." if ended[0][1] == "0" else "It stopped with an error."}]
         if self.over(at, 3):
             return [{**job, "end": at, "result": "It stopped before its end."}]
-        note, progress = repeat_progress(read_text(cfg["log"]) if mtime(cfg["log"]) >= start else "")
-        return [{**job, "end": None, "note": note, **({"progress": progress} if progress else {})}]
+        return [{**job, "end": None, "note": "", **repeat_progress(read_text(cfg["log"]) if mtime(cfg["log"]) >= start else "", at)}]
 
     def speed(self):
         """Speed checks: gates.ps1 runs each suite three times without and with the feature, each time with a log of its own."""
@@ -834,7 +891,7 @@ class FullBuild:
             out.update(state="idle", headline="Nothing running", ended=job["end"], note=f"Last job: {job['title']}. {job['result']}")
         else:
             out.update(state="working", headline=job["title"], active=active,
-                       **{k: job[k] for k in ("note", "steps", "progress", "eta", "eta_note") if k in job})
+                       **{k: job[k] for k in ("note", "steps", "progress", "eta", "eta_from", "eta_note") if k in job})
 
     def parse(self, text):
         r = {"start": None, "patches": 0, "commit": "", "dropped": {}, "builds": [], "batches": [], "published": [],
@@ -976,6 +1033,9 @@ class FullBuild:
                               "note": f"on try {len(tries)}" if len(tries) > 1 else ""})
             else:
                 steps.append({"label": label, "state": "stopped" if over else "now", "start": tries[-1]["start"], "note": "stopped before its end" if over else ""})
+        for step, name in zip(steps, ("Default", "Asan")):
+            if step["state"] in ("todo", "now"):
+                step["about"] = [self.minutes(name + r["fresh"]) * 60] * 2
         last = r["batches"][-1] if r["batches"] else None
         current = last if last and not last["end"] and not last["failed"] and not over else None
         for i, p in enumerate(parts, 1):
@@ -987,6 +1047,8 @@ class FullBuild:
                     step.update(state="now", note=self.phase(b))
                 elif not b["end"]:
                     step.update(state="stopped", note="didn't finish" + ("" if over else "; it's tried again after the others"))
+            if step["state"] in ("todo", "now") and p["own"] is not None:
+                step["about"] = [self.batch_minutes(p, "but" not in every) * 60] * 2
             steps.append(step)
 
         out = {"since": r["start"], "active": active, "log": os.path.basename(log), "steps": steps, "whole_run": r["start"],
@@ -1057,8 +1119,13 @@ class FullBuild:
             if p["batch"] is current and current:
                 rest += self.batch_left(current, now, p["own"], phases)
             elif not p["done"]:
-                rest += self.minutes("Own tests") * p["size"] / 10 if p["own"] else sum(self.minutes(x) for x in phases) * p["size"] / 10
+                rest += self.batch_minutes(p, memory)
         return soonest + rest, latest + rest
+
+    def batch_minutes(self, part, memory):
+        """How long a whole batch should take."""
+        phases = ["Own tests"] if part["own"] else [x for x in self.PHASES[:-1] if memory or not x.startswith("Asan")]
+        return sum(self.minutes(x) for x in phases) * part["size"] / 10
 
     def batch_left(self, batch, now, own=False, phases=PHASES[:-1]):
         """Minutes until this batch is done."""
