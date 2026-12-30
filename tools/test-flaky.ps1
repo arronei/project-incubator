@@ -125,12 +125,17 @@ foreach ($n in 'one', 'two') {
 }
 Write-Text "$repo/README.md" "# CSS`n"
 Q -C $repo init -q -b main
+$often = ('FAIL FAIL PASS FAIL ' * 100).Trim()
+function Get-Pattern([int]$percent) { (1..100 | ForEach-Object { if ([math]::Floor($_ * $percent / 100) -gt [math]::Floor(($_ - 1) * $percent / 100)) { 'FAIL' } else { 'PASS' } }) -join ' ' }
 $scenario = @{
   _always_off = 'TestOnly'                                                      # proposal one's driver_flags must be on every side
   'wpt_internal/one/good.html' = @{}
   'wpt_internal/one/own-flaky.html' = @{ on = '10%' }
   "$w/pass.html" = @{}
   "$w/broken.html" = @{ on = 'FAIL'; off = 'PASS' }                             # the patch breaks it
+  "$w/often-both.html" = @{ on = 'FAIL FAIL FAIL FAIL ' + $often; off = "PASS $often"; plain = $often }   # fails four of four by chance
+  "$w/often-patch.html" = @{ on = 'FAIL FAIL FAIL FAIL ' + $often; off = "PASS $often"; plain = 'PASS' }  # but plain Chromium passes
+  "$w/close.html" = @{ on = "FAIL PASS $("$(Get-Pattern 50) " * 3)$("$(Get-Pattern 46) " * 9)"; off = "$(Get-Pattern 45) " * 12; plain = "$(Get-Pattern 45) " * 12 }   # 300 runs can't tell
   "$w/broken-everywhere.html" = @{ on = 'FAIL'; off = 'FAIL' }
   "$w/broken-differently.html" = @{ on = 'FAIL'; off = 'FAIL'; message = @{ on = 'red'; off = 'blue'; own = 'red' } }
   "$w/broken-flaky-without.html" = @{ on = 'FAIL'; off = 'FAIL PASS' }           # one failure without the patch isn't an excuse
@@ -166,6 +171,7 @@ foreach ($g in 'regressions', 'memory') {
   $r = $gates[$g]
   Check "$g ok ($($r.detail))" $r.ok $false
   Check "$g broken" (Status $r 'broken') 'failed'
+  Check "$g fails often, both" (Status $r 'often-both') 'failed'
   Check "$g broken everywhere" (Status $r 'broken-everywhere') 'known failure'
   Check "$g broken differently" (Status $r 'broken-differently') 'failed'
   Check "$g broken, flaky without" (Status $r 'broken-flaky-without') 'failed'
@@ -229,16 +235,22 @@ $leaks = @{}; foreach ($i in $after.gates.memory.items) { $leaks[$i.test -replac
 Check 'repeat: a leak that Chromium has too says so' ($leaks.'leak-chromium'.reason -match "^Leaks memory with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off\. Chromium's own leak tests show it too: it failed in 30 of 100 runs there in the last 14 days, and in 0 of 100 without the leak check\. Checked") $true
 Check 'repeat: other leaks say why they count' "$($leaks.'leak-here'.reason -match 'don''t clearly show it: it failed in 0 of 100') $($leaks.'leak-unread'.reason -match 'couldn''t be read') $($leaks.'leak-unread'.recheck) $($leaks.'leak-here'.recheck) $($leaks.'leak-patch'.reason -match "own leak tests")" 'True True True False False'
 Check 'repeat: own leak never excused' (Status $after.gates.works 'leak-chromium-own') 'failed'
+$i = $after.gates.regressions.items | Where-Object { $_.test -like '*/close.html' }
+Check 'repeat: 1,000 runs settle what 300 can''t' "$($i.status) $($i.reason -match '^Fails now and then with or without this patch: 4\d\d of 1000 runs with the feature on, 4\d\d of 1000 with it off, 4\d\d of 1000 in plain Chromium')" 'flaky in Chromium True'
+Check 'repeat: no more than 300 without plain Chromium' (($after.gates.memory.items | Where-Object { $_.test -like '*/close.html' }).reason -match 'of 300 runs') $true
 Check 'repeat: broken stays failed' (Status $after.gates.regressions 'broken') 'failed'
+Check 'repeat: failed every time by chance' "$(Status $after.gates.regressions 'often-both') $(Status $after.gates.regressions 'often-patch')" 'flaky in Chromium failed'
+Check 'repeat: failed every time, no plain Asan build' (Status $after.gates.memory 'often-both') 'failed'
+Check 'repeat: a failure in another way, or off by default, stays failed' "$(Status $after.gates.regressions 'broken-differently') $(Status $after.gates.regressions 'broken-flaky-without')" 'failed failed'
 Check 'repeat: listed, broken by the patch' (Status $after.gates.regressions 'listed-broken') 'less steady'
 Check 'repeat: own test never excused' (Status $after.gates.works 'own-flaky') 'unsteady proposal test'
 Check 'repeat: timeouts run alone too' (($after.gates.regressions.items | Where-Object { $_.test -like '*/slow.html' }).reason -match 'One test at a time: \d+ of 25 failed with the feature on, 0 of 25 with it off\.') $true
 Check 'repeat: old summary kept' ($after.gates.regressions.detail -match "^\d+ tests ran as expected, \d+ didn't:") $true
 Check 'repeat: gate' $after.gates.regressions.ok $false
-Check 'repeat: detail' ($after.gates.regressions.detail -match '1 is flaky in Chromium with or without the patch') $true
+Check 'repeat: detail' ($after.gates.regressions.detail -match '3 are flaky in Chromium with or without the patch') $true
 Check 'suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
 $list = @(Read-Confirmed "$copy/config/flaky-confirmed.json")
-Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'crash-chromium.html Default True, flaky-both.html Default True, leak-chromium.html Asan True, leak-chromium.html Default True'
+Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'close.html Default True, crash-chromium.html Default True, flaky-both.html Default True, leak-chromium.html Asan True, leak-chromium.html Default True, often-both.html Default True'
 Check 'page after repeat' ((Get-Content "$dir/RESULTS.md" -Raw) -match 'flaky-both\.html`: \*\*flaky in Chromium\*\* \(FAIL PASS\)\. Fails now and then with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off, \d+ of \d+ in plain Chromium\. Checked') $true
 
 # 4. Nothing wrong anywhere: no reruns, empty lists, and everything passes.
@@ -353,6 +365,14 @@ $a = (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates
 Check 'a failed run of the own tests keeps the last one''s memory check' "$($a.works.ran) $($a.memory.ran)" 't2 t1'
 & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g b } -Revision r1 -Ran t3 -Attempt
 Check 'but not for another version' "$($null -eq (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates.memory)" True
+# When its own tests then pass, those checks move to the published results, under the same conditions.
+foreach ($c in @('a', 'r1', 'False t1 False'), @('b', 'r1', 'none'), @('a', 'r2', 'none')) {
+  Remove-Item "$pd/*"; Write-Text "$pd/patch.json" '{ "flag": "F" }'
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran t1 -Attempt
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = @{ ok = $true; patch_version = $c[0] } } -Revision $c[1] -Ran t2
+  $r = Get-Content "$pd/results.json" -Raw | ConvertFrom-Json; $m = (Get-Content "$pd/patch.json" -Raw | ConvertFrom-Json).gates
+  Check "a pass after a failed run, version $($c[0]) on $($c[1])" "$($r.gates.works.ok) $($null -eq $r.attempt) $(if ($r.gates.memory) { "$($r.gates.memory.ok) $($r.gates.memory.ran) $($m.memory.ok)" } else { 'none' })" "True True $($c[2])"
+}
 # Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
 $env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
 $g = Get-Content "$root/fast/three.json" -Raw | ConvertFrom-Json

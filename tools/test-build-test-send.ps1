@@ -14,6 +14,8 @@ $c = "$d/chromium"; $names = 'third_party/blink/renderer/platform/runtime_enable
 New-Item -ItemType Directory "$c/$(Split-Path $names)", "$c/third_party/blink/web_tests/wpt_internal" -Force | Out-Null
 git init -q $c
 Set-Content "$c/$names" "{`n  name: `"HTMLAdditions`",`n},"; 'one', 'two' | ForEach-Object { Set-Content "$c/$_.cc" base }
+New-Item -ItemType Directory "$c/third_party/blink/web_tests/shaky" | Out-Null; 'shaky', 'fine' | ForEach-Object { Set-Content "$c/third_party/blink/web_tests/shaky/$_.html" $_ }
+Set-Content "$c/third_party/blink/web_tests/VirtualTestSuites" "[`n  `"a comment`"`n]`n"
 Set-Content "$c/third_party/blink/web_tests/old.html" old; Set-Content "$c/.gitignore" out/
 git -C $c add -A; git -C $c commit -q -m base; $base = git -C $c rev-parse HEAD
 function Patch($n, $code) {
@@ -29,17 +31,29 @@ Tool vpython3 @'
 import json, os, sys
 a = sys.argv[2:]; opt = {x.split('=')[0]: x.split('=', 1)[1] for x in a if '=' in x}
 out = opt['--results-directory'] + '/layout-test-results'; os.makedirs(out, exist_ok=True)
+open('../flags.txt', 'a').write(' '.join(a) + '\n')
 paths = [x for i, x in enumerate(a) if not x.startswith('-') and a[i - 1] != '-t']
 if '--test-list' in opt: paths += open(opt['--test-list']).read().split()
 tests, runs = {}, []
+# Suites that repeat-flaky.ps1 adds: shaky.html fails one run in ten, on every side.
+if any(p.startswith('virtual/') for p in paths):
+    for s in json.load(open('third_party/blink/web_tests/VirtualTestSuites')):
+        for t in s['bases'] if isinstance(s, dict) and f"virtual/{s['prefix']}" in paths else []:
+            for n in range(int(opt['--iterations'])):
+                bad = n % 10 == 0 and not (a[a.index('-t') + 1] == 'Plain' and os.path.exists('out/Plain/steady'))
+                runs.append({'test_name': f"virtual/{s['prefix']}/{t}", 'type': 'FAIL' if bad else 'PASS', 'failures': [{'message': 'late'}] if bad else [], 'expected_results': ['PASS'], 'total_run_time': 1, 'worker_number': 0})
+    paths = []
 for p in paths:
     full = 'third_party/blink/web_tests/' + p
     for t in ([p] if os.path.isfile(full) else [f'{p}/{x}' for x in sorted(os.listdir(full))]):
-        owner = t.split('/')[1] if '/' in t else ''
+        owner = t.split('/')[1] if t.startswith('wpt_internal/') else ''
         r = 'FAIL' if owner and 'broken' in open(owner + '.cc').read() else 'PASS'
         node = tests
         for part in t.split('/')[:-1]: node = node.setdefault(part, {})
         node[t.split('/')[-1]] = {'expected': 'PASS', 'actual': r, **({'is_unexpected': True} if r == 'FAIL' else {})}
+        if t == 'shaky/shaky.html':   # fails, then passes when it's run again
+            node[t.split('/')[-1]] = {'expected': 'PASS', 'actual': 'FAIL PASS', 'is_flaky': True}
+            runs.append({'test_name': t, 'type': 'FAIL', 'failures': [{'message': 'late'}], 'expected_results': ['PASS'], 'total_run_time': 1, 'worker_number': 0})
         runs.append({'test_name': t, 'type': r, 'failures': [], 'expected_results': ['PASS'], 'total_run_time': 1, 'worker_number': 0})
 json.dump({'version': 3, 'interrupted': False, 'tests': tests}, open(out + '/full_results.json', 'w'))
 json.dump({'run_histories': runs}, open(opt['--write-run-histories-to'], 'w'))
@@ -88,8 +102,11 @@ try {
   if ($script:bad) { $out }
 
   @{ flag = 'Featuretwo'; regression_tests = @('wpt_internal/one') } | ConvertTo-Json | Set-Content "$w/two/patch/patch.json"
+  # The next version brings a switch of its own.
+  @{ flag = 'Featuretwo'; regression_tests = @('wpt_internal/one'); driver_flags = @('--enable-blink-features=Featuretwo,Extra') } | ConvertTo-Json | Set-Content "$w/two/patch/patch.json"
   Next two broken
-  $env:INCUBATOR_TEST_TARGETS = $null; Run '-NextBuild', '-DryRun', '-Memory'
+  $env:INCUBATOR_TEST_TARGETS = $null; Remove-Item "$d/flags.txt"; Run '-NextBuild', '-DryRun', '-Memory'
+  Check 'the next version is tested with its own switches' "$(@(Get-Content "$d/flags.txt" | Where-Object { $_ -match 'enable-blink-features=Featuretwo,Extra(\s|$)' }).Count -gt 0) $(@(Get-Content "$d/flags.txt" | Where-Object { $_ -match '--enable-blink-features=Featuretwo(\s|$)' }).Count)" 'True 0'
   $record = Get-Content (Get-ChildItem "$d/runs/*/record.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
   Check 'dry run sends nothing' "$rc $((Sent).Count)" '0 2'
   Check 'next-build and the tree are recorded' "$($record.patches.from -join ' ') $($record.tree -eq (git -C $c rev-parse HEAD))" 'origin/next-build origin/next-build True'
@@ -104,6 +121,32 @@ try {
   $two = Last two
   Check 'a failure is sent as it is' "$rc $($two.gates.works.ok) $(@($two.gates.works.items | Where-Object status -eq 'failed').test)" '0 False wpt_internal/two/a.html'
   Check 'the tests are main''s' ($two.tested -eq $main) $true
+  if ($script:bad) { $out }
+
+  Remove-Item "$d/builds.txt"; Run '-MemoryOnly'
+  Check 'memory alone' "$rc $((Last one).gates.PSObject.Properties.Name) $((Last one).gates.memory.ok) $(@(Get-Content "$d/builds.txt") -join ', ')" '0 memory True -C out/Asan blink_web_tests_support_data'
+  # An unsteady test: it counts, until it's repeated beside plain Chromium.
+  @{ flag = 'Featureone'; regression_tests = @('shaky') } | ConvertTo-Json | Set-Content "$w/one/patch/patch.json"; git -C $w commit -qam shaky; git -C $w push -q origin HEAD:main 2>$null
+  function Shaky { $g = (Last one).gates.regressions; "$rc $($g.ok) $(($g.items | Where-Object test -eq 'shaky/shaky.html').status)" }
+  Run
+  Check 'unsteady: counts without plain Chromium' (Shaky) '0 False unsteady'
+  $env:INCUBATOR_PLAIN_TARGET = 'Plain'; Run
+  Check 'unsteady: a missing plain Chromium stops it before the build' "$rc $($out -match "There's no content_shell")" '1 True'
+  New-Item -ItemType Directory "$c/out/Plain" -Force | Out-Null; Set-Content "$c/out/Plain/content_shell" x
+  Set-Content "$c/out/Plain/plain.json" '{ "base": "0" }'; Run
+  Check 'unsteady: a plain Chromium of another commit stops it too' "$rc $($out -match 'from another Chromium')" '1 True'
+  Set-Content "$c/out/Plain/plain.json" "{ `"base`": `"$base`" }"; Run
+  Check 'unsteady: as unsteady in plain Chromium' (Shaky) '0 True flaky in Chromium'
+  $g = (Last one).gates.regressions
+  Check 'unsteady: the counts are sent' "$(($g.items | Where-Object test -eq 'shaky/shaky.html').reason -match '^Fails now and then with or without this patch: 12 of 100 runs with the feature on, 12 of 100 with it off, 12 of 100 in plain Chromium') $($g.detail -match '1 is flaky in Chromium')" 'True True'
+  Check 'unsteady: nothing left behind' "$(git -C $c status --porcelain) $(git -C "$d/repos/HTML-Additions" status --porcelain) $(git -C $inc status --porcelain config)".Trim() ''
+  if ($script:bad) { $out }
+  Set-Content "$c/out/Plain/steady" x; Run
+  Check 'unsteady: steady in plain Chromium counts' (Shaky) '0 False less steady'
+  Remove-Item "$c/out/Plain/steady"; $suites = "$c/third_party/blink/web_tests/VirtualTestSuites"
+  Rename-Item "$d/bin/vpython3" real; Tool vpython3 "#!/bin/sh`ncase `"`$*`" in *iterations=25*) exit 1;; esac`nexec '$d/bin/real' `"`$@`"`n"; Run
+  Check 'unsteady: a repeat that breaks leaves the results as they were' "$(Shaky) $($out -match "couldn't be repeated") $((Get-Content $suites) -join '')" '0 False unsteady True [  "a comment"]'
+  Move-Item "$d/bin/real" "$d/bin/vpython3" -Force; $env:INCUBATOR_PLAIN_TARGET = $null
   if ($script:bad) { $out }
 
   $n = (Sent).Count

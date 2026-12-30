@@ -1,12 +1,13 @@
 # Builds patches together on a computer without push access to the proposal repos, tests each one with gates.ps1, and sends
 # the results with tools/send-results.py. GitHub publishes them (daily/publish-results.ps1). Written for Linux.
 #
-#   pwsh daily/build-test-send.ps1 -Proposals HTML/toasts,CSS/connectors -Base <commit> -Label linux-1 [-NextBuild] [-Memory] [-DryRun]
+#   pwsh daily/build-test-send.ps1 -Proposals HTML/toasts,CSS/connectors -Base <commit> -Label linux-1 [-NextBuild] [-Memory | -MemoryOnly] [-DryRun]
 #
 # -Proposals  the patches to stack, in order, with any that they build on.
 # -Base       the Chromium commit to stack them on. It must be in the checkout already.
 # -NextBuild  take a patch's next-build version where it has one. The tests always come from main.
 # -Memory     also build out/Asan and run the memory check. Performance is only measured on the PC that always does it.
+# -MemoryOnly only that check and its build, for a version whose other results were sent before. It needs a published version.
 # -DryRun     build and test, but only write the result files.
 #
 # Before this: depot_tools in PATH, a clean Chromium checkout in $INCUBATOR_CHROMIUM, clones of the proposal repos that
@@ -14,13 +15,16 @@
 # $INCUBATOR_TEST_TARGETS names what to build for the web tests beside chrome, instead of everything run_web_tests.py can
 # use. "content_shell" is enough where that's too big a build and out/ has an image_diff already, but a test that needs one of
 # Chromium's generated test files (fake devices, for example) then fails with every feature off too.
+# $INCUBATOR_PLAIN_TARGET names a folder under out/ with a content_shell without patches (-PlainTarget in repeat-flaky.ps1).
+# When it's set, a test that was unsteady is repeated before the results are sent, with the feature on, with every feature
+# off and in that plain content_shell, and the results say what came out. Without it, an unsteady test just counts.
 # $INCUBATOR_RUNS (default ~/incubator-runs) gets a folder for each run with record.json (what was built and tested),
 # the patches as built and each patch's results, and steps.log and steps-plan.txt for the private status page.
 param(
   [Parameter(Mandatory)][string]$Proposals,
   [Parameter(Mandatory)][string]$Base,
   [Parameter(Mandatory)][string]$Label,
-  [switch]$NextBuild, [switch]$Memory, [switch]$DryRun,
+  [switch]$NextBuild, [switch]$Memory, [switch]$MemoryOnly, [switch]$DryRun,
   [string]$Chromium = $env:INCUBATOR_CHROMIUM,
   [string]$Repos = $env:INCUBATOR_REPOS_DIR,
   [string]$Runs = ($env:INCUBATOR_RUNS ?? "$HOME/incubator-runs")
@@ -32,6 +36,7 @@ $tools = "$PSScriptRoot/../tools"
 $list = @($Proposals -split '[,\s]+' | Where-Object { $_ })
 foreach ($p in $list) { if ($p -cnotmatch '^(HTML|CSS|JavaScript)/[a-z0-9][a-z0-9-]*$') { throw "$p should be a family and a proposal, such as HTML/toasts" } }
 if (-not $Chromium -or -not $Repos) { throw 'Set INCUBATOR_CHROMIUM and INCUBATOR_REPOS_DIR' }
+if ($MemoryOnly) { $Memory = $true }
 $started = [datetime]::UtcNow
 $run = "$Runs/$($started.ToString('yyyyMMdd-HHmmss'))"; New-Item -ItemType Directory $run | Out-Null
 $env:INCUBATOR_ATTEMPTS = "$Runs/attempts"   # this computer can't push them to web-platform-incubator
@@ -41,9 +46,27 @@ function Step($name, [scriptblock]$do) {
   Write-Step "$name START"; $rc = 1
   try { & $do; $rc = 0 } finally { Write-Step "$name END rc=$rc" }
 }
+# Runs repeat-flaky.ps1 on these results, in a folder of the run's own. If it fails, they're sent as they were, and still count.
+function Repeat-Unsteady($p, $repo, $ran) {
+  try {
+    $dir = "$run/repeat/$($p.family)-Additions/$($p.proposal)/patch"; New-Item -ItemType Directory -Force $dir | Out-Null
+    Copy-Item "$run/$($p.file)" "$dir/$($p.proposal).patch"; Copy-Item "$run/$($p.proposal).meta.json" "$dir/patch.json"
+    & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $ran -Revision $revision -Attempt
+    & "$PSScriptRoot/repeat-flaky.ps1" -Proposal $p.proposal -Chromium $Chromium -ProposalRepos "$run/repeat/$($p.family)-Additions" -PlainTarget $plain `
+      -Base $revision -OutRoot "$run/repeat/out" -ConfirmedList "$run/repeat/flaky-confirmed.json" -ResultsOnly | Out-Host
+    $after = (Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable).attempt.gates
+    $new = [ordered]@{}
+    foreach ($k in $ran.Keys) {
+      $new[$k] = [ordered]@{}; foreach ($x in $ran[$k].Keys) { $new[$k][$x] = $ran[$k][$x] }
+      foreach ($x in 'ok', 'detail', 'items') { $new[$k][$x] = $after[$k][$x] }
+      if ($new[$k].ok -ne $ran[$k].ok -or $new[$k].detail -ne $ran[$k].detail) { "{0,-12} {1,-6} {2} (after the repeats)" -f $k, $new[$k].ok, $new[$k].detail | Out-Host }
+    }
+    $new
+  } catch { Write-Host "=== $($p.proposal): the unsteady tests couldn't be repeated, so they count: $_"; $ran }
+}
 function Assert-Clean($dir) { if (git -C $dir status --porcelain --untracked-files=no --ignore-submodules=all) { throw "$dir has uncommitted changes" } }
 
-Set-Content "$Runs/steps-plan.txt" (@('build = Build', $(if ($Memory) { 'asan = Build for the memory check' })) + @($list | ForEach-Object { "$_ = Test $(($_ -split '/')[1])" }) | Where-Object { $_ })
+Set-Content "$Runs/steps-plan.txt" (@($(if (-not $MemoryOnly) { 'build = Build' }), $(if ($Memory) { 'asan = Build for the memory check' })) + @($list | ForEach-Object { "$_ = Test $(($_ -split '/')[1])" }) | Where-Object { $_ })
 
 # What this run builds and tests, copied and written down first: the clones may move on while it runs.
 $families = @($list | ForEach-Object { ($_ -split '/')[0] } | Select-Object -Unique)
@@ -58,6 +81,15 @@ $patches = @(foreach ($p in $list) {
   $f, $n = $p -split '/'; $r = "$Repos/$f-Additions"; if (Test-Archived $r $n) { throw "$p is archived" }; $path = "$n/patch/$n.patch"; $file = "$run/$n.patch"; $from = 'origin/main'
   if ($NextBuild) { git -C $r cat-file -e "origin/next-build:$path" 2>$null; if (-not $LASTEXITCODE) { $from = 'origin/next-build' } }
   git -C $r show "${from}:$path" > $file; if ($LASTEXITCODE) { throw "$p has no patch on $from" }
+  # The switches and tests that belong to this version: main's patch.json, with what the version changes in it (as publish-results.ps1 does).
+  $meta = [ordered]@{}
+  foreach ($ref in 'origin/main', $from | Select-Object -Unique) {
+    if ($facts = Read-Git '-C', $r, 'show', "${ref}:$n/patch/patch.json") {
+      $new = $facts -join "`n" | ConvertFrom-Json -AsHashtable
+      foreach ($k in 'flag', 'driver_flags', 'regression_tests', 'perf_benchmarks', 'security_review') { if ($new.Contains($k)) { $meta[$k] = $new[$k] } }
+    }
+  }
+  $meta | ConvertTo-Json -Depth 8 | Set-Content "$run/$n.meta.json"
   [ordered]@{ family = $f; proposal = $n; file = "$n.patch"; from = $from; patch_version = Get-PatchVersion $file; sha256 = (Get-FileHash $file).Hash.ToLower()
     # Main's, and those of the version that's built.
     regression_tests = @(foreach ($ref in 'origin/main', $from | Select-Object -Unique) { if ($facts = Read-Git '-C', $r, 'show', "${ref}:$n/patch/patch.json") { ($facts -join "`n" | ConvertFrom-Json).regression_tests } }) | Where-Object { $_ } | Select-Object -Unique }
@@ -72,6 +104,10 @@ $env:INCUBATOR_STACK = "$run/stack.json"; Save-Stack $env:INCUBATOR_STACK $stack
 # What run_web_tests.py needs, content_shell included. blink_tests is this and the unit tests, which gates.ps1 doesn't run.
 $webTests = @(($env:INCUBATOR_TEST_TARGETS ? $env:INCUBATOR_TEST_TARGETS : 'blink_web_tests_support_data') -split '[,\s]+' | Where-Object { $_ })
 $record.targets = $webTests
+$plain = $env:INCUBATOR_PLAIN_TARGET
+if ($plain -and -not (Test-Path "$Chromium/out/$plain/content_shell")) { throw "There's no content_shell in $Chromium/out/$plain" }
+# tools/get-plain-shell.py writes down which Chromium it fetched it for.
+if ($plain -and (Test-Path "$Chromium/out/$plain/plain.json") -and (Get-Content "$Chromium/out/$plain/plain.json" -Raw | ConvertFrom-Json).base -ne $revision) { throw "out/$plain is from another Chromium: run tools/get-plain-shell.py again" }
 $bad = @()
 Push-Location $Chromium
 try {
@@ -82,10 +118,10 @@ try {
     python3 "$tools/stack-tree.py" switch $record.tree | Out-Host; if ($LASTEXITCODE) { throw "Couldn't move the checkout" }
     $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json"
     # Nothing is sent when it doesn't build: with several patches together, only a person or Claude can say whose fault it is.
-    autoninja -C out/Default chrome $webTests | Out-Host; if ($LASTEXITCODE) { throw "It doesn't build" }
+    if (-not $MemoryOnly) { autoninja -C out/Default chrome $webTests | Out-Host; if ($LASTEXITCODE) { throw "It doesn't build" } }
   }
   if ($Memory) { Step asan { autoninja -C out/Asan $webTests | Out-Host; if ($LASTEXITCODE) { throw "The ASan build doesn't build" } } }
-  $skip = @('performance') + @(if (-not $Memory) { 'memory' })
+  $skip = @('performance') + @(if ($MemoryOnly) { 'works', 'regressions', 'review' }) + @(if (-not $Memory) { 'memory' })
   foreach ($p in $patches) {
     $name = "$($p.family)/$($p.proposal)"
     try {
@@ -93,17 +129,19 @@ try {
         # Read by gates.ps1: a clean checkout of main, which nothing moved since the run began.
         $r = "$Repos/$($p.family)-Additions"; Assert-Clean $r; Assert-Clean $Chromium
         if ((git -C $r rev-parse HEAD) -ne $tested[$p.family] -or (git rev-parse HEAD) -ne $record.tree) { throw 'A checkout moved during the run' }
-        $gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.proposal -Repo $r -Chromium $Chromium -PatchFile "$run/$($p.file)" -Base $revision -Skip $skip
+        $gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.proposal -Repo $r -Chromium $Chromium -PatchFile "$run/$($p.file)" -MetaFile "$run/$($p.proposal).meta.json" -Base $revision -Skip $skip
         if ((git -C $r rev-parse HEAD) -ne $tested[$p.family] -or (git rev-parse HEAD) -ne $record.tree) { throw 'A checkout moved during the tests' }
         # A check that couldn't run says nothing about the patch, so it isn't sent.
         $ran = [ordered]@{}
         foreach ($k in @($gates.Keys)) { "{0,-12} {1,-6} {2}" -f $k, $gates[$k].ok, $gates[$k].detail | Out-Host; if ($null -ne $gates[$k].ok) { $ran[$k] = $gates[$k] } }
         $gates | ConvertTo-Json -Depth 8 | Set-Content "$run/$($p.proposal).all.json"
+        if ($plain -and @($ran.Values.items | Where-Object { $_.recheck -or (Test-CanRepeat $_ $p.proposal) })) { $ran = Repeat-Unsteady $p $r $ran }
         $ran | ConvertTo-Json -Depth 8 | Set-Content "$run/$($p.proposal).json"
         python3 "$tools/send-results.py" --family $p.family --proposal $p.proposal --gates "$run/$($p.proposal).json" --patch "$run/$($p.file)" `
           --tested $tested[$p.family] --chromium $revision --built-on $Label --ran (Utc) @(if ($DryRun) { '--dry-run' }) | Out-Host
         if ($LASTEXITCODE) { throw 'The results were not sent' }
-        if ($null -eq $gates.works.ok) { throw "Its own tests couldn't run: $($gates.works.detail)" }
+        if ($MemoryOnly) { if ($null -eq $gates.memory.ok) { throw "The memory check couldn't run: $($gates.memory.detail)" } }
+        elseif ($null -eq $gates.works.ok) { throw "Its own tests couldn't run: $($gates.works.detail)" }
       }
     } catch { $bad += $name; Write-Host "=== ${name}: $_" }   # the other patches still get their tests
   }

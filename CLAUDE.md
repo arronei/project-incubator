@@ -184,10 +184,13 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
 - "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
   off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
-- `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it. **flaky in Chromium** (doesn't
+- `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it, or 1,000
+  if that doesn't either and the test runs in plain Chromium too. **flaky in Chromium** (doesn't
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
   10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches
-  (`-PlainTarget`). Anything worse is **less steady**, which counts.
+  (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed). Anything worse is **less steady**, which counts.
+  With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
+  **failed** unless the same comparison shows all of the above.
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.
 - Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run. A finished full or nightly run
@@ -209,4 +212,4 @@ public pages, so `send-results.py` refuses anything named in `tools/send-results
 (computer names, addresses, folders; git ignores the file), and sends nothing without it. The publishing side trusts nothing in
 a result file: it checks the format and keeps only known fields, as plain text. `daily/build-test-send.ps1` does a whole run on
 such a computer: it stacks and builds the patches it's given, tests each with `gates.ps1` and sends the results; after changing
-it, `gates.ps1` or `web-tests.ps1`, run `pwsh tools/test-build-test-send.ps1` on Linux. After changing any of the others, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.
+it, `gates.ps1` or `web-tests.ps1`, run `pwsh tools/test-build-test-send.ps1` on Linux. With `INCUBATOR_PLAIN_TARGET` set, a run repeats its own unsteady tests before it sends the results. After changing any of the others, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.

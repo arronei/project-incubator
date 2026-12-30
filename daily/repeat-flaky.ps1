@@ -6,9 +6,13 @@
 .DESCRIPTION
   Takes every item marked "recheck", and every unsteady proposal test, from the proposals' results.json files. In out\Default
   or out\Asan, whichever it was unsteady in, each runs 100 times with the feature on and 100 times with every proposal off,
-  in turns of 25 in the same run, so that a busy moment on the computer affects both. If that doesn't settle it, up to 300 times.
-  With -PlainTarget (a build folder under out\ of the same Chromium with no patches), Default tests run there too.
+  in turns of 25 in the same run, so that a busy moment on the computer affects both. If that doesn't settle it, up to 300 times,
+  and then up to 1,000 for a test that runs in plain Chromium too: at a failure rate near one half, 300 can be too few.
+  With -PlainTarget (a folder under out\ with a content_shell of the same Chromium without patches, built here or Google's
+  prebuilt one of that commit or a few commits from it), Default tests run there too.
   Proposal tests run only with the feature on.
+  With -PlainTarget, a Chromium test that failed on every try in out\Default is compared in the same way (Test-CanRepeat in
+  flaky.ps1): that can be chance too. It stays failed unless the comparison shows that it's flaky in Chromium.
   A test whose expected file several patches edit can't pass with their features off, or in plain Chromium. Its other side has
   the features on that its results name ("features"), and it's never excused as flaky.
 
@@ -31,6 +35,8 @@ param(
   [int]$Turn = 25,
   [string]$OutRoot = (Join-Path ([IO.Path]::GetTempPath()) 'incubator-repeat'),
   [string]$ConfirmedList,      # default: config/flaky-confirmed.json
+  [string]$Base,               # the Chromium commit under the patches, as in gates.ps1; otherwise found from origin/main
+  [switch]$ResultsOnly,        # change only results.json (and the list): no patch.json, pages or push. For build-test-send.ps1
   [switch]$NoPush
 )
 $ErrorActionPreference = 'Stop'
@@ -40,8 +46,8 @@ $ErrorActionPreference = 'Stop'
 Enter-BatchJob $PSCommandPath   # nothing this run starts outlives it
 if ($ConfirmedList) { $ConfirmedFile = $ConfirmedList }
 $incubator = Split-Path $PSScriptRoot
-$revision = git -C $Chromium merge-base HEAD origin/main
-if ($LASTEXITCODE) { throw "Couldn't read the Chromium revision in $Chromium" }
+$revision = if ($Base) { git -C $Chromium rev-parse --verify --quiet "$Base^{commit}" } else { git -C $Chromium merge-base HEAD origin/main }
+if ($LASTEXITCODE -or -not $revision) { throw "Couldn't read the Chromium revision in $Chromium. In a shallow checkout, name it with -Base" }
 if ($PlainTarget -and -not (Test-Path "$Chromium/out/$PlainTarget")) { throw "There's no $Chromium/out/$PlainTarget" }
 if (Get-Process ninja, siso -ErrorAction SilentlyContinue) { throw 'A Chromium build is running. Try again when it finishes.' }
 $Proposal = @($Proposal | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
@@ -70,10 +76,12 @@ foreach ($repo in $ProposalRepos) {
           $i.status = 'failed'; $i.recheck = $true; $i.legacy = $true
         }
         $again = $Proposal -and $i.status -in 'failed', 'unsteady' -and $i.test -notlike "wpt_internal/$name/*" -and (Test-LeakOnly $i.signatures)
-        if (-not $i.recheck -and -not $again -and $i.status -ne 'unsteady proposal test') { continue }
+        # Only plain Chromium can clear one, so without it the runs would settle nothing.
+        $steady = $PlainTarget -and $gate -eq 'regressions' -and (Test-CanRepeat $i $name)
+        if (-not $i.recheck -and -not $again -and -not $steady -and $i.status -ne 'unsteady proposal test') { continue }
         $found = $true; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
-                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; alone = ''; record = $null; asked = $false })
+                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; steady = $steady; alone = ''; record = $null; asked = $false })
       }
     }
     if ($found) {
@@ -83,6 +91,7 @@ foreach ($repo in $ProposalRepos) {
   }
 }
 if (-not $work.Count) { 'Nothing to check: no unsteady tests in the results for this build.'; return }
+# dashboard/report.py reads this line.
 "$($work.Count) unsteady results to check, in $($patches.Count) patches, on Chromium $($revision.Substring(0, 10))"
 
 Set-ProposalFeatures $Chromium
@@ -126,12 +135,12 @@ function Measure-Work($w) {
   if ($on.crashed) { 'crash' } elseif ($on.failed) { 'own' } elseif ($on.runs -lt $FlakyRepeats) { 'undecided' } else { 'own clean' }
 }
 
-# 2. Repeat them, in turns, until each has a verdict or has run 300 times each way.
+# 2. Repeat them, in turns, until each has a verdict or has run 300 times each way, or 1,000.
 $clock = [Diagnostics.Stopwatch]::StartNew()
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
 Push-Location $Chromium
 try {
-  for ($done = 0; $done -lt $FlakyRepeatsMax; $done += $Turn) {
+  for ($done = 0; $done -lt $FlakyRepeatsLong; $done += $Turn) {
     $open = @($work | Where-Object verdict -eq 'undecided')
     if (-not $open) { break }
     foreach ($target in @('Default', 'Asan') + @($PlainTarget | Where-Object { $_ })) {
@@ -152,9 +161,13 @@ try {
         foreach ($w in $here | Where-Object proposal -eq $name) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ })) { $w.$side.Add($a) } }
       }
     }
-    # The first verdict is after 100 runs, and then again only at 300: looking after every turn would find a pattern by chance.
-    if ($done + $Turn -ge $FlakyRepeats -and ($done + $Turn -lt $FlakyRepeats + $Turn -or $done + $Turn -ge $FlakyRepeatsMax)) {
-      foreach ($w in $open) { $w.verdict = Measure-Work $w }
+    # Verdicts come only after 100, 300 and 1,000 runs: looking after every turn would find a pattern by chance.
+    if ($FlakyRepeats, $FlakyRepeatsMax, $FlakyRepeatsLong | Where-Object { $done -lt $_ -and $done + $Turn -ge $_ }) {
+      foreach ($w in $open) {
+        $w.verdict = Measure-Work $w
+        # More runs can't clear a test that has nothing to compare with in plain Chromium.
+        if ($w.verdict -eq 'undecided' -and $done + $Turn -ge $FlakyRepeatsMax -and -not $w.plain.Count) { $w.verdict = 'unclear' }
+      }
     }
     "$($done + $Turn) runs each way, $([math]::Round($clock.Elapsed.TotalMinutes)) min; still open: $(@($work | Where-Object verdict -eq 'undecided').Count)"
   }
@@ -195,11 +208,12 @@ foreach ($w in $work) {
   $rates = "$($on.failed) of $($on.runs) runs with the feature on, $($off.failed) of $($off.runs) $(if ($i.features) { "with only $($i.features -join ', ') on" } else { 'with it off' })$(if ($plain.runs) { ", $($plain.failed) of $($plain.runs) in plain Chromium" })"
   $checked = "$checkedOn$($w.alone)"
   $i.recheck = $false
+  if ($w.steady) { $i.repeated = $true }   # once for each run of the checks
   switch ($w.verdict) {
     'flaky' {
-      # A test that failed every time in the results, but not here, still counts there.
+      # A test that failed every time in the results is excused only here, by the whole comparison ($w.steady; Arron, 2026-12-30).
       $i.reason = "Fails now and then with or without this patch: $rates. $checked"
-      if ($i.status -eq 'unsteady' -and -not $i.listed -and ($i.legacy -or @($i.signatures | Where-Object { $_ }).Count) -and -not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures + $off.signatures }).Count) { $i.status = 'flaky in Chromium' }
+      if (($i.status -eq 'unsteady' -or $w.steady) -and -not $i.listed -and ($i.legacy -or @($i.signatures | Where-Object { $_ }).Count) -and -not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures + $off.signatures }).Count) { $i.status = 'flaky in Chromium' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision
         signatures = @($on.signatures + $off.signatures | Select-Object -Unique)
         on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }
@@ -220,7 +234,7 @@ foreach ($w in $work) {
         signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; chromium_leak_tests = $r.leak; chromium_without_leak_check = $r.other
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
-    'less steady' { $i.status = 'less steady'; $i.reason = "Fails more often with this patch, or in a different way: $rates. $checked" }
+    'less steady' { if (-not $w.steady) { $i.status = 'less steady' }; $i.reason = "Fails more often with this patch, or in a different way: $rates. $checked" }
     'crash' {
       $i.status = 'failed'
       $i.reason = "$(if ($on.leaks -eq $on.failed) { 'Leaked memory' } else { 'Crashed or leaked memory' }) when repeated: $rates. $(
@@ -252,10 +266,11 @@ foreach ($p in $patches.Values) {
     if (-not $p.results.attempt -and $meta.gates[$gate]) { $meta.gates[$gate].ok = $new.ok; $meta.gates[$gate].detail = $new.detail }
   }
   [IO.File]::WriteAllText($p.file, (($p.results | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+  if ($ResultsOnly) { continue }
   [IO.File]::WriteAllText("$($p.dir)/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
   & "$PSScriptRoot/fill-readme.ps1" -PatchDir $p.dir -Proposal $p.name -Family $p.family
 }
-if (-not $NoPush) {
+if (-not $NoPush -and -not $ResultsOnly) {
   foreach ($repo in $patches.Values.repo | Select-Object -Unique) {
     $names = @($patches.Values | Where-Object repo -eq $repo | ForEach-Object name)
     git -C $repo add README.md @($names | ForEach-Object { "$_/patch" })

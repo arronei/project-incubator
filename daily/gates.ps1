@@ -23,12 +23,13 @@ param(
   [Parameter(Mandatory)][string]$Repo,        # the proposal repo, e.g. D:\GitHub\HTML-Additions
   [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
   [string]$PatchFile,                          # the patch being built, when it isn't the published one yet
+  [string]$MetaFile,                           # the patch.json that belongs to -PatchFile; otherwise the published one
   [string]$Base,                               # the Chromium commit under the patches; otherwise found from origin/main
   [string[]]$Skip = @(),                       # e.g. 'performance' on the daily refresh of an unchanged patch
   [int]$PerfRounds = 3,
   [double]$PerfThreshold = 0.10                # 10% on a PC that's also in use; tighten on a dedicated perf machine
 )
-$meta = Get-Content "$Repo/$Proposal/patch/patch.json" -Raw | ConvertFrom-Json
+$meta = Get-Content ($MetaFile ? $MetaFile : "$Repo/$Proposal/patch/patch.json") -Raw | ConvertFrom-Json
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/web-tests.ps1"
 Set-ProposalFeatures $Chromium
