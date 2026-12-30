@@ -10,6 +10,9 @@
   and then up to 1,000 for a test that runs in plain Chromium too: at a failure rate near one half, 300 can be too few.
   With -PlainTarget (a folder under out\ with a content_shell of the same Chromium without patches, built here or Google's
   prebuilt one of that commit or a few commits from it), Default tests run there too.
+  With -PlainAsanTarget (the same with AddressSanitizer: tools/get-plain-shell.py --asan), Asan tests run in that one, with the same
+  limits (Arron, 2026-12-30). Crashes and memory errors in out\Asan always count all the same, and so does a test that failed
+  on every try there. A test that leaked still runs in -PlainTarget: the leak check doesn't depend on ASan.
   Proposal tests run only with the feature on.
   With -PlainTarget, a Chromium test that failed on every try in out\Default is compared in the same way (Test-CanRepeat in
   flaky.ps1): that can be chance too. It stays failed unless the comparison shows that it's flaky in Chromium.
@@ -27,15 +30,17 @@
   runs that were made for the same patch and Chromium (data/attempts), and changes only those that now are flaky in Chromium.
 
 .EXAMPLE
-  pwsh daily/repeat-flaky.ps1 -PlainTarget Plain
+  pwsh daily/repeat-flaky.ps1 -PlainTarget Plain -PlainAsanTarget PlainAsan
 #>
 param(
   [string[]]$Proposal = @(),   # default: every proposal with something to check
   [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'),
   [string[]]$ProposalRepos = $(if ($env:INCUBATOR_REPOS) { $env:INCUBATOR_REPOS -split ';' } else { @('D:\GitHub\HTML-Additions', 'D:\GitHub\CSS-Additions', 'D:\GitHub\JavaScript-Additions') }),
   [string]$PlainTarget = '',
+  [string]$PlainAsanTarget = '',
   [int]$AsanJobs = ($env:INCUBATOR_ASAN_JOBS ?? $(if ($IsWindows) { 4 } else { 8 })),   # as in the run that it repeats
   [int]$Turn = 25,
+  [datetime]$Until = [datetime]::MaxValue,   # start no turn that would still be going then, such as 17:45. What's undecided waits for the next time
   [string]$OutRoot = (Join-Path ([IO.Path]::GetTempPath()) 'incubator-repeat'),
   [string]$ConfirmedList,      # default: config/flaky-confirmed.json
   [string]$Base,               # the Chromium commit under the patches, as in gates.ps1; otherwise found from origin/main
@@ -52,7 +57,9 @@ if ($ConfirmedList) { $ConfirmedFile = $ConfirmedList }
 $incubator = Split-Path $PSScriptRoot
 $revision = if ($Base) { git -C $Chromium rev-parse --verify --quiet "$Base^{commit}" } else { git -C $Chromium merge-base HEAD origin/main }
 if ($LASTEXITCODE -or -not $revision) { throw "Couldn't read the Chromium revision in $Chromium. In a shallow checkout, name it with -Base" }
-if ($PlainTarget -and -not (Test-Path "$Chromium/out/$PlainTarget")) { throw "There's no $Chromium/out/$PlainTarget" }
+foreach ($t in $PlainTarget, $PlainAsanTarget | Where-Object { $_ }) { if (-not (Test-Path "$Chromium/out/$t")) { throw "There's no $Chromium/out/$t" } }
+if ($PlainAsanTarget -and $PlainAsanTarget -eq $PlainTarget) { throw 'Plain Chromium with and without ASan are two builds' }
+if ($IsLinux -and -not $env:ASAN_OPTIONS) { $env:ASAN_OPTIONS = 'detect_odr_violation=0:detect_leaks=0' }   # as in gates.ps1
 if (-not $Recorded -and (Get-Process ninja, siso -ErrorAction SilentlyContinue)) { throw 'A Chromium build is running. Try again when it finishes.' }
 $Proposal = @($Proposal | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $gateBuild = [ordered]@{ works = 'Default'; regressions = 'Default'; memory = 'Asan' }
@@ -144,7 +151,7 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
   while ($true) {
     $script:turns++
     $out = Invoke-TestRunner $target $dir (@("--iterations=$times", '--num-retries=0', '--fully-parallel') +   # without the last, tests in one folder run one at a time
-      @(if ($jobs) { "--child-processes=$jobs" } elseif ($target -eq 'Asan') { "--child-processes=$AsanJobs" }) +
+      @(if ($jobs) { "--child-processes=$jobs" } elseif ($target -in 'Asan', $PlainAsanTarget) { "--child-processes=$AsanJobs" }) +
       @(if ($target -ne 'Default' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" }))
     # The next turn writes over these, so keep a copy.
     $kept = "$OutRoot/turns/$("$script:turns".PadLeft(3, '0'))-$target"
@@ -155,10 +162,11 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
   }
   $file
 }
-# Which tests run in plain Chromium too. From the ASan build only those that leaked: nothing else there can be compared with it.
-function Test-RunsInPlain($w) { -not $w.own -and ($w.build -eq 'Default' -or $w.leaks) }
+# Which build of plain Chromium a test runs in too, or none. What stays alive doesn't depend on ASan, so a leak has no need of the ASan one.
+function Get-PlainTarget($w) { if ($w.own) { '' } elseif ($w.build -eq 'Default' -or $w.leaks) { $PlainTarget } else { $PlainAsanTarget } }
 function Measure-Work($w) {
-  $plain = if ($PlainTarget -and $w.build -eq 'Default') { Measure-Attempts $w.plain }
+  # Plain Chromium never clears a crash or a memory error of the ASan build.
+  $plain = if ((Get-PlainTarget $w) -and ($w.build -eq 'Default' -or -not ($w.leaks -or (Measure-Attempts $w.on).crashed))) { Measure-Attempts $w.plain }
   if ($w.item.features) {
     $on = Measure-Attempts $w.on
     if ($on.failed -and -not $on.crashed) { return 'shared file' }
@@ -175,18 +183,21 @@ function Measure-Work($w) {
 $clock = [Diagnostics.Stopwatch]::StartNew()
 New-Item -ItemType Directory -Force "$OutRoot/turns" | Out-Null
 Remove-Item "$OutRoot/turns/*.log", "$OutRoot/turns/*.json" -ErrorAction SilentlyContinue
-$turns = 0; $redone = 0
+$turns = 0; $redone = 0; $longest = [timespan]::Zero; $stopped = $false
 Push-Location $Chromium
 try {
   for ($done = 0; -not $Recorded -and $done -lt $FlakyRepeatsLong; $done += $Turn) {
     $open = @($work | Where-Object verdict -eq 'undecided')
     if (-not $open) { break }
-    foreach ($target in @('Default', 'Asan') + @($PlainTarget | Where-Object { $_ })) {
-      $here = @($open | Where-Object { if ($target -eq $PlainTarget) { Test-RunsInPlain $_ } else { $_.build -eq $target } })
+    if ((Get-Date).Add($longest * 1.25) -ge $Until) { $stopped = $true; break }
+    $turnStart = Get-Date
+    foreach ($target in @('Default', 'Asan') + @($PlainTarget, $PlainAsanTarget | Where-Object { $_ })) {
+      $isPlain = $target -in $PlainTarget, $PlainAsanTarget
+      $here = @($open | Where-Object { if ($isPlain) { (Get-PlainTarget $_) -eq $target } else { $_.build -eq $target } })
       if (-not $here) { continue }
       $suites = foreach ($name in $here.proposal | Select-Object -Unique) {
         $mine = @($here | Where-Object proposal -eq $name); $meta = $patches[$name].meta
-        if ($target -eq $PlainTarget) { $about["inc-plain-$name"] = @{ side = 'plain'; name = $name }; New-Suite "inc-plain-$name" $mine.test @(Get-FeatureArgs $meta 'Off'); continue }
+        if ($isPlain) { $about["inc-plain-$name"] = @{ side = 'plain'; name = $name }; New-Suite "inc-plain-$name" $mine.test @(Get-FeatureArgs $meta 'Off'); continue }
         New-Sides $name $mine @($mine | Where-Object { -not $_.own })
       }
       $suites = @($suites)
@@ -194,7 +205,7 @@ try {
       foreach ($s in $suites) {
         $side, $name = $about[$s.prefix].side, $about[$s.prefix].name
         $attempts = Read-Attempts $histories $s.prefix
-        Save-Attempts $attempts @{ label = "$name-$target-repeat-$side"; proposal = $name; build = $(if ($side -eq 'plain') { 'plain' } else { $target }); feature = $side; revision = $revision
+        Save-Attempts $attempts @{ label = "$name-$target-repeat-$side"; proposal = $name; build = $(if ($side -ne 'plain') { $target } elseif ($target -eq $PlainAsanTarget) { 'plain-asan' } else { 'plain' }); feature = $side; revision = $revision
           patch_version = $patches[$name].version; repeats = $Turn; features = $about[$s.prefix].features }
         foreach ($w in $here | Where-Object proposal -eq $name) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ })) { $w.$side.Add($a) } }
       }
@@ -207,11 +218,18 @@ try {
         if ($w.verdict -eq 'undecided' -and $done + $Turn -ge $FlakyRepeatsMax -and -not $w.plain.Count) { $w.verdict = 'unclear' }
       }
     }
+    if ((Get-Date) - $turnStart -gt $longest) { $longest = (Get-Date) - $turnStart }
     "$($done + $Turn) runs each way, $([math]::Round($clock.Elapsed.TotalMinutes)) min; still open: $(@($work | Where-Object verdict -eq 'undecided').Count)"
   }
   # A test that only timed out may just need a quieter computer: run it one at a time too, and say so on its page.
   # That never excuses it.
-  foreach ($target in 'Default', 'Asan') {
+  if ($stopped) {
+    # Their results stay as they were, and are still marked to be repeated.
+    $waiting = @($work | Where-Object verdict -eq 'undecided'); $work = @($work | Where-Object verdict -ne 'undecided')
+    "Stopped at $(Get-Date -Format HH:mm), before $($Until.ToString('HH:mm')): $($waiting.Count) not settled yet ($(@($waiting | ForEach-Object { "$($_.proposal), $($_.test)" }) -join '; '))"
+    foreach ($name in @($patches.Keys)) { if ($name -notin $work.proposal) { $patches.Remove($name) } }
+  }
+  foreach ($target in 'Default', 'Asan' | Where-Object { -not $stopped }) {
     $slow = @($work | Where-Object { $_.build -eq $target -and $_.on.type -contains 'TIMEOUT' -and -not @($_.on.type | Where-Object { $_ -notin 'PASS', 'TIMEOUT' }).Count })
     if (-not $slow) { continue }
     $suites = @(foreach ($name in $slow.proposal | Select-Object -Unique) {
@@ -233,6 +251,8 @@ try {
   [IO.File]::WriteAllText($suitesFile, $original, [Text.UTF8Encoding]::new($false))
   Pop-Location
 }
+
+if (-not $work.Count) { 'Nothing was settled, so nothing changed.'; return }
 
 # 3. Write the verdicts into the results, and the confirmed ones into the list.
 $now = [datetime]::UtcNow; $checkedOn = "Checked $([TimeZoneInfo]::ConvertTimeBySystemTimeZoneId($now, 'America/Los_Angeles').ToString('MMMM d, yyyy', [cultureinfo]::InvariantCulture))."

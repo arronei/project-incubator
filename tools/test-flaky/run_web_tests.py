@@ -29,7 +29,7 @@ with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sy
 experimental = re.findall(r'name: "(\w+)"', open('third_party/blink/renderer/platform/runtime_enabled_features.json5').read())
 def on_now(flags):
     off = ([f.split('=', 1)[1].split(',') for f in flags if f.startswith('--disable-blink-features=')] or [[]])[-1]
-    return [] if a.t == 'Plain' else [f for f in experimental if f not in off]
+    return [] if a.t.startswith('Plain') else [f for f in experimental if f not in off]
 def side(flags):
     def last(switch): return ([f.split('=', 1)[1].split(',') for f in flags if f.startswith(switch + '=')] or [[]])[-1]   # Chrome keeps the last
     on, off = last('--enable-blink-features'), last('--disable-blink-features')
@@ -37,7 +37,7 @@ def side(flags):
         if not f.startswith('--'): sys.exit('bad flag ' + f)
     need = scenario.get('_always_off')
     if need and need not in off: return 'unfair'
-    if a.t == 'Plain': return 'plain'
+    if a.t.startswith('Plain'): return 'plain'
     left = [f for f in experimental if f not in off]   # the real one turns on every experimental feature
     if any(f in left for f in on): return 'own' if len(left) == 1 else 'on' if len(left) == len(experimental) else 'some'
     return 'off' if not left else 'another proposal still on'

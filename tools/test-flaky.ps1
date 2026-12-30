@@ -153,7 +153,7 @@ Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.js
 ] }
 "@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
-foreach ($t in 'Default', 'Asan', 'Plain') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
+foreach ($t in 'Default', 'Asan', 'Plain', 'PlainAsan') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
 Write-Text "$src/.gitignore" "out/`n"
 Q -C $src init -q -b main; Q -C $src config user.email t@example.com; Q -C $src config user.name t; Q -C $src add -A; Q -C $src commit -q -m base
 Q -C $src update-ref refs/remotes/origin/main HEAD
@@ -294,6 +294,7 @@ $i = $old.gates.memory.items | Where-Object { $_.test -like '*/leak-grew.html' }
 Check 'leak in the results' "$($i.leaked.numberOfLiveNodes)" '5'
 $i.leaked.numberOfLiveNodes = 6; Write-Text "$dir/results.json" ($old | ConvertTo-Json -Depth 8)
 $suitesBefore = Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw
+Copy-Item -Recurse $repo "$root/asan-repo"; Copy-Item "$env:FAKE_SCENARIO.counts" "$root/asan-counts"
 & "$copy/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos $repo -PlainTarget Plain -OutRoot "$root/repeat" -NoPush | Out-Host
 $after = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json
 Check 'repeat: flaky both, Default' (Status $after.gates.regressions 'flaky-both') 'flaky in Chromium'
@@ -332,6 +333,28 @@ $list = @(Read-Confirmed "$copy/config/flaky-confirmed.json")
 Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'close.html Default True, crash-chromium.html Default True, flaky-both.html Default True, leak-chromium.html Asan True, leak-chromium.html Default True, leak-grew.html Asan True, leak-grew.html Default True, leak-plain.html Asan True, leak-plain.html Default True, listed-chance.html Default True, listed-leak.html Asan True, listed-leak.html Default True, often-both.html Default True'
 Check 'confirmed list: leaks have amounts' (@($list | Where-Object { $_.signatures -match '^LEAK' } | ForEach-Object { $_.leaked.numberOfLiveNodes }) -join ' ') '5 5 5 5 5 5 5 5'
 Check 'page after repeat' ((Get-Content "$dir/RESULTS.md" -Raw) -match 'flaky-both\.html`: \*\*flaky in Chromium\*\* \(FAIL PASS\)\. Fails now and then with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off, \d+ of \d+ in plain Chromium\. Checked') $true
+
+# With plain Chromium's ASan build too, the memory check's unsteady tests are compared like the others. The same results as above.
+$kept = Get-Content "$env:FAKE_SCENARIO.counts" -Raw; Copy-Item "$root/asan-counts" "$env:FAKE_SCENARIO.counts" -Force
+$env:INCUBATOR_ATTEMPTS = "$root/asan-attempts"
+$options = @{ Chromium = $src; ProposalRepos = "$root/asan-repo"; PlainTarget = 'Plain'; PlainAsanTarget = 'PlainAsan'; ConfirmedList = "$root/asan-list.json"; OutRoot = "$root/repeat-asan"; NoPush = $true }
+Write-Text "$root/asan-list.json" '{ "entries": [] }'; $first = Get-Content "$root/asan-repo/one/patch/results.json" -Raw
+$out = & "$copy/daily/repeat-flaky.ps1" @options -Until (Get-Date) | Out-String
+Check 'repeat, no time left: nothing runs, nothing changes' "$((Get-Content "$root/asan-repo/one/patch/results.json" -Raw) -ceq $first)" 'True'
+Check 'repeat, no time left: says so' "$($out -match 'Stopped at \d\d:\d\d, before') $($out -match 'Nothing was settled')" 'True True'
+& "$copy/daily/repeat-flaky.ps1" @options | Out-Host
+$asan = (Get-Content "$root/asan-repo/one/patch/results.json" -Raw | ConvertFrom-Json).gates
+Check 'plain ASan: flaky there too' "$(Status $asan.memory 'flaky-both') $(($asan.memory.items | Where-Object { $_.test -like '*/flaky-both.html' }).reason -match 'in plain Chromium\. Checked')" 'flaky in Chromium True'
+Check 'plain ASan: 1,000 runs' "$(Status $asan.memory 'close') $(($asan.memory.items | Where-Object { $_.test -like '*/close.html' }).reason -match 'of 1000 in plain Chromium')" 'flaky in Chromium True'
+Check 'plain ASan: listed, failed five times by chance' (Status $asan.memory 'listed-chance') 'flaky in Chromium'
+Check 'plain ASan: crashes always count' "$(Status $asan.memory 'crash-chromium') $(Status $asan.memory 'crash-both') $(Status $asan.regressions 'crash-chromium')" 'failed failed known failure'
+Check 'plain ASan: failed on every try' "$(Status $asan.memory 'often-both') $(Status $asan.memory 'broken')" 'failed failed'
+Check 'plain ASan: worse with the patch, or its own test' "$(Status $asan.memory 'flaky-with-patch') $(Status $asan.memory 'listed-broken') $(Status $asan.memory 'own-flaky')" 'less steady less steady unsteady proposal test'
+Check 'plain ASan: leaks as before' (('leak-chromium', 'leak-patch', 'leak-here', 'leak-plain', 'leak-larger' | ForEach-Object { Status $asan.memory $_ }) -join ', ') 'known failure, failed, failed, known failure, failed'
+$ran = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match '"PlainAsan"' }); $suitesNow = Get-Content "$root/repeat-asan/turns/*-PlainAsan.json" -Raw
+Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default test there' "$($ran.Count -gt 0) $(@($ran | Where-Object { $_ -notmatch '--child-processes=\d' }).Count) $([bool]($suitesNow -match 'leak-|own-flaky'))" 'True 0 False'
+Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
+[IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
 
 # Judged again from the records, without new runs. An older verdict is put back; a test that really is less steady stays so.
 $again = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable

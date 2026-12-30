@@ -516,8 +516,8 @@ function Compare-Leaks($On, $Plain) {
 #                reads their record (Get-LeakRecord) and only runs when the rest is shown. Without it, every leak counts.
 #   leaks in plain Chromium  the same, except that plain Chromium of the same revision shows the leak in as many runs here, instead
 #                of Chromium's own tests: no more often and no larger with the feature on (Compare-Leaks). $PlainLeaks
-#                has those runs, also for the ASan build: what stays alive doesn't depend on ASan. Nothing else in the
-#                ASan build is compared with plain Chromium, so a crash or a memory error there always counts.
+#                has those runs, also for the ASan build: what stays alive doesn't depend on ASan. For the rest of
+#                the ASan build, $Plain has runs of plain Chromium with ASan, but never for a crash or a memory error: that always counts.
 #   flaky        about as flaky with the feature off, in the same way, and flaky in plain Chromium too
 #   less steady  fails more often with the feature on, or in a way it doesn't with it off or in plain Chromium
 #   needs plain  everything but plain Chromium is shown
