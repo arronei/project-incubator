@@ -216,6 +216,11 @@ try {
   Check 'a commit that isn''t pushed holds the run, and the page says why' "$said|$builds|$($b.state)|$($b.note)" "Not started: this computer's copy of web-platform-incubator has commits that aren't on GitHub.||failed|The nightly run didn't start: this computer's copy of web-platform-incubator has commits that aren't on GitHub"
   Check 'the commit stays here only' "$(git -C "$d/inc.git" ls-tree --name-only main mine.txt)|$(git -C $inc log -1 --format=%s)|$(git -C "$d/inc.git" rev-list --count "$before..main")" '|mine|1'
   Night 21 '18:30'; Check 'said once' "$said|$(git -C "$d/inc.git" rev-list --count "$before..main")" "Not started: this computer's copy of web-platform-incubator has commits that aren't on GitHub.|1"
+  # A merge of its own counts too: git lists no files for one unless it's asked for each side.
+  $was = git -C $inc rev-parse HEAD
+  $merge = git -C $inc commit-tree "$was^{tree}" -p "$was~1" -p (git -C $inc commit-tree "$was~1^{tree}" -p "$was~1" -m side) -m merge; git -C $inc reset -q --hard $merge; Night 21 '19:00'
+  Check 'a merge that isn''t pushed holds the run too' $said "Not started: this computer's copy of web-platform-incubator has commits that aren't on GitHub."
+  git -C $inc reset -q --hard $was
   git -C $inc reset -q --soft HEAD~1; git -C $inc checkout -q -b idea; Night 21 '19:00'
   Check 'another branch holds it too' $b.note "The nightly run didn't start: this computer's copy of web-platform-incubator isn't on its main branch"
   # Everything uncommitted stays as it is and isn't published: a file that was added, an edited one, and one git doesn't know.

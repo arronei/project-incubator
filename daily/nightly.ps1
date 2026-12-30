@@ -43,7 +43,7 @@ function Get-Night([datetime]$time) { ($time - $begin).Date }
 function Get-Obstacle {
   if ("$(git -C $inc branch --show-current)" -ne 'main') { return "this computer's copy of $repoName isn't on its main branch" }
   # A status that couldn't be pushed is the run's own, and goes with the next one.
-  $own = @(git -C $inc log --format= --name-only origin/main..HEAD | Where-Object { $_ -and $_ -ne 'status.json' -and $_ -notlike 'data/*' })
+  $own = @(git -C $inc log -m --format= --name-only origin/main..HEAD | Where-Object { $_ -and $_ -ne 'status.json' -and $_ -notlike 'data/*' })
   if ($own) { "this computer's copy of $repoName has commits that aren't on GitHub" }
 }
 # Says so on the health page, from a fresh copy: this clone is what's in the way.
