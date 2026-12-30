@@ -1,0 +1,5 @@
+{"time":"2026-12-30T07:04:28Z","platform":"windows","at_once":2,"first_try_passes":10,"build":"Default","feature":"on","label":"pointer-anchor-Default-on","patch_version":"032bbe536ced4d73","proposal":"pointer-anchor","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":1,"result":"FAIL","seconds":2.26,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":2,"result":"FAIL","seconds":3.06,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":3,"result":"FAIL","seconds":3.0,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":4,"result":"FAIL","seconds":3.04,"failure":"FAIL: asserts failed"}

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T06:51:21Z",
+  "updated": "2026-12-30T07:09:22Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -64,7 +64,7 @@
           "minutes": 79.8
         }
       },
-      "verified": "2026-12-29T18:02:23.3760182Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "AutocurrentAttribute",
       "needs": null,
       "changed": null,
@@ -75,7 +75,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-22T18:07:34Z",
-      "tested": "2026-12-29T18:02:23.3760182Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "HTML",
@@ -27302,7 +27302,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T18:02:23.3760182Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "FormatAttribute",
       "needs": "update",
       "changed": "spec",
@@ -27313,7 +27313,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-23T17:41:46Z",
-      "tested": "2026-12-29T18:02:23.3760182Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "HTML",
@@ -27483,7 +27483,7 @@
           "minutes": null,
           "summary": null,
           "patch_version": "7c29346ab130e33c",
-          "ran": "2026-12-29T18:02:23.3760182Z",
+          "ran": "2026-12-30T07:08:41.3552691Z",
           "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
           "items": [
             {
@@ -27519,7 +27519,7 @@
               "status": "failed",
               "actual": "12/14 subtests",
               "reason": "Subtests failed in Chrome with only this feature on.",
-              "log": "FAIL  a waiting embed is one tab stop\nassert_equals: and a second Tab should leave it: the facade is one tab stop (#a11y) expected Element node <button id=\"after\">After</button> but got Element node <embed id=\"e\" src=\"http://127.0.0.1:53659/iframe-poster/t...\nFAIL  a waiting object is one tab stop\nassert_equals: and a second Tab should leave it: the facade is one tab stop (#a11y) expected Element node <button id=\"after\">After</button> but got Element node <object id=\"e\" data=\"http://127.0.0.1:53659/iframe-poster..."
+              "log": "FAIL  a waiting embed is one tab stop\nassert_equals: and a second Tab should leave it: the facade is one tab stop (#a11y) expected Element node <button id=\"after\">After</button> but got Element node <embed id=\"e\" src=\"http://127.0.0.1:58355/iframe-poster/t...\nFAIL  a waiting object is one tab stop\nassert_equals: and a second Tab should leave it: the facade is one tab stop (#a11y) expected Element node <button id=\"after\">After</button> but got Element node <object id=\"e\" data=\"http://127.0.0.1:58355/iframe-poster..."
             },
             {
               "test": "iframe-poster/tests/embed-object.html",
@@ -27662,7 +27662,7 @@
               "log": null
             },
             {
-              "test": "wpt_internal/iframe-poster/manual/network-manual.html",
+              "test": "wpt_internal/iframe-poster/manual/assistive-technology-manual.html",
               "status": "skipped",
               "expected": "PASS",
               "actual": "SKIP",
@@ -27670,7 +27670,7 @@
               "log": null
             },
             {
-              "test": "wpt_internal/iframe-poster/manual/assistive-technology-manual.html",
+              "test": "wpt_internal/iframe-poster/manual/network-manual.html",
               "status": "skipped",
               "expected": "PASS",
               "actual": "SKIP",
@@ -27686,6 +27686,14 @@
               "log": null
             },
             {
+              "test": "wpt_internal/iframe-poster/reftests/caption-font.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
               "test": "wpt_internal/iframe-poster/reftests/embed-object.html",
               "status": "passed",
               "expected": "PASS",
@@ -27694,7 +27702,7 @@
               "log": null
             },
             {
-              "test": "wpt_internal/iframe-poster/reftests/poster-contain.html",
+              "test": "wpt_internal/iframe-poster/reftests/poster-broken.html",
               "status": "passed",
               "expected": "PASS",
               "actual": "PASS",
@@ -27703,38 +27711,6 @@
             },
             {
               "test": "wpt_internal/iframe-poster/reftests/button.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/reftests/poster-cover.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/reftests/no-poster.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/reftests/caption.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/reftests/poster-broken.html",
               "status": "passed",
               "expected": "PASS",
               "actual": "PASS",
@@ -27758,7 +27734,31 @@
               "log": null
             },
             {
-              "test": "wpt_internal/iframe-poster/reftests/caption-font.html",
+              "test": "wpt_internal/iframe-poster/reftests/caption.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/reftests/poster-contain.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/reftests/poster-cover.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/reftests/no-poster.html",
               "status": "passed",
               "expected": "PASS",
               "actual": "PASS",
@@ -27776,46 +27776,6 @@
               "crashed_once": false,
               "listed": false,
               "recheck": false
-            },
-            {
-              "test": "wpt_internal/iframe-poster/idl.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/accessibility.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/focus.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/requests.https.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/origin.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
             },
             {
               "test": "wpt_internal/iframe-poster/embed-object.html",
@@ -27842,15 +27802,7 @@
               "recheck": false
             },
             {
-              "test": "wpt_internal/iframe-poster/waiting.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/iframe-poster/activation-expiry.https.html",
+              "test": "wpt_internal/iframe-poster/script.html",
               "status": "passed",
               "expected": "PASS",
               "actual": "PASS",
@@ -27870,14 +27822,6 @@
               "recheck": false
             },
             {
-              "test": "wpt_internal/iframe-poster/rendering.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
               "test": "wpt_internal/iframe-poster/embed-object-activation.html",
               "status": "failed",
               "expected": "PASS",
@@ -27890,7 +27834,39 @@
               "recheck": false
             },
             {
+              "test": "wpt_internal/iframe-poster/focus.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/origin.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
               "test": "wpt_internal/iframe-poster/target.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/requests.https.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/idl.html",
               "status": "passed",
               "expected": "PASS",
               "actual": "PASS",
@@ -27910,7 +27886,31 @@
               "recheck": false
             },
             {
-              "test": "wpt_internal/iframe-poster/script.html",
+              "test": "wpt_internal/iframe-poster/rendering.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/activation-expiry.https.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/waiting.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/iframe-poster/accessibility.html",
               "status": "passed",
               "expected": "PASS",
               "actual": "PASS",
@@ -27918,6 +27918,16 @@
               "log": null
             }
           ]
+        },
+        "review": {
+          "ok": true,
+          "detail": "No new parsing of untrusted input in C++ beyond keyword compares, URL completion of the poster/src, and the allow attribute through the existing PermissionsPolicyParser. The poster is fetched through the document's ResourceFetcher as an image request (normal CORS-free image semantics, CSP img-src applies), only while the element waits. The facade lives in a closed user agent shadow tree with aria-hidden content; author pages reach only ::poster-button styles. Activation passing uses the existing Capability Delegation tokens (ReceivedDelegatedCapability + ActivateDelegatedCapability), so a frame can't get more than the page could already delegate with postMessage: no popups, no userActivation, consumable, only for features the allow attribute names, only the first regular commit in a same-process child within kActivationLifespan, and only after a trusted click while the page had transient activation; a navigation by name passes it only for a trusted-event navigation. Waiting again for another origin (and always for opaque origins) keeps one click from contacting a second site. No script runs during style or layout: loads start from the click default handler, attribute changes or LocalFrame::Navigate, and the layout object is swapped by a forced reattach. While waiting nothing is fetched for the frame/plugin URL and the iframe stays about:blank.",
+          "minutes": null,
+          "summary": null,
+          "patch_version": "7c29346ab130e33c",
+          "ran": "2026-12-30T07:08:41.3552691Z",
+          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+          "items": []
         },
         "memory": {
           "ok": false,
@@ -35360,16 +35370,6 @@
               "log": null
             }
           ]
-        },
-        "review": {
-          "ok": true,
-          "detail": "No new parsing of untrusted input in C++ beyond keyword compares, URL completion of the poster/src, and the allow attribute through the existing PermissionsPolicyParser. The poster is fetched through the document's ResourceFetcher as an image request (normal CORS-free image semantics, CSP img-src applies), only while the element waits. The facade lives in a closed user agent shadow tree with aria-hidden content; author pages reach only ::poster-button styles. Activation passing uses the existing Capability Delegation tokens (ReceivedDelegatedCapability + ActivateDelegatedCapability), so a frame can't get more than the page could already delegate with postMessage: no popups, no userActivation, consumable, only for features the allow attribute names, only the first regular commit in a same-process child within kActivationLifespan, and only after a trusted click while the page had transient activation; a navigation by name passes it only for a trusted-event navigation. Waiting again for another origin (and always for opaque origins) keeps one click from contacting a second site. No script runs during style or layout: loads start from the click default handler, attribute changes or LocalFrame::Navigate, and the layout object is swapped by a forced reattach. While waiting nothing is fetched for the frame/plugin URL and the iframe stays about:blank.",
-          "minutes": null,
-          "summary": null,
-          "patch_version": "7c29346ab130e33c",
-          "ran": "2026-12-29T18:02:23.3760182Z",
-          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-          "items": []
         }
       },
       "verified": null,
@@ -35383,7 +35383,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T19:11:49Z",
-      "tested": "2026-12-29T18:02:23.3760182Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "HTML",
@@ -35513,7 +35513,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T18:02:23.3760182Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "JsonEnctype",
       "needs": null,
       "changed": null,
@@ -35524,7 +35524,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T19:37:50Z",
-      "tested": "2026-12-29T18:02:23.3760182Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "HTML",
@@ -130923,7 +130923,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T19:37:02.9713999Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "AstronomyHolidayMediaQueries",
       "needs": null,
       "changed": null,
@@ -130934,7 +130934,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T23:13:17Z",
-      "tested": "2026-12-29T19:37:02.9713999Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "CSS",
@@ -131017,7 +131017,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T19:37:02.9713999Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "DateMediaQueries",
       "needs": null,
       "changed": null,
@@ -131028,7 +131028,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T22:39:08Z",
-      "tested": "2026-12-29T19:37:02.9713999Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "CSS",
@@ -140823,7 +140823,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T18:02:23.3760182Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "ImageRenderingFilters",
       "needs": null,
       "changed": null,
@@ -140834,7 +140834,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T12:39:49Z",
-      "tested": "2026-12-29T18:02:23.3760182Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "CSS",
@@ -141105,7 +141105,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T18:02:23.3760182Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "PointerAnchor",
       "needs": null,
       "changed": null,
@@ -141116,7 +141116,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T19:38:00Z",
-      "tested": "2026-12-29T18:02:23.3760182Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "CSS",
@@ -141199,7 +141199,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T19:37:02.9713999Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "SelectionProperty",
       "needs": null,
       "changed": null,
@@ -141210,7 +141210,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T04:11:38Z",
-      "tested": "2026-12-29T19:37:02.9713999Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "CSS",
@@ -151412,7 +151412,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T19:37:02.9713999Z",
+      "verified": "2026-12-30T07:08:41.3552691Z",
       "flag": "RelativeZIndex",
       "needs": null,
       "changed": null,
@@ -151423,7 +151423,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T04:05:44Z",
-      "tested": "2026-12-29T19:37:02.9713999Z"
+      "tested": "2026-12-30T07:08:41.3552691Z"
     },
     {
       "family": "JavaScript",
