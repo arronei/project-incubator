@@ -1,0 +1,2 @@
+{"time":"2026-12-30T17:17:30Z","platform":"windows","at_once":18,"first_try_passes":0,"build":"plain","feature":"plain","label":"selector-observer-Plain-repeat-plain","patch_version":"7254175d4f18606c","proposal":"selector-observer","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html","runs":25,"failed":18,"seconds":2.09,"failures":["FAIL: asserts failed"]}
