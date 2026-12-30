@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T22:21:27Z",
+  "updated": "2026-12-30T23:00:11Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -20,7 +20,6 @@
   "attention": [
     "format-attribute: spec changed since its patch was made",
     "note-element: spec changed since its patch was made",
-    "range-multiple: spec and tests changed since its patch was made",
     "reveal-attribute: spec changed since its patch was made",
     "switch-element: spec changed since its patch was made",
     "tabs-element: spec and tests changed since its patch was made"
@@ -1279,18 +1278,18 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 135,
-        "total": 150
+        "passed": 154,
+        "total": 154
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "135/150 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: New failures: wpt_internal/range-multiple/edge-cases.html, wpt_internal/range-multiple/mingap.html, wpt_internal/range-multiple/styling.html. 7 of the patch's 10 own web test files pass.",
+          "ok": true,
+          "detail": "154/154 proposal tests on Chromium 82d80ef58c, in a one-off build with only this patch. web_tests: All 12 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T05:35:00Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-          "passed": 135,
-          "total": 150
+          "ran": "2026-12-30T22:53:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 154,
+          "total": 154
         },
         "review": {
           "ok": true,
@@ -1298,18 +1297,18 @@
           "minutes": null
         }
       },
-      "verified": null,
+      "verified": "2026-12-30T22:53:00Z",
       "flag": "RangeMultiple",
-      "needs": "update",
-      "changed": "spec and tests",
-      "note": "Spec and tests changed since the patch was made",
+      "needs": null,
+      "changed": null,
+      "note": "",
       "separate": true,
       "spec": "range-multiple/spec/",
       "demo": "range-multiple/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "Cloud",
-      "written": "2026-12-25T01:34:46Z",
-      "tested": "2026-12-26T05:35:00Z"
+      "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+      "built_on": "linux-1",
+      "written": "2026-12-30T22:41:00Z",
+      "tested": "2026-12-30T22:53:00Z"
     },
     {
       "family": "HTML",
