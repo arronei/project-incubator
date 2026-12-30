@@ -428,7 +428,7 @@ class FullBuild:
         turns = re.findall(r"^(\d+) runs each way, \d+ min; still open: (\d+)", text, re.M)
         done, left = turns[-1] if turns else (0, None)
         note = f"{plural(int(left), 'test')} still unclear" if left else f"{plural(int(found[-1][1]), 'result')} to check" if found else ""
-        return [{**job, "end": None, "note": note, "progress": {"done": int(done), "total": 300, "unit": "runs each way at most"}}]
+        return [{**job, "end": None, "note": note, "progress": {"done": int(done), "total": 300 if int(done) < 300 else 1000, "unit": "runs each way at most"}}]
 
     def show(self, out, job, active):
         """Put a job from after the full build on the card, in place of the build's own steps."""

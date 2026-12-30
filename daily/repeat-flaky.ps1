@@ -6,7 +6,8 @@
 .DESCRIPTION
   Takes every item marked "recheck", and every unsteady proposal test, from the proposals' results.json files. In out\Default
   or out\Asan, whichever it was unsteady in, each runs 100 times with the feature on and 100 times with every proposal off,
-  in turns of 25 in the same run, so that a busy moment on the computer affects both. If that doesn't settle it, up to 300 times.
+  in turns of 25 in the same run, so that a busy moment on the computer affects both. If that doesn't settle it, up to 300 times,
+  and then up to 1,000 for a test that runs in plain Chromium too: at a failure rate near one half, 300 can be too few.
   With -PlainTarget (a folder under out\ with a content_shell of the same Chromium without patches, built here or Google's
   prebuilt one of that commit or a few commits from it), Default tests run there too.
   Proposal tests run only with the feature on.
@@ -129,12 +130,12 @@ function Measure-Work($w) {
   if ($on.crashed) { 'crash' } elseif ($on.failed) { 'own' } elseif ($on.runs -lt $FlakyRepeats) { 'undecided' } else { 'own clean' }
 }
 
-# 2. Repeat them, in turns, until each has a verdict or has run 300 times each way.
+# 2. Repeat them, in turns, until each has a verdict or has run 300 times each way, or 1,000.
 $clock = [Diagnostics.Stopwatch]::StartNew()
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
 Push-Location $Chromium
 try {
-  for ($done = 0; $done -lt $FlakyRepeatsMax; $done += $Turn) {
+  for ($done = 0; $done -lt $FlakyRepeatsLong; $done += $Turn) {
     $open = @($work | Where-Object verdict -eq 'undecided')
     if (-not $open) { break }
     foreach ($target in @('Default', 'Asan') + @($PlainTarget | Where-Object { $_ })) {
@@ -155,9 +156,13 @@ try {
         foreach ($w in $here | Where-Object proposal -eq $name) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ })) { $w.$side.Add($a) } }
       }
     }
-    # The first verdict is after 100 runs, and then again only at 300: looking after every turn would find a pattern by chance.
-    if ($done + $Turn -ge $FlakyRepeats -and ($done + $Turn -lt $FlakyRepeats + $Turn -or $done + $Turn -ge $FlakyRepeatsMax)) {
-      foreach ($w in $open) { $w.verdict = Measure-Work $w }
+    # Verdicts come only after 100, 300 and 1,000 runs: looking after every turn would find a pattern by chance.
+    if ($FlakyRepeats, $FlakyRepeatsMax, $FlakyRepeatsLong | Where-Object { $done -lt $_ -and $done + $Turn -ge $_ }) {
+      foreach ($w in $open) {
+        $w.verdict = Measure-Work $w
+        # More runs can't clear a test that has nothing to compare with in plain Chromium.
+        if ($w.verdict -eq 'undecided' -and $done + $Turn -ge $FlakyRepeatsMax -and -not $w.plain.Count) { $w.verdict = 'unclear' }
+      }
     }
     "$($done + $Turn) runs each way, $([math]::Round($clock.Elapsed.TotalMinutes)) min; still open: $(@($work | Where-Object verdict -eq 'undecided').Count)"
   }

@@ -179,7 +179,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
 - "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
   off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
-- `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it. **flaky in Chromium** (doesn't
+- `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it, or 1,000
+  if that doesn't either and the test runs in plain Chromium too. **flaky in Chromium** (doesn't
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
   10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed). Anything worse is **less steady**, which counts.
