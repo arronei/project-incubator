@@ -278,6 +278,10 @@ check("build: soonest and latest", (round(soon / 60), round(late / 60)), (15, 80
 check("build: a wide guess is a range", R.expect(soon, late)["eta_from"] is not None, True)
 check("build: a narrow one isn't", R.expect(3000, 3100)["eta_from"], None)
 
+check("repeats: nothing left to repeat", R.repeat_progress("7 unsteady results to check, in 6 patches\n275 runs each way, 72 min; still open: 3\n300 runs each way, 78 min; still open: 0\n"),
+      ("No more runs needed for the 7 results, finishing up", {"done": 300, "total": 300, "unit": "runs each way"}))
+check("repeats: past 300 with some open", R.repeat_progress("7 unsteady results to check, in 6 patches\n300 runs each way, 78 min; still open: 2\n")[1]["total"], 1000)
+
 # ---- the server's own estimates, without starting it
 with open(os.path.join(HERE, "server.py")) as f:
     code = f.read()

@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.2"
+VERSION = "2026-12-30.3"
 
 WINDOWS = os.name == "nt"
 
@@ -423,7 +423,8 @@ class Chain:
         r["recent"] = sorted(r["recent"] + [{"at": x["at"], "text": verdict(x)} for x in results], key=lambda e: e["at"], reverse=True)[:8]
         r["failures"] += look_at(results)
         if turn:
-            r["turn"] = f"Repeating unsteady tests: {turn[1]} runs each way so far, {plural(int(turn[2]), 'result')} still unclear"
+            r["turn"] = f"Repeating unsteady tests: {turn[1]} runs each way so far, " + (
+                f"{plural(int(turn[2]), 'result')} still unclear" if turn[2] != "0" else "finishing up")
 
     def add(self, r):
         """Put the steps on the card, and a bar for them unless a build has its own."""
@@ -537,6 +538,8 @@ def repeat_progress(text):
         return "", None
     turns = re.findall(r"^(\d+) runs each way, \d+ min; still open: (\d+)", text[found[-1].end():], re.M)
     done, left = (int(x) for x in turns[-1]) if turns else (0, int(found[-1][1]))
+    if turns and not left:   # it stops here: what's left is running the tests that only timed out one at a time, and writing the results
+        return f"No more runs needed for the {plural(int(found[-1][1]), 'result')}, finishing up", {"done": done, "total": done, "unit": "runs each way"}
     note = f"{left} of {plural(int(found[-1][1]), 'result')} still unclear" if turns else f"{plural(left, 'result')} to check"
     return note, {"done": done, "total": 300 if done < 300 else 1000, "unit": "runs each way at most"}
 
