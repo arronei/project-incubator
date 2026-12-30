@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Puts Google's prebuilt content_shell, without our patches, in out/<name> of a Chromium checkout on Linux, so that
+"""Puts Google's prebuilt content_shell, without our patches, in out/<name> of a Chromium checkout, so that
 daily/repeat-flaky.ps1 -PlainTarget <name> can compare with plain Chromium without a second build.
 
   python3 tools/get-plain-shell.py --chromium ~/src/chromium/src --base <commit> [--name Plain]
@@ -13,6 +13,8 @@ import argparse, json, os, re, shutil, stat, subprocess, sys, tempfile, urllib.r
 BUCKET = os.environ.get('INCUBATOR_SNAPSHOTS', 'https://storage.googleapis.com/chromium-browser-snapshots')
 LIST = os.environ.get('INCUBATOR_SNAPSHOT_LIST', 'https://storage.googleapis.com/storage/v1/b/chromium-browser-snapshots/o')
 OURS = 'plain.json'
+WINDOWS = sys.platform == 'win32'
+FOLDER, EXE = ('Win_x64', '.exe') if WINDOWS else ('Linux_x64', '')
 
 
 def main():
@@ -28,7 +30,7 @@ def main():
         a.error('--name should be a new folder name, not Default or Asan')
     out = os.path.join(os.path.abspath(os.path.expanduser(o.chromium)), 'out')
     default, plain = os.path.join(out, 'Default'), os.path.join(out, o.name)
-    if not os.path.exists(os.path.join(default, 'image_diff')):
+    if not os.path.exists(os.path.join(default, 'image_diff' + EXE)):
         sys.exit(f'{default} has no image_diff; build it first')
     if os.path.lexists(plain) and not os.path.exists(os.path.join(plain, OURS)):
         sys.exit(f"{plain} is there already and isn't from this script")
@@ -46,7 +48,7 @@ def main():
     os.makedirs(new)
     try:
         with tempfile.TemporaryFile() as f:
-            with urllib.request.urlopen(f'{BUCKET}/Linux_x64/{near}/content-shell.zip', timeout=120) as r:
+            with urllib.request.urlopen(f'{BUCKET}/{FOLDER}/{near}/content-shell.zip', timeout=120) as r:
                 shutil.copyfileobj(r, f)
             with zipfile.ZipFile(f) as z:
                 z.extractall(new)
@@ -54,11 +56,11 @@ def main():
         for x in os.listdir(unpacked):
             os.rename(os.path.join(unpacked, x), os.path.join(new, x))
         os.rmdir(unpacked)
-        shell = os.path.join(new, 'content_shell')
+        shell = os.path.join(new, 'content_shell' + EXE)
         os.chmod(shell, os.stat(shell).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         for x in os.listdir(default):
             if x not in ('layout-test-results', 'obj') and not os.path.lexists(os.path.join(new, x)):
-                os.symlink(os.path.join(default, x), os.path.join(new, x))
+                link(os.path.join(default, x), os.path.join(new, x))
         with open(os.path.join(new, OURS), 'w') as f:
             json.dump({'base': base, 'base_position': want, 'snapshot': near}, f)
     except BaseException:
@@ -69,16 +71,27 @@ def main():
     print(f'{plain}: Chromium {near}, {abs(near - want)} commits from {base[:10]} ({want})')
 
 
+def link(there, here):
+    # Windows lets only administrators make symbolic links, so there it's a hard link, or a junction for a folder.
+    if not WINDOWS:
+        os.symlink(there, here)
+    elif os.path.isdir(there):
+        import _winapi
+        _winapi.CreateJunction(there, here)
+    else:
+        os.link(there, here)
+
+
 def nearest(want, near):
     """The snapshot closest to this position that has a content-shell.zip."""
     have = set()
     for prefix in {str(n)[:-2] for n in (want - near, want, want + near)}:
         page = ''
         while page is not None:
-            url = f'{LIST}?prefix=Linux_x64/{prefix}&fields=items(name),nextPageToken&pageToken={page}'
+            url = f'{LIST}?prefix={FOLDER}/{prefix}&fields=items(name),nextPageToken&pageToken={page}'
             with urllib.request.urlopen(url, timeout=60) as r:
                 got = json.load(r)
-            have |= {int(m[1]) for i in got.get('items', []) if (m := re.fullmatch(r'Linux_x64/(\d+)/content-shell\.zip', i['name']))}
+            have |= {int(m[1]) for i in got.get('items', []) if (m := re.fullmatch(FOLDER + r'/(\d+)/content-shell\.zip', i['name']))}
             page = got.get('nextPageToken')
     close = sorted((abs(n - want), n) for n in have if abs(n - want) <= near)
     if not close:
