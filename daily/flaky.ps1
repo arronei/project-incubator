@@ -43,7 +43,7 @@ function Get-FeatureArgs($meta, [ValidateSet('On', 'Off', 'Own')][string]$Side, 
 # such a test can't pass with every proposal off, or with only one of them on. Its Own rerun therefore turns on every
 # feature whose patch edits the same file. Every other test keeps its exact switches.
 # $INCUBATOR_STACK lists what's in the build: { "<proposal>": { "file": "<the patch file that was stacked>",
-# "regression_tests": [the tests that this patch's own checks run in this build], ... } }.
+# "regression_tests": [the tests that this patch's own checks run in this build], "depends_on": [the patches it needs], ... } }.
 # Save-Stack writes it. A patch that was held back isn't in it. Without the list no test is treated this way.
 $ExpectedEditors = @{}   # a path under web_tests, without "-expected.txt" -> the patches that edit it
 $StackedPatches = @()    # name, features, the names it declares, and lines: what the patch adds outside web_tests
@@ -57,6 +57,18 @@ function Save-Stack([string]$Path, $Entries) {
   foreach ($name in @($Entries.Keys)) { Copy-Item $Entries[$name].file "$dir/$name.patch"; $Entries[$name].file = "$dir/$name.patch" }
   $Entries | ConvertTo-Json -Depth 5 | Set-Content $Path
 }
+function Read-Stack([string]$Path = $env:INCUBATOR_STACK) { if ($Path -and (Test-Path $Path)) { Get-Content $Path -Raw | ConvertFrom-Json -AsHashtable } }
+# The patches that $Needs names ("depends_on" in patch.json) and that aren't in the build, also those that one of them needs.
+# Without them a patch's tests say nothing about it, so it isn't tested: that isn't a pass, a failure or an unsteady test, and its last results stay.
+function Get-MissingPatches($Needs, $Stack) {
+  $seen = @{}; $todo = [Collections.Generic.Queue[string]]::new([string[]]@($Needs | Where-Object { $_ }))
+  while ($todo.Count) {
+    $n = $todo.Dequeue(); if ($seen[$n]) { continue }; $seen[$n] = $true
+    if (-not $Stack.Contains($n)) { $n; continue }
+    foreach ($m in @($Stack[$n].depends_on | Where-Object { $_ })) { $todo.Enqueue($m) }
+  }
+}
+function Get-MissingText($Missing) { $m = @($Missing); "it needs $($m -join ' and '), which $(if ($m.Count -eq 1) { "isn't" } else { "aren't" }) in this build" }
 function Set-ExpectedEditors([string]$Chromium, [string]$Stack = $env:INCUBATOR_STACK, [string]$Base = 'origin/main') {
   $script:StackBase = $Base; $script:NewNames = @{}
   $script:ExpectedEditors = @{}; $script:StackedPatches = @(); $script:ExpectedRoot = "$Chromium/third_party/blink/web_tests"

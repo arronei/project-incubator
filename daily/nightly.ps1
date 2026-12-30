@@ -81,6 +81,7 @@ function Repeat-Unsteady {
   $left = { ($end - $At - $clock.Elapsed).TotalMinutes }
   if ($At + $clock.Elapsed -ge $until) { Say "No time left to repeat the unsteady tests: that ends at $($until.ToString('yyyy-MM-dd HH:mm'))."; return }
   $env:TEMP = $tmp; $env:TMP = $tmp; $env:VPYTHON_VIRTUALENV_ROOT = Join-Path $root '.vpython-root'   # as in run-full3.ps1
+  $env:INCUBATOR_STACK = Join-Path $tmp 'stack-versions.json'   # what's in the build
   $log = Join-Path $tmp "repeat-$(Get-Date -Format yyyyMMdd-HHmmss).log"
   $options = @('-NoProfile', '-File', "$inc/daily/repeat-flaky.ps1", '-Chromium', $src, '-Base', $base, '-Until', $until.ToString('s'))
   # Without one of them, its tests are still repeated in our builds, and keep counting until it's there.

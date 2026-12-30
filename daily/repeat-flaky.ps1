@@ -62,6 +62,7 @@ if ($PlainAsanTarget -and $PlainAsanTarget -eq $PlainTarget) { throw 'Plain Chro
 if ($IsLinux -and -not $env:ASAN_OPTIONS) { $env:ASAN_OPTIONS = 'detect_odr_violation=0:detect_leaks=0' }   # as in gates.ps1
 if (-not $Recorded -and (Get-Process ninja, siso -ErrorAction SilentlyContinue)) { throw 'A Chromium build is running. Try again when it finishes.' }
 $Proposal = @($Proposal | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+$stack = Read-Stack   # what's in the build, when the caller says so
 $gateBuild = [ordered]@{ works = 'Default'; regressions = 'Default'; memory = 'Asan' }
 
 # 1. What to check. A result from another Chromium revision, or an older version of the patch, isn't in this build.
@@ -70,6 +71,8 @@ foreach ($repo in $ProposalRepos) {
   foreach ($file in Get-ChildItem "$repo/*/patch/results.json" -ErrorAction SilentlyContinue) {
     $dir = $file.Directory.FullName; $name = $file.Directory.Parent.Name
     if (($Proposal -and $name -notin $Proposal) -or (Test-Archived $repo $name)) { continue }
+    # Not in this build, or without a patch it needs: its tests would only fail. They wait for a build that has both.
+    if ($stack -and -not $Recorded -and @(Get-MissingPatches @($name) $stack)) { continue }
     $results = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
     $latest = if ($results.attempt) { $results.attempt.gates } else { $results.gates }   # the attempt is the newer run
     $found = $false; $foundVersion = $null; $version = Get-PatchVersion "$dir/$name.patch"

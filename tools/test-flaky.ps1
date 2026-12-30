@@ -840,6 +840,22 @@ Check 'version from the branch' ($gates.works.patch_version -ne (Get-PatchVersio
 Q -C $src format-patch -1 "--output=$root/two.patch" incubator/two
 Check 'same version once exported' $gates.works.patch_version (Get-PatchVersion "$root/two.patch")
 
+# A patch that needs another one isn't tested without it: neither passed nor failed.
+$s = @{ a = @{ depends_on = @('b') }; b = @{ depends_on = @('c', 'a') }; d = @{} }
+Check 'needs: also what a needed patch needs' "$(Get-MissingPatches @('b') $s)|$(Get-MissingPatches @('d') $s)|$(Get-MissingPatches $null $s)|$(Get-MissingPatches @('x', 'y') $s)|$(Get-MissingText @('x', 'y'))" "c|||x y|it needs x and y, which aren't in this build"
+$file = "$css/two/patch/patch.json"; $kept = Get-Content $file -Raw; $stackWas = $env:INCUBATOR_STACK; $env:INCUBATOR_STACK = $null
+function Needs($what) { $m = $kept | ConvertFrom-Json -AsHashtable; $m.depends_on = @($what); Write-Text $file ($m | ConvertTo-Json -Depth 8) }
+$two = { $g = & "$d/project-incubator/daily/gates.ps1" -Proposal two -Repo $css -Chromium $src -Skip performance, memory; "$($g.works.ok) $($g.regressions.ok) $($g.works.detail)" }
+$runs = @(Get-Content "$env:FAKE_SCENARIO.log").Count
+Needs gone; Check 'gates: a needed patch that isn''t there' "$(& $two) $(@(Get-Content "$env:FAKE_SCENARIO.log").Count - $runs)" "  Not run: it needs gone, which isn't in this build 0"
+Needs four; Check 'gates: in a checkout of its own, a needed patch is there when its feature is' ((& $two) -match 'Not run') $false
+Write-Text "$root/needs.json" '{ "two": { "depends_on": ["four"] } }'; $env:INCUBATOR_STACK = "$root/needs.json"
+Check 'gates: with a list of the build, that decides' ((& $two) -match 'it needs four, which') $true
+Remove-Item "$env:FAKE_SCENARIO.log"; $before = git -C $css rev-parse HEAD
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names two -Total 1 -OutRoot "$root/fast" 2>&1 | Out-String
+Check 'fast: not tested, nothing published' "$LASTEXITCODE $($out -match "=== not tested: two, because it needs four, which isn't in this build") $(Test-Path "$env:FAKE_SCENARIO.log") $((git -C $css rev-parse HEAD) -eq $before)" '0 True False True'
+[IO.File]::WriteAllText($file, $kept); $env:INCUBATOR_STACK = $stackWas
+
 # Test names reach run_web_tests whole, whatever is in them, and however many there are: on Windows vpython3 is a .cmd, run by
 # cmd.exe, which splits at &, replaces %PATH% and refuses more than 8,191 characters.
 . "$inc/daily/web-tests.ps1"; Push-Location $src

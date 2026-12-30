@@ -150,14 +150,18 @@ try {
         # None for a patch whose tests are skipped, so that no other patch's failure is left to it.
         $draft = if ($p.next) { Get-DraftFile "$tmp/$($p.name).patch.json" $p.file }
         $entry.regression_tests = @(if ($p.name -notin $skipTests) { Get-StackedRegressions $p.main $p.file $draft })
+        $entry.depends_on = @(Get-StackedDependencies $p.main $p.file $draft)
         $versions[$p.name] = $entry
       }
+      # A patch that needs another one builds without it, but isn't tested then, so no other patch's failure is left to it either.
+      $waiting = [ordered]@{}
+      foreach ($p in $list) { if ($missing = @(Get-MissingPatches $versions[$p.name].depends_on $versions)) { $waiting[$p.name] = $missing; $versions[$p.name].regression_tests = @() } }
       # What a night's result depends on: Chromium, the patches in the build, and their tests. The same as last time: nothing to do.
       $key = (@($rev) + @(foreach ($p in $list) {
         $repo = Split-Path (Split-Path (Split-Path ($p.main ?? $p.file)))
         "$($p.name) $($versions[$p.name].built) $(git -C $repo rev-parse -q --verify "HEAD:$($p.name)/tests" 2>$null)" })) -join '|'
       if ($Daily) {
-        $unchecked = @($list | Where-Object { -not (Test-Checked (Split-Path ($_.main ?? $_.file)) $versions[$_.name].built $rev $src) }).name
+        $unchecked = @($list | Where-Object { $_.name -notin $waiting.Keys -and -not (Test-Checked (Split-Path ($_.main ?? $_.file)) $versions[$_.name].built $rev $src) }).name
         if ($last.latest.key -eq $key -and -not $unchecked) {
           "=== nothing to build $(Get-Date -Format s)"
           $now = [datetime]::UtcNow.ToString('o')
@@ -233,7 +237,8 @@ try {
     if (-not $asan) { 'ASan build failed'; Add-Problem 'The build for the memory checks failed, so they weren''t run' }
 
     # What to test: every check first, then the patches that only need their own tests.
-    $names = @($list.name)
+    foreach ($n in $waiting.Keys) { "=== not tested: $n, because $(Get-MissingText $waiting[$n])"; Add-Problem "${n}: not tested, because $(Get-MissingText $waiting[$n])" }
+    $names = @($list.name | Where-Object { $_ -notin $waiting.Keys })
     $full = @(if ($Daily) { $names | Where-Object { $_ -in $unchecked } } else { $names })
     $plan = @(foreach ($own in $false, $true) {
       $part = @(if ($own) { $names | Where-Object { $_ -notin $full } } else { $full })

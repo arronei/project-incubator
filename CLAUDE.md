@@ -123,6 +123,9 @@ build or test is going, goes on with a run that was cut off, and gives a failed 
   so push only reviewed patches there. `next-build.txt` and `skip-tests.txt` are only for runs started by hand.
 - A patch that doesn't apply or compile is left out, or main's version is built when the broken one came from `next-build`. The others go on. That version
   isn't tried again on the same Chromium: push a fixed one.
+- A patch whose `depends_on` (`patch.json`) names a patch that isn't in the build is built but not tested, and the health page says so. No check
+  counts then, for or against it, and its published version and results stay. `gates.ps1`, `fast-pass.ps1`, `run.ps1` and `repeat-flaky.ps1` do the same;
+  `build-test-send.ps1` stops before it builds. Put the needed feature in `driver_flags` too (`--enable-blink-features=...`): some checks turn every other feature off.
 - Problems go in `build.problems` of `status.json`, and the health page shows them. It's public, so they're fixed sentences, never a path or a program's
   message.
 - In `<root>/.tmp`: `run-state.json` (the run and its batches), `last-runs.json` (the last weekly run, the patches that didn't build), `nightly.json`

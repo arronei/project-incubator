@@ -201,6 +201,16 @@ try {
   Remove-Item "$d/asan-broken"; Night 12
   Check 'the memory check runs the next night' "$tests|[$($b.problems)]" 'four 0/4 next=; one,two,three own 1/4 next=|[]'
 
+  # A patch that needs another one: built, but not tested without it, and tested again once it's back.
+  function Needs($n, $what) { $p = "$d/person-$($home1[$n])"; git -C $p fetch -q; git -C $p checkout -q -B main origin/main; Text "$p/$n/patch/patch.json" (@{ regression_tests = @('old'); written = '2026-12-01'; depends_on = @($what) } | ConvertTo-Json); git -C $p commit -qam needs; git -C $p push -q origin main }
+  Needs two one; Needs three two; Push-Patch one (Code one BAD); Push-Patch two (Code two v5); Night 12 '18:30' '-Now'
+  Check 'without a patch they need: built, not tested, and said' "$(($b.problems) -join '; ')|$tests" "one: left out, because it doesn't compile; two: not tested, because it needs one, which isn't in this build; three: not tested, because it needs one, which isn't in this build|four own 0/1 next="
+  Night 12 '19:00' '-Now'
+  Check 'the next night: nothing to do for them alone' "$builds|$($b.state)" '|skipped'
+  Push-Patch one (Code one v5); Night 12 '19:30' '-Now'
+  Check 'with it: tested' "[$(($b.problems) -join '; ')]|$tests" '[]|one,two 0/4 next=; three,four own 2/4 next='
+  Needs two @(); Needs three @()
+
   # Batches that fail: a second try after the others, then the page says so.
   Set-Content "$d/one.fails" 1; Push-Patch one (Code one v6); Night 13
   Check 'a batch that failed gets a second try' "$tests|[$($b.problems)]" 'one 0/4 next=; two,three,four own 1/4 next=; one 0/4 next=|[]'
