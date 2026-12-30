@@ -200,7 +200,7 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed;
   on Windows it runs on a hidden desktop of its own, because its tests would move the mouse). Anything worse is **less steady**, which counts.
   For the memory check, plain Chromium means Google's ASan build of it (`-PlainAsanTarget`; `tools/get-plain-shell.py --asan`), with the
-  same limits (decided 2026-12-30). A crash, a memory error or a test that failed on every try in `out\Asan` still always counts. Google's
+  same limits (decided 2026-12-30). A crash, a memory error or a test that failed on every try in `out\Asan` still always counts, also one that Chromium lists as sometimes failing. Google's
   build has no DCHECKs and ours does, so it's faster and shows no more failures than ours.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
   **failed** unless the same comparison shows all of the above.

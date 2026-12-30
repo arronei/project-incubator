@@ -346,13 +346,14 @@ Check 'repeat, no time left: says so' "$($out -match 'Stopped at \d\d:\d\d, befo
 $asan = (Get-Content "$root/asan-repo/one/patch/results.json" -Raw | ConvertFrom-Json).gates
 Check 'plain ASan: flaky there too' "$(Status $asan.memory 'flaky-both') $(($asan.memory.items | Where-Object { $_.test -like '*/flaky-both.html' }).reason -match 'in plain Chromium\. Checked')" 'flaky in Chromium True'
 Check 'plain ASan: 1,000 runs' "$(Status $asan.memory 'close') $(($asan.memory.items | Where-Object { $_.test -like '*/close.html' }).reason -match 'of 1000 in plain Chromium')" 'flaky in Chromium True'
-Check 'plain ASan: listed, failed five times by chance' (Status $asan.memory 'listed-chance') 'flaky in Chromium'
+$i = $asan.memory.items | Where-Object { $_.test -like '*/listed-chance.html' }
+Check 'plain ASan: listed, failed five times by chance' "$($i.status) $($i.reason -match '^Failed on every try in the checks, so it counts\.') $($i.recheck) $(Status $asan.regressions 'listed-chance')" 'unsteady True False flaky in Chromium'
 Check 'plain ASan: crashes always count' "$(Status $asan.memory 'crash-chromium') $(Status $asan.memory 'crash-both') $(Status $asan.regressions 'crash-chromium')" 'failed failed known failure'
 Check 'plain ASan: failed on every try' "$(Status $asan.memory 'often-both') $(Status $asan.memory 'broken')" 'failed failed'
 Check 'plain ASan: worse with the patch, or its own test' "$(Status $asan.memory 'flaky-with-patch') $(Status $asan.memory 'listed-broken') $(Status $asan.memory 'own-flaky')" 'less steady less steady unsteady proposal test'
 Check 'plain ASan: leaks as before' (('leak-chromium', 'leak-patch', 'leak-here', 'leak-plain', 'leak-larger' | ForEach-Object { Status $asan.memory $_ }) -join ', ') 'known failure, failed, failed, known failure, failed'
 $ran = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match '"PlainAsan"' }); $suitesNow = Get-Content "$root/repeat-asan/turns/*-PlainAsan.json" -Raw
-Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default test there' "$($ran.Count -gt 0) $(@($ran | Where-Object { $_ -notmatch '--child-processes=\d' }).Count) $([bool]($suitesNow -match 'leak-|own-flaky'))" 'True 0 False'
+Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default test there' "$($ran.Count -gt 0) $(@($ran | Where-Object { $_ -notmatch '--child-processes=\d' }).Count) $([bool]($suitesNow -match 'leak-|own-flaky|listed-chance'))" 'True 0 False'
 Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
 [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
 

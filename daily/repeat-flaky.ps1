@@ -163,7 +163,9 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
   $file
 }
 # Which build of plain Chromium a test runs in too, or none. What stays alive doesn't depend on ASan, so a leak has no need of the ASan one.
-function Get-PlainTarget($w) { if ($w.own) { '' } elseif ($w.build -eq 'Default' -or $w.leaks) { $PlainTarget } else { $PlainAsanTarget } }
+# A test that Chromium lists as sometimes failing is unsteady here only because it failed on every try ("listed"), and in the ASan build that always counts.
+function Test-AlwaysFailed($w) { $w.build -eq 'Asan' -and $w.item.listed -and -not $w.leaks }
+function Get-PlainTarget($w) { if ($w.own -or (Test-AlwaysFailed $w)) { '' } elseif ($w.build -eq 'Default' -or $w.leaks) { $PlainTarget } else { $PlainAsanTarget } }
 function Measure-Work($w) {
   # Plain Chromium never clears a crash or a memory error of the ASan build.
   $plain = if ((Get-PlainTarget $w) -and ($w.build -eq 'Default' -or -not ($w.leaks -or (Measure-Attempts $w.on).crashed))) { Measure-Attempts $w.plain }
@@ -232,6 +234,8 @@ try {
   foreach ($target in 'Default', 'Asan' | Where-Object { -not $stopped }) {
     $slow = @($work | Where-Object { $_.build -eq $target -and $_.on.type -contains 'TIMEOUT' -and -not @($_.on.type | Where-Object { $_ -notin 'PASS', 'TIMEOUT' }).Count })
     if (-not $slow) { continue }
+    $most = [timespan]::FromSeconds(2 * $Turn * ($slow | ForEach-Object { ($_.on.seconds | Measure-Object -Maximum).Maximum } | Measure-Object -Sum).Sum)
+    if ((Get-Date).Add($most) -ge $Until) { "No time left to run the tests that only timed out one at a time in out/$target"; continue }
     $suites = @(foreach ($name in $slow.proposal | Select-Object -Unique) {
       $mine = @($slow | Where-Object proposal -eq $name)
       New-Sides $name $mine $mine
@@ -319,6 +323,9 @@ foreach ($w in $work) {
     'needs plain' { $i.reason = "About as unsteady with the feature on and off: $rates. Not yet compared with plain Chromium, so it still counts. $checked"; $i.recheck = $true }
     'not seen' { $i.reason = "Failed, then passed when run again. It didn't fail again: $rates. It counts until the next full run passes. $checked" }
     default { $i.reason = "Unsteady, and the runs don't show why: $rates. $checked"; $i.recheck = $true }
+  }
+  if ($PlainAsanTarget -and $w.verdict -in 'needs plain', 'undecided', 'unclear' -and (Test-AlwaysFailed $w)) {
+    $i.reason = "Failed on every try in the checks, so it counts. When repeated: $rates. $checked"; $i.recheck = $false
   }
   "{0,-20} {1,-8} {2,-12} {3}: {4}" -f $w.proposal, $w.build, $w.verdict, $w.test, $rates
 }
