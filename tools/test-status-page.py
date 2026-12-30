@@ -512,6 +512,10 @@ with tempfile.TemporaryDirectory() as folder:
         live.read = lambda out: (done, 9000)
         r = live.add({"state": "idle", "headline": "Nothing running"}, folder)
         check(f"a build's end after {done} steps", (r["progress"]["early"], "eta" not in r), (want, want))
+    live.read = lambda out: (386, 5294)
+    r = live.add({"state": "working", "headline": "Building Default", "active": NOW[0], "eta": 99, "eta_note": "The builds only",
+                  "progress": {"done": 386, "total": 5294, "unit": "build steps"}}, folder)
+    check("a full build keeps its time from earlier builds in its first tenth", (r["eta"], r["eta_note"], live.left(386, 5294, NOW[0] - 1500)), (99, "The builds only", None))
     r = live.add({"state": "working", "headline": "Testing toast", "active": NOW[0], "proof": R.TESTS}, folder)
     check("15. a build's count isn't the tests' beside it", (r["headline"], r.get("progress")), ("Testing toast", None))
 tests_over = {"results/pt/toast.txt": ("FILES 1\nok   a.html   3/3\n3/3 subtests passed in 5s\n", D + "10:00:00")}

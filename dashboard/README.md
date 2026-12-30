@@ -123,6 +123,9 @@ Without either for 5 minutes, or after a restart, the job is over. A script's st
 and is over after an hour. A stuck program or test browser that uses no processor time doesn't count as busy. After a line about a
 step's end in the steps' `log`, what the job's own log says no longer counts.
 
+A build's own speed says nothing in its first tenth. Until then, a full build shows a time from how long earlier ones took, and any other
+build shows none.
+
 The parsers in `report.py` expect the lines that this project's own build scripts print. For other logs, add a class
 beside them and name it in `SOURCES`.
 
