@@ -64,9 +64,9 @@ jobs:
     steps:
       - shell: pwsh
         run: |
-          git -C D:\src\wpi pull -q --ff-only
+          git -C D:\GitHub\wpi pull -q --ff-only
           $weekly = '${{ inputs.weekly }}' -eq 'true' -or (Get-Date).DayOfWeek -eq 'Sunday'
-          & D:\src\wpi\daily\run.ps1 -Weekly:$weekly
+          & D:\GitHub\wpi\daily\run.ps1 -Weekly:$weekly
 
   wake:
     needs: route
