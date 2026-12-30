@@ -387,7 +387,7 @@ if (-not $NoPush) {
 # 6. Claude picks up what's flagged: writes or updates one patch, and publishes it only if it passes every check.
 if (-not $NoClaude -and ($new -or $stale)) {
   # The prompt names the Windows paths; on another machine, point them at this one's.
-  $prompt = (Get-Content "$PSScriptRoot/claude-prompt.md" -Raw).Replace('D:\src\wpi', $incubator).Replace('D:\src\Chromium\src', $Chromium)
+  $prompt = (Get-Content "$PSScriptRoot/claude-prompt.md" -Raw).Replace('D:\GitHub\wpi', $incubator).Replace('D:\src\Chromium\src', $Chromium)
   foreach ($repo in $ProposalRepos) { $prompt = $prompt.Replace("D:\GitHub\$(Split-Path $repo -Leaf)", $repo) }
   claude -p $prompt --permission-mode acceptEdits
 }

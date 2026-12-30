@@ -169,11 +169,16 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   test, and is a known failure on the other pages, which name the patch. Otherwise it counts where it was found, and
   `fast-pass.ps1` adds the test to that patch's `regression_tests` for the next run. It needs `$INCUBATOR_STACK` (below).
 - A crash, memory error or leak on any attempt is a failure, also when it happens with every proposal off, because the patches' code
-  is still in that build. `repeat-flaky.ps1` finds the two exceptions: the same crash in plain Chromium, and the leak below. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
+  is still in that build. `repeat-flaky.ps1` finds the two exceptions: the same crash in plain Chromium, and a leak that Chromium has too, below. A proposal's own test (`wpt_internal/<proposal>`) is never excused.
 - A leak is a **known failure**, and stays on the page, only if all of this holds (decided 2026-12-29): it leaks at least 3 times with every
   proposal off, the same things leak on both sides, the leak rate is less than 10 points higher with the feature on (95% confidence), and
   Chromium's own leak tests show it in the last 14 days. For that, `Get-LeakRecord` reads Chromium's public test history: the test must fail at least 3 times on
   `linux-blink-leak-rel`, and clearly more often than on `linux-blink-asan-rel`, which doesn't look for leaks. If the history can't be read, the leak counts.
+- With `-PlainTarget`, plain Chromium of the same revision can show the leak instead of those tests (decided 2026-12-30), also for the ASan
+  build, because the leak check counts what stays alive and doesn't depend on ASan. It gets as many runs as the other sides, 100, 300 or 1,000. The leak must be
+  less than 10 points more common with the feature on, for every kind of thing that leaked and every amount: if plain
+  Chromium always leaks one document, two documents still count.
+  Results items and the confirmed list keep the largest amount of each kind (`leaked`; in the list, only as much as the side without the patch showed too), and a later leak is excused only up to that. A crash or a memory error never qualifies.
 - A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
   apart, because that file holds the names of every patch that edits it. Its "only this proposal on" rerun also turns on the
   features of every patch that edits the same file. It's a **known failure** only if it passes then; failing with every proposal
@@ -182,16 +187,19 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   switches as `features`. The scripts find these tests from the patch files that were stacked, listed in the file
   `$INCUBATOR_STACK` names (`Save-Stack`); without that list, no test gets this treatment.
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
+  One that failed every time, and passed with the feature off, is **unsteady** until `repeat-flaky.ps1` compares it in full.
 - "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
   off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
 - `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it, or 1,000
   if that doesn't either and the test runs in plain Chromium too. **flaky in Chromium** (doesn't
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
   10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches
+  (a way of failing that only the feature-on side and plain Chromium show is fine too, if it's rare enough that the feature-off side can have missed it by chance)
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed;
   on Windows it runs on a hidden desktop of its own, because its tests would move the mouse). Anything worse is **less steady**, which counts.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
   **failed** unless the same comparison shows all of the above.
+- `repeat-flaky.ps1 -Recorded` judges **less steady** tests again from the runs in `data/attempts`, after a change to these rules. It runs no tests.
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.
 - Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run. A finished full or nightly run
