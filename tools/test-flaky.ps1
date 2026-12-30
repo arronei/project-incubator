@@ -32,6 +32,26 @@ Check 'crash, not in plain Chromium' (Get-FlakyVerdict (M 100 100 'CRASH: x' $tr
 Check 'crash, somewhere else in plain Chromium' (Get-FlakyVerdict (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: y' $true)) 'crash'
 Check 'crash, place unknown' (Get-FlakyVerdict (M 5 100 'CRASH' $true) (M 5 100 'CRASH' $true) (M 5 100 'CRASH' $true)) 'crash'
 Check 'leak without the patch too' (Get-FlakyVerdict (M 5 100 'LEAK: leak detected' $true) (M 5 100 'LEAK: leak detected' $true) (M 5 100 'LEAK: leak detected' $true)) 'crash'
+# With Chromium's record at hand, a leak may be excused. Each case changes one thing.
+function L($leaks, $runs, $what = 'numberOfLiveNodes', $failed = $leaks) { [pscustomobject]@{ runs = $runs; failed = $failed; signatures = @(if ($leaks) { 'LEAK: leak detected' }); crashed = $leaks -gt 0; leaks = $leaks; leaked = @(if ($leaks) { $what }) } }
+function Record($failed, $runs, $other, $otherRuns) { [pscustomobject]@{ days = 14; leak = @{ failed = $failed; runs = $runs }; other = @{ failed = $other; runs = $otherRuns } } }
+$seen = { Record 348 1209 0 579 }
+Check 'leak: with proof from Chromium' (Get-FlakyVerdict (L 93 100) (L 93 100) $null $seen) 'leaks in Chromium'
+Check 'leak: no proof asked for' (Get-FlakyVerdict (L 93 100) (L 93 100) $null) 'crash'
+Check 'leak: Chromium''s record can''t be read' (Get-FlakyVerdict (L 93 100) (L 93 100) $null { $null }) 'crash'
+Check 'leak: never in Chromium' (Get-FlakyVerdict (L 93 100) (L 93 100) $null { Record 0 1209 0 579 }) 'crash'
+Check 'leak: too rare in Chromium' (Get-FlakyVerdict (L 93 100) (L 93 100) $null { Record 2 1209 0 579 }) 'crash'
+Check 'leak: fails there without the leak check too' (Get-FlakyVerdict (L 93 100) (L 93 100) $null { Record 348 1209 170 579 }) 'crash'
+Check 'leak: nothing to compare with there' (Get-FlakyVerdict (L 93 100) (L 93 100) $null { Record 348 1209 0 0 }) 'crash'
+Check 'leak: only with the patch' (Get-FlakyVerdict (L 30 100) (L 0 100) $null { throw 'asked' }) 'crash'
+Check 'leak: more often with the patch' (Get-FlakyVerdict (L 60 100) (L 30 100) $null { throw 'asked' }) 'crash'
+Check 'leak: too few without the patch, 100 runs' (Get-FlakyVerdict (L 1 100) (L 0 100) $null { throw 'asked' }) 'undecided'
+Check 'leak: too few without the patch, 300 runs' (Get-FlakyVerdict (L 2 300) (L 2 300) $null { throw 'asked' }) 'crash'
+Check 'leak: something else leaks with the patch' (Get-FlakyVerdict (L 93 100 'numberOfLiveNodes', 'numberOfLiveFrames') (L 93 100) $null $seen) 'crash'
+Check 'leak: what leaked isn''t known' (Get-FlakyVerdict (L 93 100 @()) (L 93 100 @()) $null $seen) 'crash'
+Check 'leak: other failures too' (Get-FlakyVerdict (L 93 100 'numberOfLiveNodes' 94) (L 93 100) $null $seen) 'crash'
+Check 'leak: failures without the patch that aren''t leaks' (Get-FlakyVerdict (L 93 300) (L 2 300 'numberOfLiveNodes' 93) $null $seen) 'crash'
+Check 'leaks only' "$(Test-LeakOnly @('LEAK: leak detected')) $(Test-LeakOnly @('LEAK: leak detected', 'FAIL: a')) $(Test-LeakOnly @())" 'True False False'
 Check 'crash, more often' (Get-FlakyVerdict (M 50 100 'CRASH: x' $true) (M 50 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true)) 'crash'
 Check 'not seen again' (Get-FlakyVerdict (M 0 300) (M 0 300) (M 0 300)) 'not seen'
 Check 'no runs' (Get-FlakyVerdict (M 0 0) (M 0 0) $null) 'undecided'
@@ -43,6 +63,21 @@ Check 'switches off' ((Get-FeatureArgs $meta Off) -join ' ') '--disable-blink-fe
 Check 'switches own' ((Get-FeatureArgs $meta Own) -join ' ') '--enable-blink-features=Foo,Dep --disable-blink-features=HTMLAdditions,Other,Bar --other=1'
 Check 'switches off, no features read' $(try { $ProposalFeatures = @(); Get-FeatureArgs $meta Off } catch { 'refused' }) 'refused'
 Check 'switches, no driver_flags' (@(Get-FeatureArgs ([pscustomobject]@{ flag = 'Foo' }) On) -join '|') '--enable-blink-features=Foo'
+
+# Chromium's test history: what's asked, and how the answer is read.
+$asked = "$root/asked.txt"
+$start = [Diagnostics.ProcessStartInfo]::new($(if ($IsWindows) { 'python' } else { 'python3' })); $start.RedirectStandardOutput = $start.RedirectStandardInput = $true
+foreach ($a in "$PSScriptRoot/test-flaky/test_history.py", $asked) { $start.ArgumentList.Add($a) }
+New-Item -ItemType Directory -Force $root | Out-Null
+$history = [Diagnostics.Process]::Start($start); $env:INCUBATOR_TEST_HISTORY = "http://127.0.0.1:$($history.StandardOutput.ReadLine())/"
+$env:NO_PROXY = "127.0.0.1,$env:NO_PROXY"
+$record = Get-LeakRecord 'fast/x/leak-chromium.html'
+Check 'history: every page counts, and skipped runs don''t' "$($record.leak.failed)/$($record.leak.runs) $($record.other.failed)/$($record.other.runs)" '30/100 0/100'
+Get-LeakRecord 'external/wpt/x/a.html?b:c' | Out-Null
+Check 'history: what is asked' ((Get-Content $asked | Sort-Object -Unique) -join '|') ('linux-blink-asan-rel ://\:blink_web_tests!webtest::fast/x#leak-chromium.html |linux-blink-asan-rel ://\:blink_web_tests!webtest::fast/x#leak-chromium.html more|linux-blink-asan-rel ://\:headless_shell_wpt!webtest::external/wpt/x#a.html?b\:c |linux-blink-asan-rel ://\:headless_shell_wpt!webtest::external/wpt/x#a.html?b\:c more|' +
+  'linux-blink-leak-rel ://\:blink_web_tests!webtest::fast/x#leak-chromium.html |linux-blink-leak-rel ://\:blink_web_tests!webtest::fast/x#leak-chromium.html more|linux-blink-leak-rel ://\:headless_shell_wpt!webtest::external/wpt/x#a.html?b\:c |linux-blink-leak-rel ://\:headless_shell_wpt!webtest::external/wpt/x#a.html?b\:c more')
+Check 'history: the other suite' (Get-LeakRecord 'external/wpt/x/in-the-other-suite.html').leak.runs 100
+Check 'history: can''t be read' ($null -eq (Get-LeakRecord 'fast/x/leak-unread.html')) $true
 
 # 2. gates.ps1 and repeat-flaky.ps1 on a small Chromium and two proposals.
 $src = "$root/src"; $w = 'external/wpt/x'
@@ -105,6 +140,11 @@ $scenario = @{
   "$w/slow.html" = @{ on = 'TIMEOUT PASS TIMEOUT PASS TIMEOUT PASS' }
   "$w/crash-once.html" = @{ on = 'CRASH PASS' }
   "$w/leak-once.html" = @{ on = 'LEAK PASS' }
+  "$w/leak-chromium.html" = @{ on = 'LEAK'; off = 'PASS LEAK' }                  # one lucky pass without the patch
+  "$w/leak-patch.html" = @{ on = 'LEAK'; off = 'PASS' }
+  "$w/leak-here.html" = @{ on = 'LEAK'; off = 'LEAK' }                           # but not in Chromium's own leak tests
+  "$w/leak-unread.html" = @{ on = 'LEAK'; off = 'LEAK' }
+  'wpt_internal/one/leak-chromium-own.html' = @{ on = 'LEAK' }
   "$w/crash-both.html" = @{ on = 'CRASH'; off = 'CRASH'; plain = 'PASS' }        # the patch's code crashes even with the feature off
   "$w/crash-chromium.html" = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH' }
   "$w/listed-ok.html" = @{ expected = 'FAIL PASS'; on = 'FAIL PASS'; off = 'PASS' }
@@ -144,7 +184,7 @@ foreach ($g in 'regressions', 'memory') {
 }
 Check 'works fails on an unsteady own test' $gates.works.ok $false
 Check 'works own test' (Status $gates.works 'own-flaky') 'unsteady proposal test'
-Check 'works count' "$($gates.works.passed)/$($gates.works.total)" '1/2'
+Check 'works count' "$($gates.works.passed)/$($gates.works.total)" '1/3'
 Check 'review' $gates.review.ok $true
 $log = @(Get-Content "$env:FAKE_SCENARIO.log")
 Check 'feature-off reruns allow retries' (@($log | Where-Object { $_ -match 'feature-off' -and $_ -notmatch '--num-retries=3' }).Count) 0
@@ -182,6 +222,13 @@ Check 'repeat: flaky with the patch' (Status $after.gates.regressions 'flaky-wit
 Check 'repeat: crash not in plain Chromium' (Status $after.gates.regressions 'crash-both') 'failed'
 Check 'repeat: crash in plain Chromium too' (Status $after.gates.regressions 'crash-chromium') 'known failure'
 Check 'repeat: no plain Asan build to clear a crash' (Status $after.gates.memory 'crash-chromium') 'failed'
+foreach ($g in 'memory', 'regressions') {
+  Check "repeat: leaks, $g" (('leak-chromium', 'leak-patch', 'leak-here', 'leak-unread', 'leak-once' | ForEach-Object { Status $after.gates.$g $_ }) -join ', ') 'known failure, failed, failed, failed, failed'
+}
+$leaks = @{}; foreach ($i in $after.gates.memory.items) { $leaks[$i.test -replace '.*/|\.html$'] = $i }
+Check 'repeat: a leak that Chromium has too says so' ($leaks.'leak-chromium'.reason -match "^Leaks memory with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off\. Chromium's own leak tests show it too: it failed in 30 of 100 runs there in the last 14 days, and in 0 of 100 without the leak check\. Checked") $true
+Check 'repeat: other leaks say why they count' "$($leaks.'leak-here'.reason -match 'don''t clearly show it: it failed in 0 of 100') $($leaks.'leak-unread'.reason -match 'couldn''t be read') $($leaks.'leak-unread'.recheck) $($leaks.'leak-here'.recheck) $($leaks.'leak-patch'.reason -match "own leak tests")" 'True True True False False'
+Check 'repeat: own leak never excused' (Status $after.gates.works 'leak-chromium-own') 'failed'
 Check 'repeat: broken stays failed' (Status $after.gates.regressions 'broken') 'failed'
 Check 'repeat: listed, broken by the patch' (Status $after.gates.regressions 'listed-broken') 'less steady'
 Check 'repeat: own test never excused' (Status $after.gates.works 'own-flaky') 'unsteady proposal test'
@@ -191,7 +238,7 @@ Check 'repeat: gate' $after.gates.regressions.ok $false
 Check 'repeat: detail' ($after.gates.regressions.detail -match '1 is flaky in Chromium with or without the patch') $true
 Check 'suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
 $list = @(Read-Confirmed "$copy/config/flaky-confirmed.json")
-Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'crash-chromium.html Default True, flaky-both.html Default True'
+Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'crash-chromium.html Default True, flaky-both.html Default True, leak-chromium.html Asan True, leak-chromium.html Default True'
 Check 'page after repeat' ((Get-Content "$dir/RESULTS.md" -Raw) -match 'flaky-both\.html`: \*\*flaky in Chromium\*\* \(FAIL PASS\)\. Fails now and then with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off, \d+ of \d+ in plain Chromium\. Checked') $true
 
 # 4. Nothing wrong anywhere: no reruns, empty lists, and everything passes.
@@ -657,6 +704,7 @@ $i = [pscustomobject]@{ test = 'a.html'; status = 'failed'; crashed_once = $fals
 Set-RerunVerdicts @($i) @{} @{ 'a.html' = [pscustomobject]@{ status = 'passed' } }
 Check 'no result with every feature off: not excused' $i.status 'failed'
 
+$history.Kill()
 if ($env:KEEP) { "kept $root" } else { Remove-Item -Recurse -Force $root }
 "$($script:count - $script:bad) of $($script:count) checks passed"
 exit [int]($script:bad -gt 0)
