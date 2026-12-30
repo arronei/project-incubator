@@ -90,7 +90,8 @@ foreach ($repo in $ProposalRepos) {
   }
 }
 if (-not $work.Count) { 'Nothing to check: no unsteady tests in the results for this build.'; return }
-"$($work.Count) results to check, in $($patches.Count) patches, on Chromium $($revision.Substring(0, 10))"
+# dashboard/report.py reads this line.
+"$($work.Count) unsteady results to check, in $($patches.Count) patches, on Chromium $($revision.Substring(0, 10))"
 
 Set-ProposalFeatures $Chromium
 $suitesFile = "$Chromium/third_party/blink/web_tests/VirtualTestSuites"
