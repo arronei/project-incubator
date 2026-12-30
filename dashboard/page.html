@@ -152,7 +152,7 @@
 
   // A note counts only until the next piece of work ends. After that it describes something that is over.
   const fresh = c => c.hand?.at && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.hand.at > (c.ended || 0));
-  const noted = c => fresh(c) && c.hand.now && !/^(idle|nothing|none|paused|on hold|waiting)\b/i.test(c.hand.now);
+  const noted = c => fresh(c) && c.hand.now && !/^(idle|nothing|none|paused|on hold|waiting|stopped|finished|ended|done|cancell?ed)\b/i.test(c.hand.now);
 
   function status(c) {
     if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
@@ -161,7 +161,7 @@
     if (c.state === "failed" && !c.busy) return ["bad", "Failed", "bad"];
     if (c.state === "unknown") return ["warn", "Unclear", "warn"];
     if (c.state === "working" && c.trouble) return ["warn", "Check this", "warn"];
-    if (c.state === "working") return c.active && now - c.active > (c.alive === false ? 600 : 1200) ? ["warn", "Gone quiet", "warn"] : ["ok", "Working", ""];
+    if (c.state === "working") return c.active && now - c.active > (c.alive === false ? 300 : 1200) ? ["warn", "Gone quiet", "warn"] : ["ok", "Working", ""];
     if (!c.busy && noted(c) && c.alive === false && now - c.hand.at > 1200) return ["warn", "Unclear", "warn"];   // only a note says so
     return c.busy || noted(c) ? ["ok", "Working", ""] : ["idle", "Idle", "idle"];
   }
@@ -237,12 +237,15 @@
     const todo = steps.slice(steps.lastIndexOf(last) + 1).filter(s => s.state === "todo");   // one before the last that ran was left out
     const names = some => some.map(s => s.label).join("; ");
     const say = c.state === "failed" ? `Its last work failed: ${c.headline}.`
+      : c.busy ? "A build or test without a log was still running."
+      : !working && noted(c) ? `A note said that this was going on: ${c.hand.now}.`
+      : !working && /stopped|error|cut off|without an end|finish line|time was up/i.test(c.note || "") ? c.note
       : !working ? "Its work was done."
       : now.length ? `It was still working: ${names(now)}.`
       : !steps.length ? `It was still working: ${c.headline}.`
       : todo.length ? "It was turned off between two steps."
       : last?.state === "failed" ? `Its last step stopped with an error: ${last.label}.` : "Its work was done.";
-    const out = [el("p", working && (now.length || !steps.length || todo.length) || /failed|error/.test(say) ? "is-warn" : "", say)];
+    const out = [el("p", working && (now.length || !steps.length || todo.length) || !/^Its work was done/.test(say) ? "is-warn" : "", say)];
     if (working && todo.length) out.push(el("p", "soft", `Not begun: ${names(todo)}.`));
     out.push(...list("To look at", "fails", (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
@@ -258,7 +261,7 @@
     if (word === "Not set up yet") return box;
     if (live) {
       if (word === "Check this") box.append(el("p", "is-warn", `${c.trouble} It runs, but something may be wrong with it.`));
-      if (word === "Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}` + (c.alive === false ? ", and no build or test program runs. It has probably stopped." : ". It may be stuck.")));
+      if (word === "Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}` + (c.alive === false ? ", and no program of its kind was found. It may have stopped." : ". It may be stuck.")));
       if (word === "Unclear" && c.state !== "unknown") box.append(el("p", "is-warn", "Only a note says that this is going on. No build or test program runs."));
       for (const w of c.warnings || []) box.append(el("p", "is-warn", w));
       box.append(...work(c), cost(c.cost, true) ?? "");

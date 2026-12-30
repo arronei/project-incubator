@@ -323,21 +323,26 @@ check("times: none for a build, unless the plan gives one", about, [None, None, 
 
 # ---- every kind of work, and every way it can end other than by saying so in its log. At 11:00 its log changed last.
 class Tools(R.Programs):
-    """The programs that run, as the test says; None when the computer can't tell."""
-    def __init__(self, names):
+    """The programs that run, as the test says: {name: when it started}. None when the computer can't tell."""
+    def __init__(self, names, cores):
         super().__init__()
-        self.names = names
+        self.names, self.use = names, cores
 
     def look(self):
-        if self.names is not None:
-            self.last.update(dict.fromkeys(self.names, NOW[0]))
+        real, R.programs = R.programs, (lambda: {i: (n, R.when(D + t), 0) for i, (n, t) in enumerate(self.names.items())}) if self.names is not None else self.untold
+        super().look()
+        R.programs, self.cores = real, self.use
+
+    def untold(self):
+        raise OSError
 
 
-def full_card(at, files, names=(), hand=None, up="06:00:00"):
-    """The whole card, with the programs that run, as {name}, and the time when the computer started."""
+def full_card(at, files, names=(), hand=None, up="06:00:00", cores=0):
+    """The whole card, with the programs that run, as {name} or {name: when it started}, and the time when the computer started."""
     NOW[0] = R.when(at)
     R.started_up = lambda: R.when(D + up)
-    real, R.programs = R.programs, lambda: {}
+    if names is not None and not isinstance(names, dict):
+        names = dict.fromkeys(names, "10:45:00")
     try:
         with tempfile.TemporaryDirectory() as folder:
             for name, (text, changed) in files.items():
@@ -346,14 +351,16 @@ def full_card(at, files, names=(), hand=None, up="06:00:00"):
                 with open(path, "w") as f:
                     f.write(text if isinstance(text, str) else json.dumps(text))
                 os.utime(path, (R.when(changed),) * 2)
-            tools = Tools(None if names is None else set(names))
+            tools = Tools(names, cores)
             sources, steps = R.standard(folder)
             r = R.card(R.Sources(sources, {}, tools), R.Chain(steps), None, tools)
             r["hand"] = hand or {}
             R.unproven(r)
+            if r["state"] != "working":
+                r["busy"] = bool(r["alive"]) and tools.busy()
             return r
     finally:
-        R.started_up, R.programs = (lambda: 0), real
+        R.started_up = lambda: 0
 
 
 AT = D + "11:00:00"
@@ -440,16 +447,99 @@ r = full_card(D + "11:02:00", {**KINDS["full build, building"][0], "x-rerun.log"
 check("a job by hand doesn't end a full build that is quiet", state_of(r), ("working", "Building Default with 12 patches"))
 
 # ---- the reporter keeps running, or restarts, while programs come and go
-R.WINDOWS, seen = False, R.programs
-tools = R.Programs()
-for at, now, want in [(0, {1: "content_shell"}, False), (10, {1: "content_shell"}, False), (20, {1: "content_shell", 2: "content_shell"}, True), (300, {1: "content_shell", 2: "content_shell"}, False), (310, {3: "siso"}, True)]:
+seen, tools = R.programs, R.Programs()
+for at, now, want in [(0, {1: ("content_shell", 100, 0)}, (False, False)), (20, {1: ("content_shell", 100, 0), 2: ("content_shell", 1015, 0)}, (True, True)),
+                      (300, {1: ("content_shell", 100, 0), 2: ("content_shell", 1015, 0)}, (False, False)), (310, {3: ("siso", 700, 5)}, (True, False)), (320, {3: ("siso", 700, 12)}, (True, True)),
+                      (330, {4: ("run_web_tests.py", 100, 1)}, (True, False)), (340, {4: ("run_web_tests.py", 100, 1)}, (True, False)), (350, {5: ("other: git", 1349, 1)}, (False, False))]:
     NOW[0], R.programs = 1000 + at, lambda now=now: now
     tools.look()
-    check(f"programs: a browser that hangs proves nothing, {at}", tools.any(), want)
+    check(f"programs: one that hangs proves nothing, {at}", (tools.any(), bool(tools.any()) and tools.busy()), want)
 R.programs = seen
 check("programs: what is run counts, not what is named", [R.known(x) for x in (["bash", "-c", "tail siso.log"], ["less", "content_shell.log"], ["/x/siso", "ninja"], ["python3", "/a/run_web_tests.py", "-t"],
       ["pwsh", "-NoProfile", "-File", "/x/daily/run-full3.ps1"], ["pwsh", "-File", "/x/nightly.ps1"], ["clangd"], ["node", "tools/run-tests.mjs"])],
       [None, None, "siso", "run_web_tests.py", "run-full3.ps1", None, None, "run-tests.mjs"])
+line = lambda text: R.known(R.words(text))
+check("programs: PowerShell and Windows command lines", [line(x) for x in (
+    """pwsh -c "while (Get-Process | ? CommandLine -match 'run-full3.ps1 ') { sleep 9 }\"""", "pwsh tools/test-quick-compile.ps1", 'pwsh -c "Get-Content daily/gates.ps1"', "cmd /c type gates.ps1",
+    '"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "D:\\a b\\daily\\repeat-flaky.ps1" -Until x', """pwsh -Command "cd D:\\x; & 'D:\\x\\daily\\gates.ps1' -Proposal y\"""",
+    'C:\\WINDOWS\\system32\\cmd.exe /c ""D:\\depot_tools\\vpython3.bat" third_party/blink/tools/run_web_tests.py -t Default"', "vpython3 -u third_party\\x\\run_benchmark --y", "D:\\p\\content_shell.exe --run-web-tests", "pwsh -NoProfile daily/run-full3.ps1 -Nightly")],
+      [None, None, None, None, "repeat-flaky.ps1", "gates.ps1", "run_web_tests.py", "run_benchmark", "content_shell", "run-full3.ps1"])
+
+# ---- what an independent check found on 2026-12-30: other work beside, before or after
+full, steps_of = KINDS["full build, building"][0], lambda *lines, at, plan="one = First thing\ntwo = Second thing\n": {
+    "steps.log": ("".join(f"STEP {n} {k} {D}{t}Z\n" for n, k, t in lines), D + at), "steps-plan.txt": (plan, D + "07:00:00")}
+early = {"full-20260310-080000.log": (testing, D + "08:05:00")}
+tests_step = steps_of(("one", "START", "15:06:00"), at="08:06:00")
+for at in ("08:15:00", "11:00:00", "14:10:00"):
+    check(f"1. a killed full build doesn't hide the next step, {at}", state_of(full_card(D + at, {**early, **tests_step}, {"run_web_tests.py": "08:06:05"}, cores=3)), ("working", "First thing"))
+check("1. nor do later tests by hand revive it", (state_of(r := full_card(D + "11:00:00", early, {"run_web_tests.py": "10:00:00"}, cores=3)), r["busy"]), (OVER, True))
+check("1. but a full build that runs goes before a step", state_of(full_card(D + "09:00:00", {**early, **tests_step}, {"run-full3.ps1": "08:00:00", "siso": "08:05:00"}))[1], "Building Default with 12 patches")
+own_log = {"build-full.log": (KINDS["build with its own log"][0]["build-full.log"][0], D + "07:31:00")}
+check("2. a later build doesn't revive an old log", state_of(full_card(D + "11:00:00", own_log, {"siso": "10:00:00"}, cores=3)), OVER)
+dead = {"logs/shell-build4.log": ("[200/500] 30m1.00s S CXX x\n", D + "08:30:00")}
+check("3. a dead job doesn't hide a quiet nightly run", state_of(full_card(D + "11:00:00", {**early, **dead}, {"run-full3.ps1": "08:00:00", "siso": "08:05:00"}, cores=3))[1], "Building Default with 12 patches")
+three = {**before, **{f"incubator-perf-toast-blink_perf.dom-{x}-77.log": ("", D + t) for x, t in (("False-1", "10:10:00"), ("True-1", "10:20:00"), ("False-2", "10:31:30"))}}
+short = steps_of(("one", "START", "17:00:00"), ("one", "END rc=0 stopped", "17:32:00"), ("two", "START", "17:32:30"), ("two", "END rc=0", "17:34:00"), at="10:34:00")
+for names in ((), None):
+    check(f"5. a stopped job, then a short step, {names}", state_of(full_card(D + "10:36:00", {**three, **short}, names)), OVER)
+ended = steps_of(("one", "START", "16:00:00"), ("one", "END rc=0", "17:00:00"), at="10:00:00")
+check("6. between steps", state_of(full_card(D + "10:01:00", ended)), ("working", "Between steps"))
+check("6. between steps, and a restart", state_of(full_card(D + "10:01:30", ended, up="10:01:00")), OVER)
+check("6. stopped with a step left", state_of(full_card(D + "10:01:00", steps_of(("one", "START", "16:00:00"), ("one", "END rc=0 stopped", "17:00:00"), at="10:00:00"))), OVER)
+with tempfile.TemporaryDirectory() as folder:
+    NOW[0], path = R.when(D + "11:00:00"), os.path.join(folder, "status-note.txt")
+    with open(path, "w") as f:
+        f.write("now: Building by hand\nnext: More\n")
+    os.utime(path, (R.when(D + "10:50:00"),) * 2)
+    for up, want in (("06:00:00", "Building by hand"), ("10:55:00", None)):
+        R.started_up = lambda: R.when(D + up)
+        check(f"9. a note, and the computer started at {up}", (R.note_file(path)["now"], R.note_file(path)["next"]), (want, ["More"]))
+    R.started_up = lambda: 0
+    log, watched = os.path.join(folder, "full-1.log"), os.path.join(folder, "watched")
+    for path, text, changed in ((log, testing, "08:05:00"), (watched, "", "10:58:00")):
+        with open(path, "w") as f:
+            f.write(text)
+        os.utime(path, (R.when(D + changed),) * 2)
+    tools = Tools({}, 0)
+    check("4. another file that changes doesn't revive a killed build", R.card(R.Sources([{"kind": "full-build", "log": log, "watch": [watched]}], {}, tools), None, None, tools)["state"], "idle")
+    os.makedirs(os.path.join(folder, "Default"))
+    with open(os.path.join(folder, "Default", ".siso_port"), "w") as f:
+        f.write("x")
+    os.utime(f.name, (R.when(D + "10:30:00"),) * 2)
+    live = R.Steps()
+    live.read = lambda out: (5000, 9000)
+    r = live.add({"state": "working", "headline": "Testing toast", "active": NOW[0], "proof": R.TESTS}, folder)
+    check("15. a build's count isn't the tests' beside it", (r["headline"], r.get("progress")), ("Testing toast", None))
+tests_over = {"results/pt/toast.txt": ("FILES 1\nok   a.html   3/3\n3/3 subtests passed in 5s\n", D + "10:00:00")}
+r = full_card(D + "11:00:00", tests_over, {"siso": "10:30:00"}, cores=3)
+check("10. another kind of program after a job", (r["state"], r["busy"]), ("idle", True))
+check("10. a download after the nightly run", full_card(D + "09:10:00", {"full-20260310-080000.log": (testing + f"=== done {D}09:00:00\n", D + "09:00:00")}, {"get-plain-shell.py": "09:00:10"})["busy"], True)
+check("11. a quiet build beside a short test that ended", state_of(full_card(D + "11:03:00", {"logs/shell-build4.log": ("[200/500] 30m1.00s S CXX x\n", D + "10:58:00"), **tests_over}, {"siso": "10:30:00"})), ("working", "Building (build 4)"))
+check("11. tests again beside a later speed check that was killed", state_of(full_card(D + "11:00:00", {**three, "x-rerun.log": (f"=== fast pass: 2 patches {D}10:00:00\nproposal tests a {D}10:00:00\n", D + "10:58:00")}, {"fast-pass.ps1": "10:00:00"})), ("working", "Testing 2 patches again"))
+paused = {**KINDS["nightly repeats"][0]}
+paused["nightly.log"] = (paused["nightly.log"][0] + f"{D}10:40:01 Paused in nightly.local.json.\n", D + "10:40:01")
+check("12. paused during the repeats", state_of(full_card(D + "11:02:00", paused, {"repeat-flaky.ps1": "10:30:00"})), ("working", "Repeating unsteady tests"))
+nothing = {"full-20260310-100000.log": (f"=== full build {D}10:00:04\n=== nothing to build {D}10:03:00\n=== done {D}10:03:05\n", D + "10:03:05")}
+firefox = steps_of(("one", "START", "16:30:00"), at="09:30:00", plan="one = Build Firefox\n")
+r = full_card(D + "11:00:00", {**nothing, **firefox}, {"mach": "09:30:02", "rustc": "10:59:00"}, cores=3)
+check("13. a Firefox build beside a nightly run that had nothing to do", (state_of(r), r["alive"]), (("working", "Build Firefox"), True))
+check("13. and without its programs", state_of(full_card(D + "11:00:00", {**nothing, **firefox}))[0], "idle")
+R_long = {"steps.log": ("STEP one START 2026-03-09T17:00:00Z\n", "2026-03-09T10:00:00"), "steps-plan.txt": ("one = First thing\n", "2026-03-09T09:00:00")}
+real_when, R.when = R.when, lambda t: real_when(t.replace(D + "2026", "2026"))   # a start on the day before
+check("13. a step that runs for more than a day", state_of(full_card(D + "11:00:00", R_long, {"repeat-flaky.ps1": "2026-03-09T10:00:05"}, up="2026-03-01T06:00:00")), ("working", "First thing"))
+R.when = real_when
+r = full_card(D + "11:05:00", steps_of(("one", "START", "17:00:00"), at="10:00:00"), {"other: curl": "10:00:05"})
+check("13. a step that only downloads", (state_of(r), r["alive"]), (("working", "First thing"), True))
+broken = {"build-full.log": ("== 2026-03-10T15:00:00Z build-full 0123456789, 30 patches\nPATCHES APPLIED: 30 of 30\nBUILD START 2026-03-10T15:01:00Z\nBUILD ENDED exit 1 after 20 minutes\n", D + "08:21:00")}
+one = [("one", "START", "15:00:00"), ("one", "END rc=1", "15:21:05")]
+check("14. a failed build that was redone", (r := full_card(D + "11:00:00", {**broken, **steps_of(*one, ("two", "START", "15:30:00"), ("two", "END rc=0", "17:00:00"), at="10:00:00")}))["state"], "idle")
+check("14. a failed build that wasn't", full_card(D + "11:00:00", {**broken, **steps_of(*one, at="08:21:05", plan="one = First thing\n")})["state"], "failed")
+r = full_card(D + "11:00:00", {**early, "nightly.log": (f"{D}08:00:03 Starting the nightly run. Its log: x/full-20260310-080000.log\n{D}10:30:01 Not started: this copy has commits that aren't on GitHub.\n", D + "10:30:01")})
+check("a killed nightly run doesn't hide a warning", (r["state"], r["warnings"]), ("idle", ["The nightly run didn't start: this copy has commits that aren't on GitHub."]))
+six = {**before, **{f"incubator-perf-toast-blink_perf.dom-{'TF'[i % 2] == 'T' and 'True' or 'False'}-{i}-77.log": ("", f"{D}10:{10 + 6 * i}:00") for i in range(6)}}
+check("the sixth run of a suite is quiet", state_of(full_card(D + "10:58:00", six, {"run_benchmark": "10:35:00"})), ("working", "Speed check: toast"))
+r = full_card(D + "11:01:00", {"logs/shell-build4.log": ("[500/500] 30m1.00s S CXX x\nSHELL BUILD EXIT 1\n[200/500] 3m1.00s S CXX x\n", AT)}, {"siso"})
+check("a new build in the same log", state_of(r), ("working", "Building (build 4)"))
 
 # ---- the server's own estimates, without starting it
 with open(os.path.join(HERE, "server.py")) as f:
