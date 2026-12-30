@@ -30,6 +30,7 @@ $stateFile = "$tmp/run-state.json"; $lastFile = "$tmp/last-runs.json"
 . "$inc/daily/chromium-date.ps1"   # Test-Checked
 
 $last = Read-State $lastFile   # full, latest: when they ended and on what. broken: patches that didn't build. built: the last stack that did.
+$last.again ??= @{}   # patches that get every check again: name -> Chromium and patch version
 $run = if ($Resume) { Read-State $stateFile } else { @{} }
 $again = $run.phase -in 'build', 'test'
 if ($again) { $Daily = [bool]$run.daily; $Batch = $run.batch; if ($run.revision) { $NoSync = $true } }
@@ -191,6 +192,8 @@ try {
         "$($p.name) $($versions[$p.name].built) $(git -C $repo rev-parse -q --verify "HEAD:$($p.name)/tests" 2>$null)" })) -join '|'
       if ($Daily) {
         $unchecked = @($list | Where-Object { $_.name -notin $waiting.Keys -and -not (Test-Checked (Split-Path ($_.main ?? $_.file)) $versions[$_.name].built $rev $src) }).name
+        # And what failed in the daytime, perhaps only because the computer was busy: every check again, once, at night.
+        $unchecked = @($unchecked) + @($list.name | Where-Object { $_ -notin $waiting.Keys -and $last.again[$_] -eq "$rev $($versions[$_].built)" }) | Where-Object { $_ } | Select-Object -Unique
         if ($last.latest.key -eq $key -and -not $unchecked) {
           "=== nothing to build $(Get-Date -Format s)"
           $now = [datetime]::UtcNow.ToString('o')
@@ -289,12 +292,24 @@ foreach ($round in 1, 2) {
     }
     $offset = 0; for ($i = 0; $i -lt $b; $i++) { $offset += $run.plan[$i].names.Count }
     $options = @(if ($part.own) { '-OwnOnly' }; if (-not $run.asan) { '-NoAsan' })
-    pwsh -NoProfile -File "$inc/daily/fast-pass.ps1" -Names ($part.names -join ',') -OutRoot (Join-Path $tmp "fast-run3/b$($b + 1)") -Offset $offset -Total $run.count @options | Tee-Object -Variable said
+    $began = Get-Date; $folder = Join-Path $tmp "fast-run3/b$($b + 1)"
+    pwsh -NoProfile -File "$inc/daily/fast-pass.ps1" -Names ($part.names -join ',') -OutRoot $folder -Offset $offset -Total $run.count @options | Tee-Object -Variable said
     # Counted after it ended: a batch that was cut off with the computer isn't a failed try.
     $part.tries = $round; $part.done = -not $LASTEXITCODE
     foreach ($line in $said) {
       if ($line -match "^FAILED (\S+): (?!left out, because main has another version)") { Add-Problem "$($Matches[1]): its results couldn't be published" }
       if ($line -match '^not published: (\S+) ') { Add-Problem "$($Matches[1]): not published yet, because its own tests don't pass" }
+    }
+    if ($part.done) {
+      $busy = Test-Busy $began (Get-Date) $env:INCUBATOR_BUSY; $stacked = Get-Content $run.versions -Raw | ConvertFrom-Json -AsHashtable
+      foreach ($n in $part.names) {
+        if (-not $busy) { if (-not $part.own) { $last.again.Remove($n) }; continue }
+        $file = Get-Item "$folder/$n.json" -ErrorAction Ignore
+        if (-not $file -or $file.LastWriteTime -lt $began -or -not (Test-MaybeBusy (Get-Content $file -Raw | ConvertFrom-Json -AsHashtable))) { continue }
+        $last.again[$n] = "$rev $($stacked[$n].built)"
+        Add-Problem "${n}: a test failed or timed out while the computer was also in use, so all its checks run again the next night"
+      }
+      Save-State $lastFile $last
     }
     if (-not $part.done) { "=== batch $($b + 1) didn't finish"; if ($round -eq 2) { Add-Problem "The checks didn't finish for $($part.names -join ', ')" } }
     Save-Run

@@ -17,6 +17,24 @@ function Invoke-Limited([string]$program, [string[]]$arguments, [string]$log, [d
   if ($p.WaitForExit([int][math]::Max(1, $minutes * 60000))) { return $p.ExitCode }
   $p.Kill($true); [void]$p.WaitForExit(60000); 'stopped'
 }
+# Whether a time between two others is in the hours that someone uses this computer ("08:00-18:00", its own time; anything else: never).
+function Test-Busy([datetime]$from, [datetime]$to, [string]$hours) {
+  if ($hours -notmatch '^(\d\d?:\d\d)-(\d\d?:\d\d)$') { return $false }
+  $start, $end = $Matches[1, 2] | ForEach-Object { [timespan]::Parse($_, [cultureinfo]::InvariantCulture) }
+  for ($day = $from.Date; $day -le $to.Date; $day = $day.AddDays(1)) { if ($from -lt $day + $end -and $to -gt $day + $start) { return $true } }
+  $false
+}
+# Whether results have a failure that a busy computer can cause: a test that timed out, that didn't fail every time, or one of the proposal's
+# own page tests, which run once. Crashes and memory errors aren't: they count as always.
+function Test-MaybeBusy($gates) {
+  foreach ($k in 'works', 'memory', 'regressions') {
+    foreach ($i in $gates.$k.items) {
+      if ("$($i.actual)" -match 'CRASH' -or $i.signatures -match '^(CRASH|LEAK)\b') { continue }
+      if ($i.status -in 'unsteady', 'less steady', 'unsteady proposal test' -or ($i.status -eq 'failed' -and "$($i.actual)" -match 'TIMEOUT|subtests$')) { return $true }
+    }
+  }
+  $false
+}
 # ConvertFrom-Json has already made a date of most of them.
 function Get-UtcTime($Text) { if ($Text -is [datetime]) { return $Text.ToUniversalTime() }; [datetime]::Parse($Text, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal') }
 

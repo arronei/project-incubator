@@ -95,6 +95,7 @@ $stack = Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable
 foreach ($n in $Names -split ',') {
   if (Test-Path "$d/$n.fails") { $left = [int](Get-Content "$d/$n.fails") - 1; if ($left) { Set-Content "$d/$n.fails" $left } else { Remove-Item "$d/$n.fails" }; exit 1 }
   $dir = (Get-ChildItem "$d/pub/*/$n/patch" -Directory | Select-Object -First 1).FullName; if (-not $dir) { continue }
+  if (Test-Path "$d/$n.unsteady") { New-Item -ItemType Directory -Force $OutRoot | Out-Null; Set-Content "$OutRoot/$n.json" '{ "memory": { "items": [{ "test": "a", "status": "unsteady", "actual": "TIMEOUT PASS" }] } }' }
   $r = Read-State "$dir/results.json"; if (-not $r.gates) { $r.gates = @{} }
   $kinds = @('works'; if (-not $OwnOnly) { 'regressions'; if (-not $NoAsan) { 'memory' } })
   foreach ($k in $kinds) { $r.gates[$k] = @{ ok = $true; patch_version = $stack[$n].built; chromium_revision = $env:INCUBATOR_BASE } }
@@ -158,7 +159,7 @@ try {
   Set-Content "$d/hang" 1; Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "repeat_until": "18:30:20", "repeat_grace_minutes": 0 }'
   Remove-Item "$d/.tmp/nightly.json"; Night 1 '18:30'; Remove-Item "$d/hang"
   Check 'repeats: stopped when they hang, with what they started' "$said|$(@(Get-Process sleep -ErrorAction Ignore | Where-Object CommandLine -match 987).Count)|$(git -C $c status --porcelain -- third_party)|$((Read-Night).outcome)" 'The repeats were still going at 18:30, so they were stopped.|0||finished'
-  Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "pause_at": "off" }'; Remove-Item "$d/repeat.txt"
+  Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }'; Remove-Item "$d/repeat.txt"
   foreach ($time in '07:00', '11:00') {
     Text "$d/.tmp/nightly.json" "{ `"night`": `"$($day.AddDays(1).ToString('yyyy-MM-dd'))`", `"started`": `"$($day.AddDays(1).AddHours(18).ToUniversalTime().ToString('o'))`", `"daily`": true, `"starts`": 1, `"failures`": 0, `"outcome`": `"running`" }"
     Night 2 $time
@@ -167,8 +168,7 @@ try {
   }
   Text "$inc/config/flaky-confirmed.json" "{ `"entries`": [] }`n"; git -C $inc add config; git -C $inc commit -q -m 'Flaky tests: results of the repeat runs'; Remove-Item "$d/.tmp/nightly.json"; Night 1
   Check "repeats: their results that couldn't be pushed don't hold up the next run" "$((Read-Night).outcome) $(git -C $inc rev-list --count '@{u}..HEAD')" 'finished 0'
-  # Off, because some runs below happen at the real time of day.
-  Text "$inc/daily/nightly.local.json" '{ "pause_at": "off" }'
+  Remove-Item "$inc/daily/nightly.local.json"
 
   Push-Patch two (Code two v2) next-build
   Night 2 '22:00'
@@ -276,7 +276,7 @@ try {
   Night 19 '18:30'; Check 'and does' $said 'Ended: finished.'
 
   # Still going at 7 AM: the other batches wait for the evening, then that night's own run, then the repeats.
-  $on = { Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }' }; & $on
+  Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "pause_at": "07:00" }'
   Push-Patch one (Code one v11); Set-Content "$d/slow" 1; Set-Full 14; Remove-Item "$d/repeat.txt" -ErrorAction Ignore
   Night 20 '06:59:50' '-Now'; $s = Read-Night; $goes = $day.AddDays(20).AddHours(18)
   Check 'pause: after the batch that was going' "$said|$tests|$($s.outcome) $($s.failures)|$($b.state)|$($b.note)|$($log -match '=== paused: 3 of 4 patches are left \d')|$(Test-Path "$d/repeat.txt")" "Stopped for the day; the run goes on at 18:00.|one 0/4 next=|paused 0|paused|3 of 4 patches are still to be tested on Chromium $($b.note -replace '.*Chromium (\S+)\. .*', '$1'). It goes on at $($goes.ToUniversalTime().ToString('u'))|True|False"
@@ -290,7 +290,19 @@ try {
   Night 20 '08:30' '-Now'; Check 'pause: -Now goes on at once' "$($out -match 'Going on with')|$((Read-Night).outcome)" 'True|finished'
   & $cut 32; Night 20 '09:00' '-Plan'; Check 'pause: a run started in the daytime goes on in the daytime' $said 'Going on with the run that didn''t finish.'
   & $cut 18; Night 20 '05:00' '-Plan'; Check 'pause: before that time it goes on' $said 'Going on with the run that didn''t finish.'
-  Remove-Item "$d/slow", "$d/.tmp/nightly.json"; Text "$inc/daily/nightly.local.json" '{ "pause_at": "off" }'; Set-Full 14
+  Remove-Item "$d/slow", "$d/.tmp/nightly.json", "$inc/daily/nightly.local.json"; Set-Full 14
+
+  # In the hours that someone uses the computer: a patch with a failure that this can cause gets every check again the next night, once.
+  Text "$inc/daily/nightly.local.json" '{ "busy_hours": "00:00-24:00" }'.Replace('24:00', '23:59'); Push-Patch two (Code two v21); Set-Content "$d/two.unsteady" 1; Night 20
+  Check 'busy: said on the page' "$tests|$($b.problems)" 'two 0/4 next=; one,three,four own 1/4 next=|two: a test failed or timed out while the computer was also in use, so all its checks run again the next night'
+  Text "$inc/daily/nightly.local.json" '{ "busy_hours": "off" }'; Set-Full 15; Remove-Item "$d/two.unsteady"; Night 21
+  Check 'busy: every check again the next night, though nothing changed' "$tests|[$($b.problems)]" 'two 0/4 next=; one,three,four own 1/4 next=|[]'
+  Set-Full 16; Night 22; Check 'busy: once' "$tests|$($b.state)" '|skipped'
+  . "$here/daily/run-state.ps1"; $busy = { Test-Busy ([datetime]$args[0]) ([datetime]$args[1]) '08:00-18:00' }
+  Check 'busy: the hours' "$(& $busy '2026-03-01 06:00' '2026-03-01 07:59') $(& $busy '2026-03-01 07:00' '2026-03-01 08:30') $(& $busy '2026-03-01 18:00' '2026-03-02 07:00') $(& $busy '2026-03-01 17:00' '2026-03-01 19:00') $(& $busy '2026-03-01 19:00' '2026-03-02 09:00') $(Test-Busy '2026-03-01 09:00' '2026-03-01 10:00' 'off')" 'False True False True True False'
+  $one = { Test-MaybeBusy @{ works = @{ items = @(@{ status = 'passed'; actual = 'PASS' }) }; memory = @{ items = @(@{ status = $args[0]; actual = $args[1]; signatures = @($args[2]) }) } } }
+  Check 'busy: which failures' "$(& $one unsteady 'FAIL PASS') $(& $one failed 'TIMEOUT TIMEOUT') $(& $one failed '3/4 subtests') $(& $one failed 'FAIL FAIL') $(& $one failed 'CRASH TIMEOUT') $(& $one unsteady 'FAIL PASS' 'LEAK x') $(& $one 'known failure' 'TIMEOUT')" 'True True True False False False False'
+  Set-Full 14; Remove-Item "$inc/daily/nightly.local.json", "$d/.tmp/nightly.json"
 
   # Another build or a nightly run is going.
   Text "$d/gates.ps1" 'Start-Sleep 60'; $p = Start-Process pwsh "-NoProfile -File $d/gates.ps1" -PassThru; Start-Sleep 1

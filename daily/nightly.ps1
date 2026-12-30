@@ -22,7 +22,9 @@
     { "root": "D:\\src",         the folder with chromium, pub and .tmp
       "start": "18:00",          this computer's own time
       "window_hours": 10,        a missed start still happens this long after it
-      "pause_at": "07:00",       a run that's still going stops here until the next start; "off": it goes on to its end
+      "pause_at": "off",         "07:00": a run that's still going stops then until the next start. Off: it goes on to its end
+      "busy_hours": "08:00-18:00",   when someone uses this computer: what failed then in a way that a busy computer can cause gets every check
+                                 again the next night. "off": nothing does
       "new_chromium_days": 7,    nights from one new Chromium to the next
       "repeat_unsteady": false,  true: repeat the unsteady tests after a run that finished
       "repeat_until": "08:00",   and be done by then, the morning after the run's night
@@ -43,7 +45,8 @@ $tmp = Join-Path $root '.tmp'; New-Item -ItemType Directory -Force $tmp | Out-Nu
 $env:INCUBATOR_ROOT = $root; $env:INCUBATOR_HOME = $inc
 $env:INCUBATOR_REPOS = @('HTML', 'CSS', 'JavaScript' | ForEach-Object { Join-Path $root "pub/$_-Additions" }) -join ';'   # for Set-BuildStatus
 $begin = [timespan]::Parse(($set.start ?? '18:00'), [cultureinfo]::InvariantCulture)
-$pauseAt = if ("$($set.pause_at ?? '07:00')" -notin 'off', 'false', '') { [timespan]::Parse(($set.pause_at ?? '07:00'), [cultureinfo]::InvariantCulture) }
+$pauseAt = if ("$($set.pause_at ?? 'off')" -notin 'off', 'false', '') { [timespan]::Parse($set.pause_at, [cultureinfo]::InvariantCulture) }
+$env:INCUBATOR_BUSY = $set.busy_hours ?? $env:INCUBATOR_BUSY ?? '08:00-18:00'   # for run-full3.ps1
 $stateFile = "$tmp/nightly.json"
 
 function Say($text) { "$(Get-Date -Format s) $text" }
