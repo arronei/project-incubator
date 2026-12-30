@@ -1,0 +1,2 @@
+{"time":"2026-12-30T17:05:36Z","platform":"windows","at_once":16,"first_try_passes":0,"build":"plain","feature":"plain","label":"json-enctype-Plain-repeat-plain","patch_version":"9ae3b9f7cf14b08a","proposal":"json-enctype","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","runs":25,"failed":19,"seconds":3.32,"failures":["FAIL: text diff"]}

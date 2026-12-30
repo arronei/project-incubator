@@ -1,3 +1,134 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "test": "external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "autosave-attribute",
+      "patch_version": "025440fcc1f71036",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: text diff"
+      ],
+      "on": {
+        "failed": 221,
+        "runs": 300
+      },
+      "off": {
+        "failed": 214,
+        "runs": 300
+      },
+      "plain": {
+        "failed": 205,
+        "runs": 300
+      },
+      "confirmed": "2026-12-30T17:05:36Z",
+      "expires": "2027-01-13T17:05:36Z",
+      "reason": "Fails now and then with or without this patch: 221 of 300 runs with the feature on, 214 of 300 with it off, 205 of 300 in plain Chromium. Checked December 30, 2026."
+    },
+    {
+      "test": "external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "clearable-attribute",
+      "patch_version": "0253795a82d7e9a0",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: text diff"
+      ],
+      "on": {
+        "failed": 221,
+        "runs": 300
+      },
+      "off": {
+        "failed": 216,
+        "runs": 300
+      },
+      "plain": {
+        "failed": 203,
+        "runs": 300
+      },
+      "confirmed": "2026-12-30T17:05:36Z",
+      "expires": "2027-01-13T17:05:36Z",
+      "reason": "Fails now and then with or without this patch: 221 of 300 runs with the feature on, 216 of 300 with it off, 203 of 300 in plain Chromium. Checked December 30, 2026."
+    },
+    {
+      "test": "external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "json-enctype",
+      "patch_version": "9ae3b9f7cf14b08a",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: text diff"
+      ],
+      "on": {
+        "failed": 222,
+        "runs": 300
+      },
+      "off": {
+        "failed": 218,
+        "runs": 300
+      },
+      "plain": {
+        "failed": 204,
+        "runs": 300
+      },
+      "confirmed": "2026-12-30T17:05:36Z",
+      "expires": "2027-01-13T17:05:36Z",
+      "reason": "Fails now and then with or without this patch: 222 of 300 runs with the feature on, 218 of 300 with it off, 204 of 300 in plain Chromium. Checked December 30, 2026."
+    },
+    {
+      "test": "external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "matchvalue-attribute",
+      "patch_version": "a27aac15106f1402",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: text diff"
+      ],
+      "on": {
+        "failed": 68,
+        "runs": 100
+      },
+      "off": {
+        "failed": 76,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 72,
+        "runs": 100
+      },
+      "confirmed": "2026-12-30T17:05:36Z",
+      "expires": "2027-01-13T17:05:36Z",
+      "reason": "Fails now and then with or without this patch: 68 of 100 runs with the feature on, 76 of 100 with it off, 72 of 100 in plain Chromium. Checked December 30, 2026."
+    },
+    {
+      "test": "external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "reveal-attribute",
+      "patch_version": "18fe3c94d44f1f0f",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: text diff"
+      ],
+      "on": {
+        "failed": 228,
+        "runs": 300
+      },
+      "off": {
+        "failed": 226,
+        "runs": 300
+      },
+      "plain": {
+        "failed": 202,
+        "runs": 300
+      },
+      "confirmed": "2026-12-30T17:05:36Z",
+      "expires": "2027-01-13T17:05:36Z",
+      "reason": "Fails now and then with or without this patch: 228 of 300 runs with the feature on, 226 of 300 with it off, 202 of 300 in plain Chromium. Checked December 30, 2026."
+    }
+  ]
 }
