@@ -6,7 +6,7 @@
 # The arguments are joined with spaces, unquoted, and on Windows vpython3 is a .bat, so cmd.exe reads them too. None may
 # contain what either would change (a results folder with a space is refused). Test names can (?pointerType=mouse&preventDefault=),
 # and there can be more of them than a command line holds, so $tests go in a file.
-function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests) {
+function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests, [switch]$ownDesktop) {
   if ($arguments -match '[\s"&|<>^%]') { throw "A run_web_tests argument has a space or another character that a command line changes: $($arguments -match '[\s"&|<>^%]')" }
   # In the file, # starts a comment, and spaces are trimmed or joined.
   if ($tests -match '[\s#]') { throw "A test name has a space or #, so it can't be listed for run_web_tests: $($tests -match '[\s#]')" }
@@ -19,8 +19,11 @@ function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests) 
   # A browser left from an earlier run in this folder may still hold that run's log, so then use another name.
   $log = "$dir/run_web_tests.log"; Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
   if ((Test-Path $log) -or (Test-Path "$log.err")) { $log = "$dir/run_web_tests-$($t0.ToString('yyyyMMdd-HHmmss')).log" }
-  $p = Start-Process vpython3 -ArgumentList (@('third_party/blink/tools/run_web_tests.py') + $arguments) -NoNewWindow -PassThru -ErrorAction Stop `
-    -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+  $p = if ($ownDesktop) { Start-OnOwnDesktop "vpython3 third_party/blink/tools/run_web_tests.py $($arguments -join ' ') > $log 2> $log.err" }
+  else {
+    Start-Process vpython3 -ArgumentList (@('third_party/blink/tools/run_web_tests.py') + $arguments) -NoNewWindow -PassThru -ErrorAction Stop `
+      -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+  }
   # While it runs, note each test browser's flags: a browser that hangs on exit may no longer show them.
   $seen = @{}; $crashpad = @{}   # which browsers had a crash handler of their own
   $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" -ErrorAction Stop | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
@@ -47,6 +50,34 @@ function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests) 
   $out
 }
 
+# Windows: every web test in a content_shell that wasn't built here moves the mouse to (0, 0): config/local-tree/no-cursor-warp.diff
+# stops that only in our builds. So another build's tests run on a desktop of their own, where they can't reach the mouse.
+# The command goes through cmd.exe, which does the redirections. What it starts is on that desktop too, and in this process's job.
+function Start-OnOwnDesktop([string]$command) {
+  if (-not ('Incubator.Desktop' -as [type])) {
+    Add-Type -TypeDefinition @"
+using System; using System.ComponentModel; using System.Diagnostics; using System.Runtime.InteropServices; using System.Text;
+namespace Incubator { public static class Desktop {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Startup { public int cb; public string reserved, desktop, title;
+    public int x, y, width, height, xChars, yChars, fill, flags; public short show, reserved2; public IntPtr reserved3, input, output, error; }
+  [StructLayout(LayoutKind.Sequential)] struct Info { public IntPtr process, thread; public int processId, threadId; }
+  [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
+  [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool CreateProcessW(string app, StringBuilder command, IntPtr processSecurity, IntPtr threadSecurity,
+    bool inherit, uint flags, IntPtr environment, string folder, ref Startup startup, out Info info);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+  static IntPtr desktop;   // open until this process ends
+  public static Process Start(string command, string folder) {
+    if (desktop == IntPtr.Zero && (desktop = CreateDesktopW("IncubatorTests", IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero)) == IntPtr.Zero) throw new Win32Exception();
+    var startup = new Startup { cb = Marshal.SizeOf<Startup>(), desktop = "IncubatorTests" };
+    // CREATE_NO_WINDOW. A program that can't be put there doesn't start at all.
+    if (!CreateProcessW(null, new StringBuilder("cmd.exe /d /s /c \"" + command + "\""), IntPtr.Zero, IntPtr.Zero, false, 0x08000000, IntPtr.Zero, folder, ref startup, out var info)) throw new Win32Exception();
+    var process = Process.GetProcessById(info.processId); var keep = process.Handle; CloseHandle(info.thread); CloseHandle(info.process); return process;
+  } } }
+"@
+  }
+  [Incubator.Desktop]::Start($command, $PWD.ProviderPath)
+}
+
 # Runs the tests, after any other web test run has finished (they share server ports), and returns the runner's output.
 # Results are in $dir/layout-test-results, with every attempt in run_histories.json. Missing, old or incomplete results
 # throw: they count as not run, never as passed.
@@ -58,7 +89,7 @@ function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, 
   Remove-Item -Recurse -Force $res -ErrorAction SilentlyContinue
   do {
     $start = Get-Date
-    $out = Start-TestRunner $all $dir $tests
+    $out = Start-TestRunner $all $dir $tests -ownDesktop:($IsWindows -and $target -notin 'Default', 'Asan')
     $busy = $out -match 'holding the OS lock'
     if ($busy) { Start-Sleep 60 }
   } while ($busy)

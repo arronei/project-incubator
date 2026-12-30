@@ -119,7 +119,7 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
   $dir = Join-Path $OutRoot $target
   Invoke-TestRunner $target $dir (@("--iterations=$times", '--num-retries=0', '--fully-parallel') +   # without the last, tests in one folder run one at a time
     @(if ($jobs) { "--child-processes=$jobs" } elseif ($target -eq 'Asan') { "--child-processes=$AsanJobs" }) +
-    @(if ($target -eq 'Asan' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" })) | Out-Null
+    @(if ($target -ne 'Default' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" })) | Out-Null
   "$dir/layout-test-results/run_histories.json"
 }
 function Measure-Work($w) {
