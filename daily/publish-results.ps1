@@ -217,6 +217,8 @@ function Get-Published($meta, $saved, [string]$check) {
      chromium_revision = $a.chromium_revision ?? $b.chromium_revision ?? $meta.chromium_revision; patch_version = $a.patch_version }
 }
 
+# -Push starts from GitHub's main each time, and a result that can't be used is cleaned up: whatever is only here would be lost.
+if ($Push -and ((git -C $Repo status --porcelain) -or (git -C $Repo log --format=%h origin/main..HEAD))) { throw "$Repo has changes or commits that aren't on GitHub; -Push needs a clean copy" }
 for ($try = 1; $try -le 5; $try++) {
   if ($Push) { Invoke-Git fetch -q origin; Invoke-Git reset -q --hard origin/main }
   git -C $Repo rev-parse -q --verify origin/next-build *> $null; $hasNext = -not $LASTEXITCODE

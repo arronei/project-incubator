@@ -111,6 +111,9 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
 `daily/nightly.ps1` starts the night's build by itself. On Windows, `tools/install-nightly.ps1` has Task Scheduler run it every 30
 minutes. It starts one run a night at the time in `daily/nightly.local.json` (its options are at the top of the script), waits while another
 build or test is going, goes on with a run that was cut off, and gives a failed one a second try. It needs the user to be signed in.
+- Each look first starts the private status page's reporter again if it stopped (`daily/keep-reporter.ps1`), also during a run.
+- The run pushes its status from the clone it's in. Uncommitted work there is left alone and never published. Commits that aren't
+  pushed, or another branch than main, would be: the run doesn't start then, says why on the health page, and looks again 30 minutes later.
 - `run-full3.ps1 -Nightly` does the work. Once a week it takes a new Chromium and runs every check. Other nights (`-Daily`) stay on that
   Chromium: every check for a patch that hasn't had all of them there, its own tests for the others, and nothing if nothing changed.
 - It takes a patch from `next-build` by itself when that branch has a later version than main (`Select-Version` in `daily/run-state.ps1`),
@@ -187,7 +190,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   (`-PlainTarget`). Anything worse is **less steady**, which counts.
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.
-- Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run.
+- Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run. A finished full or nightly run
+  deletes days older than 30 days (`Remove-OldAttempts`); git's history keeps them.
 
 `daily/web-tests.ps1` starts Chromium's test runner for all three scripts. It logs a test browser that hangs on exit instead of
 waiting for it, and missing, old or incomplete results count as not run, never as passed.

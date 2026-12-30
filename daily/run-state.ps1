@@ -33,7 +33,9 @@ function Set-BuildStatus([string]$Inc, [hashtable]$Build, [hashtable]$Other = @{
       foreach ($k in $Other.Keys) { $s[$k] = $Other[$k] }
       [IO.File]::WriteAllText($f, (($s | ConvertTo-Json -Depth 12) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
       git add status.json; foreach ($a in $Also) { if (Test-Path $a) { git add $a } }
-      git commit -q -m $Message 2>$null
+      # Only these: someone who works in this clone may have added files of their own.
+      $paths = @('status.json') + @($Also | Where-Object { git diff --cached --name-only -- $_ })
+      git commit -q -m $Message -- @paths 2>$null
       git pull -q --rebase --autostash
       if ($LASTEXITCODE) {   # the job's version went first: this build's facts go over it, and the next refresh fills in the rest
         git checkout -q --theirs status.json; git add status.json; $env:GIT_EDITOR = 'true'; git rebase --continue 2>$null | Out-Null

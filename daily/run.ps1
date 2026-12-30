@@ -377,8 +377,8 @@ Save-Json "$incubator/status.json" ([ordered]@{
 if (-not $NoPush) {
   git -C $incubator add status.json config/flaky-confirmed.json
   if (Test-Path "$incubator/data") { git -C $incubator add data }   # every test attempt that wasn't a first-try pass (flaky.ps1)
-  git -C $incubator diff --cached --quiet
-  if ($LASTEXITCODE) { Invoke-Git -C $incubator commit -q -m "Daily status $($now.Substring(0,10))"
+  $paths = @('status.json', 'config/flaky-confirmed.json', 'data' | Where-Object { git -C $incubator diff --cached --name-only -- $_ })   # nothing else that someone added
+  if ($paths) { Invoke-Git -C $incubator commit -q -m "Daily status $($now.Substring(0,10))" -- @paths
     # Pick up changes pushed from elsewhere (scripts, pages) so the push is never rejected. If both sides changed
     # status.json, this run's copy wins: -X theirs is the commit being replayed during a rebase.
     Invoke-Git -C $incubator pull -q --rebase --autostash -X theirs; Invoke-Git -C $incubator push -q }

@@ -72,6 +72,7 @@ New-Item -ItemType Directory $inc | Out-Null
 foreach ($f in 'daily', 'tools', 'config') { Copy-Item -Recurse "$here/$f" $inc }
 Text "$inc/config/order.txt" "one`ntwo`nthree`nfour`nfive`n"; Text "$inc/config/separate-builds.txt" ''
 Text "$inc/config/local-tree/no-cursor-warp.diff" "diff --git a/ui/mouse.cc b/ui/mouse.cc`n--- a/ui/mouse.cc`n+++ b/ui/mouse.cc`n@@ -1,2 +1,2 @@`n a`n-b`n+c`n"
+foreach ($day1 in 31, 29) { Text "$inc/data/attempts/$([datetime]::UtcNow.AddDays(-$day1).ToString('yyyy-MM-dd'))/x.jsonl" "$day1`n" }; Text "$inc/data/attempts/notes/x.txt" "kept`n"
 Text "$inc/daily/run.ps1" 'param([switch]$DetectOnly, [switch]$NoClaude)'
 Text "$inc/status.json" (@{ updated = 'x'; proposals = @(); attention = @(); chromium = @{ revision = $base }; stack = @{ state = 'ok' }
   build = @{ state = 'ok'; finished = [datetime]::UtcNow.AddDays(-1).ToString('o'); minutes = 60; note = '' } } | ConvertTo-Json -Depth 5)
@@ -121,7 +122,9 @@ try {
 
   Night 0
   Check 'first night: every check for all, no new Chromium' "$said|$builds|$tests" 'Ended: finished.|gclient quick Default Asan|one,two,three,four 0/4 next='
+  Check 'the quick compile did compile' ($log -match 'All changed files compile') True
   Check 'the health page' "$($b.state) [$($b.problems)] $($null -ne $b.last) $($null -eq $b.started) $($b.revision -eq $base)" 'ok [] True True True'
+  Check 'attempts older than 30 days are deleted' ((git -C $inc ls-tree -r --name-only '@{u}' data | ForEach-Object { git -C $inc show "@{u}:$_" }) -join ' ') '29 kept'
   Set-Full 0; Night 0 '18:30'
   Check 'once a night' "$said|$builds" "Tonight's run: finished.|"
   Night 1
@@ -206,6 +209,37 @@ try {
   Night 20; Stop-Process $p; Check 'waits for a build or test by hand' "$said|$builds" "Waiting: a build or test is running (pwsh $($p.Id)).|"
   $lock = [IO.File]::Open("$d/.tmp/nightly.lock", 'OpenOrCreate', 'ReadWrite', 'None'); Night 20; $lock.Dispose()
   Check 'never two at once' "$said|$builds" 'The nightly run is going.|'
+
+  # Someone's own work in this clone: a commit would go to GitHub with the run's status.
+  $before = git -C "$d/inc.git" rev-parse main
+  Text "$inc/mine.txt" mine; git -C $inc add mine.txt; git -C $inc commit -q -m mine; Night 21
+  Check 'a commit that isn''t pushed holds the run, and the page says why' "$said|$builds|$($b.state)|$($b.note)" "Not started: this computer's copy of web-platform-incubator has commits that aren't on GitHub.||failed|The nightly run didn't start: this computer's copy of web-platform-incubator has commits that aren't on GitHub"
+  Check 'the commit stays here only' "$(git -C "$d/inc.git" ls-tree --name-only main mine.txt)|$(git -C $inc log -1 --format=%s)|$(git -C "$d/inc.git" rev-list --count "$before..main")" '|mine|1'
+  Night 21 '18:30'; Check 'said once' "$said|$(git -C "$d/inc.git" rev-list --count "$before..main")" "Not started: this computer's copy of web-platform-incubator has commits that aren't on GitHub.|1"
+  # A merge of its own counts too: git lists no files for one unless it's asked for each side.
+  $was = git -C $inc rev-parse HEAD
+  $merge = git -C $inc commit-tree "$was^{tree}" -p "$was~1" -p (git -C $inc commit-tree "$was~1^{tree}" -p "$was~1" -m side) -m merge; git -C $inc reset -q --hard $merge; Night 21 '19:00'
+  Check 'a merge that isn''t pushed holds the run too' $said "Not started: this computer's copy of web-platform-incubator has commits that aren't on GitHub."
+  git -C $inc reset -q --hard $was
+  git -C $inc reset -q --soft HEAD~1; git -C $inc checkout -q -b idea; Night 21 '19:00'
+  Check 'another branch holds it too' $b.note "The nightly run didn't start: this computer's copy of web-platform-incubator isn't on its main branch"
+  # Everything uncommitted stays as it is and isn't published: a file that was added, an edited one, and one git doesn't know.
+  git -C $inc checkout -q main; Add-Content "$inc/config/separate-builds.txt" '# mine'; Text "$inc/ideas/plan.md" plan; Night 21 '19:30'
+  Check 'uncommitted work doesn''t hold it' "$said|$($b.state)" 'Ended: finished.|ok'
+  Check 'and stays, unpublished' "$((git -C $inc status --porcelain) -join ',')|$(git -C "$d/inc.git" ls-tree -r --name-only main mine.txt ideas)|$((git -C "$d/inc.git" show main:config/separate-builds.txt) -match 'mine')|$(git -C $inc stash list)" ' M config/separate-builds.txt,A  mine.txt,?? ideas/|||'
+  git -C $inc rm -q -f --cached mine.txt; Remove-Item -Recurse "$inc/mine.txt", "$inc/ideas"; git -C $inc checkout -q -- config
+  Text "$inc/status.json" ((Get-Content "$inc/status.json" -Raw) + "`n"); git -C $inc commit -qam 'a status that wasn''t pushed'; Night 22
+  Check 'the run''s own commit doesn''t hold it' $said 'Ended: finished.'
+
+  # The status page's reporter: a stand-in for Explorer starts a stand-in for pythonw.
+  Tool pythonw "#!/bin/sh`nsleep 60`n"; Tool open-it "#!/bin/sh`necho `"`$1`" >> '$d/opened.txt'`nsetsid pythonw '$d/dashboard/report.py' > /dev/null 2>&1 &`n"; Text "$d/status.lnk" ''
+  function Keep([string[]]$more = @()) { pwsh -NoProfile -File "$inc/daily/keep-reporter.ps1" -Shortcut "$d/status.lnk" -Opener open-it @more | Out-String | ForEach-Object Trim; Start-Sleep 1 }
+  Check 'reporter: -Plan only says it' "$(Keep '-Plan')|$(Test-Path "$d/opened.txt")" "The status page's reporter isn't running; it would be started.|False"
+  Check 'reporter: started when it''s off, never twice' "$(Keep)|$(Keep)|$(@(Get-Content "$d/opened.txt").Count)" "The status page's reporter wasn't running; started it.||1"
+  Get-Process pythonw -ErrorAction Ignore | Where-Object { $_.CommandLine -like "*$d*" } | Stop-Process
+  Check 'reporter: not installed, nothing to do' "$(pwsh -NoProfile -File "$inc/daily/keep-reporter.ps1" -Shortcut "$d/none.lnk" -Opener open-it)|$(@(Get-Content "$d/opened.txt").Count)" '|1'
+  Rename-Item "$inc/daily/keep-reporter.ps1" kept; Night 23 '09:00'; Rename-Item "$inc/daily/kept" keep-reporter.ps1
+  Check 'reporter: a problem there doesn''t stop the rest' "$($out -match 'reporter couldn.t be checked')|$said" "True|Tonight's run: finished."
 
   # Which version of a patch: never an older one over a newer one.
   . "$here/daily/flaky.ps1"; . "$here/daily/run-state.ps1"
