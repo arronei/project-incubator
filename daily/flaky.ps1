@@ -272,6 +272,18 @@ function Test-SameFailure($a, $b) {
   [bool]@($a | Where-Object { $_ -in $b }).Count
 }
 
+# Whether every crash in a run was a test browser that couldn't reach the screen as it started, before it loaded a page (seen
+# on Linux, 2026-12-30: "Missing X server"). That says nothing about a test or a patch. $Output is what run_web_tests printed,
+# which doesn't say which test the browser was for, so it takes as many of these as there are crashes, and no leak. Any other
+# crash at startup can be a patch's.
+function Test-OnlyScreenCrashes([string]$Output, $Attempts) {
+  $starts = @($Output -split 'process crashed while starting' | Select-Object -Skip 1)
+  $noScreen = @($starts | Where-Object { ($_ -split '\n\[?\d\d:\d\d:\d\d')[0] -match 'Missing X server or \$DISPLAY' })
+  $crashes = @($Attempts | Where-Object type -eq 'CRASH')
+  $starts.Count -gt 0 -and $noScreen.Count -eq $starts.Count -and $crashes.Count -eq $starts.Count -and
+    -not @($crashes | Where-Object { $_.signature -ne 'CRASH' }).Count -and -not @($Attempts | Where-Object leak).Count
+}
+
 # What the items of the feature-off and own-feature reruns say about the tests that didn't pass with the feature on.
 # Both reruns must allow 3 retries, so that "failed" means it failed four times out of four.
 # The most that these attempts left in memory, by kind: numberOfLiveDocuments = 1 is one more than before the test. $null when
@@ -360,14 +372,16 @@ function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDi
 
 # Tests that Chromium lists as sometimes failing are never retried or reported, whatever they do. The ones that didn't pass
 # are run four more times with the feature on and off ($On, $Off: from Read-Attempts). One that never passes with the
-# feature on, and does with it off, counts until it's checked. So does one that leaks.
+# feature on, and does with it off, counts until it's checked. So does one that crashes or leaks.
 function Set-ListedVerdicts($Items, $On, $Off) {
   foreach ($i in $Items | Where-Object listed) {
     $a = @($On[$i.test] | Where-Object { $_ }); $b = @($Off[$i.test] | Where-Object { $_ })
-    if (@($a | Where-Object leak).Count) {   # a leak on any attempt counts, whatever Chromium lists
+    # A leak on any attempt counts, whatever Chromium lists, and a crash or memory error unless Chromium lists a crash.
+    $crashes = @($a | Where-Object { $_.leak -or ($_.type -eq 'CRASH' -and "$($i.expected)" -notmatch '\bCRASH\b') })
+    if ($crashes) {
       $i.status = 'failed'; $i.recheck = $true; $i.signatures = @($a.signature | Where-Object { $_ } | Select-Object -Unique)
       if ($most = Get-LargestLeak $a) { $i.leaked = $most }
-      $i.reason = "Chromium lists this test as sometimes failing, but it leaked memory in $(@($a | Where-Object leak).Count) of $($a.Count) more runs with this patch."
+      $i.reason = "Chromium lists this test as sometimes failing, but it $(if (Test-LeakOnly $crashes.signature) { 'leaked memory' } else { 'crashed or leaked memory' }) in $($crashes.Count) of $($a.Count) more runs with this patch."
       continue
     }
     if (-not $a.Count -or -not $b.Count -or 'PASS' -in $a.type) { continue }
@@ -502,8 +516,8 @@ function Compare-Leaks($On, $Plain) {
 #                reads their record (Get-LeakRecord) and only runs when the rest is shown. Without it, every leak counts.
 #   leaks in plain Chromium  the same, except that plain Chromium of the same revision shows the leak in as many runs here, instead
 #                of Chromium's own tests: no more often and no larger with the feature on (Compare-Leaks). $PlainLeaks
-#                has those runs, also for the ASan build: what stays alive doesn't depend on ASan. Nothing else in the
-#                ASan build is compared with plain Chromium, so a crash or a memory error there always counts.
+#                has those runs, also for the ASan build: what stays alive doesn't depend on ASan. For the rest of
+#                the ASan build, $Plain has runs of plain Chromium with ASan, but never for a crash or a memory error: that always counts.
 #   flaky        about as flaky with the feature off, in the same way, and flaky in plain Chromium too
 #   less steady  fails more often with the feature on, or in a way it doesn't with it off or in plain Chromium
 #   needs plain  everything but plain Chromium is shown

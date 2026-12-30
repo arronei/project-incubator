@@ -119,6 +119,13 @@ Check 'history: what is asked' ((Get-Content $asked | Sort-Object -Unique) -join
 Check 'history: the other suite' (Get-LeakRecord 'external/wpt/x/in-the-other-suite.html').leak.runs 100
 Check 'history: can''t be read' ($null -eq (Get-LeakRecord 'fast/x/leak-unread.html')) $true
 
+# A browser that couldn't reach the screen as it started. Any other crash or a leak in the same run counts.
+$one = "12:00:00 The content_shell process crashed while starting (exit code -6): `n`"b'ERROR Missing X server or `$DISPLAY\nFATAL DCHECK'`"`n12:00:01 "
+$other = $one.Replace('Missing X server or $DISPLAY', 'something else'); $died = [pscustomobject]@{ type = 'CRASH'; signature = 'CRASH'; leak = $false }; $fine = [pscustomobject]@{ type = 'PASS' }
+foreach ($c in @('one', $one, @($died, $fine), $true), @('two', "$one$one", @($died, $died), $true), @('none', '', @($fine), $false), @('a crash not explained', $one, @($died, $died), $false), @('another reason', $other, @($died), $false),
+         @('one of two for another reason', "$other$one", @($died, $died), $false), @('a crash with a place', $one, @([pscustomobject]@{ type = 'CRASH'; signature = 'CRASH: Foo::Bar' }), $false),
+         @('a leak too', $one, @($died, [pscustomobject]@{ type = 'FAIL'; leak = $true }), $false), @('no crash', $one, @($fine), $false)) { Check "no screen: $($c[0])" (Test-OnlyScreenCrashes $c[1] $c[2]) $c[3] }
+
 # 2. gates.ps1 and repeat-flaky.ps1 on a small Chromium and two proposals.
 $src = "$root/src"; $w = 'external/wpt/x'
 Write-Text "$src/third_party/blink/web_tests/VirtualTestSuites" "[`n  `"a comment`"`n]`n"
@@ -146,7 +153,7 @@ Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.js
 ] }
 "@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
-foreach ($t in 'Default', 'Asan', 'Plain') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
+foreach ($t in 'Default', 'Asan', 'Plain', 'PlainAsan') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
 Write-Text "$src/.gitignore" "out/`n"
 Q -C $src init -q -b main; Q -C $src config user.email t@example.com; Q -C $src config user.name t; Q -C $src add -A; Q -C $src commit -q -m base
 Q -C $src update-ref refs/remotes/origin/main HEAD
@@ -201,6 +208,8 @@ $scenario = @{
   "$w/listed-leak.html" = @{ expected = 'FAIL PASS'; on = 'LEAK'; off = 'LEAK'; plain = 'LEAK' }         # leaks in plain Chromium too
   "$w/listed-leak-patch.html" = @{ expected = 'FAIL'; on = 'LEAK'; off = 'FAIL' }                        # leaks only with the patch
   "$w/listed-leak-later.html" = @{ expected = 'FAIL PASS'; on = 'FAIL LEAK PASS'; off = 'FAIL PASS' }    # not in the first run
+  "$w/listed-crash-later.html" = @{ expected = 'FAIL PASS'; on = 'FAIL CRASH PASS CRASH'; off = 'FAIL' }       # and none passes with the feature off
+  "$w/listed-crash-known.html" = @{ expected = 'CRASH FAIL PASS'; on = 'FAIL CRASH PASS'; off = 'FAIL PASS' }   # Chromium lists the crash
   "$w/listed-fails.html" = @{ expected = 'FAIL PASS'; on = 'FAIL'; off = 'FAIL' }
   "$w/expected-fail.html" = @{ expected = 'FAIL'; on = 'FAIL' }
 }
@@ -233,6 +242,7 @@ foreach ($g in 'regressions', 'memory') {
   Check "$g listed, broken by the patch" (Status $r 'listed-broken') 'unsteady'
   Check "$g listed, fails either way" (Status $r 'listed-fails') 'expected failure'
   Check "$g listed, leaks" (('listed-leak', 'listed-leak-patch', 'listed-leak-later' | ForEach-Object { Status $r $_ }) -join ', ') 'failed, failed, failed'
+  Check "$g listed, crashes" (('listed-crash-later', 'listed-crash-known' | ForEach-Object { Status $r $_ }) -join ', ') 'failed, expected failure'
   Check "$g expected failure" (Status $r 'expected-fail') 'expected failure'
   Check "$g pass" (Status $r 'pass') 'passed'
 }
@@ -284,6 +294,7 @@ $i = $old.gates.memory.items | Where-Object { $_.test -like '*/leak-grew.html' }
 Check 'leak in the results' "$($i.leaked.numberOfLiveNodes)" '5'
 $i.leaked.numberOfLiveNodes = 6; Write-Text "$dir/results.json" ($old | ConvertTo-Json -Depth 8)
 $suitesBefore = Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw
+Copy-Item -Recurse $repo "$root/asan-repo"; Copy-Item "$env:FAKE_SCENARIO.counts" "$root/asan-counts"
 & "$copy/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos $repo -PlainTarget Plain -OutRoot "$root/repeat" -NoPush | Out-Host
 $after = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json
 Check 'repeat: flaky both, Default' (Status $after.gates.regressions 'flaky-both') 'flaky in Chromium'
@@ -301,6 +312,7 @@ Check 'repeat: other leaks say why they count' "$($leaks.'leak-here'.reason -mat
 Check 'repeat: a leak in plain Chromium says so' "$($leaks.'leak-plain'.reason -match '^Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium\. Checked') $($leaks.'leak-larger'.reason -match 'of 1000 runs .*Plain Chromium leaks too, but not shown to be as often and as much')" 'True True'
 Check 'repeat: a leak that was larger in the checks counts' "$(Status $after.gates.memory 'leak-grew') $($leaks.'leak-grew'.reason -match 'The checks found more left in memory')" 'failed True'
 foreach ($g in 'memory', 'regressions') { Check "repeat: listed leaks, $g" (('listed-leak', 'listed-leak-patch', 'listed-leak-later' | ForEach-Object { Status $after.gates.$g $_ }) -join ', ') 'known failure, failed, failed' }
+Check 'repeat: listed crash not in plain Chromium' "$(Status $after.gates.regressions 'listed-crash-later') $(Status $after.gates.memory 'listed-crash-later')" 'failed failed'
 Check 'repeat: own leak never excused' (Status $after.gates.works 'leak-chromium-own') 'failed'
 $i = $after.gates.regressions.items | Where-Object { $_.test -like '*/close.html' }
 Check 'repeat: 1,000 runs settle what 300 can''t' "$($i.status) $($i.reason -match '^Fails now and then with or without this patch: 4\d\d of 1000 runs with the feature on, 4\d\d of 1000 with it off, 4\d\d of 1000 in plain Chromium')" 'flaky in Chromium True'
@@ -321,6 +333,29 @@ $list = @(Read-Confirmed "$copy/config/flaky-confirmed.json")
 Check 'confirmed list' (($list | ForEach-Object { "$($_.test -replace '.*/') $($_.build) $($_.revision -eq $base)" }) -join ', ') 'close.html Default True, crash-chromium.html Default True, flaky-both.html Default True, leak-chromium.html Asan True, leak-chromium.html Default True, leak-grew.html Asan True, leak-grew.html Default True, leak-plain.html Asan True, leak-plain.html Default True, listed-chance.html Default True, listed-leak.html Asan True, listed-leak.html Default True, often-both.html Default True'
 Check 'confirmed list: leaks have amounts' (@($list | Where-Object { $_.signatures -match '^LEAK' } | ForEach-Object { $_.leaked.numberOfLiveNodes }) -join ' ') '5 5 5 5 5 5 5 5'
 Check 'page after repeat' ((Get-Content "$dir/RESULTS.md" -Raw) -match 'flaky-both\.html`: \*\*flaky in Chromium\*\* \(FAIL PASS\)\. Fails now and then with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off, \d+ of \d+ in plain Chromium\. Checked') $true
+
+# With plain Chromium's ASan build too, the memory check's unsteady tests are compared like the others. The same results as above.
+$kept = Get-Content "$env:FAKE_SCENARIO.counts" -Raw; Copy-Item "$root/asan-counts" "$env:FAKE_SCENARIO.counts" -Force
+$env:INCUBATOR_ATTEMPTS = "$root/asan-attempts"
+$options = @{ Chromium = $src; ProposalRepos = "$root/asan-repo"; PlainTarget = 'Plain'; PlainAsanTarget = 'PlainAsan'; ConfirmedList = "$root/asan-list.json"; OutRoot = "$root/repeat-asan"; NoPush = $true }
+Write-Text "$root/asan-list.json" '{ "entries": [] }'; $first = Get-Content "$root/asan-repo/one/patch/results.json" -Raw
+$out = & "$copy/daily/repeat-flaky.ps1" @options -Until (Get-Date) | Out-String
+Check 'repeat, no time left: nothing runs, nothing changes' "$((Get-Content "$root/asan-repo/one/patch/results.json" -Raw) -ceq $first)" 'True'
+Check 'repeat, no time left: says so' "$($out -match 'Stopped at \d\d:\d\d, before') $($out -match 'Nothing was settled')" 'True True'
+& "$copy/daily/repeat-flaky.ps1" @options | Out-Host
+$asan = (Get-Content "$root/asan-repo/one/patch/results.json" -Raw | ConvertFrom-Json).gates
+Check 'plain ASan: flaky there too' "$(Status $asan.memory 'flaky-both') $(($asan.memory.items | Where-Object { $_.test -like '*/flaky-both.html' }).reason -match 'in plain Chromium\. Checked')" 'flaky in Chromium True'
+Check 'plain ASan: 1,000 runs' "$(Status $asan.memory 'close') $(($asan.memory.items | Where-Object { $_.test -like '*/close.html' }).reason -match 'of 1000 in plain Chromium')" 'flaky in Chromium True'
+$i = $asan.memory.items | Where-Object { $_.test -like '*/listed-chance.html' }
+Check 'plain ASan: listed, failed five times by chance' "$($i.status) $($i.reason -match '^Failed on every try in the checks, so it counts\.') $($i.recheck) $(Status $asan.regressions 'listed-chance')" 'unsteady True False flaky in Chromium'
+Check 'plain ASan: crashes always count' "$(Status $asan.memory 'crash-chromium') $(Status $asan.memory 'crash-both') $(Status $asan.regressions 'crash-chromium')" 'failed failed known failure'
+Check 'plain ASan: failed on every try' "$(Status $asan.memory 'often-both') $(Status $asan.memory 'broken')" 'failed failed'
+Check 'plain ASan: worse with the patch, or its own test' "$(Status $asan.memory 'flaky-with-patch') $(Status $asan.memory 'listed-broken') $(Status $asan.memory 'own-flaky')" 'less steady less steady unsteady proposal test'
+Check 'plain ASan: leaks as before' (('leak-chromium', 'leak-patch', 'leak-here', 'leak-plain', 'leak-larger' | ForEach-Object { Status $asan.memory $_ }) -join ', ') 'known failure, failed, failed, known failure, failed'
+$ran = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match '"PlainAsan"' }); $suitesNow = Get-Content "$root/repeat-asan/turns/*-PlainAsan.json" -Raw
+Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default test there' "$($ran.Count -gt 0) $(@($ran | Where-Object { $_ -notmatch '--child-processes=\d' }).Count) $([bool]($suitesNow -match 'leak-|own-flaky|listed-chance'))" 'True 0 False'
+Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
+[IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
 
 # Judged again from the records, without new runs. An older verdict is put back; a test that really is less steady stays so.
 $again = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable
@@ -374,6 +409,19 @@ foreach ($k in 'FAKE_INTERRUPTED', 'FAKE_NO_RESULTS') {
 }
 & "$copy/daily/save-results.ps1" -PatchDir "$repo/two/patch" -Gates $gates -Revision $base -Ran ([datetime]::UtcNow.ToString('o'))
 Check 'clean: nothing to repeat' (& "$copy/daily/repeat-flaky.ps1" -Proposal two -Chromium $src -ProposalRepos $repo -NoPush) 'Nothing to check: no unsteady tests in the results for this build.'
+
+# A turn in which a browser couldn't reach the screen runs again, but only three times.
+$few = ('FAIL' + ' PASS' * 24 + ' ') * 40   # one failure in each turn
+foreach ($c in @(1, 'flaky in Chromium', 13), @(9, 'failed', 13)) {
+  Write-Text "$copy/config/flaky-confirmed.json" '{ "entries": [] }'
+  $lost = ("NOSCREEN$(' PASS' * 24) " * $c[0])
+  Write-Text $env:FAKE_SCENARIO (@{ 'wpt_internal/two/good.html' = @{}; "$w/shaky.html" = @{ on = "FAIL PASS $lost$few"; off = $few; plain = $few } } | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.counts"
+  $g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory
+  & "$copy/daily/save-results.ps1" -PatchDir "$repo/two/patch" -Gates $g -Revision $base -Ran ([datetime]::UtcNow.ToString('o'))
+  $out = & "$copy/daily/repeat-flaky.ps1" -Proposal two -Chromium $src -ProposalRepos $repo -PlainTarget Plain -OutRoot "$root/repeat" -NoPush 6>&1 | Out-String
+  $i = (Get-Content "$repo/two/patch/results.json" -Raw | ConvertFrom-Json).gates.regressions.items | Where-Object { $_.test -like '*/shaky.html' }
+  Check "no screen, $($c[0]) times" "$($i.status), $([regex]::Matches($out, 'so this turn runs again').Count) again, $($i.reason -match 'of 100 runs with the feature on'), $(@(Get-ChildItem "$root/repeat/turns/*.log").Count)" "$($c[1]), $([math]::Min($c[0], 3)) again, True, $(8 + [math]::Min($c[0], 3))"
+}
 
 # 5. fast-pass.ps1: the same results as gates.ps1 for several patches in one run, then published. Its paths are Local's, so
 #    test a copy with them pointed here. run.ps1 only makes the health page's data, so it's replaced with one that does nothing.

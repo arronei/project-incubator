@@ -18,6 +18,7 @@
 # $INCUBATOR_PLAIN_TARGET names a folder under out/ with a content_shell without patches (-PlainTarget in repeat-flaky.ps1).
 # When it's set, a test that was unsteady is repeated before the results are sent, with the feature on, with every feature
 # off and in that plain content_shell, and the results say what came out. Without it, an unsteady test just counts.
+# $INCUBATOR_PLAIN_ASAN_TARGET names one with AddressSanitizer (-PlainAsanTarget), for the memory check's unsteady tests.
 # $INCUBATOR_RUNS (default ~/incubator-runs) gets a folder for each run with record.json (what was built and tested),
 # the patches as built and each patch's results, and steps.log and steps-plan.txt for the private status page.
 param(
@@ -52,7 +53,7 @@ function Repeat-Unsteady($p, $repo, $ran) {
     $dir = "$run/repeat/$($p.family)-Additions/$($p.proposal)/patch"; New-Item -ItemType Directory -Force $dir | Out-Null
     Copy-Item "$run/$($p.file)" "$dir/$($p.proposal).patch"; Copy-Item "$run/$($p.proposal).meta.json" "$dir/patch.json"
     & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $ran -Revision $revision -Attempt
-    & "$PSScriptRoot/repeat-flaky.ps1" -Proposal $p.proposal -Chromium $Chromium -ProposalRepos "$run/repeat/$($p.family)-Additions" -PlainTarget $plain `
+    & "$PSScriptRoot/repeat-flaky.ps1" -Proposal $p.proposal -Chromium $Chromium -ProposalRepos "$run/repeat/$($p.family)-Additions" -PlainTarget "$plain" -PlainAsanTarget "$plainAsan" `
       -Base $revision -OutRoot "$run/repeat/out" -ConfirmedList "$run/repeat/flaky-confirmed.json" -ResultsOnly | Out-Host
     $after = (Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable).attempt.gates
     $new = [ordered]@{}
@@ -104,10 +105,12 @@ $env:INCUBATOR_STACK = "$run/stack.json"; Save-Stack $env:INCUBATOR_STACK $stack
 # What run_web_tests.py needs, content_shell included. blink_tests is this and the unit tests, which gates.ps1 doesn't run.
 $webTests = @(($env:INCUBATOR_TEST_TARGETS ? $env:INCUBATOR_TEST_TARGETS : 'blink_web_tests_support_data') -split '[,\s]+' | Where-Object { $_ })
 $record.targets = $webTests
-$plain = $env:INCUBATOR_PLAIN_TARGET
-if ($plain -and -not (Test-Path "$Chromium/out/$plain/content_shell")) { throw "There's no content_shell in $Chromium/out/$plain" }
-# tools/get-plain-shell.py writes down which Chromium it fetched it for.
-if ($plain -and (Test-Path "$Chromium/out/$plain/plain.json") -and (Get-Content "$Chromium/out/$plain/plain.json" -Raw | ConvertFrom-Json).base -ne $revision) { throw "out/$plain is from another Chromium: run tools/get-plain-shell.py again" }
+$plain = $env:INCUBATOR_PLAIN_TARGET; $plainAsan = $env:INCUBATOR_PLAIN_ASAN_TARGET
+foreach ($t in $plain, $plainAsan | Where-Object { $_ }) {
+  if (-not (Test-Path "$Chromium/out/$t/content_shell")) { throw "There's no content_shell in $Chromium/out/$t" }
+  # tools/get-plain-shell.py writes down which Chromium it fetched it for.
+  if ((Test-Path "$Chromium/out/$t/plain.json") -and (Get-Content "$Chromium/out/$t/plain.json" -Raw | ConvertFrom-Json).base -ne $revision) { throw "out/$t is from another Chromium: run tools/get-plain-shell.py again" }
+}
 $bad = @()
 Push-Location $Chromium
 try {
@@ -135,7 +138,7 @@ try {
         $ran = [ordered]@{}
         foreach ($k in @($gates.Keys)) { "{0,-12} {1,-6} {2}" -f $k, $gates[$k].ok, $gates[$k].detail | Out-Host; if ($null -ne $gates[$k].ok) { $ran[$k] = $gates[$k] } }
         $gates | ConvertTo-Json -Depth 8 | Set-Content "$run/$($p.proposal).all.json"
-        if ($plain -and @($ran.Values.items | Where-Object { $_.recheck -or (Test-CanRepeat $_ $p.proposal) })) { $ran = Repeat-Unsteady $p $r $ran }
+        if (($plain -or $plainAsan) -and @($ran.Values.items | Where-Object { $_.recheck -or (Test-CanRepeat $_ $p.proposal) })) { $ran = Repeat-Unsteady $p $r $ran }
         $ran | ConvertTo-Json -Depth 8 | Set-Content "$run/$($p.proposal).json"
         python3 "$tools/send-results.py" --family $p.family --proposal $p.proposal --gates "$run/$($p.proposal).json" --patch "$run/$($p.file)" `
           --tested $tested[$p.family] --chromium $revision --built-on $Label --ran (Utc) @(if ($DryRun) { '--dry-run' }) | Out-Host

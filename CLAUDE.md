@@ -116,6 +116,9 @@ build or test is going, goes on with a run that was cut off, and gives a failed 
   pushed, or another branch than main, would be: the run doesn't start then, says why on the health page, and looks again 30 minutes later.
 - `run-full3.ps1 -Nightly` does the work. Once a week it takes a new Chromium and runs every check. Other nights (`-Daily`) stay on that
   Chromium: every check for a patch that hasn't had all of them there, its own tests for the others, and nothing if nothing changed.
+- With `"repeat_unsteady": true` in its settings, a run that finished is followed by `repeat-flaky.ps1` for every unsteady test, compared with
+  Google's builds of plain Chromium (`tools/get-plain-shell.py`), until 8 AM after the run's night at most. What isn't settled by then waits for the next night,
+  and a repeat run that hangs is stopped an hour later.
 - It takes a patch from `next-build` by itself when that branch has a later version than main (`Select-Version` in `daily/run-state.ps1`),
   so push only reviewed patches there. `next-build.txt` and `skip-tests.txt` are only for runs started by hand.
 - A patch that doesn't apply or compile is left out, or main's version is built when the broken one came from `next-build`. The others go on. That version
@@ -189,6 +192,7 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
   One that failed every time, and passed with the feature off, is **unsteady** until `repeat-flaky.ps1` compares it in full.
   A leak in a test that Chromium lists as failing, or whose preconditions failed, is a failure like any other leak.
+  So is a crash or a memory error, unless Chromium lists the test as crashing.
 - "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
   off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
 - `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it, or 1,000
@@ -198,8 +202,13 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   (a way of failing that only the feature-on side and plain Chromium show is fine too, if it's rare enough that the feature-off side can have missed it by chance)
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed;
   on Windows it runs on a hidden desktop of its own, because its tests would move the mouse). Anything worse is **less steady**, which counts.
+  For the memory check, plain Chromium means Google's ASan build of it (`-PlainAsanTarget`; `tools/get-plain-shell.py --asan`), with the
+  same limits (decided 2026-12-30). A crash, a memory error or a test that failed on every try in `out\Asan` still always counts, also one that Chromium lists as sometimes failing. Google's
+  build has no DCHECKs and ours does, so it's faster and shows no more failures than ours.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
   **failed** unless the same comparison shows all of the above.
+- On Linux, a test browser sometimes can't reach the screen as it starts ("Missing X server"), before it loads a page. `repeat-flaky.ps1` runs such a turn
+  again, at most 3 times, if that explains every crash in it and nothing leaked. It keeps every turn's log and results in `turns/` in its output folder.
 - `repeat-flaky.ps1 -Recorded` judges **less steady** tests again from the runs in `data/attempts`, after a change to these rules. It runs no tests.
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.

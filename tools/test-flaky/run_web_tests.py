@@ -29,7 +29,7 @@ with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sy
 experimental = re.findall(r'name: "(\w+)"', open('third_party/blink/renderer/platform/runtime_enabled_features.json5').read())
 def on_now(flags):
     off = ([f.split('=', 1)[1].split(',') for f in flags if f.startswith('--disable-blink-features=')] or [[]])[-1]
-    return [] if a.t == 'Plain' else [f for f in experimental if f not in off]
+    return [] if a.t.startswith('Plain') else [f for f in experimental if f not in off]
 def side(flags):
     def last(switch): return ([f.split('=', 1)[1].split(',') for f in flags if f.startswith(switch + '=')] or [[]])[-1]   # Chrome keeps the last
     on, off = last('--enable-blink-features'), last('--disable-blink-features')
@@ -37,7 +37,7 @@ def side(flags):
         if not f.startswith('--'): sys.exit('bad flag ' + f)
     need = scenario.get('_always_off')
     if need and need not in off: return 'unfair'
-    if a.t == 'Plain': return 'plain'
+    if a.t.startswith('Plain'): return 'plain'
     left = [f for f in experimental if f not in off]   # the real one turns on every experimental feature
     if any(f in left for f in on): return 'own' if len(left) == 1 else 'on' if len(left) == len(experimental) else 'some'
     return 'off' if not left else 'another proposal still on'
@@ -70,6 +70,9 @@ def attempt(name, base, sd, now, retry):
     if kind == 'FAIL' and sd in t.get('prints', {}):   # what the test prints on that side
         file = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results', os.path.splitext(name)[0] + t.get('to', '-actual.txt'))
         os.makedirs(os.path.dirname(file), exist_ok=True); open(file, 'w').write('\n'.join(t['prints'][sd]) + '\n')
+    if kind == 'NOSCREEN':   # the browser didn't start: a crash with no place, and the reason only in the output
+        kind = 'CRASH'; t = dict(t, site=None)
+        print('12:00:00.000 1 The content_shell process crashed while starting (exit code -6): \n"b\'[1:1:ERROR:ozone_platform_x11.cc:259] Missing X server or $DISPLAY\\n[1:1:FATAL:web_test_browser_main_runner.cc:328] DCHECK failed\'"', file=sys.stderr)
     message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
     failures = [] if kind == 'PASS' else [{'message': 'leak detected: ' + json.dumps(t.get('leaked', {}).get(sd, {'numberOfLiveNodes': [4, 9]}), separators=(',', ':'))}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
     r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,
