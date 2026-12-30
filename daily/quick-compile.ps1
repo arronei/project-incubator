@@ -6,7 +6,7 @@
 # Exit code: 0 when everything compiles, 1 with compile errors, 2 when it failed without one (the output's end is
 # printed, and only the full build can tell more).
 # -Patches  the stack's patch files, to name the patches that change a file when the error is in Chromium's own line.
-param([string]$Base = 'main', [string]$OutDir = 'out\Default', [string[]]$Patches = @())
+param([string]$Base = 'main', [string]$OutDir = 'out/Default', [string[]]$Patches = @())
 $files = @(git diff --name-only --no-renames --diff-filter=AM $Base -- '*.cc' | Where-Object { $_ -notmatch '_(unit)?test\.cc$' })
 $files += @(git diff --name-only --no-renames --diff-filter=AM -- '*.cc')   # uncommitted fixes too
 $files = @($files | Sort-Object -Unique)

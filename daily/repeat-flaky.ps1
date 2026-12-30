@@ -263,7 +263,7 @@ if (-not $NoPush) {
     if ($LASTEXITCODE) { git -C $repo commit -q -m "Unsteady tests repeated: $($names -join ', ')"; & "$PSScriptRoot/sync-repo.ps1" -Repo $repo -Proposal $names }
   }
   git -C $incubator add config/flaky-confirmed.json data
-  git -C $incubator diff --cached --quiet
-  if ($LASTEXITCODE) { git -C $incubator commit -q -m "Flaky tests: results of the repeat runs"; git -C $incubator pull -q --rebase --autostash; git -C $incubator push -q }
+  $paths = @('config/flaky-confirmed.json', 'data' | Where-Object { git -C $incubator diff --cached --name-only -- $_ })   # nothing else that someone added
+  if ($paths) { git -C $incubator commit -q -m "Flaky tests: results of the repeat runs" -- @paths; git -C $incubator pull -q --rebase --autostash; git -C $incubator push -q }
 }
 "Done in $([math]::Round($clock.Elapsed.TotalMinutes)) min"

@@ -6,6 +6,8 @@
 .DESCRIPTION
   Each time it runs, it does one of these:
   - nothing, when tonight's run is finished, another build or test is going, or it isn't time yet;
+  - nothing, and says why on the health page, when someone's own work in this clone would go to GitHub with the run's status:
+    commits that aren't pushed, or another branch than main. It looks again the next time;
   - starts tonight's run (run-full3.ps1 -Nightly): once a week on a new Chromium with every check, otherwise with -Daily;
   - goes on with a run that the computer cut off, or tries once more after one that failed.
   A run has two tries. After the second the health page says what's wrong, and the next night starts a new one.
@@ -28,12 +30,32 @@ $set = if (Test-Path $Settings) { Get-Content $Settings -Raw | ConvertFrom-Json 
 $root = $set.root ?? $env:INCUBATOR_ROOT ?? 'D:\src'
 $tmp = Join-Path $root '.tmp'; New-Item -ItemType Directory -Force $tmp | Out-Null
 $env:INCUBATOR_ROOT = $root; $env:INCUBATOR_HOME = $inc
+$env:INCUBATOR_REPOS = @('HTML', 'CSS', 'JavaScript' | ForEach-Object { Join-Path $root "pub/$_-Additions" }) -join ';'   # for Set-BuildStatus
 $begin = [timespan]::Parse(($set.start ?? '18:00'), [cultureinfo]::InvariantCulture)
 $stateFile = "$tmp/nightly.json"
 
 function Say($text) { "$(Get-Date -Format s) $text" }
 # The night a moment belongs to: from one start to the next.
 function Get-Night([datetime]$time) { ($time - $begin).Date }
+# Why a run can't start in this clone, or nothing. The run pushes its status from here, and whatever is committed goes along.
+# Changes that aren't committed are fine: git sets them aside for each pull, and only the status is committed.
+function Get-Obstacle {
+  if ("$(git -C $inc branch --show-current)" -ne 'main') { return "this computer's copy of $repoName isn't on its main branch" }
+  # A status that couldn't be pushed is the run's own, and goes with the next one.
+  $own = @(git -C $inc log --format= --name-only origin/main..HEAD | Where-Object { $_ -and $_ -ne 'status.json' -and $_ -notlike 'data/*' })
+  if ($own) { "this computer's copy of $repoName has commits that aren't on GitHub" }
+}
+# Says so on the health page, from a fresh copy: this clone is what's in the way.
+function Write-Obstacle([string]$why) {
+  $copy = Join-Path $tmp "status-$([guid]::NewGuid())"
+  try {
+    git clone -q --depth 1 --branch main (git -C $inc remote get-url origin) $copy *> $null; if ($LASTEXITCODE) { return $false }
+    foreach ($k in 'user.name', 'user.email', 'core.sshCommand', 'credential.helper') { if ($v = git -C $inc config $k) { git -C $copy config $k $v } }
+    Set-BuildStatus $copy @{ state = 'failed'; started = $null; finished = $null; minutes = $null; note = "The nightly run didn't start: $why" } -Message 'Nightly run held'
+    git -C $copy fetch -q; -not [int](git -C $copy rev-list --count origin/main..HEAD)
+  } finally { Remove-Item -Recurse -Force $copy -ErrorAction Ignore }
+}
+$repoName = 'web-platform-incubator'; $heldFile = "$tmp/nightly-held.json"
 
 if ($set.paused) { Say 'Paused in nightly.local.json.'; return }
 # Held while this runs; the system lets go of it when the process ends, however it ends.
@@ -73,7 +95,15 @@ try {
     $daily = $full -and ($night - (Get-Night (Get-UtcTime $full.started).ToLocalTime())).TotalDays -lt ($set.new_chromium_days ?? 7)
   }
   $what = if ($resume) { 'Going on with the run that didn''t finish' } elseif ($daily) { 'Starting the nightly run' } else { 'Starting the weekly run, on a new Chromium' }
+  git -C $inc fetch -q origin main 2>&1 | Out-Null
+  $why = Get-Obstacle
+  if ($why) {
+    Say "Not started: $why."
+    if (-not $Plan -and (Read-State $heldFile).said -ne "$tonight $why") { if (Write-Obstacle $why) { Save-State $heldFile @{ said = "$tonight $why" } } }
+    return
+  }
   if ($Plan) { "$what."; return }
+  Remove-Item $heldFile -ErrorAction Ignore
 
   if ($resume) { $state.starts = 1 + $state.starts }
   else { $state = @{ night = $tonight; started = [datetime]::UtcNow.ToString('o'); daily = $daily; starts = 1; failures = 0 } }

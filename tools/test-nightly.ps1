@@ -121,6 +121,7 @@ try {
 
   Night 0
   Check 'first night: every check for all, no new Chromium' "$said|$builds|$tests" 'Ended: finished.|gclient quick Default Asan|one,two,three,four 0/4 next='
+  Check 'the quick compile did compile' ($log -match 'All changed files compile') True
   Check 'the health page' "$($b.state) [$($b.problems)] $($null -ne $b.last) $($null -eq $b.started) $($b.revision -eq $base)" 'ok [] True True True'
   Set-Full 0; Night 0 '18:30'
   Check 'once a night' "$said|$builds" "Tonight's run: finished.|"
@@ -206,6 +207,22 @@ try {
   Night 20; Stop-Process $p; Check 'waits for a build or test by hand' "$said|$builds" "Waiting: a build or test is running (pwsh $($p.Id)).|"
   $lock = [IO.File]::Open("$d/.tmp/nightly.lock", 'OpenOrCreate', 'ReadWrite', 'None'); Night 20; $lock.Dispose()
   Check 'never two at once' "$said|$builds" 'The nightly run is going.|'
+
+  # Someone's own work in this clone: a commit would go to GitHub with the run's status.
+  $before = git -C "$d/inc.git" rev-parse main
+  Text "$inc/mine.txt" mine; git -C $inc add mine.txt; git -C $inc commit -q -m mine; Night 21
+  Check 'a commit that isn''t pushed holds the run, and the page says why' "$said|$builds|$($b.state)|$($b.note)" "Not started: this computer's copy of web-platform-incubator has commits that aren't on GitHub.||failed|The nightly run didn't start: this computer's copy of web-platform-incubator has commits that aren't on GitHub"
+  Check 'the commit stays here only' "$(git -C "$d/inc.git" ls-tree --name-only main mine.txt)|$(git -C $inc log -1 --format=%s)|$(git -C "$d/inc.git" rev-list --count "$before..main")" '|mine|1'
+  Night 21 '18:30'; Check 'said once' "$said|$(git -C "$d/inc.git" rev-list --count "$before..main")" "Not started: this computer's copy of web-platform-incubator has commits that aren't on GitHub.|1"
+  git -C $inc reset -q --soft HEAD~1; git -C $inc checkout -q -b idea; Night 21 '19:00'
+  Check 'another branch holds it too' $b.note "The nightly run didn't start: this computer's copy of web-platform-incubator isn't on its main branch"
+  # Everything uncommitted stays as it is and isn't published: a file that was added, an edited one, and one git doesn't know.
+  git -C $inc checkout -q main; Add-Content "$inc/config/separate-builds.txt" '# mine'; Text "$inc/ideas/plan.md" plan; Night 21 '19:30'
+  Check 'uncommitted work doesn''t hold it' "$said|$($b.state)" 'Ended: finished.|ok'
+  Check 'and stays, unpublished' "$((git -C $inc status --porcelain) -join ',')|$(git -C "$d/inc.git" ls-tree -r --name-only main mine.txt ideas)|$((git -C "$d/inc.git" show main:config/separate-builds.txt) -match 'mine')|$(git -C $inc stash list)" ' M config/separate-builds.txt,A  mine.txt,?? ideas/|||'
+  git -C $inc rm -q -f --cached mine.txt; Remove-Item -Recurse "$inc/mine.txt", "$inc/ideas"; git -C $inc checkout -q -- config
+  Text "$inc/status.json" ((Get-Content "$inc/status.json" -Raw) + "`n"); git -C $inc commit -qam 'a status that wasn''t pushed'; Night 22
+  Check 'the run''s own commit doesn''t hold it' $said 'Ended: finished.'
 
   # Which version of a patch: never an older one over a newer one.
   . "$here/daily/flaky.ps1"; . "$here/daily/run-state.ps1"
