@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.8"
+VERSION = "2026-12-30.9"
 
 WINDOWS = os.name == "nt"
 
@@ -398,7 +398,10 @@ class Steps:
     def left(self, done, total, start):
         """Seconds until the build ends, as (soonest, latest), or None if it's too early to say. The number of steps still
         shrinks while a build runs, and its last files can be its slowest. So one guess is from the whole build's speed, and
-        the other from how fast the steps that are left went down over the last half hour."""
+        the other from how fast the steps that are left went down over the last half hour. The first files are slow too, so
+        the first tenth of a build says nothing."""
+        if done < total / 10:
+            return None
         now, guesses = time.time(), []
         if now - start >= 300 and done:
             guesses.append((total - done) * (now - start) / done)
@@ -423,6 +426,7 @@ class Steps:
             return r   # tests beside a build: the build's count isn't theirs
         r["progress"], r["proven"] = {"done": count[0], "total": count[1], "unit": "build steps"}, True
         left = self.left(*count, start)
+        r["progress"]["early"] = not left   # then the server shouldn't guess either
         if left:
             r.update(expect(*left), eta_note="This build only, from its speed so far")
         return r

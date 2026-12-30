@@ -507,7 +507,11 @@ with tempfile.TemporaryDirectory() as folder:
         f.write("x")
     os.utime(f.name, (R.when(D + "10:30:00"),) * 2)
     live = R.Steps()
-    live.read = lambda out: (5000, 9000)
+    live.samples.append((NOW[0] - 1500, 0, 9000))
+    for done, want in ((800, True), (5000, False)):
+        live.read = lambda out: (done, 9000)
+        r = live.add({"state": "idle", "headline": "Nothing running"}, folder)
+        check(f"a build's end after {done} steps", (r["progress"]["early"], "eta" not in r), (want, want))
     r = live.add({"state": "working", "headline": "Testing toast", "active": NOW[0], "proof": R.TESTS}, folder)
     check("15. a build's count isn't the tests' beside it", (r["headline"], r.get("progress")), ("Testing toast", None))
 tests_over = {"results/pt/toast.txt": ("FILES 1\nok   a.html   3/3\n3/3 subtests passed in 5s\n", D + "10:00:00")}
@@ -554,6 +558,9 @@ for at, done in [(0, 200), (600, 225), (1200, 250), (1800, 275)]:
 check("server: the running step gets the time, its script none", (r["part"].get("eta"), r.get("eta")), (2400, None))
 r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "eta": 9000, "part": {"done": 275, "total": 300, "unit": "runs each way at most", "eta": 5000, "guess": True}}
 space["estimate"](r, old, 1800)
+r2 = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "part": {"done": 275, "total": 300, "unit": "runs each way at most", "early": True}}
+space["estimate"](r2, old, 1800)
+check("server: no guess early in a build", r2["part"].get("eta"), None)
 check("server: its speed beats a time from earlier runs", (r["part"]["eta"], r["eta"]), (2400, 6400))
 r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "part": {"eta": 5000, "guess": True}}
 space["estimate"](r, old, 1800)

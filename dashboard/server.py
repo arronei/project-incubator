@@ -61,7 +61,7 @@ def estimate(r, old, now):
     r["pace"] = pace
     span, more = now - pace["at"], done - pace["done"]
     guess = show.get("guess") and show.get("eta")   # from earlier runs: the speed of this one says more
-    if show.get("eta") and not guess or r.get("trouble") or not pace["counting"] or done >= p["total"]:
+    if p.get("early") or show.get("eta") and not guess or r.get("trouble") or not pace["counting"] or done >= p["total"]:
         return
     if span >= 300 and more >= 3 and (more >= p["total"] / 20 or span >= 1200):
         note = "Rough estimate for this step, from its speed so far"
