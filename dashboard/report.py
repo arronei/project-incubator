@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-27.3"
+VERSION = "2026-12-30.1"
 
 WINDOWS = os.name == "nt"
 
@@ -244,7 +244,9 @@ class Chain:
         return {"done": min(len(done), int(m[1])), "total": int(m[1]), "unit": f"{m[2]} in this step"}
 
     def read(self):
-        """Every planned step, and any others that ran, each with its start and end."""
+        """Every planned step, and any others that ran, each with its start and end. A log can go on for days, with new
+        steps added at its end, so work that began more than an hour after everything before it had ended is a new run,
+        and what came before isn't shown."""
         plan = [[x.strip() for x in line.split("=", 1)] for line in read_text(self.plan).splitlines() if "=" in line and not line.startswith("#")]
         found, limit = [], mtime(self.log) + 60
         for m in reversed(list(self.LINE.finditer(read_text(self.log)))):
@@ -259,8 +261,23 @@ class Chain:
                 break
         else:
             found = []
+        found.reverse()
+        names = [name for name, _ in plan]
+        begun = [f[0] for f in found if f[1] == "START"]
+        again = {name for name in names if 0 < begun.count(name) < names.count(name)}   # planned once more than it ran
+        for i in range(len(found) - 1, 0, -1):
+            quiet = 3600 if found[i - 1][1] == "END" else 86400   # one that never ended was cut off, or can take long
+            if found[i][1] == "START" and found[i][3] - found[i - 1][3] > quiet:
+                found = found[i:]
+                break
+        found = [f for f in found if f[0] not in again]
+        ran = {f[0] for f in found}
+        # The plan is in order, so what comes before a step that has begun, and didn't run itself, was left out or is from
+        # an earlier run. A name that is in the plan twice counts where it comes last.
+        first = max((i for i, name in enumerate(names) if name in ran), default=0)
+        plan = [x for i, x in enumerate(plan) if x[0] not in names[i + 1:] and (i >= first or x[0] in ran)]
         steps = {name: {"name": name, "label": label, "state": "todo"} for name, label in plan}
-        for name, kind, rest, at in reversed(found):
+        for name, kind, rest, at in found:
             step = steps.setdefault(name, {"name": name, "label": name})
             if kind == "START":
                 step.update(state="now", start=at, end=None)
@@ -304,7 +321,7 @@ class Chain:
         if r["state"] == "working" and r.get("steps") and (r.get("since") or 0) >= begun[0]["start"] - 300:
             return r   # the run's own log says more, such as each batch of tests
         building = r["state"] == "working" and r.get("progress", {}).get("unit") == "build steps"
-        r["steps"], r["since"] = steps, begun[0]["start"]
+        r["steps"], r["since"] = steps, now["start"] if now else begun[0]["start"]   # the headline names the step
         r["log"] = os.path.basename(self.log)
         self.only_this_run(r, begun)
         r["active"] = max([r.get("active") or 0, mtime(self.log)] + [mtime(f) for w in self.watch for f in glob(w)])
