@@ -222,6 +222,7 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 
 `daily/web-tests.ps1` starts Chromium's test runner for all three scripts. It logs a test browser that hangs on exit instead of
 waiting for it, and missing, old or incomplete results count as not run, never as passed.
+In ASan builds a test gets 48 s, as on Chromium's own ASan computers, instead of the runner's 12 s; slow tests get five times that, as everywhere.
 
 After changing any of these scripts, run `pwsh tools/test-flaky.ps1`. It needs no Chromium.
 ### Results from other computers

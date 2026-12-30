@@ -21,7 +21,7 @@ p.add_argument('--results-directory', default=''); p.add_argument('--write-run-h
 p.add_argument('--additional-driver-flag', action='append', default=[]); p.add_argument('--child-processes', type=int, default=4)
 p.add_argument('--iterations', type=int, default=1); p.add_argument('--num-retries', type=int)
 p.add_argument('--fully-parallel', action='store_true'); p.add_argument('--exit-after-n-failures', type=int); p.add_argument('--exit-after-n-crashes-or-timeouts', type=int)
-p.add_argument('--test-list'); p.add_argument('paths', nargs='*')
+p.add_argument('--timeout-ms', type=int); p.add_argument('--test-list'); p.add_argument('paths', nargs='*')
 a = p.parse_args()   # an unknown switch, or an empty path, stops here
 if a.test_list: a.paths += [x.split('#')[0].strip() for x in open(a.test_list).read().splitlines()]
 if not a.paths or any(not x.strip() for x in a.paths): sys.exit('empty path')

@@ -154,6 +154,7 @@ Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.js
 "@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
 foreach ($t in 'Default', 'Asan', 'Plain', 'PlainAsan') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
+Write-Text "$src/out/Default/args.gn" "# is_asan = true is in args-asan.gn`nis_debug = false`n"; foreach ($t in 'Asan', 'PlainAsan') { Write-Text "$src/out/$t/args.gn" "is_debug = false`nis_asan = true`n" }
 Write-Text "$src/.gitignore" "out/`n"
 Q -C $src init -q -b main; Q -C $src config user.email t@example.com; Q -C $src config user.name t; Q -C $src add -A; Q -C $src commit -q -m base
 Q -C $src update-ref refs/remotes/origin/main HEAD
@@ -354,6 +355,8 @@ Check 'plain ASan: worse with the patch, or its own test' "$(Status $asan.memory
 Check 'plain ASan: leaks as before' (('leak-chromium', 'leak-patch', 'leak-here', 'leak-plain', 'leak-larger' | ForEach-Object { Status $asan.memory $_ }) -join ', ') 'known failure, failed, failed, known failure, failed'
 $ran = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match '"PlainAsan"' }); $suitesNow = Get-Content "$root/repeat-asan/turns/*-PlainAsan.json" -Raw
 Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default test there' "$($ran.Count -gt 0) $(@($ran | Where-Object { $_ -notmatch '--child-processes=\d' }).Count) $([bool]($suitesNow -match 'leak-|own-flaky|listed-chance'))" 'True 0 False'
+$ran = Get-Content "$env:FAKE_SCENARIO.log" | Group-Object { "$([regex]::Match($_, '"-t", "(\w+)"').Groups[1].Value) $($_ -match '"--timeout-ms=48000"')" } | ForEach-Object Name | Sort-Object
+Check 'time limit: longer in ASan builds only' ($ran -join ', ') 'Asan True, Default False, Plain False, PlainAsan True'
 Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
 [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
 

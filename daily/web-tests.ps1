@@ -81,11 +81,18 @@ namespace Incubator { public static class Desktop {
 # Runs the tests, after any other web test run has finished (they share server ports), and returns the runner's output.
 # Results are in $dir/layout-test-results, with every attempt in run_histories.json. Missing, old or incomplete results
 # throw: they count as not run, never as passed.
+# With ASan, a test gets as long as on Chromium's own ASan and leak computers (infra/config, linux-blink-asan-rel: --timeout-ms 48000).
+# The runner's own limit, 12 s with debug checks, cuts off tests that are only slow there, before they could show a memory error.
+# A test that hangs still times out, and out\Default keeps the runner's limit.
+$AsanTimeLimit = 48000
+function Get-TimeLimit([string]$target) {
+  if ((Test-Path "out/$target/args.gn") -and (Get-Content "out/$target/args.gn" -Raw) -match '(?m)^\s*is_asan\s*=\s*true') { "--timeout-ms=$AsanTimeLimit" }
+}
 function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, [string[]]$tests) {
   $res = "$dir/layout-test-results"
   # Without the two limits, the runner stops early after many failures, and its results are incomplete.
   $all = @('-t', $target, '--no-show-results', '--enable-leak-detection', '--exit-after-n-failures=1000000', '--exit-after-n-crashes-or-timeouts=1000000',
-    "--results-directory=$dir", "--write-run-histories-to=$([IO.Path]::GetFullPath("$res/run_histories.json", $PWD.Path))") + $arguments
+    "--results-directory=$dir", "--write-run-histories-to=$([IO.Path]::GetFullPath("$res/run_histories.json", $PWD.Path))") + @(Get-TimeLimit $target) + $arguments
   Remove-Item -Recurse -Force $res -ErrorAction SilentlyContinue
   do {
     $start = Get-Date
