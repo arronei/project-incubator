@@ -7,7 +7,8 @@
   Takes every item marked "recheck", and every unsteady proposal test, from the proposals' results.json files. In out\Default
   or out\Asan, whichever it was unsteady in, each runs 100 times with the feature on and 100 times with every proposal off,
   in turns of 25 in the same run, so that a busy moment on the computer affects both. If that doesn't settle it, up to 300 times.
-  With -PlainTarget (a build folder under out\ of the same Chromium with no patches), Default tests run there too.
+  With -PlainTarget (a folder under out\ with a content_shell of the same Chromium without patches, built here or Google's
+  prebuilt one of that commit or a few commits from it), Default tests run there too.
   Proposal tests run only with the feature on.
   A test whose expected file several patches edit can't pass with their features off, or in plain Chromium. Its other side has
   the features on that its results name ("features"), and it's never excused as flaky.
@@ -31,6 +32,8 @@ param(
   [int]$Turn = 25,
   [string]$OutRoot = (Join-Path ([IO.Path]::GetTempPath()) 'incubator-repeat'),
   [string]$ConfirmedList,      # default: config/flaky-confirmed.json
+  [string]$Base,               # the Chromium commit under the patches, as in gates.ps1; otherwise found from origin/main
+  [switch]$ResultsOnly,        # change only results.json (and the list): no patch.json, pages or push. For build-test-send.ps1
   [switch]$NoPush
 )
 $ErrorActionPreference = 'Stop'
@@ -40,8 +43,8 @@ $ErrorActionPreference = 'Stop'
 Enter-BatchJob $PSCommandPath   # nothing this run starts outlives it
 if ($ConfirmedList) { $ConfirmedFile = $ConfirmedList }
 $incubator = Split-Path $PSScriptRoot
-$revision = git -C $Chromium merge-base HEAD origin/main
-if ($LASTEXITCODE) { throw "Couldn't read the Chromium revision in $Chromium" }
+$revision = if ($Base) { git -C $Chromium rev-parse --verify --quiet "$Base^{commit}" } else { git -C $Chromium merge-base HEAD origin/main }
+if ($LASTEXITCODE -or -not $revision) { throw "Couldn't read the Chromium revision in $Chromium. In a shallow checkout, name it with -Base" }
 if ($PlainTarget -and -not (Test-Path "$Chromium/out/$PlainTarget")) { throw "There's no $Chromium/out/$PlainTarget" }
 if (Get-Process ninja, siso -ErrorAction SilentlyContinue) { throw 'A Chromium build is running. Try again when it finishes.' }
 $Proposal = @($Proposal | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
@@ -252,10 +255,11 @@ foreach ($p in $patches.Values) {
     if (-not $p.results.attempt -and $meta.gates[$gate]) { $meta.gates[$gate].ok = $new.ok; $meta.gates[$gate].detail = $new.detail }
   }
   [IO.File]::WriteAllText($p.file, (($p.results | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+  if ($ResultsOnly) { continue }
   [IO.File]::WriteAllText("$($p.dir)/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
   & "$PSScriptRoot/fill-readme.ps1" -PatchDir $p.dir -Proposal $p.name -Family $p.family
 }
-if (-not $NoPush) {
+if (-not $NoPush -and -not $ResultsOnly) {
   foreach ($repo in $patches.Values.repo | Select-Object -Unique) {
     $names = @($patches.Values | Where-Object repo -eq $repo | ForEach-Object name)
     git -C $repo add README.md @($names | ForEach-Object { "$_/patch" })
