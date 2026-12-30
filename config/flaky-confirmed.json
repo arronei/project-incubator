@@ -316,6 +316,32 @@
     },
     {
       "test": "external/wpt/pointerevents/pointerevent_boundary_events_on_image_map.html",
+      "build": "Asan",
+      "platform": "windows",
+      "proposal": "touch-action-axes",
+      "patch_version": "94bbf72d1884cf4f",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: text diff"
+      ],
+      "on": {
+        "failed": 21,
+        "runs": 100
+      },
+      "off": {
+        "failed": 22,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 19,
+        "runs": 100
+      },
+      "confirmed": "2026-12-30T22:05:46Z",
+      "expires": "2027-01-13T22:05:46Z",
+      "reason": "Fails now and then with or without this patch: 21 of 100 runs with the feature on, 22 of 100 with it off, 19 of 100 in plain Chromium. Checked December 30, 2026."
+    },
+    {
+      "test": "external/wpt/pointerevents/pointerevent_boundary_events_on_image_map.html",
       "build": "Default",
       "platform": "windows",
       "proposal": "touch-action-axes",
