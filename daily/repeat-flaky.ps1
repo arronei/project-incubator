@@ -20,7 +20,8 @@
   excused (Get-FlakyVerdict in flaky.ps1). It goes in config/flaky-confirmed.json for 14 days or until the next Chromium.
   Every other test keeps counting, with its failure rates on the results page.
   A test that leaks memory is excused only if it leaks about as often with every proposal off, and Chromium's own leak tests
-  show it too (Get-LeakRecord in flaky.ps1, which asks Chromium's public test history). Naming a proposal with -Proposal
+  show it too (Get-LeakRecord in flaky.ps1, which asks Chromium's public test history), or, with -PlainTarget, plain Chromium
+  leaks the same things here as often and as many of them (Compare-Leaks). That goes for leaks in out\Asan too. Naming a proposal with -Proposal
   also repeats the leaks in its results that were checked before.
 
 .EXAMPLE
@@ -81,7 +82,7 @@ foreach ($repo in $ProposalRepos) {
         if (-not $i.recheck -and -not $again -and -not $steady -and $i.status -ne 'unsteady proposal test') { continue }
         $found = $true; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
-                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; steady = $steady; alone = ''; record = $null; asked = $false })
+                                     on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; steady = $steady; leaks = -not $i.features -and (Test-LeakOnly $i.signatures); alone = ''; record = $null; asked = $false })
       }
     }
     if ($found) {
@@ -122,6 +123,8 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
     @(if ($target -ne 'Default' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" })) | Out-Null
   "$dir/layout-test-results/run_histories.json"
 }
+# Which tests run in plain Chromium too. From the ASan build only those that leaked: nothing else there can be compared with it.
+function Test-RunsInPlain($w) { -not $w.own -and ($w.build -eq 'Default' -or $w.leaks) }
 function Measure-Work($w) {
   $plain = if ($PlainTarget -and $w.build -eq 'Default') { Measure-Attempts $w.plain }
   if ($w.item.features) {
@@ -130,7 +133,8 @@ function Measure-Work($w) {
   }
   # With other features on, a leak on the other side may be another patch's.
   $record = if (-not $w.item.features) { { $w.asked = $true; $w.record = Get-LeakRecord $w.test; $w.record } }
-  if (-not $w.own) { return Get-FlakyVerdict (Measure-Attempts $w.on) (Measure-Attempts $w.off) $plain $record }
+  $plainLeaks = if ($PlainTarget -and $w.leaks) { Measure-Attempts $w.plain }
+  if (-not $w.own) { return Get-FlakyVerdict (Measure-Attempts $w.on) (Measure-Attempts $w.off) $plain $record $plainLeaks }
   $on = Measure-Attempts $w.on
   if ($on.crashed) { 'crash' } elseif ($on.failed) { 'own' } elseif ($on.runs -lt $FlakyRepeats) { 'undecided' } else { 'own clean' }
 }
@@ -144,7 +148,7 @@ try {
     $open = @($work | Where-Object verdict -eq 'undecided')
     if (-not $open) { break }
     foreach ($target in @('Default', 'Asan') + @($PlainTarget | Where-Object { $_ })) {
-      $here = @($open | Where-Object { if ($target -eq $PlainTarget) { $_.build -eq 'Default' -and -not $_.own } else { $_.build -eq $target } })
+      $here = @($open | Where-Object { if ($target -eq $PlainTarget) { Test-RunsInPlain $_ } else { $_.build -eq $target } })
       if (-not $here) { continue }
       $suites = foreach ($name in $here.proposal | Select-Object -Unique) {
         $mine = @($here | Where-Object proposal -eq $name); $meta = $patches[$name].meta
@@ -234,12 +238,20 @@ foreach ($w in $work) {
         signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; chromium_leak_tests = $r.leak; chromium_without_leak_check = $r.other
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
+    'leaks in plain Chromium' {
+      $i.reason = "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: $rates. $checked"
+      if (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
+      $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
+        signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }; leaked = @($on.leaked)
+        confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
+    }
     'less steady' { if (-not $w.steady) { $i.status = 'less steady' }; $i.reason = "Fails more often with this patch, or in a different way: $rates. $checked" }
     'crash' {
       $i.status = 'failed'
       $i.reason = "$(if ($on.leaks -eq $on.failed) { 'Leaked memory' } else { 'Crashed or leaked memory' }) when repeated: $rates. $(
         if ($w.asked -and -not $w.record) { 'Chromium''s own leak tests couldn''t be read, so it counts until they are. ' }
-        elseif ($w.asked) { "Chromium's own leak tests don't clearly show it: it failed in $($w.record.leak.failed) of $($w.record.leak.runs) runs there in the last $($w.record.days) days. " })$checked"
+        elseif ($w.asked) { "Chromium's own leak tests don't clearly show it: it failed in $($w.record.leak.failed) of $($w.record.leak.runs) runs there in the last $($w.record.days) days. " })$(
+        if ($plain.leaks -and $w.leaks) { 'Plain Chromium leaks too, but not shown to be as often and as much. ' })$checked"
       $i.recheck = $w.asked -and -not $w.record
     }
     'own' { $i.reason = "This proposal's own test doesn't pass every time: $($on.failed) of $($on.runs) runs failed. $checked" }

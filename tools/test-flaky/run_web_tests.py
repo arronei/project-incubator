@@ -71,7 +71,7 @@ def attempt(name, base, sd, now, retry):
         file = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results', os.path.splitext(name)[0] + t.get('to', '-actual.txt'))
         os.makedirs(os.path.dirname(file), exist_ok=True); open(file, 'w').write('\n'.join(t['prints'][sd]) + '\n')
     message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
-    failures = [] if kind == 'PASS' else [{'message': 'leak detected: {"numberOfLiveNodes":[4,9]}'}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
+    failures = [] if kind == 'PASS' else [{'message': 'leak detected: ' + json.dumps(t.get('leaked', {}).get(sd, {'numberOfLiveNodes': [4, 9]}), separators=(',', ':'))}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
     r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,
          'crash_site': t.get('site', 'Foo::Bar') if kind == 'CRASH' else None, 'retry_attempt': retry, 'expected_results': t.get('expected', 'PASS').split()}
     if failures: r['failures'] = failures
