@@ -70,6 +70,9 @@ def attempt(name, base, sd, now, retry):
     if kind == 'FAIL' and sd in t.get('prints', {}):   # what the test prints on that side
         file = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results', os.path.splitext(name)[0] + t.get('to', '-actual.txt'))
         os.makedirs(os.path.dirname(file), exist_ok=True); open(file, 'w').write('\n'.join(t['prints'][sd]) + '\n')
+    if kind == 'NOSCREEN':   # the browser didn't start: a crash with no place, and the reason only in the output
+        kind = 'CRASH'; t = dict(t, site=None)
+        print('12:00:00.000 1 The content_shell process crashed while starting (exit code -6): \n"b\'[1:1:ERROR:ozone_platform_x11.cc:259] Missing X server or $DISPLAY\\n[1:1:FATAL:web_test_browser_main_runner.cc:328] DCHECK failed\'"', file=sys.stderr)
     message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
     failures = [] if kind == 'PASS' else [{'message': 'leak detected: ' + json.dumps(t.get('leaked', {}).get(sd, {'numberOfLiveNodes': [4, 9]}), separators=(',', ':'))}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
     r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,

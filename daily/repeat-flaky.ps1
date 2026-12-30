@@ -140,11 +140,20 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs) {
   # Each patch and side is a virtual test suite with its own switches, all in one run: A on, A off, A on, A off and so on.
   $at = $original.LastIndexOf(']')
   [IO.File]::WriteAllText($suitesFile, $original.Substring(0, $at).TrimEnd().TrimEnd(',') + ",`n" + (@($suites | ForEach-Object { $_ | ConvertTo-Json -Depth 5 }) -join ",`n") + "`n]`n", [Text.UTF8Encoding]::new($false))
-  $dir = Join-Path $OutRoot $target
-  Invoke-TestRunner $target $dir (@("--iterations=$times", '--num-retries=0', '--fully-parallel') +   # without the last, tests in one folder run one at a time
-    @(if ($jobs) { "--child-processes=$jobs" } elseif ($target -eq 'Asan') { "--child-processes=$AsanJobs" }) +
-    @(if ($target -ne 'Default' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" })) | Out-Null
-  "$dir/layout-test-results/run_histories.json"
+  $dir = Join-Path $OutRoot $target; $file = "$dir/layout-test-results/run_histories.json"
+  while ($true) {
+    $script:turns++
+    $out = Invoke-TestRunner $target $dir (@("--iterations=$times", '--num-retries=0', '--fully-parallel') +   # without the last, tests in one folder run one at a time
+      @(if ($jobs) { "--child-processes=$jobs" } elseif ($target -eq 'Asan') { "--child-processes=$AsanJobs" }) +
+      @(if ($target -ne 'Default' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" }))
+    # The next turn writes over these, so keep a copy.
+    $kept = "$OutRoot/turns/$("$script:turns".PadLeft(3, '0'))-$target"
+    Set-Content "$kept.log" $out; Copy-Item $file "$kept.json"
+    # A turn in which a browser couldn't start is run again, for every side alike. Only a few times: then its crashes count.
+    if ($script:redone -ge 3 -or -not (Test-OnlyScreenCrashes $out @((Read-Attempts $file).Values | ForEach-Object { $_ }))) { break }
+    $script:redone++; Write-Host "=== a test browser couldn't reach the screen as it started, so this turn runs again ($script:redone of at most 3): $kept.log"
+  }
+  $file
 }
 # Which tests run in plain Chromium too. From the ASan build only those that leaked: nothing else there can be compared with it.
 function Test-RunsInPlain($w) { -not $w.own -and ($w.build -eq 'Default' -or $w.leaks) }
@@ -164,7 +173,9 @@ function Measure-Work($w) {
 
 # 2. Repeat them, in turns, until each has a verdict or has run 300 times each way, or 1,000.
 $clock = [Diagnostics.Stopwatch]::StartNew()
-New-Item -ItemType Directory -Force $OutRoot | Out-Null
+New-Item -ItemType Directory -Force "$OutRoot/turns" | Out-Null
+Remove-Item "$OutRoot/turns/*.log", "$OutRoot/turns/*.json" -ErrorAction SilentlyContinue
+$turns = 0; $redone = 0
 Push-Location $Chromium
 try {
   for ($done = 0; -not $Recorded -and $done -lt $FlakyRepeatsLong; $done += $Turn) {

@@ -119,6 +119,13 @@ Check 'history: what is asked' ((Get-Content $asked | Sort-Object -Unique) -join
 Check 'history: the other suite' (Get-LeakRecord 'external/wpt/x/in-the-other-suite.html').leak.runs 100
 Check 'history: can''t be read' ($null -eq (Get-LeakRecord 'fast/x/leak-unread.html')) $true
 
+# A browser that couldn't reach the screen as it started. Any other crash or a leak in the same run counts.
+$one = "12:00:00 The content_shell process crashed while starting (exit code -6): `n`"b'ERROR Missing X server or `$DISPLAY\nFATAL DCHECK'`"`n12:00:01 "
+$other = $one.Replace('Missing X server or $DISPLAY', 'something else'); $died = [pscustomobject]@{ type = 'CRASH'; signature = 'CRASH'; leak = $false }; $fine = [pscustomobject]@{ type = 'PASS' }
+foreach ($c in @('one', $one, @($died, $fine), $true), @('two', "$one$one", @($died, $died), $true), @('none', '', @($fine), $false), @('a crash not explained', $one, @($died, $died), $false), @('another reason', $other, @($died), $false),
+         @('one of two for another reason', "$other$one", @($died, $died), $false), @('a crash with a place', $one, @([pscustomobject]@{ type = 'CRASH'; signature = 'CRASH: Foo::Bar' }), $false),
+         @('a leak too', $one, @($died, [pscustomobject]@{ type = 'FAIL'; leak = $true }), $false), @('no crash', $one, @($fine), $false)) { Check "no screen: $($c[0])" (Test-OnlyScreenCrashes $c[1] $c[2]) $c[3] }
+
 # 2. gates.ps1 and repeat-flaky.ps1 on a small Chromium and two proposals.
 $src = "$root/src"; $w = 'external/wpt/x'
 Write-Text "$src/third_party/blink/web_tests/VirtualTestSuites" "[`n  `"a comment`"`n]`n"
@@ -374,6 +381,19 @@ foreach ($k in 'FAKE_INTERRUPTED', 'FAKE_NO_RESULTS') {
 }
 & "$copy/daily/save-results.ps1" -PatchDir "$repo/two/patch" -Gates $gates -Revision $base -Ran ([datetime]::UtcNow.ToString('o'))
 Check 'clean: nothing to repeat' (& "$copy/daily/repeat-flaky.ps1" -Proposal two -Chromium $src -ProposalRepos $repo -NoPush) 'Nothing to check: no unsteady tests in the results for this build.'
+
+# A turn in which a browser couldn't reach the screen runs again, but only three times.
+$few = ('FAIL' + ' PASS' * 24 + ' ') * 40   # one failure in each turn
+foreach ($c in @(1, 'flaky in Chromium', 13), @(9, 'failed', 13)) {
+  Write-Text "$copy/config/flaky-confirmed.json" '{ "entries": [] }'
+  $lost = ("NOSCREEN$(' PASS' * 24) " * $c[0])
+  Write-Text $env:FAKE_SCENARIO (@{ 'wpt_internal/two/good.html' = @{}; "$w/shaky.html" = @{ on = "FAIL PASS $lost$few"; off = $few; plain = $few } } | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.counts"
+  $g = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance, memory
+  & "$copy/daily/save-results.ps1" -PatchDir "$repo/two/patch" -Gates $g -Revision $base -Ran ([datetime]::UtcNow.ToString('o'))
+  $out = & "$copy/daily/repeat-flaky.ps1" -Proposal two -Chromium $src -ProposalRepos $repo -PlainTarget Plain -OutRoot "$root/repeat" -NoPush 6>&1 | Out-String
+  $i = (Get-Content "$repo/two/patch/results.json" -Raw | ConvertFrom-Json).gates.regressions.items | Where-Object { $_.test -like '*/shaky.html' }
+  Check "no screen, $($c[0]) times" "$($i.status), $([regex]::Matches($out, 'so this turn runs again').Count) again, $($i.reason -match 'of 100 runs with the feature on'), $(@(Get-ChildItem "$root/repeat/turns/*.log").Count)" "$($c[1]), $([math]::Min($c[0], 3)) again, True, $(8 + [math]::Min($c[0], 3))"
+}
 
 # 5. fast-pass.ps1: the same results as gates.ps1 for several patches in one run, then published. Its paths are Local's, so
 #    test a copy with them pointed here. run.ps1 only makes the health page's data, so it's replaced with one that does nothing.
