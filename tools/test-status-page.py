@@ -298,19 +298,22 @@ log = """STEP regr-a START 2026-03-10T16:00:00Z
 STEP regr-a END rc=0 2026-03-10T16:03:00Z
 STEP regr-b START 2026-03-10T16:03:00Z
 STEP regr-b END rc=0 2026-03-10T16:11:00Z
-STEP build7 START 2026-03-10T16:11:00Z
-STEP build7 END rc=0 2026-03-10T16:41:00Z
+STEP pt7 START 2026-03-10T16:11:00Z
+STEP pt7 END rc=0 2026-03-10T16:41:00Z
 STEP broken START 2026-03-10T16:41:00Z
 STEP broken END rc=1 2026-03-10T16:42:00Z
-STEP build8 START 2026-03-10T17:50:00Z
+STEP pt8 START 2026-03-10T17:50:00Z
 """
-r, about = expected("build8 = Build\nregr-c = Check c\nnew = Something new ~45 min\n", log)
+r, about = expected("pt8 = Proposal tests\nregr-c = Check c\nnew = Something new ~45 min\n", log)
 check("times: similar steps, and one the plan gives", (about, r["steps"][2]["label"]), ([[30, 30], [3, 8], [45, 45]], "Something new"))
 check("times: this step's and all the steps'", (r["part"]["eta"], r["part"]["eta_note"], r["eta"]), (R.when(D + "11:20:00"), "This step only. 1 similar step took 30 minutes", R.when(D + "12:13:00")))
-r, about = expected("build8 = Build\nbroken = Broken before\nregr-c = Check c\n", log)
+r, about = expected("pt8 = Proposal tests\nbroken = Broken before\nregr-c = Check c\n", log)
 check("times: none from a run that failed, and then none for them all", (about, r.get("eta")), ([[30, 30], None, [3, 8]], None))
-r, about = expected("build8 = Build\nregr-a = One thing\nregr-a = Another\n", log)
+r, about = expected("pt8 = Proposal tests\nregr-a = One thing\nregr-a = Another\n", log)
 check("times: none for a name with two meanings", about, [[30, 30], None, None])
+
+r, about = expected("pt8 = Proposal tests\nbuild9 = Something\nx = Build x\nbuild10 = Build y ~90 min\n", log.replace("pt7", "build7").replace("STEP regr-b", "STEP x"))
+check("times: none for a build, unless the plan gives one", about, [None, None, None, [90, 90]])
 
 # ---- the server's own estimates, without starting it
 with open(os.path.join(HERE, "server.py")) as f:

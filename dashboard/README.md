@@ -101,7 +101,8 @@ A bar has an estimated finish time once there is enough progress to go by: at le
 work it out themselves; `server.py` does it for the rest. A bar that counts the steps of a script only has one when there is something to go by for
 every step that's left. The step that runs has a bar of its own above it when its log has counts. Without a time from its speed, a step gets one from how long
 it took the last three times, or else from the last six steps like it: those whose names differ only in the number at the end, or
-have the same first word (`regr-one` and `regr-two`). The steps still to come show that too. A name that the plan uses for different work gets no time.
+have the same first word (`regr-one` and `regr-two`). The steps still to come show that too. A name that the plan uses for different work gets no time, and
+neither does a build, which can take seconds or hours.
 
 A build's end is shown as a range when its speed so far and its speed over the last half hour disagree, because its number of
 steps still shrinks while it runs. While a nightly run builds, only the end of the builds is estimated: how many patches get

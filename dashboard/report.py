@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.4"
+VERSION = "2026-12-30.5"
 
 WINDOWS = os.name == "nt"
 
@@ -397,7 +397,9 @@ class Chain:
                 now = None
         # What the plan has before the last step that began, and didn't run, was left out or is from an earlier run.
         steps = [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
-        reused = {name for name, label in plan if label != labels[name]}   # one name for different work: its times say nothing
+        # Earlier times say nothing when one name stands for different work, nor for a build, which takes from seconds to hours.
+        reused = {name for name, label in plan if label != labels[name]}
+        reused |= {x["name"] for x in steps if re.search(r"build|compil", x["name"] + " " + x["label"].split(" ")[0], re.I)}
         for x in steps:
             planned = x.pop("said", None)
             if x["state"] in ("todo", "now"):
