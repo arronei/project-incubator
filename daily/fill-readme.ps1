@@ -62,7 +62,62 @@ if (Test-Path "$root/spec") {
     "| Proposal | Links |`n| --- | --- |`n" + ($rows -join "`n")
   $tests = "proposals' tests, linked in the table above,"
 }
+# A patch for Firefox, <proposal>-firefox.patch, is written and tested by hand: patch.json has it under kinds.firefox.
+$ff = $meta.kinds.firefox
+$firefox = if ($ff -and (Test-Path "$PatchDir/$Proposal-firefox.patch")) {
+  $rev, $w = $ff.firefox_revision, $ff.gates.works
+  $names = [ordered]@{ works = 'Works: the tests in the patch pass'; memory = 'Memory safety: no errors under AddressSanitizer'
+    regressions = 'No regressions in existing Firefox tests'; performance = 'Performance' }
+  $ffStatus = if ($null -eq $w.ok) { '**Not built or tested yet.**' } else { "$(if ($w.ok) { 'Built and tested' } else { '**Some tests fail.** Tested' }) $(([datetime]$w.ran).ToUniversalTime().ToString('yyyy-MM-dd')): $($w.passed) of $($w.total) tests pass" }
+  $ffRows = foreach ($k in $names.Keys) { $g = $ff.gates.$k; "| $($names[$k]) | $(if ($null -eq $g.ok) { 'Not run yet' } else { "$(Verdict $g)$(if ($g.detail) { ": $(Cell $g.detail)" })" }) |" }
+  @"
+## Firefox
+
+There is also a patch for Firefox. It's updated by hand, not every day.
+
+| | |
+| --- | --- |
+| Patch | [``$Proposal-firefox.patch``]($Proposal-firefox.patch) · <a href="$Proposal-firefox.patch" download>Download</a> |
+| View the changes | [Side-by-side diff](https://arronei.github.io/$Family-Additions/diff/?patch=$Proposal&version=firefox) |
+| Firefox revision | [``$rev``](https://github.com/mozilla-firefox/firefox/commit/$rev) |
+| Status | $ffStatus |
+| Preference | ``$($ff.pref)``, off by default |
+
+| Check | Result |
+| --- | --- |
+$($ffRows -join "`n")
+
+Follow Mozilla's guide to [building Firefox](https://firefox-source-docs.mozilla.org/setup/index.html), then apply the patch in
+your checkout and build:
+
+``````sh
+git fetch origin $rev
+git checkout -b incubator/$Proposal $rev
+git am path/to/$Proposal-firefox.patch
+./mach build
+``````
+
+To turn the feature on, open ``about:config`` in your build and set ``$($ff.pref)`` to true, or start it with:
+
+``````sh
+./mach run --setpref $($ff.pref)=true
+``````
+
+To run the tests, which turn it on themselves:
+
+``````sh
+./mach wpt $($ff.tests_folder)
+``````
+
+### Not implemented yet in Firefox
+
+$(Prose ($ff.gaps ?? 'Nothing known.'))
+
+
+"@
+} else { '' }
 $values = @{
+  FIREFOX = $firefox
   TRY = $try; TESTS = $tests
   CHECKS = $checks
   TITLE = $title; PROPOSAL = $Proposal; FAMILY = "$Family Additions"; FLAG = $meta.flag

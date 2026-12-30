@@ -110,7 +110,7 @@ To run them with Chromium's own runner, copy them into `third_party/blink/web_te
 vpython3 third_party/blink/tools/run_web_tests.py -t Default --additional-driver-flag=--enable-blink-features={{FLAG}} wpt_internal/{{PROPOSAL}}
 ```
 
-## Changes since the last patch
+{{FIREFOX}}## Changes since the last patch
 
 {{CHANGES}}
 

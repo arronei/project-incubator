@@ -893,7 +893,9 @@ def main():
                 for k, s in kinds.items():
                     if os.path.exists(f'{folder}/{name}{s}.patch'):
                         os.remove(f'{folder}/{name}{s}.patch')
-                if meta.pop('kinds', None):
+                if any([(meta.get('kinds') or {}).pop(k, None) for k in kinds]):   # not a Firefox patch's, which is written by hand
+                    if not meta['kinds']:
+                        del meta['kinds']
                     save(f'{folder}/patch.json', meta)
             continue
         for w in warnings:

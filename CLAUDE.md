@@ -132,6 +132,8 @@ are published (`publish`) and the corrections a script can't work out (`fixes`),
 notes say where one is needed. `patch.json` has each kind under `kinds.<id>`, with its own results, apart from the published patch's.
 Only the published patch is tested. The other two are compiled, all in one stack: `kinds.<id>.built` (`at`, `chromium_revision`) records it,
 and the script drops it when that kind's patch changes.
+A Firefox patch (`<proposal>-firefox.patch`) is written, built and tested by hand. `kinds.firefox` in `patch.json` records it, with
+`firefox_revision` and `pref`, and `fill-readme.ps1` writes its section of the patch page from that.
 After changing the script, run `python3 tools/test-patch-kinds.py`. It needs no Chromium.
 ### Publishing is hands-off
 The maintainer only edits or adds specs. Nothing waits for their review. Publish early (decided 2026-12-16): a patch is published once

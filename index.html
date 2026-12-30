@@ -407,21 +407,22 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   const menuOf = p => {
     const kindsOf = [['', `Chromium, ${p.family} Additions flag`, `Off until you turn on Enable ${p.family} Additions in chrome://flags.`],
       ['experimental', 'Chromium, experimental features flag', 'On with Experimental Web Platform features in chrome://flags.'],
-      ['no-flag', 'Chromium, no flag', 'Always on, for a browser that wants the change without a flag.']];
-    const soon = ['Firefox', 'Safari'].map(b => `<li class="soon"><span>${b}<small>Not available yet. It will use ${b}'s own flag.</small></span></li>`).join('');
+      ['no-flag', 'Chromium, no flag', 'Always on, for a browser that wants the change without a flag.'],
+      ['firefox', 'Firefox', 'Off until you turn on its setting in about:config.']];
+    const soon = patch => ['Firefox', 'Safari'].filter(b => !patch.kinds?.[b.toLowerCase()]).map(b => `<li class="soon"><span>${b}<small>Not available yet. It will use ${b}'s own flag.</small></span></li>`).join('');
     const folder = `https://arronei.github.io/${p.family}-Additions/${p.name}/patch/`;
     const date = time => new Date(time).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     const mark = (m, id) => {
       const works = m.gates?.works ?? {}, at = works.ran ?? m.verified ?? m.tested;
       const stale = works.ok != null && at && m.written && new Date(m.written) > new Date(at);
       const [color, sign, text] = works.ok == null ? ['', '–', m.built ? `Built ${date(m.built.at)}, on Chromium ${m.built.chromium_revision.slice(0, 10)}, not tested` : 'Not built or tested yet'] : stale ? ['', '–', 'Changed since it was last tested']
-        : [works.ok ? 'ok' : 'bad', works.ok ? '✓' : '✗', `Built and tested${at ? ` ${date(at)}` : ''}, on Chromium ${(works.chromium_revision ?? m.chromium_revision ?? m.revision ?? '').slice(0, 10)}${works.ok ? '' : '. Some tests fail.'}`];
+        : [works.ok ? 'ok' : 'bad', works.ok ? '✓' : '✗', `Built and tested${at ? ` ${date(at)}` : ''}, on ${m.firefox_revision ? 'Firefox' : 'Chromium'} ${(works.firefox_revision ?? m.firefox_revision ?? works.chromium_revision ?? m.chromium_revision ?? m.revision ?? '').slice(0, 10)}${works.ok ? '' : '. Some tests fail.'}`];
       const change = changed(p) && `● ${changes(p)} changed since this patch was made`;
       return `<span class="marks" aria-hidden="true">${change ? '<span class="warn">●</span>' : ''}<span class="${color}">${sign}</span></span>`
         + `<span class="tip" id="kind-${id}-status" aria-hidden="true">${change ? `<span class="since">${esc(change)}</span>` : ''}<span>${esc(text)}</span></span>`;
     };
     return patch => `<h3>Download the patch</h3><ul>${kindsOf.map(([id, label, text]) => { const m = id ? patch.kinds?.[id] : patch;
-      return m ? `<li><a href="${esc(`${folder}${p.name}${id && `-${id}`}.patch`)}" download aria-describedby="kind-${id}-status"><span>${label}<small>${text}</small></span>${mark(m, id)}</a></li>` : ''; }).join('')}${soon}</ul>`;
+      return m ? `<li><a href="${esc(`${folder}${p.name}${id && `-${id}`}.patch`)}" download aria-describedby="kind-${id}-status"><span>${label}<small>${text}</small></span>${mark(m, id)}</a></li>` : ''; }).join('')}${soon(patch)}</ul>`;
   };
   const opened = b => {
     const p = [...all, ...(s.archived ?? [])].find(p => p.name === b.dataset.proposal), menu = menuOf(p);
