@@ -1,0 +1,5 @@
+{"time":"2026-12-30T06:50:43Z","platform":"windows","at_once":2,"first_try_passes":11,"build":"Default","feature":"on","label":"visibility-visually-hidden-Default-on","patch_version":"61b60f8baf178bc3","proposal":"visibility-visually-hidden","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"wpt_internal/visibility-visually-hidden/visibility-visually-hidden-accessibility.html","attempt":1,"result":"FAIL","seconds":0.12,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/visibility-visually-hidden/visibility-visually-hidden-accessibility.html","attempt":2,"result":"FAIL","seconds":0.73,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/visibility-visually-hidden/visibility-visually-hidden-accessibility.html","attempt":3,"result":"FAIL","seconds":0.7,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/visibility-visually-hidden/visibility-visually-hidden-accessibility.html","attempt":4,"result":"FAIL","seconds":0.72,"failure":"FAIL: asserts failed"}
