@@ -360,6 +360,14 @@ $a = (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates
 Check 'a failed run of the own tests keeps the last one''s memory check' "$($a.works.ran) $($a.memory.ran)" 't2 t1'
 & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g b } -Revision r1 -Ran t3 -Attempt
 Check 'but not for another version' "$($null -eq (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates.memory)" True
+# When its own tests then pass, those checks move to the published results, under the same conditions.
+foreach ($c in @('a', 'r1', 'False t1 False'), @('b', 'r1', 'none'), @('a', 'r2', 'none')) {
+  Remove-Item "$pd/*"; Write-Text "$pd/patch.json" '{ "flag": "F" }'
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran t1 -Attempt
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = @{ ok = $true; patch_version = $c[0] } } -Revision $c[1] -Ran t2
+  $r = Get-Content "$pd/results.json" -Raw | ConvertFrom-Json; $m = (Get-Content "$pd/patch.json" -Raw | ConvertFrom-Json).gates
+  Check "a pass after a failed run, version $($c[0]) on $($c[1])" "$($r.gates.works.ok) $($null -eq $r.attempt) $(if ($r.gates.memory) { "$($r.gates.memory.ok) $($r.gates.memory.ran) $($m.memory.ok)" } else { 'none' })" "True True $($c[2])"
+}
 # Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
 $env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
 $g = Get-Content "$root/fast/three.json" -Raw | ConvertFrom-Json
