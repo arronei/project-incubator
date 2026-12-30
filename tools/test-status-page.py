@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Tests the private status page's reporter and server (dashboard/) with made-up logs in the scripts' own words, looked at
+from chosen moments. Run it after a change to dashboard/, or to a line that the build and test scripts write to their logs:
+
+  python3 tools/test-status-page.py
+"""
+import importlib.util
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import types
+
+os.environ["TZ"] = "America/Los_Angeles"
+time.tzset()
+sys.dont_write_bytecode = True
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dashboard")
+spec = importlib.util.spec_from_file_location("report", os.path.join(HERE, "report.py"))
+R = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(R)
+NOW = [0]
+R.time = types.SimpleNamespace(time=lambda: NOW[0], sleep=time.sleep)
+R.started_up = lambda: 0
+bad = count = 0
+
+
+def check(what, got, want):
+    global bad, count
+    count += 1
+    if got != want:
+        bad += 1
+        print(f"FAILED {what}\n   got  {got!r}\n   want {want!r}")
+
+
+def look(at, files, state=None, reporter=None):
+    """What the reporter says at a moment. files: name -> (text, when it last changed)."""
+    NOW[0] = R.when(at)
+    with tempfile.TemporaryDirectory() as folder:
+        for name, (text, changed) in files.items():
+            path = os.path.join(folder, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as f:
+                f.write(text if isinstance(text, str) else json.dumps(text))
+            os.utime(path, (R.when(changed),) * 2)
+        sources, steps = R.standard(folder)
+        r = R.Sources(sources, {} if state is None else state).report()
+        r = R.Chain(steps).add(r)
+    return r
+
+
+def bar(p):
+    return p and (p["done"], p["total"], p["unit"])
+
+
+def texts(r):
+    return [e["text"] for e in r["recent"]]
+
+
+D = "2026-03-10T"
+# ---- one job after the other in a log that goes on for days
+steps = """STEP old START 2026-03-06T20:00:00Z
+STEP old END rc=0 2026-03-06T21:00:00Z
+STEP first START 2026-03-10T17:00:00Z
+STEP first END rc=0 2026-03-10T17:20:00Z
+STEP second START 2026-03-10T17:20:10Z
+STEP second END rc=0 stopped 2026-03-10T17:25:00Z
+STEP third START 2026-03-10T17:25:05Z
+STEP third END rc=1 2026-03-10T17:30:00Z
+STEP old START 2026-03-10T17:30:05Z
+"""
+plan = "gone = Never ran\nold = Repeat a test\nfirst = First check\nsecond = Second check\nthird = Third check\nold = Repeat a test\nlast = Last check\n"
+files = {"steps.log": (steps, D + "10:30:05"), "steps-plan.txt": (plan, D + "09:00:00")}
+r = look(D + "11:00:00", files)
+check("days: the time is the current step's own", r["since"], R.when(D + "10:30:05"))
+check("days: older work isn't in the list", [(s["label"], s["state"]) for s in r["steps"]],
+      [("First check", "done"), ("Second check", "stopped"), ("Third check", "failed"), ("Repeat a test", "now"), ("Last check", "todo")])
+check("days: the bar", bar(r["progress"]), (3, 5, "steps"))
+check("days: how long it took before", r["note"], "It took 60 minutes the last time.")
+check("days: exit codes don't say that tests passed", texts(r),
+      ["Third check: stopped with an error", "Second check: stopped before its end", "First check: ran to its end"])
+
+# ---- the repeats inside a step: their own bar and the steps' bar
+repeats = {"flaky-out/progress.log": (D + "10:30:05 starting repeat-flaky.ps1\n", D + "10:30:05"),
+           "flaky-out/repeat.log": ("7 unsteady results to check, in 6 patches, on Chromium 0123456789\n25 runs each way, 8 min; still open: 7\n"
+                                    "200 runs each way, 56 min; still open: 3\n", D + "11:26:00")}
+r = look(D + "11:30:00", {**files, **repeats})
+check("repeats: both bars", (bar(r["part"]), bar(r["progress"])), ((200, 300, "runs each way at most"), (3, 5, "steps")))
+check("repeats: what is open", (r["headline"], r["note"]), ("Repeat a test", "3 of 7 results still unclear"))
+
+# ---- what a computer that sends its results says about a step
+sent = {"steps.log": ("STEP build START 2026-03-10T17:00:00Z\nSTEP build END rc=0 2026-03-10T17:20:00Z\nSTEP CSS/lines START 2026-03-10T17:20:10Z\n"
+                      "STEP CSS/lines END rc=0 2026-03-10T18:00:00Z\nSTEP HTML/toast START 2026-03-10T18:00:01Z\n", D + "11:00:01"),
+        "steps-plan.txt": ("build = Build\nCSS/lines = Test lines\nHTML/toast = Test toast\n", D + "10:00:00"),
+        "results/job/run.txt": ("works        True   148/148 proposal tests; web_tests: All 45 tests ran as expected.\nmemory       False  20 tests ran as expected, 3 didn't: New failures: a.html\n"
+                                "review       True   ok\nresults/CSS/lines/20260310T175900Z-linux-1-works-memory.json\n"
+                                "works        True   10/10 proposal tests; web_tests: All 4 tests ran as expected.\n"
+                                "2 unsteady results to check, in 1 patches, on Chromium 0123456789\n75 runs each way, 9 min; still open: 1\n", D + "11:20:00")}
+r = look(D + "11:21:00", sent)
+check("sent: a step that ran to its end can have failures", [(f["name"], f["note"]) for f in r["failures"]],
+      [("lines", "Failed: memory safety. 148 of 148 proposal tests pass.")])
+check("sent: the repeats", r["note"], "Repeating unsteady tests: 75 runs each way so far, 1 result still unclear")
+check("sent: results", texts(r), ["Test lines: ran to its end", "lines: tested, with failures", "Build: ran to its end"])
+
+# ---- a night: two patches with every check, eleven with only their own tests
+own = [f"own-{x}" for x in "abcdefghij"]
+
+
+def publish(name, k, at, checks=("works        True   5/5 proposal tests; web_tests: All 2 tests ran as expected.",)):
+    return "\n".join(checks) + f"\n=== published [{k}/12] {name} {D}{at}\n"
+
+
+START = f"=== full build {D}18:00:04\n=== stack 12 patches on 0123456789 (attempt 1) {D}18:02:00\n=== build Default {D}18:04:00\n"
+ASAN = START + f"=== build Asan {D}19:00:00\n"
+ONE = ASAN + f"=== fast pass: 2 patches {D}20:00:00\nproposal tests full-a {D}20:00:00\nproposal tests full-b {D}20:01:00\n=== Default on {D}20:02:00\n"
+LISTED = ONE + f"=== Default off {D}20:10:00\n=== Default listed {D}20:15:00\n=== Asan on {D}20:20:00\n=== Asan off {D}20:50:00\n=== Asan listed {D}21:10:00\n"
+CHECKS = ("works        True   9/9 proposal tests; web_tests: All 2 tests ran as expected.", "memory       True   All 9 tests ran as expected.",
+          "regressions  True   All 9 tests ran as expected.", "review       True   It never lets a script throw here.")
+TWO = (LISTED + "=== timing: proposal tests 2 min, Default 18 min, Asan 60 min\n" + publish("full-a", 1, "21:20:00", CHECKS)
+       + publish("full-b", 2, "21:20:05", (CHECKS[0], "memory              Couldn't run: no build", *CHECKS[2:])) + f"=== done {D}21:20:20\n=== fast pass: 10 patches {D}21:20:24\n"
+       + "".join(f"proposal tests {n} {D}21:2{i // 2}:3{i % 2}\n" for i, n in enumerate(own)) + f"=== Default on {D}21:26:00\n")
+END = (TWO + "=== timing: proposal tests 5 min, Default 2 min, Asan  min\n" + "".join(publish(n, i + 3, f"21:28:1{i}") for i, n in enumerate(own[:-1]))
+       + f"FAILED own-j: left out, because main has another version now than the one built and tested here\n=== published [12/12] own-j {D}21:28:30\n=== done {D}21:28:40\n=== done {D}21:29:00\n")
+LOG = "full-20260310-180003.log"
+
+
+def night(at, text, changed, done=0, plan=True, **more):
+    state = {"started": "2026-03-11T01:00:04.1884969Z", "daily": True, "phase": "test", "count": 12, **more}
+    if plan:
+        state["plan"] = [{"names": ["full-a", "full-b"], "own": False, "done": done > 0}, {"names": own, "own": True, "done": done > 1}]
+    return look(D + at, {LOG: (text, D + changed), "run-state.json": (state, D + "18:00:04"), "next-build.txt": ("# old\nsome-patch\n", "2026-03-09T10:00:00"),
+                         "nightly.log": (f"{D}17:30:01 Not time yet; the next start is at 18:00.\n{D}18:00:03 Starting the nightly run. Its log: x\\{LOG}\n"
+                                         + (f"{D}21:29:01 Ended: finished.\n" if text is END else ""), D + "18:00:03")})
+
+
+r = night("18:30:00", START, "18:04:00", plan=False)
+check("night: while it builds, only the builds are estimated", (r["headline"], r["eta_note"]), ("Building Default with 12 patches", "The builds only. How long the tests take is known after them."))
+r = night("20:55:00", LISTED, "20:50:00")
+check("night: batches from the run's plan", [s["label"] for s in r["steps"]][2:], ["Batch 1: 2 patches, every check", "Batch 2: 10 patches, own tests"])
+check("night: the first batch", (r["headline"], bar(r["progress"])), ("Testing 12 patches, batch 1 of 2", (0, 12, "patches tested")))
+check("night: the tests known to vary have their own part", r["note"], "Asan, tests known to vary")
+r = night("21:22:00", TWO, "21:22:00", 1)
+check("night: quick batches are estimated as quick ones", 3 * 60 < r["eta"] - NOW[0] < 15 * 60, True)
+check("night: patches tested so far", bar(r["progress"]), (2, 12, "patches tested"))
+check("night: a check that couldn't run isn't a pass", texts(r)[:2], ["full-b: some checks couldn't run", "full-a: passed every check"])
+state = {}
+r = night("22:00:00", END, "21:29:00", 2)
+check("night: the end", (r["state"], r["headline"], r["note"]),
+      ("idle", "Finished the nightly run of 12 patches", "2 had every check, 10 only their own tests. 2 patches need a look."))
+check("night: own tests aren't every check", texts(r)[1], "own-i: passed its own tests")
+check("night: why one wasn't published", r["failures"][-1]["note"], "The published version is another one than the one tested here, so these results aren't published.")
+check("night: what comes next, without the list that it doesn't read", r["next"], ["Nightly run at 6:00 PM"])
+big = TWO.replace("fast pass: 2 patches", "fast pass: 10 patches")
+r = look(D + "22:00:00", {LOG: (END, D + "21:29:00"), "full9.log": (big, D + "21:26:00")}, state)
+check("night: quick batches don't change the times of full ones", (list(state["timed"]["Own tests"].values()), list(state["timed"]["Asan, feature on"].values())), ([8.3], [30.0]))
+
+# ---- a log line at the end of a run that didn't go well
+files = lambda text, changed, **more: {LOG: (text, D + changed), **more}
+r = look(D + "18:10:00", files(f"=== full build {D}18:00:04\n=== nothing to build {D}18:03:00\n=== done {D}18:03:05\n", "18:03:05"))
+check("nothing to build", (r["state"], r["headline"], r["note"]), ("idle", "The nightly run had nothing to do", "No patch or test changed since the last run."))
+r = look(D + "18:10:00", files(f"=== full build {D}18:00:04\n=== GitHub can't be reached; nothing was started\n", "18:00:20"))
+check("offline", (r["state"], r["note"]), ("idle", "GitHub can't be reached."))
+error = "\x1b[31;1mException: \x1b[0mD:\\x\\run-full3.ps1:107\nLine |\n 107 |  throw 'no patch'\n     |  ~~~~~~~\n     | build failed, no patch to drop\n"
+r = look(D + "18:32:00", files(START + error, "18:31:00"))
+check("an error is a failure at once", (r["state"], r["note"]), ("failed", "build failed, no patch to drop"))
+r = look(D + "20:12:00", files(ONE + error + f"=== batch 1 didn't finish\n=== fast pass: 10 patches {D}20:11:00\nproposal tests own-a {D}20:11:00\n", "20:11:00"))
+check("a batch that broke is tried again", (r["state"], r["steps"][2]["state"], r["steps"][2]["note"]), ("working", "stopped", "didn't finish; it's tried again after the others"))
+r = look(D + "20:12:00", files(ONE + error + f"=== batch 1 didn't finish\n=== done {D}20:11:10\n", "20:11:10"))
+check("the last batch broke: the run's end is the run's", (r["state"], r["ended"]), ("idle", R.when(D + "20:11:10")))
+r = look(D + "20:12:00", files(START + f"=== problem: some-patch: left out, because it doesn't compile\n", "18:20:00"))
+check("problems the run wrote down", r["failures"], [{"name": "some-patch", "note": "Left out, because it doesn't compile."}])
+
+# ---- a run that goes on after a restart: what the first part tested counts
+again = f"=== full build {D}21:30:00\n=== going on with the run of 03/11/2026 01:00:04\n=== stack 12 patches on 0123456789 (attempt 1) {D}21:30:10\n=== fast pass: 10 patches {D}21:30:20\nproposal tests own-a {D}21:30:20\n"
+r = night("21:31:00", again, "21:30:20", 1)
+check("going on", (bar(r["progress"]), r["steps"][0]["state"], r["steps"][2]["state"], r["headline"]), ((2, 12, "patches tested"), "done", "done", "Testing 12 patches, batch 2 of 2"))
+
+# ---- the repeats after a nightly run, and a step that never wrote its end
+said = f"{D}21:29:01 Ended: finished.\n{D}21:29:30 Repeating the unsteady tests until 08:00 at most. Its log: D:\\x\\.tmp\\repeat-20260310-212905.log\n"
+after = files(END, "21:29:00", **{"nightly.log": (said, D + "21:29:30"), "steps.log": ("STEP lost START 2026-03-10T21:00:00Z\n", D + "14:00:00"), "steps-plan.txt": ("lost = Lost step\n", D + "13:00:00"),
+                                  "repeat-20260310-212905.log": ("5 unsteady results to check, in 2 patches, on Chromium 0123456789\n50 runs each way, 17 min; still open: 5\n", D + "21:50:00")})
+r = look(D + "21:55:00", after)
+check("nightly repeats", (r["headline"], r["note"], bar(r["progress"])), ("Repeating unsteady tests", "5 of 5 results still unclear, until 8:00 AM at most", (50, 300, "runs each way at most")))
+after["nightly.log"] = (said + f"{D}23:10:00 The repeats ended.\n", D + "23:10:00")
+r = look(D + "23:20:00", after)
+check("nightly repeats: the end, and no lost step", (r["state"], r["note"]), ("idle", "Last job: Repeating unsteady tests. It ran to its end."))
+
+# ---- the nightly schedule
+for line, want in [("Paused in nightly.local.json.", (["Nightly runs are paused"], [])),
+                   ("Waiting: a build or test is running (siso 12).", (["The nightly run, as soon as the present work ends"], [])),
+                   ("Ended: failed.", (["The nightly run once more, within 30 minutes"], [])),
+                   ("Not started: this computer's copy has commits that aren't on GitHub.", (["Nightly run at 6:00 PM"], ["The nightly run didn't start: this computer's copy has commits that aren't on GitHub."]))]:
+    r = look(D + "20:10:00", {"nightly.log": (f"{D}17:30:01 Not time yet; the next start is at 18:00.\n{D}20:00:01 {line}\n", D + "20:00:01")})
+    check("schedule: " + line, (r["next"], r["warnings"]), want)
+for full, want in [("2026-03-05T02:00:00.1234567Z", "Nightly run at 6:00 PM"), ("2026-03-04T03:00:00.1234567Z", "Weekly run on a new Chromium, with every check, at 6:00 PM")]:
+    r = look(D + "10:10:00", {"nightly.log": (f"{D}10:00:01 Not time yet; the next start is at 18:00.\n", D + "10:00:01"), "last-runs.json": ({"full": {"started": full}}, D + "09:00:00")})
+    check("schedule: weekly", r["next"], [want])
+with tempfile.TemporaryDirectory() as folder:
+    with open(os.path.join(folder, "nightly.log"), "w") as f:
+        f.write(f"{D}08:00:01 Tonight's run: finished.\n")
+    n = R.Nightly(os.path.join(folder, "nightly.log"))
+    warned = []
+    for minute in range(0, 120):
+        NOW[0] = R.when(D + "09:00:00") + minute * 60
+        warned.append(bool(n.read()["warnings"]))
+    check("schedule: a warning only after this computer was on for a while", (warned[30], warned[60]), (False, True))
+
+# ---- speed checks and patches built by themselves
+speed = {f"incubator-perf-my-patch-blink_perf.dom-{on}-{n}-77.log": ("x", D + at) for on, n, at in [("False", 1, "10:07:00"), ("True", 1, "10:15:00"), ("False", 2, "10:20:00")]}
+r = look(D + "10:21:00", speed | {LOG: (f"=== full build 2026-03-09T18:00:04\n=== done 2026-03-09T18:03:05\n", "2026-03-09T18:03:05")})
+check("speed check", (r["headline"], r["note"], bar(r["progress"])), ("Speed check: my-patch", "Suite blink_perf.dom", (2, 6, "runs of this suite")))
+r = look(D + "11:21:00", speed | {LOG: (f"=== full build 2026-03-09T18:00:04\n=== done 2026-03-09T18:03:05\n", "2026-03-09T18:03:05")})
+check("speed check: stopped", (r["state"], r["note"]), ("idle", "Last job: Speed check: my-patch. It stopped before its end."))
+
+# ---- a build's end, while its number of steps shrinks
+s = R.Steps()
+for minute, done, total in [(0, 500, 20000), (30, 1500, 9000), (45, 2000, 8000), (60, 3000, 7000)]:
+    NOW[0] = 1_000_000 + minute * 60
+    s.samples.append((NOW[0], done, total))
+soon, late = s.left(3000, 7000, 1_000_000)
+check("build: soonest and latest", (round(soon / 60), round(late / 60)), (15, 80))
+check("build: a wide guess is a range", R.expect(soon, late)["eta_from"] is not None, True)
+check("build: a narrow one isn't", R.expect(3000, 3100)["eta_from"], None)
+
+# ---- the server's own estimates, without starting it
+with open(os.path.join(HERE, "server.py")) as f:
+    code = f.read()
+space = {}
+exec(code[code.index("def estimate"):code.index("class Handler")], space)
+old = {}
+for at, done in [(0, 200), (600, 225), (1200, 250), (1800, 275)]:
+    r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "part": {"done": done, "total": 300, "unit": "runs each way at most"}}
+    space["estimate"](r, old, at)
+    old = r
+check("server: the running step gets the time, its script none", (r["part"].get("eta"), r.get("eta")), (2400, None))
+
+print(f"{count - bad} of {count} checks passed")
+sys.exit(1 if bad else 0)

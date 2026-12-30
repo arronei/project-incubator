@@ -54,6 +54,7 @@
   .headline { margin: 10px 0 0; font-size: 18px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
   p { margin: 4px 0 0; } .soft { color: var(--soft); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
   .bar { height: 14px; margin: 16px 0 6px; background: var(--tab); border-radius: 3px; overflow: hidden; }
+  .bar.thin { height: 6px; }
   .bar i { display: block; height: 100%; background: var(--link); }
   .count { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
   .eta { margin-top: 14px; } .eta b { display: block; font-size: 26px; line-height: 1.2; font-weight: 700; }
@@ -161,26 +162,31 @@
   function work(c) {
     const out = [], byHand = c.state !== "working" && noted(c);
     if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
-    else if (c.busy) out.push(el("p", "headline", "Running tests or checks that have no log here"));
+    else if (c.busy) out.push(el("p", "headline", "A build or test is running that writes no log here"));
     const hands = byHand || c.busy;   // then "Nothing running" would only be about the logs
     if (!hands || c.headline !== "Nothing running") out.push(el("p", hands ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
     if (!byHand && noted(c)) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
     if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
     if (c.state !== "working" && c.ended) out.push(el("p", "soft", `${hands ? "That ended" : "Ended"} ${at(c.ended)}`));
-    const p = c.progress;
-    if (p?.total && c.state === "working") {
+    const meter = (p, cls) => {
+      if (!p?.total || c.state !== "working") return;
       const share = Math.min(100, 100 * p.done / p.total), fill = el("i");
       fill.style.width = share + "%";
-      const bar = el("div", "bar", fill);
+      const bar = el("div", "bar" + cls, fill);
       bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuenow", Math.round(share)); bar.setAttribute("aria-label", p.unit);
       out.push(bar, el("div", "count", el("span", "", `${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")} ${p.unit}`), el("b", "", Math.floor(share) + "%")));
-    }
-    if (c.eta && c.state === "working") {
-      const five = Math.round(c.eta / 300) * 300;   // an estimate, so to the nearest five minutes
-      out.push(el("div", "eta", "Expected to finish about", el("b", "", at(five)), el("span", "soft", c.eta_note || "")));
-    }
-    const mark = { done: "✓", now: "●", failed: "✗", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad" };
+    };
+    const finish = e => {
+      if (!e?.eta || c.state !== "working") return;
+      const five = s => at(Math.round(s / 300) * 300), wide = e.eta_from && five(e.eta_from) !== five(e.eta);   // estimates, so to the nearest five minutes
+      out.push(e.eta < now - 300 ? el("p", "soft", "It's taking longer than expected.")
+        : el("div", "eta", wide ? "Expected to finish between about" : "Expected to finish about", el("b", "", wide ? `${five(e.eta_from)} and ${five(e.eta)}` : five(e.eta)), el("span", "soft", e.eta_note || "")));
+    };
+    // The step that runs now first, then the whole list of steps it belongs to.
+    if (c.part) { meter(c.part, ""); finish(c.part); }
+    meter(c.progress, c.part ? " thin" : ""); finish(c);
+    const mark = { done: "✓", now: "●", failed: "✗", stopped: "–", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad", stopped: "is-warn" };
     out.push(...list("Steps", "steps", (c.steps || []).map(s => el("li", s.state,
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
       el("time", "", s.state === "now" && s.start ? span(now - s.start) + " so far" : s.start && s.end ? span(s.end - s.start) : ""),
@@ -188,7 +194,8 @@
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
     else out.push(...list("To look at", "fails", fails));
-    const next = [...(fresh(c) && c.hand.next || []), ...(c.next || [])];
+    const hand = fresh(c) && c.hand.next || [], night = /nightly run/i;   // a note about the nightly run and the page's own line are one
+    const next = [...hand, ...(c.next || []).filter(n => !(night.test(n) && hand.some(h => night.test(h))))];
     out.push(...list("Up next", "", next.map(n => el("li", "", n))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;
@@ -224,6 +231,7 @@
     if (live) {
       if (word === "Check this") box.append(el("p", "is-warn", `${c.trouble} It runs, but something may be wrong with it.`));
       if (word === "Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}. It may be stuck.`));
+      for (const w of c.warnings || []) box.append(el("p", "is-warn", w));
       box.append(...work(c), cost(c.cost, true) ?? "");
       if ((c.version || "") < newest) box.append(el("p", "is-warn", "Its reporter is an older version than another computer's, so this card may show less."));
       const bits = [c.cpu != null && `Processor ${c.cpu}% busy`, c.disk_free && `${Math.round(c.disk_free / 1e9)} GB free`, ...(c.facts || []).filter(f => f[1]).map(f => f.join(" "))];
