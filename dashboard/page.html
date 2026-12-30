@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><!-- the sites in the menu don't need to know this page's address -->
-<title>Web Platform computers</title>
+<title>Web Platform Machine Status</title>
 <script>document.documentElement.dataset.theme = localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
@@ -44,8 +44,9 @@
   #lost { margin: 0 0 24px; padding: 12px 16px; border: 2px solid var(--bad); border-radius: 6px; font-weight: 600; }
   #computers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 40px; }
   #computers.old { opacity: 0.45; }
-  section { border-top: 4px solid var(--link); padding-top: 14px; }
-  section.off { border-color: var(--line); } section.bad { border-color: var(--bad); } section.warn { border-color: var(--warn); } section.idle { border-color: var(--idle-dot); }
+  /* The line has the color of the status dot. */
+  section { border-top: 4px solid var(--ok); padding-top: 14px; }
+  section.off { border-color: var(--soft); } section.bad { border-color: var(--bad); } section.warn { border-color: var(--warn); } section.idle { border-color: var(--idle-dot); }
   .top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
   h2 { margin: 0; font-size: 26px; line-height: 1.2; }
   .state { font-weight: 600; white-space: nowrap; }
@@ -83,7 +84,7 @@
 </head>
 <body>
 <header>
-  <div class="name"><img src="logo.svg" alt="" width="48" height="48"><h1>Web Platform computers</h1></div>
+  <div class="name"><img src="logo.svg" alt="" width="48" height="48"><h1>Web Platform Machine Status</h1></div>
   <div class="tools">
     <div id="clock">Loading</div>
     <button id="open" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu">
