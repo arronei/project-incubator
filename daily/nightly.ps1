@@ -4,7 +4,8 @@
   every 30 minutes; anything that runs a command on a schedule can do the same on Linux.
 
 .DESCRIPTION
-  Each time it runs, it does one of these:
+  Each time it runs, it first starts the private status page's reporter again if that stopped (keep-reporter.ps1). Then it does
+  one of these:
   - nothing, when tonight's run is finished, another build or test is going, or it isn't time yet;
   - nothing, and says why on the health page, when someone's own work in this clone would go to GitHub with the run's status:
     commits that aren't pushed, or another branch than main. It looks again the next time;
@@ -56,6 +57,9 @@ function Write-Obstacle([string]$why) {
   } finally { Remove-Item -Recurse -Force $copy -ErrorAction Ignore }
 }
 $repoName = 'web-platform-incubator'; $heldFile = "$tmp/nightly-held.json"
+
+# Before anything that returns, also while a run is going. Whatever goes wrong here, the run comes first.
+try { foreach ($line in & "$PSScriptRoot/keep-reporter.ps1" -Plan:$Plan) { Say $line } } catch { Say "The status page's reporter couldn't be checked: $_" }
 
 if ($set.paused) { Say 'Paused in nightly.local.json.'; return }
 # Held while this runs; the system lets go of it when the process ends, however it ends.

@@ -20,10 +20,12 @@ $root = $(if (Test-Path $settings) { (Get-Content $settings -Raw | ConvertFrom-J
 $log = Join-Path $root '.tmp\nightly.log'
 $pwsh = (Get-Command pwsh).Source
 # conhost --headless: no window appears. Its paths go in a command, not a file, so that the output can go to the log.
-$command = "& '$($script -replace "'", "''")' *>> '$($log -replace "'", "''")'"
+# Line by line: a redirection would hold the log open for the whole night, and the looks during a run couldn't write to it.
+$command = "`$log = '$($log -replace "'", "''")'; try { & '$($script -replace "'", "''")' *>&1 | ForEach-Object { Add-Content -LiteralPath `$log `$_ } } catch { Add-Content -LiteralPath `$log `$_; exit 1 }"
 $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" -Argument "--headless `"$pwsh`" -NoProfile -ExecutionPolicy Bypass -Command `"$command`""
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 30)
-$options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([timespan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -Priority 6
+# Parallel: it also looks while a run is going, for the status page's reporter. The run's lock keeps it from starting a second one.
+$options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([timespan]::Zero) -MultipleInstances Parallel -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -Priority 6
 $who = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName $Name -Action $action -Trigger $trigger -Settings $options -Principal $who -Force -Description 'Builds and tests the proposal patches each night. daily/nightly.ps1 in web-platform-incubator.' | Out-Null
 "Installed. It looks every 30 minutes; what it would do now:"

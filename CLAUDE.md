@@ -111,6 +111,7 @@ Every proposal patch is self-contained (applies alone) and stackable with any ot
 `daily/nightly.ps1` starts the night's build by itself. On Windows, `tools/install-nightly.ps1` has Task Scheduler run it every 30
 minutes. It starts one run a night at the time in `daily/nightly.local.json` (its options are at the top of the script), waits while another
 build or test is going, goes on with a run that was cut off, and gives a failed one a second try. It needs the user to be signed in.
+- Each look first starts the private status page's reporter again if it stopped (`daily/keep-reporter.ps1`), also during a run.
 - The run pushes its status from the clone it's in. Uncommitted work there is left alone and never published. Commits that aren't
   pushed, or another branch than main, would be: the run doesn't start then, says why on the health page, and looks again 30 minutes later.
 - `run-full3.ps1 -Nightly` does the work. Once a week it takes a new Chromium and runs every check. Other nights (`-Daily`) stay on that

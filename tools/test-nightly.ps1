@@ -226,6 +226,16 @@ try {
   Text "$inc/status.json" ((Get-Content "$inc/status.json" -Raw) + "`n"); git -C $inc commit -qam 'a status that wasn''t pushed'; Night 22
   Check 'the run''s own commit doesn''t hold it' $said 'Ended: finished.'
 
+  # The status page's reporter: a stand-in for Explorer starts a stand-in for pythonw.
+  Tool pythonw "#!/bin/sh`nsleep 60`n"; Tool open-it "#!/bin/sh`necho `"`$1`" >> '$d/opened.txt'`nsetsid pythonw '$d/dashboard/report.py' > /dev/null 2>&1 &`n"; Text "$d/status.lnk" ''
+  function Keep([string[]]$more = @()) { pwsh -NoProfile -File "$inc/daily/keep-reporter.ps1" -Shortcut "$d/status.lnk" -Opener open-it @more | Out-String | ForEach-Object Trim; Start-Sleep 1 }
+  Check 'reporter: -Plan only says it' "$(Keep '-Plan')|$(Test-Path "$d/opened.txt")" "The status page's reporter isn't running; it would be started.|False"
+  Check 'reporter: started when it''s off, never twice' "$(Keep)|$(Keep)|$(@(Get-Content "$d/opened.txt").Count)" "The status page's reporter wasn't running; started it.||1"
+  Get-Process pythonw -ErrorAction Ignore | Where-Object { $_.CommandLine -like "*$d*" } | Stop-Process
+  Check 'reporter: not installed, nothing to do' "$(pwsh -NoProfile -File "$inc/daily/keep-reporter.ps1" -Shortcut "$d/none.lnk" -Opener open-it)|$(@(Get-Content "$d/opened.txt").Count)" '|1'
+  Rename-Item "$inc/daily/keep-reporter.ps1" kept; Night 23 '09:00'; Rename-Item "$inc/daily/kept" keep-reporter.ps1
+  Check 'reporter: a problem there doesn''t stop the rest' "$($out -match 'reporter couldn.t be checked')|$said" "True|Tonight's run: finished."
+
   # Which version of a patch: never an older one over a newer one.
   . "$here/daily/flaky.ps1"; . "$here/daily/run-state.ps1"
   function Pick($n) { $r = "$d/person-$($home1[$n])"; git -C $r fetch -q; Select-Version $r $n }
