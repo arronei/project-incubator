@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T20:21:26Z",
+  "updated": "2026-12-30T21:21:47Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -723,6 +723,13 @@
           "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
           "passed": 213,
           "total": 213
+        },
+        "memory": {
+          "ok": true,
+          "detail": "No crashes, no memory errors, and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on. 209 of 213 proposal subtests and 26 of the patch's own web tests passed; leaks were looked for in the patch's own tests. The 4 others check that a popup is blocked, and Chromium's small test browser let popups open in that run, also without AddressSanitizer. The patch's own copies of those tests turn popup blocking on there, and passed. Chromium's related tests haven't run under AddressSanitizer with this version yet.",
+          "minutes": null,
+          "ran": "2026-12-30T21:14:08Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
         },
         "review": {
           "ok": true,
