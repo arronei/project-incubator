@@ -360,10 +360,16 @@ function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDi
 
 # Tests that Chromium lists as sometimes failing are never retried or reported, whatever they do. The ones that didn't pass
 # are run four more times with the feature on and off ($On, $Off: from Read-Attempts). One that never passes with the
-# feature on, and does with it off, counts until it's checked.
+# feature on, and does with it off, counts until it's checked. So does one that leaks.
 function Set-ListedVerdicts($Items, $On, $Off) {
   foreach ($i in $Items | Where-Object listed) {
     $a = @($On[$i.test] | Where-Object { $_ }); $b = @($Off[$i.test] | Where-Object { $_ })
+    if (@($a | Where-Object leak).Count) {   # a leak on any attempt counts, whatever Chromium lists
+      $i.status = 'failed'; $i.recheck = $true; $i.signatures = @($a.signature | Where-Object { $_ } | Select-Object -Unique)
+      if ($most = Get-LargestLeak $a) { $i.leaked = $most }
+      $i.reason = "Chromium lists this test as sometimes failing, but it leaked memory in $(@($a | Where-Object leak).Count) of $($a.Count) more runs with this patch."
+      continue
+    }
     if (-not $a.Count -or -not $b.Count -or 'PASS' -in $a.type) { continue }
     $passes = @($b | Where-Object type -eq 'PASS').Count
     if ($passes) {

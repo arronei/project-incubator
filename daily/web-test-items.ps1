@@ -52,6 +52,9 @@ function Walk($node, $path) {
     $crashes = if ($tries) { @($tries | Where-Object { $_.type -eq 'CRASH' -or $_.leak }).Count } else { @($runs | Where-Object { $_ -eq 'CRASH' }).Count }
     $crashedOnce = $crashes -gt 0 -and $crashes -lt $(if ($tries) { $tries.Count } else { $runs.Count }) -and $status -in 'unsteady', 'failed'
     if ($crashedOnce) { $status = 'failed' }
+    # Neither Chromium's expectations nor a precondition say anything about leaks: a leak counts there too (2026-12-30).
+    $leakToo = $status -in 'expected failure', 'skipped' -and @($tries | Where-Object leak).Count -gt 0
+    if ($leakToo) { $status = 'failed'; $precond = $false }
     $listed = $status -eq 'expected failure' -and "$($r.expected)" -split ' ' -contains 'PASS'
     $reason = switch ($status) {
       'skipped' {
@@ -63,7 +66,7 @@ function Walk($node, $path) {
       'expected failure' { "Chromium's test expectations already expect it to fail: $($r.expected)." }
       'unexpected pass' { "Passes with the patch; Chromium's test expectations say it fails ($($r.expected))." }
       'unsteady' { "$(if ($runs -contains 'PASS') { 'Failed, then passed when run again' } else { 'Gave different results when run again' }) ($($r.actual)). Not yet compared with the feature off." }
-      'failed' { if ($crashedOnce) { "Crashed or leaked memory on one attempt ($($r.actual)). A retry that passes doesn't clear that." } elseif ($runs -contains 'TIMEOUT') { 'Timed out.' } elseif ($runs -contains 'CRASH') { 'Crashed.' } else { 'Failed.' } }
+      'failed' { if ($leakToo) { "Leaked memory. Chromium's test expectations expect $($r.expected), but not a leak." } elseif ($crashedOnce) { "Crashed or leaked memory on one attempt ($($r.actual)). A retry that passes doesn't clear that." } elseif ($runs -contains 'TIMEOUT') { 'Timed out.' } elseif ($runs -contains 'CRASH') { 'Crashed.' } else { 'Failed.' } }
     }
     $item = [ordered]@{ test = $test; status = $status; expected = $r.expected; actual = $r.actual; reason = $reason
                 log = if ($status -in 'failed', 'known failure', 'expected failure', 'unsteady') { Excerpt $test } }
