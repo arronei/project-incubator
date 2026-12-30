@@ -372,14 +372,16 @@ function Set-RerunVerdicts($Items, $Off, $Own, [string]$OnDir, [hashtable]$OwnDi
 
 # Tests that Chromium lists as sometimes failing are never retried or reported, whatever they do. The ones that didn't pass
 # are run four more times with the feature on and off ($On, $Off: from Read-Attempts). One that never passes with the
-# feature on, and does with it off, counts until it's checked. So does one that leaks.
+# feature on, and does with it off, counts until it's checked. So does one that crashes or leaks.
 function Set-ListedVerdicts($Items, $On, $Off) {
   foreach ($i in $Items | Where-Object listed) {
     $a = @($On[$i.test] | Where-Object { $_ }); $b = @($Off[$i.test] | Where-Object { $_ })
-    if (@($a | Where-Object leak).Count) {   # a leak on any attempt counts, whatever Chromium lists
+    # A leak on any attempt counts, whatever Chromium lists, and a crash or memory error unless Chromium lists a crash.
+    $crashes = @($a | Where-Object { $_.leak -or ($_.type -eq 'CRASH' -and "$($i.expected)" -notmatch '\bCRASH\b') })
+    if ($crashes) {
       $i.status = 'failed'; $i.recheck = $true; $i.signatures = @($a.signature | Where-Object { $_ } | Select-Object -Unique)
       if ($most = Get-LargestLeak $a) { $i.leaked = $most }
-      $i.reason = "Chromium lists this test as sometimes failing, but it leaked memory in $(@($a | Where-Object leak).Count) of $($a.Count) more runs with this patch."
+      $i.reason = "Chromium lists this test as sometimes failing, but it $(if (Test-LeakOnly $crashes.signature) { 'leaked memory' } else { 'crashed or leaked memory' }) in $($crashes.Count) of $($a.Count) more runs with this patch."
       continue
     }
     if (-not $a.Count -or -not $b.Count -or 'PASS' -in $a.type) { continue }

@@ -189,6 +189,7 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
   One that failed every time, and passed with the feature off, is **unsteady** until `repeat-flaky.ps1` compares it in full.
   A leak in a test that Chromium lists as failing, or whose preconditions failed, is a failure like any other leak.
+  So is a crash or a memory error, unless Chromium lists the test as crashing.
 - "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
   off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
 - `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it, or 1,000
