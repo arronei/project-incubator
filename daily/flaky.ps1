@@ -5,6 +5,7 @@
 $CountedStatuses = 'failed', 'unsteady', 'less steady', 'unsteady proposal test'
 $FlakyRepeats = 100        # runs each way before the first verdict
 $FlakyRepeatsMax = 300     # runs each way when the first verdict is "undecided"
+$FlakyRepeatsLong = 1000   # and when it still is then (Arron, 2026-12-30), for a test that plain Chromium can clear. The margin stays the same
 $FlakyMargin = 0.10        # the feature may add less than this to the failure rate, with 95% confidence
 $FlakyMinFailures = 3      # failures needed with the feature off, and in plain Chromium
 $FlakyDays = 14            # how long a confirmed entry lasts; a new Chromium revision ends it sooner
