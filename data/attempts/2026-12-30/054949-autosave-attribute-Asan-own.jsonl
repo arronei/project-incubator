@@ -1,0 +1,13 @@
+{"time":"2026-12-30T05:49:49Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Asan","feature":"own","label":"autosave-attribute-Asan-own","patch_version":"025440fcc1f71036","proposal":"autosave-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":1,"result":"FAIL","seconds":3.73,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":2,"result":"FAIL","seconds":3.66,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":3,"result":"FAIL","seconds":3.74,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":4,"result":"FAIL","seconds":4.03,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":1,"result":"TIMEOUT","seconds":61.13,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":2,"result":"TIMEOUT","seconds":62.69,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":3,"result":"TIMEOUT","seconds":62.7,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":4,"result":"TIMEOUT","seconds":62.76,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":1,"result":"FAIL","seconds":4.0,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":2,"result":"FAIL","seconds":4.07,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":3,"result":"FAIL","seconds":4.2,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":4,"result":"FAIL","seconds":4.18,"failure":"FAIL: text diff"}

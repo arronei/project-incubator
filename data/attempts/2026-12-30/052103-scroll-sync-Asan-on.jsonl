@@ -1,0 +1,5 @@
+{"time":"2026-12-30T05:21:03Z","platform":"windows","at_once":3,"first_try_passes":565,"build":"Asan","feature":"on","label":"scroll-sync-Asan-on","patch_version":"f361aea85d1e1fa0","proposal":"scroll-sync","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-scroll-snap/snap-events/snap-events-with-nested-pseudo-target.tentative.html","attempt":1,"result":"FAIL","seconds":0.4,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/cssom-geometryutils-connected-callback.html","attempt":1,"result":"TIMEOUT","seconds":12.74,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/cssom-view/cssom-geometryutils-connected-callback.html","attempt":2,"result":"PASS","seconds":11.66,"failure":null}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":1,"result":"FAIL","seconds":0.5,"failure":"FAIL: asserts failed"}

@@ -1,0 +1,14 @@
+{"time":"2026-12-30T04:34:25Z","platform":"windows","at_once":6,"first_try_passes":302,"build":"Default","feature":"on","label":"autosave-attribute-Default-on","patch_version":"025440fcc1f71036","proposal":"autosave-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":1,"result":"FAIL","seconds":1.22,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":2,"result":"FAIL","seconds":1.43,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":3,"result":"FAIL","seconds":1.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/checkable-active-onblur-with-click.html","attempt":4,"result":"FAIL","seconds":1.46,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":1,"result":"TIMEOUT","seconds":62.02,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":2,"result":"TIMEOUT","seconds":62.45,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":3,"result":"TIMEOUT","seconds":62.5,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/click-user-gesture.html","attempt":4,"result":"TIMEOUT","seconds":62.96,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":1,"result":"FAIL","seconds":1.53,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":2,"result":"FAIL","seconds":3.55,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":3,"result":"FAIL","seconds":3.74,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html","attempt":4,"result":"FAIL","seconds":4.07,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/forms/the-input-element/range-tick-marks-02.html","attempt":1,"result":"FAIL","seconds":0.7,"failure":"FAIL: reference mismatch"}

@@ -1,0 +1,5 @@
+{"time":"2026-12-30T04:46:06Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"listed-on","label":"scroll-sync-Default-listed-on","patch_version":"f361aea85d1e1fa0","proposal":"scroll-sync","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":1,"result":"FAIL","seconds":2.04,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":2,"result":"FAIL","seconds":2.61,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":3,"result":"FAIL","seconds":2.22,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/cssom-view/scrollIntoView-fixed.html","attempt":4,"result":"FAIL","seconds":1.79,"failure":"FAIL: asserts failed"}

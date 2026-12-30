@@ -1,0 +1,9 @@
+{"time":"2026-12-30T05:21:09Z","platform":"windows","at_once":4,"first_try_passes":117,"build":"Asan","feature":"on","label":"toggle-button-Asan-on","patch_version":"ac2b93c3b59bcf40","proposal":"toggle-button","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html-aam/accname-computation-by-element/other-form-elements.html","attempt":1,"result":"FAIL","seconds":1.81,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html-aam/accname-computation-by-element/other-form-elements.html","attempt":2,"result":"FAIL","seconds":3.44,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html-aam/accname-computation-by-element/other-form-elements.html","attempt":3,"result":"FAIL","seconds":3.63,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html-aam/accname-computation-by-element/other-form-elements.html","attempt":4,"result":"FAIL","seconds":3.37,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html-aam/roles.tentative.html","attempt":1,"result":"FAIL","seconds":0.44,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html-aam/roles.tentative.html","attempt":2,"result":"FAIL","seconds":2.35,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html-aam/roles.tentative.html","attempt":3,"result":"FAIL","seconds":2.75,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html-aam/roles.tentative.html","attempt":4,"result":"FAIL","seconds":2.43,"failure":"FAIL: text diff by newlines only"}

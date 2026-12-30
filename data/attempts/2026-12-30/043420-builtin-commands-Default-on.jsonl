@@ -1,0 +1,45 @@
+{"time":"2026-12-30T04:34:20Z","platform":"windows","at_once":7,"first_try_passes":204,"build":"Default","feature":"on","label":"builtin-commands-Default-on","patch_version":"914273c3f2691125","proposal":"builtin-commands","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":1.62,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html","attempt":2,"result":"FAIL","seconds":3.55,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html","attempt":3,"result":"FAIL","seconds":4.12,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/fullscreen-behavior.tentative.html","attempt":4,"result":"FAIL","seconds":4.23,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":1.81,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The play() request was interrupted by a call to pause(). httpLdLk#"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":0.33,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html","attempt":2,"result":"FAIL","seconds":2.25,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html","attempt":3,"result":"FAIL","seconds":2.5,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-scroll-behavior.tentative.html","attempt":4,"result":"FAIL","seconds":3.11,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":1.72,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}
+{"test":"printing/absolute-position-headers-and-footers.html","attempt":1,"result":"FAIL","seconds":0.58,"failure":"FAIL: image diff"}
+{"test":"printing/absolute-position-headers-and-footers.html","attempt":2,"result":"FAIL","seconds":2.14,"failure":"FAIL: image diff"}
+{"test":"printing/absolute-position-headers-and-footers.html","attempt":3,"result":"FAIL","seconds":2.56,"failure":"FAIL: image diff"}
+{"test":"printing/absolute-position-headers-and-footers.html","attempt":4,"result":"FAIL","seconds":2.5,"failure":"FAIL: image diff"}
+{"test":"printing/fixed-positioned-but-static-headers-and-footers.html","attempt":1,"result":"FAIL","seconds":0.79,"failure":"FAIL: reference mismatch"}
+{"test":"printing/fixed-positioned-headers-and-footers-clipped.html","attempt":1,"result":"FAIL","seconds":0.69,"failure":"FAIL: reference mismatch"}
+{"test":"printing/fixed-positioned-headers-and-footers-inside-transform.html","attempt":1,"result":"FAIL","seconds":0.81,"failure":"FAIL: image diff"}
+{"test":"printing/fixed-positioned-headers-and-footers-inside-transform.html","attempt":2,"result":"FAIL","seconds":3.29,"failure":"FAIL: image diff"}
+{"test":"printing/fixed-positioned-headers-and-footers-inside-transform.html","attempt":3,"result":"FAIL","seconds":3.42,"failure":"FAIL: image diff"}
+{"test":"printing/fixed-positioned-headers-and-footers-inside-transform.html","attempt":4,"result":"FAIL","seconds":2.96,"failure":"FAIL: image diff"}
+{"test":"printing/list-item-with-empty-first-line.html","attempt":1,"result":"FAIL","seconds":0.81,"failure":"FAIL: image diff"}
+{"test":"printing/list-item-with-empty-first-line.html","attempt":2,"result":"FAIL","seconds":1.45,"failure":"FAIL: image diff"}
+{"test":"printing/list-item-with-empty-first-line.html","attempt":3,"result":"FAIL","seconds":1.66,"failure":"FAIL: image diff"}
+{"test":"printing/list-item-with-empty-first-line.html","attempt":4,"result":"FAIL","seconds":1.54,"failure":"FAIL: image diff"}
+{"test":"printing/page-orientation-propagated.html","attempt":1,"result":"FAIL","seconds":0.63,"failure":"FAIL: image diff"}
+{"test":"printing/page-orientation-propagated.html","attempt":2,"result":"FAIL","seconds":1.99,"failure":"FAIL: image diff"}
+{"test":"printing/page-orientation-propagated.html","attempt":3,"result":"FAIL","seconds":1.63,"failure":"FAIL: image diff"}
+{"test":"printing/page-orientation-propagated.html","attempt":4,"result":"FAIL","seconds":1.89,"failure":"FAIL: image diff"}
+{"test":"printing/page-orientation.html","attempt":1,"result":"FAIL","seconds":0.78,"failure":"FAIL: image diff"}
+{"test":"printing/page-orientation.html","attempt":2,"result":"FAIL","seconds":1.32,"failure":"FAIL: image diff"}
+{"test":"printing/page-orientation.html","attempt":3,"result":"FAIL","seconds":1.58,"failure":"FAIL: image diff"}
+{"test":"printing/page-orientation.html","attempt":4,"result":"FAIL","seconds":1.52,"failure":"FAIL: image diff"}
+{"test":"printing/single-line-must-not-be-split-into-two-pages.html","attempt":1,"result":"FAIL","seconds":1.17,"failure":"FAIL: image diff"}
+{"test":"printing/single-line-must-not-be-split-into-two-pages.html","attempt":2,"result":"FAIL","seconds":3.27,"failure":"FAIL: image diff"}
+{"test":"printing/single-line-must-not-be-split-into-two-pages.html","attempt":3,"result":"FAIL","seconds":3.32,"failure":"FAIL: image diff"}
+{"test":"printing/single-line-must-not-be-split-into-two-pages.html","attempt":4,"result":"FAIL","seconds":3.82,"failure":"FAIL: image diff"}
+{"test":"printing/thead-under-multicol.html","attempt":1,"result":"FAIL","seconds":0.59,"failure":"FAIL: image diff"}
+{"test":"printing/thead-under-multicol.html","attempt":2,"result":"FAIL","seconds":2.02,"failure":"FAIL: image diff"}
+{"test":"printing/thead-under-multicol.html","attempt":3,"result":"FAIL","seconds":2.11,"failure":"FAIL: image diff"}
+{"test":"printing/thead-under-multicol.html","attempt":4,"result":"FAIL","seconds":2.27,"failure":"FAIL: image diff"}
+{"test":"printing/width-overflow.html","attempt":1,"result":"FAIL","seconds":0.62,"failure":"FAIL: image diff"}
+{"test":"printing/width-overflow.html","attempt":2,"result":"FAIL","seconds":1.43,"failure":"FAIL: image diff"}
+{"test":"printing/width-overflow.html","attempt":3,"result":"FAIL","seconds":1.49,"failure":"FAIL: image diff"}
+{"test":"printing/width-overflow.html","attempt":4,"result":"FAIL","seconds":1.68,"failure":"FAIL: image diff"}

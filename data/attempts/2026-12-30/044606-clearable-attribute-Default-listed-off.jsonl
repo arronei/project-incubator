@@ -1,0 +1,9 @@
+{"time":"2026-12-30T04:46:06Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"clearable-attribute-Default-listed-off","patch_version":"0253795a82d7e9a0","proposal":"clearable-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/forms/file/file-appearance-bidi-filenames.html","attempt":1,"result":"FAIL","seconds":2.43,"failure":"FAIL: image diff"}
+{"test":"fast/forms/file/file-appearance-bidi-filenames.html","attempt":2,"result":"FAIL","seconds":2.66,"failure":"FAIL: image diff"}
+{"test":"fast/forms/file/file-appearance-bidi-filenames.html","attempt":3,"result":"FAIL","seconds":2.64,"failure":"FAIL: image diff"}
+{"test":"fast/forms/file/file-appearance-bidi-filenames.html","attempt":4,"result":"FAIL","seconds":3.11,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":1,"result":"FAIL","seconds":2.33,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":2,"result":"FAIL","seconds":2.36,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":3,"result":"FAIL","seconds":2.5,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":4,"result":"FAIL","seconds":2.63,"failure":"FAIL: image diff"}
