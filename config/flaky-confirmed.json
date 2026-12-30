@@ -233,6 +233,33 @@
       "confirmed": "2026-12-30T18:15:39Z",
       "expires": "2027-01-13T18:15:39Z",
       "reason": "Fails now and then with or without this patch: 88 of 100 runs with the feature on, 87 of 100 with it off, 61 of 100 in plain Chromium. Checked December 30, 2026."
+    },
+    {
+      "test": "fast/events/middleClickAutoscroll-latching.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "link-delegation",
+      "patch_version": "4f939311df16b629",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "TIMEOUT: test timed out",
+        "FAIL: harness_status.status = # , harness_status.message = Uncaught Error: assert_not_equals: got disallowed value #"
+      ],
+      "on": {
+        "failed": 112,
+        "runs": 300
+      },
+      "off": {
+        "failed": 118,
+        "runs": 300
+      },
+      "plain": {
+        "failed": 125,
+        "runs": 300
+      },
+      "confirmed": "2026-12-30T19:56:59Z",
+      "expires": "2027-01-13T19:56:59Z",
+      "reason": "Fails now and then with or without this patch: 112 of 300 runs with the feature on, 118 of 300 with it off, 125 of 300 in plain Chromium. Checked December 30, 2026. One test at a time: 24 of 25 failed with the feature on, 24 of 25 with it off."
     }
   ]
 }
