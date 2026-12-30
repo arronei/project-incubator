@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-30T15:28:25Z",
+  "updated": "2026-12-30T16:21:37Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
     "state": "ok",
@@ -81845,6 +81845,11 @@
           "ok": true,
           "detail": "All 79 tests ran as expected.",
           "minutes": null
+        },
+        "performance": {
+          "ok": true,
+          "detail": "blink_perf.dom 0% overall (slowest story select_open_picker_html_1 1.7%). Medians of 3 rounds on a shared PC; fails above 10%.",
+          "minutes": 44.1
         }
       },
       "verified": "2026-12-30T07:30:41.4357216Z",
