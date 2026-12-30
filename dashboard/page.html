@@ -189,8 +189,10 @@
         : el("div", "eta", wide ? "Expected to finish between about" : "Expected to finish about", el("b", "", wide ? `${five(e.eta_from)} and ${five(e.eta)}` : five(e.eta)), el("span", "soft", e.eta_note || "")));
     };
     // The step that runs now first, then the whole list of steps it belongs to.
+    // One expected time is enough: the running step's, if it has one.
     if (c.part) { meter(c.part, ""); finish(c.part); }
-    meter(c.progress, c.part ? " thin" : ""); finish(c);
+    meter(c.progress, c.part ? " thin" : "");
+    if (!c.part?.eta) finish(c);
     const mark = { done: "✓", now: "●", failed: "✗", stopped: "–", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad", stopped: "is-warn" };
     out.push(...list("Steps", "steps", (c.steps || []).map(s => el("li", s.state,
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
