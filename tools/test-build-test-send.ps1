@@ -31,6 +31,7 @@ Tool vpython3 @'
 import json, os, sys
 a = sys.argv[2:]; opt = {x.split('=')[0]: x.split('=', 1)[1] for x in a if '=' in x}
 out = opt['--results-directory'] + '/layout-test-results'; os.makedirs(out, exist_ok=True)
+open('../flags.txt', 'a').write(' '.join(a) + '\n')
 paths = [x for i, x in enumerate(a) if not x.startswith('-') and a[i - 1] != '-t']
 if '--test-list' in opt: paths += open(opt['--test-list']).read().split()
 tests, runs = {}, []
@@ -101,8 +102,11 @@ try {
   if ($script:bad) { $out }
 
   @{ flag = 'Featuretwo'; regression_tests = @('wpt_internal/one') } | ConvertTo-Json | Set-Content "$w/two/patch/patch.json"
+  # The next version brings a switch of its own.
+  @{ flag = 'Featuretwo'; regression_tests = @('wpt_internal/one'); driver_flags = @('--enable-blink-features=Featuretwo,Extra') } | ConvertTo-Json | Set-Content "$w/two/patch/patch.json"
   Next two broken
-  $env:INCUBATOR_TEST_TARGETS = $null; Run '-NextBuild', '-DryRun', '-Memory'
+  $env:INCUBATOR_TEST_TARGETS = $null; Remove-Item "$d/flags.txt"; Run '-NextBuild', '-DryRun', '-Memory'
+  Check 'the next version is tested with its own switches' "$(@(Get-Content "$d/flags.txt" | Where-Object { $_ -match 'enable-blink-features=Featuretwo,Extra(\s|$)' }).Count -gt 0) $(@(Get-Content "$d/flags.txt" | Where-Object { $_ -match '--enable-blink-features=Featuretwo(\s|$)' }).Count)" 'True 0'
   $record = Get-Content (Get-ChildItem "$d/runs/*/record.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
   Check 'dry run sends nothing' "$rc $((Sent).Count)" '0 2'
   Check 'next-build and the tree are recorded' "$($record.patches.from -join ' ') $($record.tree -eq (git -C $c rev-parse HEAD))" 'origin/next-build origin/next-build True'
@@ -119,6 +123,8 @@ try {
   Check 'the tests are main''s' ($two.tested -eq $main) $true
   if ($script:bad) { $out }
 
+  Remove-Item "$d/builds.txt"; Run '-MemoryOnly'
+  Check 'memory alone' "$rc $((Last one).gates.PSObject.Properties.Name) $((Last one).gates.memory.ok) $(@(Get-Content "$d/builds.txt") -join ', ')" '0 memory True -C out/Asan blink_web_tests_support_data'
   # An unsteady test: it counts, until it's repeated beside plain Chromium.
   @{ flag = 'Featureone'; regression_tests = @('shaky') } | ConvertTo-Json | Set-Content "$w/one/patch/patch.json"; git -C $w commit -qam shaky; git -C $w push -q origin HEAD:main 2>$null
   function Shaky { $g = (Last one).gates.regressions; "$rc $($g.ok) $(($g.items | Where-Object test -eq 'shaky/shaky.html').status)" }
