@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T18:23:51Z",
+  "updated": "2026-12-30T18:41:10Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -9445,9 +9445,9 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "455 tests ran as expected, 1 didn't: Unsteady: external/wpt/css/cssom-view/cssom-geometryutils-cross-origin-path.https.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "All 456 tests ran as expected (454 passed, 2 didn't).",
+          "minutes": 3.5
         }
       },
       "verified": "2026-12-30T07:16:21.4907471Z",
@@ -71377,9 +71377,9 @@
           "total": 107
         },
         "regressions": {
-          "ok": false,
-          "detail": "269 tests ran as expected, 23 didn't: 22 of them also fail without the feature. Unsteady: fast/borders/table-borders.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "270 tests ran as expected (265 passed, 5 didn't), 22 didn't: 22 of them also fail without the feature.",
+          "minutes": 2.7
         },
         "review": {
           "ok": true,
