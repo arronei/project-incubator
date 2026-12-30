@@ -1,0 +1,3 @@
+{"time":"2026-12-30T20:47:53Z","platform":"windows","at_once":22,"first_try_passes":0,"build":"Default","feature":"off","label":"tooltip-template-Default-repeat-off","patch_version":"fbaed70aac15faea","proposal":"tooltip-template","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/css/getComputedStyle/computed-style-listing.html","runs":25,"failed":0,"seconds":3.23,"failures":[],"times":{}}
+{"test":"fast/css/getComputedStyle/computed-style-without-renderer-listing.html","runs":25,"failed":0,"seconds":3.14,"failures":[],"times":{}}

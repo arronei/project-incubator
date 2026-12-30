@@ -1,0 +1,2 @@
+{"time":"2026-12-30T21:10:46Z","platform":"windows","at_once":4,"first_try_passes":0,"build":"Asan","feature":"off","label":"image-placeholder-attribute-Asan-repeat-off","patch_version":"9e3eec6074632fe2","proposal":"image-placeholder-attribute","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/invisible-image.html","runs":25,"failed":24,"seconds":2.71,"failures":["FAIL: asserts failed"],"times":{"FAIL: asserts failed":24}}
