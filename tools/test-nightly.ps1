@@ -134,16 +134,30 @@ try {
   # The unsteady tests after a run that finished, with stand-ins for the download and the repeats.
   Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }'
   Text "$inc/tools/get-plain-shell.py" "import os, sys`nprint(*sys.argv[1:], file=open('$d/plain.txt', 'a')); sys.exit('--asan' in sys.argv and os.path.exists('$d/no-asan'))`n"
-  Text "$inc/daily/repeat-flaky.ps1" "param(`$Chromium, `$Base, [datetime]`$Until, `$PlainTarget, `$PlainAsanTarget) `"`$(`$Until.ToString('s')) `$PlainTarget `$PlainAsanTarget`" | Set-Content '$d/repeat.txt'; if (Test-Path '$d/no-repeat') { throw 'x' }`n"
+  Text "$inc/daily/repeat-flaky.ps1" "param(`$Chromium, `$Base, [datetime]`$Until, `$PlainTarget, `$PlainAsanTarget) `"`$(`$Until.ToString('s')) `$PlainTarget `$PlainAsanTarget`" | Set-Content '$d/repeat.txt'; `$env:TEMP + ' ' + `$env:VPYTHON_VIRTUALENV_ROOT | Set-Content '$d/repeat-env.txt'; if (Test-Path '$d/hang') { Set-Content `"`$Chromium/third_party/blink/web_tests/VirtualTestSuites`" ours; sleep 987 }; if (Test-Path '$d/no-repeat') { throw 'x' }`n"
   git -C $inc add -A; git -C $inc commit -q -m stand-ins; git -C $inc push -q; Night 1 '18:30'
   Check 'repeats: not without a run' "$said $(Test-Path "$d/repeat.txt")" "Tonight's run: finished. False"
-  foreach ($case in @('', 'The repeats ended.', 'Plain PlainAsan'), @('no-asan', 'The repeats ended.', 'Plain '), @('no-repeat', 'The repeats stopped with an error.', 'Plain PlainAsan')) {
+  foreach ($case in @('', 'The repeats ended.', 'Plain PlainAsan'), @('no-asan', 'The repeats ended.', 'Plain '), @('no-repeat', 'The repeats stopped with an error', 'Plain PlainAsan')) {
     if ($case[0]) { Set-Content "$d/$($case[0])" 1 }
     Remove-Item "$d/.tmp/nightly.json"; Night 1
-    Check "repeats: $($case[0] ? $case[0] : 'both plain builds')" "$said|$((Get-Content "$d/repeat.txt") -join '')|$((Read-Night).outcome)" "$($case[1])|$($day.AddDays(2).ToString('yyyy-MM-dd'))T08:00:00 $($case[2])|finished"
+    Check "repeats: $($case[0] ? $case[0] : 'both plain builds')" "$($said -replace ': see .*')|$((Get-Content "$d/repeat.txt") -join '')|$((Read-Night).outcome)" "$($case[1])|$($day.AddDays(2).ToString('yyyy-MM-dd'))T08:00:00 $($case[2])|finished"
     if ($case[0]) { Remove-Item "$d/$($case[0])" }
   }
   Check 'repeats: fetched only when needed' "$(@(Get-Content "$d/plain.txt" | Where-Object { $_ -match "--base $base --keep --name Plain(Asan --asan)?`$" }).Count)" 6
+  Check 'repeats: the same folders for temporary files as the run' (Get-Content "$d/repeat-env.txt") "$d/.tmp $d/.vpython-root"
+  # A hung test run, and a run that went on the next day.
+  Set-Content "$d/hang" 1; Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "repeat_until": "18:30:20", "repeat_grace_minutes": 0 }'
+  Remove-Item "$d/.tmp/nightly.json"; Night 1 '18:30'; Remove-Item "$d/hang"
+  Check 'repeats: stopped when they hang, with what they started' "$said|$(@(Get-Process sleep -ErrorAction Ignore | Where-Object CommandLine -match 987).Count)|$(git -C $c status --porcelain -- third_party)|$((Read-Night).outcome)" 'The repeats were still going at 18:30, so they were stopped.|0||finished'
+  Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }'; Remove-Item "$d/repeat.txt"
+  foreach ($time in '07:00', '11:00') {
+    Text "$d/.tmp/nightly.json" "{ `"night`": `"$($day.AddDays(1).ToString('yyyy-MM-dd'))`", `"started`": `"$($day.AddDays(1).AddHours(18).ToUniversalTime().ToString('o'))`", `"daily`": true, `"starts`": 1, `"failures`": 0, `"outcome`": `"running`" }"
+    Night 2 $time
+    Check "repeats: a run that went on until $time the next day" "$said|$(if (Test-Path "$d/repeat.txt") { Get-Content "$d/repeat.txt"; Remove-Item "$d/repeat.txt" })" $(
+      if ($time -eq '07:00') { "The repeats ended.|$($day.AddDays(2).ToString('yyyy-MM-dd'))T08:00:00 Plain PlainAsan" } else { "No time left to repeat the unsteady tests: that ends at $($day.AddDays(2).ToString('yyyy-MM-dd')) 08:00.|" })
+  }
+  Text "$inc/config/flaky-confirmed.json" "{ `"entries`": [] }`n"; git -C $inc add config; git -C $inc commit -q -m 'Flaky tests: results of the repeat runs'; Remove-Item "$d/.tmp/nightly.json"; Night 1
+  Check "repeats: their results that couldn't be pushed don't hold up the next run" "$((Read-Night).outcome) $(git -C $inc rev-list --count '@{u}..HEAD')" 'finished 0'
   Remove-Item "$inc/daily/nightly.local.json"
 
   Push-Patch two (Code two v2) next-build

@@ -117,7 +117,8 @@ build or test is going, goes on with a run that was cut off, and gives a failed 
 - `run-full3.ps1 -Nightly` does the work. Once a week it takes a new Chromium and runs every check. Other nights (`-Daily`) stay on that
   Chromium: every check for a patch that hasn't had all of them there, its own tests for the others, and nothing if nothing changed.
 - With `"repeat_unsteady": true` in its settings, a run that finished is followed by `repeat-flaky.ps1` for every unsteady test, compared with
-  Google's builds of plain Chromium (`tools/get-plain-shell.py`), until 8 AM at most. What isn't settled by then waits for the next night.
+  Google's builds of plain Chromium (`tools/get-plain-shell.py`), until 8 AM after the run's night at most. What isn't settled by then waits for the next night,
+  and a repeat run that hangs is stopped an hour later.
 - It takes a patch from `next-build` by itself when that branch has a later version than main (`Select-Version` in `daily/run-state.ps1`),
   so push only reviewed patches there. `next-build.txt` and `skip-tests.txt` are only for runs started by hand.
 - A patch that doesn't apply or compile is left out, or main's version is built when the broken one came from `next-build`. The others go on. That version
