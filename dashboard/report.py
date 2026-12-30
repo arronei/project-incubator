@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.9"
+VERSION = "2026-12-30.10"
 
 WINDOWS = os.name == "nt"
 
@@ -197,6 +197,9 @@ class Process(ctypes.Structure):
                 ("flags", ctypes.c_uint32), ("name", ctypes.c_wchar * 260)]
 
 
+PARENTS = {}   # on Windows, from the last look: {process id: (the one that started it, name)}
+
+
 def windows_programs():
     """The build and test programs that run on this Windows computer, as {process id: (name, when it started, seconds of processor time)}."""
     k = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -210,7 +213,9 @@ def windows_programs():
         raise OSError("no list of processes")
     entry = Process(size=ctypes.sizeof(Process))
     more = k.Process32FirstW(snapshot, ctypes.byref(entry))
+    PARENTS.clear()
     while more:
+        PARENTS[entry.pid] = (entry.parent, entry.name)
         line = windows_ask(k, entry.pid, True) if INTERPRETERS.match(entry.name) else ""
         if name := known([entry.name] + words(line)[1:]):
             found[entry.pid] = (name, *windows_ask(k, entry.pid, False))
@@ -268,6 +273,70 @@ def programs():
     return found
 
 
+def family(pid):
+    """A program and the ones that started it, from the inside out, as [(process id, command line in words, when it started)]."""
+    out, k = [], ctypes.WinDLL("kernel32") if WINDOWS else None
+    if not WINDOWS:
+        with open("/proc/stat") as f:
+            boot = int(re.search(r"^btime (\d+)", f.read(), re.M)[1])
+    while pid > 1 and len(out) < 15:
+        try:
+            if WINDOWS:
+                parent, name = PARENTS[pid]
+                argv, start = [name] + words(windows_ask(k, pid, True))[1:], windows_ask(k, pid, False)[0]
+                if out and start > out[-1][2]:
+                    break   # the one that started it is gone, and another program has its number now
+            else:
+                with open(f"/proc/{pid}/cmdline", "rb") as f:
+                    argv = f.read(200_000).decode("utf-8", "replace").strip("\0").split("\0")
+                with open(f"/proc/{pid}/stat") as f:
+                    x = f.read().rsplit(")", 1)[1].split()
+                parent, start = int(x[1]), boot + int(x[19]) / os.sysconf("SC_CLK_TCK")
+        except (OSError, KeyError, IndexError, ValueError):
+            break
+        out.append((pid, argv, start))
+        pid = parent
+    return out
+
+
+# What to call work that no log names, by the program that does it. The first one that is found counts.
+CALLED = [(r"repeat-flaky", "Repeating unsteady tests"), (r"run_benchmark", "Speed check"), (r"mach$", "Firefox build or test"),
+          (r"get-plain", "Getting Google's Chromium"), (r"gclient", "Getting Chromium's code"), (r"stack-tree", "Putting patches together"),
+          (r"run_web_tests", "Web tests"), (r"run-tests", "Proposal tests"), (r"siso|ninja|clang|lld|rustc", "Building"),
+          (r"unittests", "Unit tests"), (r"content_shell|headless_shell", "A test browser")]
+
+
+def describe(lines):
+    """What a program does, from its own command line and those of the ones that started it, inside out."""
+    names = [(known(argv) or "", argv) for _, argv, _ in lines]
+    for pattern, what in CALLED:
+        if found := [argv for name, argv in names if re.search(pattern, name)]:
+            found = max(found, key=lambda argv: bool(re.search(r"^(-C|-t|--target)", "\n".join(argv), re.M)))   # the one that says where
+            break
+    else:
+        return next((name for name, _ in names if name), "A build or test")
+    text = " ".join(found)
+    if m := re.search(r"(?:^|\s)(?:-C|-t|--target)[ =]?(?:\S*[\\/])?([\w.-]+)", text):
+        what += f" in out/{m[1]}" if what == "Building" else f", {m[1]} build"
+    if what.startswith("Web tests"):
+        tests = [x for x in found[1:] if re.match(r"(\./)?(third_party|external|wpt_internal|virtual|fast|http|css\d*|editing|accessibility|animations|webexposed|shadow-dom|inspector-protocol)[\\/]", x)
+                 and not x.endswith("run_web_tests.py")]
+        if tests:
+            what += ": " + ("/".join(re.split(r"[\\/]", tests[0].rstrip("\\/"))[-2:]) if len(tests) == 1 else f"{len(tests)} tests or folders")
+    elif what.startswith("Speed check") and (m := re.search(r"\b(blink_perf[\w.]*|speedometer\S*|jetstream\S*)", text)):
+        what += f": {m[1]}"
+    return what
+
+
+def started_by(lines):
+    """The script that started a program, if it's not one of the usual ones."""
+    for _, argv, _ in lines:
+        if INTERPRETERS.match(re.split(r"[\\/]", argv[0])[-1]) and not known(argv):
+            if script := next((x for x in argv[1:6] if re.search(r"\.(sh|ps1|py|mjs|js|bat)$", x.strip("\"'"), re.I)), None):
+                return re.split(r"[\\/]", script.strip("\"'"))[-1]
+    return ""
+
+
 class Programs:
     """Which build and test programs run now. now is None when that can't be told."""
 
@@ -300,6 +369,28 @@ class Programs:
 
     def fits(self, name, start, kind, by, since, others):
         return bool((others if name.startswith("other: ") else re.search(kind, name)) and (by is None or start <= by + 300) and (since is None or start >= since - 5))
+
+    def line_up(self, pid):
+        return family(pid)
+
+    def unlogged(self, ended):
+        """The work that runs while no log shows any: [{what, since, by}], the newest first. A program from before the last
+        job's end belongs to that job, and gets two minutes to end too."""
+        jobs, now = {}, time.time()
+        for pid, (name, start, _) in (self.now or {}).items():
+            if name.startswith("other: ") or not self.counts(name, start) or ended and now - ended < 120 and start <= ended:
+                continue
+            try:
+                lines = self.line_up(pid)
+            except (OSError, AttributeError, ValueError, TypeError, ctypes.ArgumentError):
+                lines = []
+            lines = lines or [(pid, [name], start)]
+            top = max(i for i, x in enumerate(lines) if i == 0 or known(x[1]))   # the outermost one that is a build or test
+            job = jobs.setdefault(lines[top][0], {"since": lines[top][2], "what": "", "by": started_by(lines[top + 1:]), "depth": -1})
+            if len(lines) > job["depth"] and (what := describe(lines)):
+                job.update(what=what, depth=len(lines))
+        found = {(j["what"], j["by"]): j for j in sorted(jobs.values(), key=lambda j: -j["since"])}   # the oldest of the same ones
+        return [{k: j[k] for k in ("what", "since", "by")} for j in found.values()][:3]
 
     def last_seen(self, kind="", by=None):
         return max((at for name, start, at in self.last.values() if self.fits(name, start, kind, by, None, False)), default=0)
@@ -1468,7 +1559,7 @@ class Jobs:
     # file name pattern -> what the job is. The part in brackets is the proposal or the build's number.
     KINDS = [(r"one-off-(.+)\.log$", "Building and testing {}"), (r"shell-build(\d+)\.log$", "Building (build {})"),
              (r"build-baseline\.log$", "Building plain Chromium"), (r"([^/]+)-direct\.log$", "Compiling the changed files of {}"),
-             (r"batch\.txt$", "Running a batch of tests"), (r"pt/(.+)\.txt$", "Testing {}"), (r"wt/(.+)/log\.txt$", "Running Chromium's tests ({})")]
+             (r"batch\.txt$", "Running a batch of tests"), (r"(?:^|/)pt/(.+)\.txt$", "Testing {}"), (r"(?:^|/)wt/(.+)/log\.txt$", "Running Chromium's tests ({})")]
     END = re.compile(r"^(?:\S+ )?(RESULT \{.*|(?:SHELL BUILD )?EXIT \d+.*|ALL DONE.*|== BATCH DONE.*|\d+/\d+ subtests passed in.*|"
                      r"All \d+ tests ran as expected.*|(?:The|\d+) tests? ran as expected.*)$", re.M)
 
@@ -1726,6 +1817,17 @@ def card(source, chain, live, tools):
     return r
 
 
+def beside(r, tools):
+    """Work that none of the logs show."""
+    busy = bool(r["alive"]) and tools.busy()
+    if r["state"] == "working":
+        if busy:   # some steps write nothing to their log for a long time
+            r["active"] = time.time()
+        return
+    r["unlogged"] = tools.unlogged(r.get("ended")) if busy else []
+    r["busy"] = bool(r["unlogged"])
+
+
 def unproven(r):
     """A script's step has no programs of its own to look for. It's over when its script's note, written later, says that
     nothing runs, or after an hour without any proof, unless it only waits."""
@@ -1765,18 +1867,13 @@ def main():
     def build():
         r = card(source, chain, live, tools)
         r.update(name=cfg["name"], version=VERSION, sent=time.time(), cpu=cpu.percent())
-        busy = bool(r["alive"]) and tools.busy()
-        if r["state"] == "working":
-            if busy:   # some steps write nothing to their log for a long time
-                r["active"] = time.time()
-        else:
-            r["busy"] = busy   # work that none of the logs show
         try:
             r["disk_free"] = shutil.disk_usage(cfg.get("disk", "/")).free
         except OSError:
             pass
         r["hand"] = note_file(cfg.get("note"))
         unproven(r)
+        beside(r, tools)
         if cost:
             try:
                 r["cost"] = cost.report()

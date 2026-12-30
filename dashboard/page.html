@@ -169,7 +169,11 @@
   function work(c) {
     const out = [], byHand = c.state !== "working" && noted(c);
     if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
-    else if (c.busy) out.push(el("p", "headline", "A build or test is running that writes no log here"));
+    else if (c.busy) {
+      if (!c.unlogged?.length) out.push(el("p", "headline", "A build or test is running that writes no log here"));
+      for (const x of c.unlogged || [])
+        out.push(el("p", "headline", x.what), el("p", "soft", `Started ${at(x.since)}, ${span(now - x.since)} ago${x.by ? `, by ${x.by}` : ""}. It isn't in the logs, so there are no steps or times.`));
+    }
     const hands = byHand || c.busy;   // then "Nothing running" would only be about the logs
     if (!hands || c.headline !== "Nothing running") out.push(el("p", hands ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
@@ -237,7 +241,7 @@
     const todo = steps.slice(steps.lastIndexOf(last) + 1).filter(s => s.state === "todo");   // one before the last that ran was left out
     const names = some => some.map(s => s.label).join("; ");
     const say = c.state === "failed" ? `Its last work failed: ${c.headline}.`
-      : c.busy ? "A build or test without a log was still running."
+      : c.busy ? `Still running then, without a log: ${(c.unlogged || []).map(x => x.what).join(", ") || "a build or test"}.`
       : !working && noted(c) ? `A note said that this was going on: ${c.hand.now}.`
       : !working && /stopped|error|cut off|without an end|finish line|time was up/i.test(c.note || "") ? c.note
       : !working ? "Its work was done."

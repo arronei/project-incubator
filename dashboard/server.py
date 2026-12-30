@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.join(HERE, "latest.json")
+HISTORY = os.path.join(HERE, "history.jsonl")   # private, like the page: only on this computer
 # This computer, and the address ranges that Tailscale gives to every private network.
 ALLOWED = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "::1/128", "100.64.0.0/10", "fd7a:115c:a1e0::/48")]
 FILES = {"/": ("page.html", "text/html; charset=utf-8"), "/logo.svg": ("logo.svg", "image/svg+xml")}
@@ -40,6 +41,23 @@ def save():
     with open(STORE + ".new", "w") as f:
         json.dump(latest, f)
     os.replace(STORE + ".new", STORE)
+
+
+def remember(name, r, old):
+    """Add a line to the history when what a card says changes, so a wrong one can be looked into later."""
+    says = lambda x: [x.get("state"), x.get("headline"), (x.get("part") or {}).get("label"), [y.get("what") for y in x.get("unlogged") or []], x.get("busy"), "off" in x and x.get("off") or None,
+                      [y.get("label") for y in x.get("steps") or [] if y.get("state") == "now"]]
+    if says(r) == says(old):
+        return
+    keep = ("state", "headline", "note", "since", "ended", "active", "alive", "busy", "unlogged", "trouble", "version", "off")
+    line = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "name": name, **{k: r[k] for k in keep if r.get(k) is not None}, "now": says(r)[-1]}
+    try:
+        if os.path.exists(HISTORY) and os.path.getsize(HISTORY) > 5_000_000:
+            os.replace(HISTORY, HISTORY + ".old")
+        with open(HISTORY, "a") as f:
+            f.write(json.dumps(line) + "\n")
+    except OSError:
+        pass
 
 
 def estimate(r, old, now):
@@ -123,6 +141,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(400, b"Unknown computer\n", "text/plain")
         with lock:
             now = time.time()
+            before = dict(latest.get(name, {}))
             if r.get("bye"):
                 latest.setdefault(name, {"name": name})["off"] = now
             else:
@@ -132,6 +151,10 @@ class Handler(BaseHTTPRequestHandler):
                 except (AttributeError, KeyError, TypeError):   # a report without the usual numbers still shows, without a time
                     pass
                 latest[name] = r
+            try:
+                remember(name, latest[name], before)
+            except (AttributeError, KeyError, TypeError):
+                pass
             save()
         self.answer(200, b"ok\n", "text/plain")
 

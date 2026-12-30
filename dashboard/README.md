@@ -123,6 +123,12 @@ Without either for 5 minutes, or after a restart, the job is over. A script's st
 and is over after an hour. A stuck program or test browser that uses no processor time doesn't count as busy. After a line about a
 step's end in the steps' `log`, what the job's own log says no longer counts.
 
+Work that runs while no log shows any gets a name from its command line and from the script that started it (`CALLED` and `describe` in
+`report.py`), such as "Web tests, Asan build: ...", with its start. It has no steps or times, so log every step, also a short check by hand.
+Programs from before the last job's end get two minutes to end too, so nothing shows for them between two jobs.
+
+The server adds a line to `history.jsonl`, beside `latest.json`, whenever what a card says changes. Look there when a card was wrong for a moment.
+
 A build's own speed says nothing in its first tenth. Until then, a full build shows a time from how long earlier ones took, and any other
 build shows none.
 

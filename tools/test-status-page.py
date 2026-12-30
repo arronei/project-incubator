@@ -356,12 +356,55 @@ def full_card(at, files, names=(), hand=None, up="06:00:00", cores=0):
             r = R.card(R.Sources(sources, {}, tools), R.Chain(steps), None, tools)
             r["hand"] = hand or {}
             R.unproven(r)
-            if r["state"] != "working":
-                r["busy"] = bool(r["alive"]) and tools.busy()
+            R.beside(r, tools)
             return r
     finally:
         R.started_up = lambda: 0
 
+
+# Work that no log shows gets a name.
+line = lambda *argvs: [(9 - i, a.split(" "), 100.0 - i) for i, a in enumerate(argvs)]
+for argvs, want in {
+    ("content_shell --run-web-tests", "python3 third_party/blink/tools/run_web_tests.py -t Asan wpt_internal/tooltip-pseudo/displayed-not-exposed.html", "bash /x/memory-both.sh"):
+        ("Web tests, Asan build: tooltip-pseudo/displayed-not-exposed.html", "memory-both.sh"),
+    ("run_web_tests.py --target=Default external/wpt/a external/wpt/b --child-processes=4", "bash -c 'x'"): ("Web tests, Default build: 2 tests or folders", ""),
+    ("clang++ -c a.cc", "siso ninja -C out/Asan content_shell", "python3 /d/autoninja.py -C out/Asan content_shell", "bash"): ("Building in out/Asan", ""),
+    (r"siso.exe ninja -C D:\\c\\src\\out\\Default chrome", r"pwsh.exe -File D:\\x\\some.ps1"): ("Building in out/Default", "some.ps1"),
+    ("python3 tools/perf/run_benchmark run blink_perf.dom --browser=exact",): ("Speed check: blink_perf.dom", ""),
+    ("content_shell a.html", "bash"): ("A test browser", ""),
+    ("python3 ./mach build",): ("Firefox build or test", ""),
+}.items():
+    lines = line(*argvs)
+    top = max(i for i, x in enumerate(lines) if i == 0 or R.known(x[1]))
+    check(f"no log: {argvs[0][:40]}", (R.describe(lines), R.started_by(lines[top + 1:])), want)
+
+done = {"steps.log": (f"STEP one START 2026-03-10T17:00:00Z\nSTEP one END rc=0 2026-03-10T17:59:30Z\n", D + "10:59:30"), "steps-plan.txt": ("one = First thing\n", D + "09:00:00")}
+r = full_card(D + "11:00:00", done, {"run_web_tests.py": "10:20:00", "siso": "10:59:00"}, cores=3)
+check("no log: a job's own programs that still end aren't other work", (r["state"], r["busy"]), ("idle", False))
+r = full_card(D + "11:02:00", done, {"run_web_tests.py": "11:01:00"}, cores=3)
+check("no log: what starts after a job does show, by name", (r["busy"], r["unlogged"]), (True, [{"what": "Web tests", "since": R.when(D + "11:01:00"), "by": ""}]))
+check("no log: and is busy when it goes on", full_card(D + "11:20:00", done, {"run_web_tests.py": "10:20:00"}, cores=3)["busy"], True)
+if not R.WINDOWS:   # a real program, found through its parents
+    import signal, subprocess
+    with tempfile.TemporaryDirectory() as folder:
+        for name, text in (("some-round.sh", f"cd {folder}\npython3 run_web_tests.py -t Asan external/wpt/dom\ntrue\n"), ("run_web_tests.py", "import time; time.sleep(30)\n")):
+            with open(os.path.join(folder, name), "w") as f:
+                f.write(text)
+        p = subprocess.Popen(["bash", os.path.join(folder, "some-round.sh")], start_new_session=True)
+        try:
+            tools, clock = R.Programs(), R.time.time
+            R.time.time = time.time
+            for _ in range(50):
+                tools.look()
+                mine = [x for x in tools.unlogged(None) if x["by"] == "some-round.sh"]
+                if mine:
+                    break
+                R.time.sleep(0.1)
+            check("no log: a real program", [(x["what"], abs(x["since"] - time.time()) < 10) for x in mine], [("Web tests, Asan build: wpt/dom", True)])
+        finally:
+            R.time.time = clock
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
 
 AT = D + "11:00:00"
 before = {"full-20260309-180003.log": ("=== full build 2026-03-09T18:00:04\n=== done 2026-03-09T18:03:05\n", "2026-03-09T18:03:05")}
@@ -569,6 +612,16 @@ check("server: its speed beats a time from earlier runs", (r["part"]["eta"], r["
 r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "part": {"eta": 5000, "guess": True}}
 space["estimate"](r, old, 1800)
 check("server: a step with a time and no count", r["part"]["eta"], 5000)
+
+with tempfile.TemporaryDirectory() as folder:   # the history: a line only when what a card says changes
+    space = {"os": os, "json": json, "time": time, "HISTORY": os.path.join(folder, "history.jsonl")}
+    exec(code[code.index("def remember"):code.index("def estimate")], space)
+    first, second = {"state": "idle", "headline": "Nothing running", "active": 1}, {"state": "idle", "headline": "Nothing running", "busy": True, "unlogged": [{"what": "Web tests"}]}
+    for r, old in ((first, {}), ({**first, "active": 2}, first), (second, first), ({**second, "off": 5}, second)):
+        space["remember"]("A", r, old)
+    with open(space["HISTORY"]) as f:
+        lines = [json.loads(x) for x in f]
+    check("history: only changes", [(x["name"], x.get("busy"), x.get("off")) for x in lines], [("A", None, None), ("A", True, None), ("A", True, 5)])
 
 print(f"{count - bad} of {count} checks passed")
 sys.exit(1 if bad else 0)
