@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T17:21:28Z",
+  "updated": "2026-12-30T18:23:51Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -681,8 +681,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "1130 tests ran as expected, 53 didn't: 51 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html, external/wpt/html/dom/render-blocking/tentative/module-stylesheet-link-error-blocks-until-response.html.",
+          "ok": true,
+          "detail": "1130 tests ran as expected, 53 didn't: 51 of them also fail without the feature. 2 are flaky in Chromium with or without the patch.",
           "minutes": null
         }
       },
@@ -81553,8 +81553,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "403 tests ran as expected, 27 didn't: 23 of them also fail without the feature. Unsteady: external/wpt/pointerevents/pointerevent_boundary_events_on_image_map.html.",
+          "ok": true,
+          "detail": "403 tests ran as expected, 27 didn't: 23 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null
         }
       },
@@ -81941,8 +81941,8 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "246 tests ran as expected, 5 didn't: 4 of them also fail without the feature. New failures: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html",
+          "ok": true,
+          "detail": "246 tests ran as expected, 5 didn't: 4 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null
         }
       },
