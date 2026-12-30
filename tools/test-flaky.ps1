@@ -357,6 +357,17 @@ Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default 
 Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
 [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
 
+# What a page shows of a failed listing: the lines that differ, not the start of a long output.
+& {
+  $dir = "$root/excerpt"; Write-Text "$dir/full_results.json" '{ "tests": { "list.html": { "expected": "PASS", "actual": "FAIL", "is_unexpected": true }, "long.html": { "expected": "PASS", "actual": "FAIL", "is_unexpected": true }, "none.html": { "expected": "PASS", "actual": "FAIL", "is_unexpected": true } } }'
+  foreach ($t in 'list', 'long', 'none') { Write-Text "$dir/$t-actual.txt" (@(1..30 | ForEach-Object { "line $_" }) -join "`n") }
+  Write-Text "$dir/list-diff.txt" "--- a`n+++ b`n@@ -1,3 +1,3 @@`n same`n-old`n-`n+new: 1`n"
+  Write-Text "$dir/long-diff.txt" (@('--- a', '+++ b') + @(1..50 | ForEach-Object { "+n$_" }) -join "`n")
+  $log = @{}; foreach ($i in & "$inc/daily/web-test-items.ps1" -Dir $dir -Chromium $src) { $log[$i.test] = $i.log }
+  Check 'excerpt: the lines that differ' (($log.'list.html' -split "`n" | Select-Object -Skip 1) -join '|') '-old|+new: 1'
+  Check 'excerpt: at most 40' "$(($log.'long.html' -split "`n").Count) $($log.'long.html' -match 'and 10 more lines$')" '42 True'
+  Check 'excerpt: no difference file' (($log.'none.html' -split "`n")[0, 1] -join '|') 'Test output:|line 1'
+}
 # A leak that's larger when another test ran before it in the same browser, as in the checks.
 Check 'neighbours' "$(Get-Neighbours @(foreach ($n in 'a/9', 'a/1', 'a/3?x/y', 'a/b/2', 'a/5', 'a/7') { @{ test = $n; status = $(if ($n -eq 'a/7') { 'skipped' } else { 'passed' }) } }) 'a/3?x/y' 1 1) | $(Get-Neighbours @() 'a/1')" 'a/1 a/3?x/y a/5 | a/1'
 Check 'larger leak' (Get-LargerLeak ([ordered]@{ a = 2; b = 1 }) ([ordered]@{ a = 1; b = 3; c = 1 }) | ConvertTo-Json -Compress) '{"a":2,"b":3,"c":1}'
