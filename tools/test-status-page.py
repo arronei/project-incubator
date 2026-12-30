@@ -257,6 +257,9 @@ check("a step that never wrote its end", chain("ab", [("a", "START", 0), ("b", "
 two = [("b", "START", 0), ("m", "START", 0), ("b", END0, 2), ("o", "START", 2)]
 check("two at a time", chain("bmo", two)[2], [("B", "done"), ("M", "now"), ("O", "now")])
 check("two at a time, later", chain("bmxo", [("x", "START", 0)] + [(a, b, c + 1) for a, b, c in two] + [("m", END0, 9)])[2][-3:], [("B", "done"), ("M", "done"), ("O", "now")])
+speed = {f"incubator-perf-toast-blink_perf.dom-{n}-77.log": ("", D + t) for n, t in (("False-1", "10:10:00"), ("True-1", "10:20:00"), ("False-2", "10:28:00"))}
+r = look(D + "10:35:00", {**speed, **{"full-20260309-180003.log": ("=== full build 2026-03-09T18:00:04\n=== done 2026-03-09T18:03:05\n", "2026-03-09T18:03:05")}, "steps.log": ("STEP perf START 2026-03-10T17:00:00Z\nSTEP perf END rc=0 stopped 2026-03-10T17:32:00Z\n", D + "10:32:00"), "steps-plan.txt": ("perf = Speed check: toast\n", D + "09:00:00")})
+check("a speed check that its script stopped is over", (r["state"], r["note"], r["ended"], r.get("since")), ("idle", "Last job: Speed check: toast. It stopped before its end.", R.when(D + "10:32:00"), None))
 build = {"build-full.log": ("== 2026-03-10T17:00:00Z build-full 0123456789, 30 patches\nPATCHES APPLIED: 30 of 30\nBUILD START 2026-03-10T17:01:00Z\n[20000/50000] 30m1.00s S CXX x\n", D + "10:31:00"),
          "steps.log": ("STEP a START 2026-03-10T17:20:00Z\n", D + "10:20:00"), "steps-plan.txt": ("a = A\n", D + "09:00:00")}
 r = look(D + "10:31:10", build)

@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.6"
+VERSION = "2026-12-30.7"
 
 WINDOWS = os.name == "nt"
 
@@ -487,6 +487,11 @@ class Chain:
         now = next((x for x in reversed(begun) if x["state"] == "now"), None)
         left = [x for x in steps if x["state"] == "todo"]
         last = max(x["end"] or x["start"] for x in begun)
+        newest = max(begun, key=lambda x: x["start"])
+        if (not now and r["state"] == "working" and (r.get("job") or not r.get("whole_run")) and not r.get("live") and r.get("progress", {}).get("unit") != "build steps"
+                and newest["start"] - 120 <= (r.get("since") or 0) <= last and (r.get("touched") or r.get("active") or 0) <= last + 60):
+            # The step's own log can't tell that it was stopped, but the script said so.
+            r = {k: v for k, v in r.items() if k not in ("since", "progress", "steps", "eta", "eta_from", "eta_note", "job", "turn")} | {"state": "idle", "note": "", "ended": None}
         if not now and not (left and time.time() - last < 300):   # finished, or it stopped between two steps
             if r["state"] == "idle" and last > (r.get("ended") or 0):
                 end = max(begun, key=lambda x: x["end"] or 0)
@@ -864,7 +869,7 @@ class FullBuild:
                 continue
             at, path, suite = logs[-1]
             count = sum(s == suite for _, _, s in logs)
-            job = {"title": f"Speed check: {name}", "start": start, "published": [], "log": os.path.basename(path)}
+            job = {"title": f"Speed check: {name}", "start": start, "published": [], "log": os.path.basename(path), "touched": at}
             whole = count % 6 == 0
             if self.over(at, 0.25 if whole else 0.75):   # the logs don't say how many suites there are
                 found.append({**job, "end": at, "result": f"Its last suite, {suite}, had all six runs." if whole else "It stopped before its end."})
@@ -900,7 +905,7 @@ class FullBuild:
             out.update(state="idle", headline="Nothing running", ended=job["end"], note=f"Last job: {job['title']}. {job['result']}")
         else:
             out.update(state="working", headline=job["title"], active=active,
-                       **{k: job[k] for k in ("note", "steps", "progress", "eta", "eta_from", "eta_note") if k in job})
+                       **{k: job[k] for k in ("note", "steps", "progress", "eta", "eta_from", "eta_note", "touched") if k in job})
 
     def parse(self, text):
         r = {"start": None, "patches": 0, "commit": "", "dropped": {}, "builds": [], "batches": [], "published": [],
