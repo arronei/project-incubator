@@ -10,7 +10,8 @@
 # -Daily      no new Chromium; every check for a patch that hasn't had them all on this Chromium, its own tests for the rest
 # -Resume     go on with the run in <root>/.tmp/run-state.json: with the tests that are left, or with the build
 # Exit code: 0 finished, 75 GitHub or Chromium's server couldn't be reached and nothing was started, 1 anything else.
-param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild, [switch]$Nightly, [switch]$Daily, [switch]$Resume)
+# -PauseAt    from then on it starts no other batch of tests: it ends with exit code 76, and -Resume does the rest. -GoesOn is when that will be.
+param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild, [switch]$Nightly, [switch]$Daily, [switch]$Resume, [datetime]$PauseAt = [datetime]::MaxValue, [datetime]$GoesOn)
 $ErrorActionPreference = 'Stop'
 $root = $env:INCUBATOR_ROOT ?? 'D:\src'
 $tmp = Join-Path $root '.tmp'; $pub = Join-Path $root 'pub'; $src = Join-Path $root 'chromium/src'
@@ -272,12 +273,20 @@ try {
   }
 } finally { Pop-Location }
 
+if ($run.paused) { $run.idle = $run.idle + ([datetime]::UtcNow - (Get-UtcTime $run.paused)).TotalMinutes; $run.paused = $null; Save-Run }
 Set-Health 'running' "Built on Chromium $short; running each patch's checks" "$($run.count) patches applied together"
 # Each batch gets two tries; the second comes after all the others.
 foreach ($round in 1, 2) {
   for ($b = 0; $b -lt $run.plan.Count; $b++) {
     $part = $run.plan[$b]
     if ($part.done -or $part.tries -ge $round) { continue }
+    if ((Get-Date) -ge $PauseAt) {
+      $left = ($run.plan | Where-Object { -not $_.done } | ForEach-Object { $_.names.Count } | Measure-Object -Sum).Sum
+      $run.paused = [datetime]::UtcNow.ToString('o'); Save-Run
+      Set-Health 'paused' "$left of $($run.count) patches are still to be tested on Chromium $short. It goes on at $($GoesOn.ToUniversalTime().ToString('u'))"
+      "=== paused: $left of $($run.count) patches are left $(Get-Date -Format s)"
+      exit 76
+    }
     $offset = 0; for ($i = 0; $i -lt $b; $i++) { $offset += $run.plan[$i].names.Count }
     $options = @(if ($part.own) { '-OwnOnly' }; if (-not $run.asan) { '-NoAsan' })
     pwsh -NoProfile -File "$inc/daily/fast-pass.ps1" -Names ($part.names -join ',') -OutRoot (Join-Path $tmp "fast-run3/b$($b + 1)") -Offset $offset -Total $run.count @options | Tee-Object -Variable said
@@ -291,7 +300,7 @@ foreach ($round in 1, 2) {
     Save-Run
   }
 }
-$now = [datetime]::UtcNow; $mins = [math]::Round(($now - $started).TotalMinutes)
+$now = [datetime]::UtcNow; $mins = [math]::Round(($now - $started).TotalMinutes - $run.idle)
 $bad = @($run.plan | Where-Object { -not $_.done }).Count
 if ($bad -eq $run.plan.Count) { Set-Health 'failed' "Built on Chromium $short, but no check finished"; throw 'no batch finished' }
 $last.latest = @{ finished = $now.ToString('o'); revision = $rev; key = $(if (-not $bad) { $run.key }) }

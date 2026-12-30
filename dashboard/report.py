@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.7"
+VERSION = "2026-12-30.8"
 
 WINDOWS = os.name == "nt"
 
@@ -642,6 +642,8 @@ class Nightly:
                 repeat = None
             elif text.startswith("Ended:") or "can't be reached" in text:
                 run, out["ended"][name] = None, (when(stamp), text)
+            elif text.startswith("Stopped for the day"):
+                run = None
             elif text.startswith("Tonight's run:"):
                 seen = when(stamp)
             elif m := re.match(r"Repeating the unsteady tests until (\d\d:\d\d) at most\. Its log: (.+)", text):
@@ -682,7 +684,10 @@ class Nightly:
         at = datetime.fromtimestamp(now).replace(hour=hour, minute=minute, second=0, microsecond=0)
         night = at if at.timestamp() <= now else at - timedelta(days=1)   # the start that this moment belongs to
         failures = read_json(os.path.join(self.folder, "nightly.json")).get("failures") or 0
-        if said.startswith("Ended: failed") and failures < 2 or "trying again later" in said:
+        if m := re.match(r"Stopped for the day; the run goes on at (\d\d):(\d\d)", said):
+            on = datetime.fromtimestamp(now).replace(hour=int(m[1]), minute=int(m[2]), second=0, microsecond=0)
+            out["next"] = ["The run goes on, " + ("within 30 minutes" if when(lines[-1][0]) < on.timestamp() <= now else f"at {clock(on.timestamp())}")]
+        elif said.startswith("Ended: failed") and failures < 2 or "trying again later" in said:
             out["next"] = ["The nightly run once more, within 30 minutes"]
         elif said.startswith("Waiting: "):
             out["next"] = ["The nightly run, as soon as the present work ends"]
@@ -789,13 +794,13 @@ class FullBuild:
         building = run["builds"] and not run["builds"][-1]["end"]
         testing = run["batches"] and not run["batches"][-1]["end"]
         quiet = mtime(log)
-        if not run["end"] and not run["crashed"] and (last and last["start"] > quiet or self.over(quiet, 6 if building else 3 if testing else 2)):
+        if not run["end"] and not run["crashed"] and not run["paused"] and (last and last["start"] > quiet or self.over(quiet, 6 if building else 3 if testing else 2)):
             run["stopped"] = quiet
         for j in jobs:   # a later test of the same patch replaces its result
             names = {p["name"] for p in j["published"]}
             run["published"] = [p for p in run["published"] if p["name"] not in names] + j["published"]
         out = self.describe(run, log, active)
-        if last and (run["end"] or run["crashed"] or run.get("stopped")):
+        if last and (run["end"] or run["paused"] or run["crashed"] or run.get("stopped")):
             self.show(out, last, max(active or 0, mtime(os.path.join(os.path.dirname(self.cfg["log"]), last["log"])), mtime(self.cfg.get("repeats", {}).get("log", "")) if last["title"].startswith("Repeating") and not last.get("until") else 0))
         out["next"], out["warnings"] = nightly["next"] if nightly["used"] else self.upcoming(run), nightly["warnings"]
         return out
@@ -906,14 +911,14 @@ class FullBuild:
     def parse(self, text):
         r = {"start": None, "patches": 0, "commit": "", "dropped": {}, "builds": [], "batches": [], "published": [],
              "skipped": [], "included": [], "end": None, "error": None, "crashed": None, "resumed": False, "nothing": "", "problems": [],
-             "fresh": "", "no_asan": False}
+             "fresh": "", "no_asan": False, "paused": None}
         checks, held, batch = {}, None, None
         for line in text[:text.rfind("\n") + 1].splitlines():   # not a line that's still being written
             line = re.sub(r"\x1b?\[[\d;]*m", "", line).strip()
             m = re.search(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)$", line)
             t = when(m[1]) if m else None
             if line.startswith("=== full build") and t:
-                r.update(start=t, dropped={}, builds=[], batches=[], published=[], skipped=[], end=None, error=None, crashed=None, resumed=False, nothing="", problems=[], fresh="", no_asan=False)
+                r.update(start=t, dropped={}, builds=[], batches=[], published=[], skipped=[], end=None, error=None, crashed=None, resumed=False, nothing="", problems=[], fresh="", no_asan=False, paused=None)
                 batch, checks, held = None, {}, None
             elif re.match(r"=== (going on with|starting) the (run|build) of ", line):
                 r["resumed"] = True
@@ -973,6 +978,8 @@ class FullBuild:
             elif m := re.match(r"=== published \[\S+\] (\S+) ", line):
                 r["published"].append({"name": m[1], "at": t, "checks": checks, "held": held})
                 checks, held = {}, None
+            elif line.startswith("=== paused: ") and t:
+                r["paused"] = t
             elif line.startswith("=== done") and t:
                 # Each batch ends with one; the whole run ends with one more, after the last batch.
                 if batch and not batch["end"] and not batch["failed"]:
@@ -1030,7 +1037,7 @@ class FullBuild:
         done |= {n for p in parts if p["done"] for n in p["names"]}
         done = len(done & names if r["plan"].get("plan") else done)
         kind = "full build" if not r["night"] else "nightly run" if r["plan"].get("daily", True) else "weekly run"
-        over = r["end"] or r["crashed"] or r.get("stopped")
+        over = r["end"] or r["crashed"] or r["paused"] or r.get("stopped")
         built = bool(r["resumed"] and r["plan"].get("plan"))   # it goes on with its tests: the builds are in an earlier log
         every = "every check but memory" if r["plan"].get("asan") is False or r["no_asan"] else "every check"
 
@@ -1092,6 +1099,10 @@ class FullBuild:
                 ran += f"{missed} weren't tested. "
             out.update(state="idle", headline=f"Finished the {kind} of {plural(total, 'patch', 'patches')}", ended=r["end"],
                        note=ran + (f"{plural(bad, 'patch needs', 'patches need')} a look." if bad else "" if missed else "Nothing failed."))
+        elif r["paused"]:
+            out.update(state="idle", headline=f"The {kind} is paused for the day", ended=r["paused"],
+                       note=f"{done} of {plural(total, 'patch', 'patches')} tested. It goes on with the others at its next start.")
+            out.pop("progress", None)
         elif r["crashed"]:
             out.update(state="failed", headline=f"The {kind} stopped with an error", ended=mtime(log), note=r["error"])
         elif r.get("stopped"):

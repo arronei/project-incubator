@@ -116,6 +116,8 @@ build or test is going, goes on with a run that was cut off, and gives a failed 
   pushed, or another branch than main, would be: the run doesn't start then, says why on the health page, and looks again 30 minutes later.
 - `run-full3.ps1 -Nightly` does the work. Once a week it takes a new Chromium and runs every check. Other nights (`-Daily`) stay on that
   Chromium: every check for a patch that hasn't had all of them there, its own tests for the others, and nothing if nothing changed.
+- A run that's still going at 7 AM (`"pause_at"`, or `"off"`) starts no other batch of tests. It goes on at the next start with the batches that are left, then
+  comes that night's own run, then the repeats. No check is left out. One that isn't done by the second morning goes on to its end.
 - With `"repeat_unsteady": true` in its settings, a run that finished is followed by `repeat-flaky.ps1` for every unsteady test, compared with
   Google's builds of plain Chromium (`tools/get-plain-shell.py`), until 8 AM after the run's night at most. What isn't settled by then waits for the next night,
   and a repeat run that hangs is stopped an hour later.

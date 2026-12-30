@@ -90,6 +90,7 @@ param([string]$Names, [string]$OutRoot, [string]$Total, [int]$Offset, [switch]$O
 $d = $env:INCUBATOR_ROOT; . "$PSScriptRoot/run-state.ps1"
 Add-Content "$d/tests.txt" "$Names$(if ($OwnOnly) { ' own' })$(if ($NoAsan) { ' no-asan' }) $Offset/$Total next=$env:INCUBATOR_NEXT"
 if (Test-Path "$d/power-cut") { Remove-Item "$d/power-cut"; pkill -9 -f "$d/wpi/daily/" }
+if (Test-Path "$d/slow") { Start-Sleep 12 }
 $stack = Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable
 foreach ($n in $Names -split ',') {
   if (Test-Path "$d/$n.fails") { $left = [int](Get-Content "$d/$n.fails") - 1; if ($left) { Set-Content "$d/$n.fails" $left } else { Remove-Item "$d/$n.fails" }; exit 1 }
@@ -157,7 +158,7 @@ try {
   Set-Content "$d/hang" 1; Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "repeat_until": "18:30:20", "repeat_grace_minutes": 0 }'
   Remove-Item "$d/.tmp/nightly.json"; Night 1 '18:30'; Remove-Item "$d/hang"
   Check 'repeats: stopped when they hang, with what they started' "$said|$(@(Get-Process sleep -ErrorAction Ignore | Where-Object CommandLine -match 987).Count)|$(git -C $c status --porcelain -- third_party)|$((Read-Night).outcome)" 'The repeats were still going at 18:30, so they were stopped.|0||finished'
-  Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }'; Remove-Item "$d/repeat.txt"
+  Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "pause_at": "off" }'; Remove-Item "$d/repeat.txt"
   foreach ($time in '07:00', '11:00') {
     Text "$d/.tmp/nightly.json" "{ `"night`": `"$($day.AddDays(1).ToString('yyyy-MM-dd'))`", `"started`": `"$($day.AddDays(1).AddHours(18).ToUniversalTime().ToString('o'))`", `"daily`": true, `"starts`": 1, `"failures`": 0, `"outcome`": `"running`" }"
     Night 2 $time
@@ -166,7 +167,8 @@ try {
   }
   Text "$inc/config/flaky-confirmed.json" "{ `"entries`": [] }`n"; git -C $inc add config; git -C $inc commit -q -m 'Flaky tests: results of the repeat runs'; Remove-Item "$d/.tmp/nightly.json"; Night 1
   Check "repeats: their results that couldn't be pushed don't hold up the next run" "$((Read-Night).outcome) $(git -C $inc rev-list --count '@{u}..HEAD')" 'finished 0'
-  Remove-Item "$inc/daily/nightly.local.json"
+  # Off, because some runs below happen at the real time of day.
+  Text "$inc/daily/nightly.local.json" '{ "pause_at": "off" }'
 
   Push-Patch two (Code two v2) next-build
   Night 2 '22:00'
@@ -272,6 +274,23 @@ try {
   Rename-Item "$d/CSS-Additions.git" away; Night 19; Rename-Item "$d/away" CSS-Additions.git
   Check 'no network: tries again later' "$said|$builds" "GitHub or Chromium's server can't be reached; trying again later.|"
   Night 19 '18:30'; Check 'and does' $said 'Ended: finished.'
+
+  # Still going at 7 AM: the other batches wait for the evening, then that night's own run, then the repeats.
+  $on = { Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }' }; & $on
+  Push-Patch one (Code one v11); Set-Content "$d/slow" 1; Set-Full 14; Remove-Item "$d/repeat.txt" -ErrorAction Ignore
+  Night 20 '06:59:50' '-Now'; $s = Read-Night; $goes = $day.AddDays(20).AddHours(18)
+  Check 'pause: after the batch that was going' "$said|$tests|$($s.outcome) $($s.failures)|$($b.state)|$($b.note)|$($log -match '=== paused: 3 of 4 patches are left \d')|$(Test-Path "$d/repeat.txt")" "Stopped for the day; the run goes on at 18:00.|one 0/4 next=|paused 0|paused|3 of 4 patches are still to be tested on Chromium $($b.note -replace '.*Chromium (\S+)\. .*', '$1'). It goes on at $($goes.ToUniversalTime().ToString('u'))|True|False"
+  Night 20 '07:30'; Check 'pause: nothing in the daytime' "$said|$builds|$tests" 'Stopped for the day; the run goes on at 18:00.||'
+  Night 20 '18:00'; Check 'pause: goes on in the evening, builds nothing' "$($out -match "Tonight's own run comes first")|$((Read-Night).outcome)|$builds|$tests|$($b.state) $($b.minutes -lt 5)" 'True|finished||two,three,four own 1/4 next=|ok True'
+  Push-Patch one (Code one v12); Night 20 '18:30'
+  Check 'pause: then that night''s own run and the repeats' "$said|$tests|$((Get-Content "$d/repeat.txt") -replace ' .*')" "The repeats ended.|one 0/4 next=; two,three,four own 1/4 next=|$($day.AddDays(21).ToString('yyyy-MM-dd'))T08:00:00"
+  $cut = { Text "$d/.tmp/nightly.json" "{ `"night`": `"$($day.AddDays(19).ToString('yyyy-MM-dd'))`", `"started`": `"$($day.AddDays(19).AddHours($args[0]).ToUniversalTime().ToString('o'))`", `"daily`": true, `"starts`": 1, `"failures`": 0, `"outcome`": `"running`" }" }
+  & $cut 18; Night 20 '08:00' '-Plan'; Check 'pause: -Plan changes nothing' "$said|$((Read-Night).outcome)" 'Stopped for the day; the run goes on at 18:00.|running'
+  Night 20 '08:00'; Check 'pause: cut off, and it''s daytime' "$said|$((Read-Night).outcome)|$($b.state)" 'Stopped for the day; the run goes on at 18:00.|paused|paused'
+  Night 20 '08:30' '-Now'; Check 'pause: -Now goes on at once' "$($out -match 'Going on with')|$((Read-Night).outcome)" 'True|finished'
+  & $cut 32; Night 20 '09:00' '-Plan'; Check 'pause: a run started in the daytime goes on in the daytime' $said 'Going on with the run that didn''t finish.'
+  & $cut 18; Night 20 '05:00' '-Plan'; Check 'pause: before that time it goes on' $said 'Going on with the run that didn''t finish.'
+  Remove-Item "$d/slow", "$d/.tmp/nightly.json"; Text "$inc/daily/nightly.local.json" '{ "pause_at": "off" }'; Set-Full 14
 
   # Another build or a nightly run is going.
   Text "$d/gates.ps1" 'Start-Sleep 60'; $p = Start-Process pwsh "-NoProfile -File $d/gates.ps1" -PassThru; Start-Sleep 1

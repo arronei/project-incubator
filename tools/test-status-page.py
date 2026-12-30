@@ -346,5 +346,13 @@ r = look(D + "20:30:00", {LOG: (PLAIN + "=== no build without patches: the build
 check("weekly: it failed, and the run went on", (r["headline"], [(x["label"], x["state"]) for x in r["steps"][:3]]),
       ("Building Default with 12 patches", [("Build Chromium without patches", "failed"), ("Build Default", "now"), ("Build Asan", "todo")]))
 
+# A run that stops for the day between two batches.
+STOP = TWO.split("=== fast pass: 10 patches")[0] + f"=== paused: 10 of 12 patches are left {D}21:20:30\n"
+r = look(D + "23:50:00", {LOG: (STOP, D + "21:20:30"), "run-state.json": ({"started": "2026-03-11T01:00:04.1884969Z", "daily": False, "phase": "test", "count": 12,
+          "plan": [{"names": ["full-a", "full-b"], "own": False, "done": True}, {"names": own, "own": False, "done": False}]}, D + "21:20:30"),
+          "nightly.log": (f"{D}18:00:03 Starting the weekly run, on a new Chromium. Its log: x\\{LOG}\n{D}21:20:31 Stopped for the day; the run goes on at 23:59.\n{D}23:30:01 Stopped for the day; the run goes on at 23:59.\n", D + "23:30:01")})
+check("paused for the day", (r["state"], r["headline"], r["note"], r["next"], r["warnings"]),
+      ("idle", "The weekly run is paused for the day", "2 of 12 patches tested. It goes on with the others at its next start.", ["The run goes on, at 11:59 PM"], []))
+
 print(f"{count - bad} of {count} checks passed")
 sys.exit(1 if bad else 0)
