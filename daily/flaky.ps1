@@ -257,8 +257,7 @@ function Read-Attempts([string]$Path, [string]$Prefix) {
     $tests[$name].Add([pscustomobject]@{
       # What stayed alive, such as numberOfLiveDocuments: two leaks are the same kind when the same things do.
       leaked = @(if ($leak) { [regex]::Matches($messages -join ' ', '"(numberOf\w+)"') | ForEach-Object { $_.Groups[1].Value } })
-      # And how many more than before the test: "numberOfLiveDocuments":[1,2] is one more.
-      grown = $(if ($leak) { $grown = @{}; foreach ($m in [regex]::Matches($messages -join ' ', '"(numberOf\w+)"\s*:\s*\[\s*(\d+)\s*,\s*(\d+)\s*\]')) { $grown[$m.Groups[1].Value] = [int]$m.Groups[3].Value - [int]$m.Groups[2].Value }; $grown })
+      grown = $(if ($leak) { Get-Grown ($messages -join ' ') })
       type = $r.type; leak = $leak; expected = @($r.expected_results)
       seconds = [math]::Round([double]($r.total_run_time ?? 0), 2); worker = $r.worker_number
       signature = $(if ($r.type -ne 'PASS') { Get-FailureSignature $(if ($leak) { 'LEAK' } else { $r.type }) $message }) })
@@ -275,6 +274,35 @@ function Test-SameFailure($a, $b) {
 
 # What the items of the feature-off and own-feature reruns say about the tests that didn't pass with the feature on.
 # Both reruns must allow 3 retries, so that "failed" means it failed four times out of four.
+# The most that these attempts left in memory, by kind: numberOfLiveDocuments = 1 is one more than before the test. $null when
+# an attempt leaked and what it left isn't known, or none leaked. One signature covers every leak, so results and the confirmed list keep this too.
+function Get-LargestLeak($Attempts) {
+  $grown = @($Attempts | Where-Object leak | ForEach-Object { $_.grown ?? @{} })
+  if (-not $grown.Count -or @($grown | Where-Object { -not $_.Count }).Count) { return $null }
+  $most = [ordered]@{}
+  foreach ($what in $grown.Keys | Sort-Object -Unique) { $most[$what] = ($grown | ForEach-Object { $_[$what] } | Measure-Object -Maximum).Maximum }
+  $most
+}
+# What both sides left in memory, up to the smaller amount: a rare larger leak with the feature on must not excuse later ones.
+function Get-SharedLeak($a, $b) {
+  $both = [ordered]@{}
+  if ($a -and $b) { foreach ($what in $a.Keys) { if ($b.Contains($what)) { $both[$what] = [math]::Min($a[$what], $b[$what]) } } }
+  if ($both.Count) { $both }
+}
+# Whether what an item leaked stays within $Allowed, from Get-LargestLeak: no other kind and no larger amount. An item with no
+# leak passes. Results from before 2026-12-30 have no amounts, but their log is the whole report of one attempt.
+function Test-LeakWithin($Item, $Allowed) {
+  if (-not @($Item.signatures | Where-Object { $_ -match '^LEAK\b' }).Count) { return $true }
+  $leaked = if ($Item.leaked) { $Item.leaked | ConvertTo-Json | ConvertFrom-Json -AsHashtable }
+    elseif ("$($Item.log)" -match '(?s)^Leak log:\s*\(\{(.+)\}\)\s*$') { Get-Grown $Matches[1] }
+  if (-not $Allowed -or -not $leaked.Count) { return $false }
+  $Allowed = $Allowed | ConvertTo-Json | ConvertFrom-Json -AsHashtable
+  -not @($leaked.Keys | Where-Object { -not $Allowed.Contains($_) -or $leaked[$_] -gt $Allowed[$_] }).Count
+}
+# Reads how many more of each kind there are than before the test: "numberOfLiveDocuments":[1,2] is one more.
+function Get-Grown([string]$Text) {
+  $h = @{}; foreach ($m in [regex]::Matches($Text, '"(numberOf\w+)"\s*:\s*\[\s*(\d+)\s*,\s*(\d+)\s*\]')) { $h[$m.Groups[1].Value] = [int]$m.Groups[3].Value - [int]$m.Groups[2].Value }; $h
+}
 function Test-LeakOnly($Signatures) { $s = @($Signatures | Where-Object { $_ }); $s.Count -gt 0 -and -not @($s -notmatch '^LEAK\b').Count }
 function Test-Crash($Signatures) { [bool]@($Signatures | Where-Object { $_ -match '^(CRASH|LEAK)\b' }).Count }
 # Whether a Chromium test that failed on every try may still go through repeat-flaky.ps1's comparison, like an unsteady one: a
@@ -394,6 +422,7 @@ function Set-ConfirmedVerdicts($Items, [string]$Proposal, [string]$PatchVersion,
     if ($hit -and "$($hit.features -join ',')" -ne "$($i.features -join ',')") { continue }   # compared with other switches
     if ($hit -and -not @($i.signatures | Where-Object { $_ -notin $hit.signatures }).Count) {
       if ($i.status -eq 'failed' -and -not $hit.crash) { continue }   # an entry excuses a crash only if it's for one
+      if (-not (Test-LeakWithin $i $hit.leaked)) { continue }   # and a leak only up to what the repeat runs left in memory
       $i.status = $(if ($hit.crash) { 'known failure' } else { 'flaky in Chromium' }); $i.recheck = $false; $i.reason = $hit.reason
     }
   }
@@ -420,17 +449,17 @@ function Measure-Attempts($Attempts) {
   [pscustomobject]@{ runs = $a.Count; failed = $bad.Count; signatures = @($bad.signature | Where-Object { $_ } | Select-Object -Unique)
                      crashed = [bool]@($bad | Where-Object { $_.type -eq 'CRASH' -or $_.leak }).Count
                      leaks = @($bad | Where-Object leak).Count; leaked = @($bad.leaked | Where-Object { $_ } | Sort-Object -Unique)
-                     grown = @($bad | Where-Object leak | ForEach-Object { $_.grown ?? @{} }); times = $(Get-Times $bad.signature) }
+                     grown = @($bad | Where-Object leak | ForEach-Object { $_.grown ?? @{} }); largest = Get-LargestLeak $bad; times = $(Get-Times $bad.signature) }
 }
 # How many attempts failed in each way.
 function Get-Times($Signatures) { $h = @{}; foreach ($s in $Signatures | Where-Object { $_ }) { $h[$s] = 1 + $h[$s] }; $h }
 
 # The same from the records of earlier repeat runs of this test (Save-Attempts), to judge it by newer rules without new runs.
-# A record says which ways a turn failed, not how often each did. So with the feature on, every failure of a turn counts for each
+# A record from without "times" (until 2026-12-30) says which ways a turn failed, not how often each did (times). So there, with the feature on, every failure of a turn counts for each
 # of its ways, and on the other sides each way counts once: no more is shown than the records prove.
 function Measure-Records($Records, [switch]$On) {
   $times = @{}
-  foreach ($r in $Records) { foreach ($s in $r.failures) { $times[$s] += $(if ($On) { $r.failed } else { 1 }) } }
+  foreach ($r in $Records) { foreach ($s in $r.failures) { $times[$s] += $(if ($r.times) { $r.times.$s } elseif ($On) { $r.failed } else { 1 }) } }
   $ways = @($times.Keys | Sort-Object)
   [pscustomobject]@{ runs = [int]($Records | Measure-Object runs -Sum).Sum; failed = [int]($Records | Measure-Object failed -Sum).Sum; signatures = $ways; times = $times
                      crashed = Test-Crash $ways; leaks = 0; leaked = @(); grown = @() }
@@ -497,13 +526,11 @@ function Get-FlakyVerdict($On, $Off, $Plain, [scriptblock]$LeakRecord, $PlainLea
   $d = Get-RateDifference $On.failed $On.runs $Off.failed $Off.runs
   if ($d.low -gt 0) { return 'less steady' }
   if ($Off.failed -ge $FlakyMinFailures) {
-    # A failure that the other side didn't show counts, unless plain Chromium fails in that way too, about as often
-    # (2026-12-30: with several ways to fail, one side can miss a rare one by chance).
+    # A failure that the other side didn't show counts, unless plain Chromium fails in that way too, and it's rare
+    # enough that the other side can have missed it by chance (2026-12-30).
     $new = @($On.signatures | Where-Object { $_ -notin $Off.signatures })
     if (@($new | Where-Object { -not $Plain -or $_ -notin $Plain.signatures }).Count) { return 'less steady' }
-    if (@($new | Where-Object { (Get-RateDifference $On.times[$_] $On.runs $Plain.times[$_] $Plain.runs).high -ge $FlakyMargin }).Count) {
-      return $(if ($On.runs -lt $FlakyRepeatsMax) { 'undecided' } else { 'less steady' })
-    }
+    if (@($new | Where-Object { (Get-RateDifference $On.times[$_] $On.runs 0 $Off.runs).low -gt 0 }).Count) { return 'less steady' }   # too often for chance
   }
   if ($Off.failed -ge $FlakyMinFailures -and $d.high -lt $FlakyMargin) {
     if (-not $Plain -or -not $Plain.runs) { return 'needs plain' }
@@ -576,7 +603,7 @@ function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = ($env:INCUBAT
     if ($list.Count -eq 1 -and $list[0].type -eq 'PASS') { $plain++; continue }
     if ($Run.repeats) {   # a repeat run: counts, not a line for each of hundreds of runs
       $m = Measure-Attempts $list
-      $lines.Add(([ordered]@{ test = $test; runs = $m.runs; failed = $m.failed; seconds = [math]::Round(($list | Measure-Object seconds -Average).Average, 2); failures = $m.signatures } | ConvertTo-Json -Compress)); continue
+      $lines.Add(([ordered]@{ test = $test; runs = $m.runs; failed = $m.failed; seconds = [math]::Round(($list | Measure-Object seconds -Average).Average, 2); failures = $m.signatures; times = $m.times } | ConvertTo-Json -Compress)); continue
     }
     $n = 0
     foreach ($a in $list) { $n++; $lines.Add(([ordered]@{ test = $test; attempt = $n; result = $a.type; seconds = $a.seconds; failure = $a.signature } | ConvertTo-Json -Compress)) }

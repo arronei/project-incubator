@@ -1,7 +1,7 @@
 # Lists every test in one run_web_tests results folder (layout-test-results), for a patch's results page.
 # Each item: test, status (passed, unexpected pass, failed, known failure, expected failure, skipped, unsteady), expected, actual, reason, log.
 # unsteady: failed, then passed on a retry. Items that didn't pass also have signatures (what kinds of failure, from
-# run_histories.json when the run wrote one), crashed_once (crashed or leaked on one attempt and not on another), listed
+# run_histories.json when the run wrote one), leaked (after a leak, the most of each kind of thing that an attempt left in memory), crashed_once (crashed or leaked on one attempt and not on another), listed
 # (Chromium lists it as sometimes failing, and it didn't pass) and recheck (repeat-flaky.ps1 should look at it).
 # reason says why a test didn't pass or didn't run when we know; log is an excerpt of what the test printed.
 param([Parameter(Mandatory)][string]$Dir, [string]$Chromium = ($env:INCUBATOR_CHROMIUM ?? 'D:\src\Chromium\src'))
@@ -69,6 +69,7 @@ function Walk($node, $path) {
                 log = if ($status -in 'failed', 'known failure', 'expected failure', 'unsteady') { Excerpt $test } }
     if ($status -notin 'passed', 'skipped', 'unexpected pass') {
       $item.signatures = @($tries.signature | Where-Object { $_ } | Select-Object -Unique)
+      if ($most = Get-LargestLeak $tries) { $item.leaked = $most }
       $item.crashed_once = $crashedOnce; $item.listed = $listed; $item.recheck = $status -eq 'unsteady'
     }
     $item

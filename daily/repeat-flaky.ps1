@@ -256,18 +256,21 @@ foreach ($w in $work) {
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
     'leaks in Chromium' {
-      $r = $w.record
+      $r = $w.record; $shared = Get-SharedLeak $on.largest $off.largest
       $i.reason = "Leaks memory with or without this patch: $rates. Chromium's own leak tests show it too: it failed in $($r.leak.failed) of $($r.leak.runs) runs there in the last $($r.days) days, and in $($r.other.failed) of $($r.other.runs) without the leak check. $checked"
-      if (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
+      if (-not (Test-LeakWithin $i $shared)) { $i.status = 'failed'; $i.reason += " The checks found more left in memory than these runs did, or didn't record how much, so it counts." }
+      elseif (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
-        signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; chromium_leak_tests = $r.leak; chromium_without_leak_check = $r.other
+        signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; chromium_leak_tests = $r.leak; chromium_without_leak_check = $r.other; leaked = $shared
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
     'leaks in plain Chromium' {
+      $shared = Get-SharedLeak $on.largest $plain.largest
       $i.reason = "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: $rates. $checked"
-      if (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
+      if (-not (Test-LeakWithin $i $shared)) { $i.status = 'failed'; $i.reason += " The checks found more left in memory than these runs did, or didn't record how much, so it counts." }
+      elseif (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
-        signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }; leaked = @($on.leaked)
+        signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }; leaked = $shared
         confirmed = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); expires = $now.AddDays($FlakyDays).ToString('yyyy-MM-ddTHH:mm:ssZ'); reason = $i.reason })
     }
     'less steady' { if (-not $w.steady) { $i.status = 'less steady' }; $i.reason = "Fails more often with this patch, or in a different way: $rates. $checked" }

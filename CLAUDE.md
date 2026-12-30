@@ -177,7 +177,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - With `-PlainTarget`, plain Chromium of the same revision can show the leak instead of those tests (decided 2026-12-30), also for the ASan
   build, because the leak check counts what stays alive and doesn't depend on ASan. It gets as many runs as the other sides, 100, 300 or 1,000. The leak must be
   less than 10 points more common with the feature on, for every kind of thing that leaked and every amount: if plain
-  Chromium always leaks one document, two documents still count. A crash or a memory error never qualifies.
+  Chromium always leaks one document, two documents still count.
+  Results items and the confirmed list keep the largest amount of each kind (`leaked`; in the list, only as much as the side without the patch showed too), and a later leak is excused only up to that. A crash or a memory error never qualifies.
 - A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
   apart, because that file holds the names of every patch that edits it. Its "only this proposal on" rerun also turns on the
   features of every patch that edits the same file. It's a **known failure** only if it passes then; failing with every proposal
@@ -193,7 +194,7 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   if that doesn't either and the test runs in plain Chromium too. **flaky in Chromium** (doesn't
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
   10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches
-  (a way of failing that only the feature-on side and plain Chromium show is fine too, if it's about as common in both)
+  (a way of failing that only the feature-on side and plain Chromium show is fine too, if it's rare enough that the feature-off side can have missed it by chance)
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed;
   on Windows it runs on a hidden desktop of its own, because its tests would move the mouse). Anything worse is **less steady**, which counts.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
