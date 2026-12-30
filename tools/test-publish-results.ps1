@@ -32,10 +32,11 @@ git clone -q "$d/results.git" "$d/pcA" 2>$null; Set-Content "$d/pcA/README.md" r
 git clone -q "$d/results.git" "$d/pcB"; git clone -q "$d/results.git" "$d/inbox"
 git clone -q "$d/origin.git" "$d/HTML-Additions"; $r = "$d/HTML-Additions"
 
+$extra = @()
 function Send($pc, $builtOn, $proposal, $patch, $chromium, $ran, $gates) {
   [IO.File]::WriteAllText("$d/p.patch", $patch); $gates | ConvertTo-Json -Depth 8 | Set-Content "$d/g.json"
   $env:INCUBATOR_RESULTS = "$d/$pc"
-  python3 "$inc/tools/send-results.py" --family HTML --proposal $proposal --gates "$d/g.json" --patch "$d/p.patch" --tested (git -C $w rev-parse HEAD) --chromium $chromium --built-on $builtOn --ran $ran 2>&1 | Out-String
+  python3 "$inc/tools/send-results.py" --family HTML --proposal $proposal --gates "$d/g.json" --patch "$d/p.patch" --tested (git -C $w rev-parse HEAD) --chromium $chromium --built-on $builtOn --ran $ran @extra 2>&1 | Out-String
 }
 function Works($passed, $total) {
   @{ ok = ($passed -eq $total); detail = "$passed/$total"; passed = $passed; total = $total
@@ -69,10 +70,23 @@ try {
   $out = Publish
   Check 'older run, older Chromium and unknown patch are left out' "$(Head) $(([regex]::Matches($out, 'one, linux-2.*left out')).Count)" "$h 4"
 
-  Send pcB linux-1 one (Patch 'first') $new (At 40) @{ memory = (Memory $false) } | Out-Null
+  $at40 = At 40
+  Send pcB linux-1 one (Patch 'first') $new $at40 @{ memory = (Memory $false) } | Out-Null
   Publish | Out-Null
   $m = Json one patch.json
   Check 'a memory check alone changes only memory' "$($m.gates.memory.ok) $($m.tests.passed) $($m.built_on) $((Json one results.json).gates.works.ok)" 'False 3 linux-2 True'
+
+  # A correction takes the place of the result of the same time, says so on the page, and only does it once.
+  $fix = { param($at, $why, $gates) $script:extra = '--corrects', $why; Send pcB linux-1 one (Patch 'first') $new $at $gates; $script:extra = @() }
+  & $fix (At 39) 'Too early.' @{ memory = (Memory $true) } | Out-Null; Publish | Out-Null
+  Check 'a correction for another time is left out' "$((Json one results.json).gates.memory.ok) $($null -eq (Json one results.json).gates.memory.corrected)" 'False True'
+  & $fix $at40 'A browser couldn''t start, which said nothing about the <b>patch</b>.' @{ memory = (Memory $true) } | Out-Null; Publish | Out-Null
+  $g = (Json one results.json).gates.memory
+  Check 'a correction is published' "$($g.ok) $($g.corrected) $((Json one patch.json).gates.memory.ok) $(([datetime]$g.ran).ToUniversalTime().ToString('s'))Z" "True A browser couldn't start, which said nothing about the <b>patch</b>. True $at40"
+  $page = (git -C $r show origin/main:one/patch/RESULTS.md) -join "`n"
+  Check 'and the page says why' "$($page -match 'Corrected afterwards: A browser') $(([regex]::Match($page, 'Corrected afterwards.*').Value))" 'True Corrected afterwards: A browser couldn''t start, which said nothing about the `<b>patch``</b>`.'
+  $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
+  Check 'a correction needs the time' ((& { $script:extra = '--corrects', ''; Send pcB linux-1 one (Patch 'first') $new $at40 @{ memory = (Memory $true) }; $script:extra = @() }) -match 'needs a reason') $true
 
   # next-build's patch.json is older than main's, and the patch is the same: main's facts stay.
   git -C $w pull -q origin main; $m = Get-Content "$w/one/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable

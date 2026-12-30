@@ -88,6 +88,8 @@ function Read-Result($file) {
     if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test', 'slower' })) { throw 'a check says it passed, but one of its tests didn''t' }
     if ($g.ok -and $null -ne $g.total -and ($g.passed -ne $g.total -or $g.total -lt 1)) { throw 'a check says it passed, but not every test did' }
   }
+  if ($null -ne $r.corrects -and ($r.corrects -isnot [string] -or -not $r.corrects.Trim())) { throw 'corrects isn''t a reason' }
+  $corrects = if ($r.corrects) { Get-Plain $r.corrects 300 }
   $gates = [ordered]@{}
   foreach ($k in $r.gates.Keys) {
     $g = $r.gates[$k]
@@ -102,7 +104,7 @@ function Read-Result($file) {
   }
   # Only a commit on main says which tests ran; anything else would set the page's spec and test marks from nowhere.
   if ($r.tested) { git -C $Repo merge-base --is-ancestor $r.tested origin/main 2>$null; if ($LASTEXITCODE) { $r.tested = $null } }
-  @{ family = $r.family; proposal = $r.proposal; built_on = $r.built_on; ran = $r.ran; chromium_revision = $r.chromium_revision
+  @{ corrects = $corrects; family = $r.family; proposal = $r.proposal; built_on = $r.built_on; ran = $r.ran; chromium_revision = $r.chromium_revision
      tested = $r.tested; patch_version = $r.patch_version; gates = $gates; file = $file.Name }
 }
 
@@ -159,7 +161,9 @@ function Publish-Result($r) {
       if ($null -eq $gates[$k].ok -and $there.ran) { $gates.Remove($k); continue }   # couldn't run: keep the last result
       # A result for another version of the patch says nothing about this one.
       if ($there.patch_version -and $there.patch_version -ne $r.patch_version) { continue }
-      if (-not (Test-Newer $r $there)) { $gates.Remove($k) }
+      # A correction says that it's one, and takes the place of the result with exactly its time, once.
+      $same = $r.corrects -and $there.ran -and (Get-Time $r.ran) -eq (Get-Time $there.ran) -and $r.chromium_revision -eq $there.chromium_revision -and $r.patch_version -eq $there.patch_version
+      if (-not (Test-Newer $r $there) -and -not ($same -and $there.corrected -cne $r.corrects)) { $gates.Remove($k) }
     }
     if (-not $gates.Count) { return 'left out: nothing in it is newer than the page' }
   }
@@ -199,7 +203,7 @@ function Publish-Result($r) {
     $meta.verified = $(if ($works.ok) { $r.ran })   # empty when the published version's own tests don't all pass
     if (-not $failed) { Save-Json "$dir/patch.json" $meta }
   }
-  foreach ($g in $gates.Values) { $g.patch_version = $r.patch_version }
+  foreach ($g in $gates.Values) { $g.patch_version = $r.patch_version; if ($r.corrects) { $g.corrected = $r.corrects } }
   & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $r.chromium_revision -Ran $r.ran -Attempt:$failed
   if ($attempt -and -not $gates.works) {
     # save-results drops the last attempt when it saves a published run. Only a run of the patch's own tests replaces it.
@@ -214,7 +218,7 @@ function Get-Published($meta, $saved, [string]$check) {
   $a = $saved.gates.$check; $b = $meta.gates.$check
   if (-not $a -and -not $b) { return $null }
   @{ ran = $(if ($null -eq ($a ?? $b).ok) { $null } else { $a.ran ?? $b.ran ?? $meta.verified })
-     chromium_revision = $a.chromium_revision ?? $b.chromium_revision ?? $meta.chromium_revision; patch_version = $a.patch_version }
+     chromium_revision = $a.chromium_revision ?? $b.chromium_revision ?? $meta.chromium_revision; patch_version = $a.patch_version; corrected = $a.corrected }
 }
 
 # -Push starts from GitHub's main each time, and a result that can't be used is cleaned up: whatever is only here would be lost.
