@@ -119,6 +119,8 @@ build or test is going, goes on with a run that was cut off, and gives a failed 
 - With `"repeat_unsteady": true` in its settings, a run that finished is followed by `repeat-flaky.ps1` for every unsteady test, compared with
   Google's builds of plain Chromium (`tools/get-plain-shell.py`), until 8 AM after the run's night at most. What isn't settled by then waits for the next night,
   and a repeat run that hangs is stopped an hour later.
+- On a new Chromium it first builds `content_shell` in `out\Asan` without any patch, only with the mouse fix, and keeps a copy (`out\PlainAsanOwn.built`) for the
+  repeats of unsteady memory checks. The build with the patches then goes on in `out\Asan`. If it fails or takes over 6 hours, the health page says so and the run goes on with Google's build.
 - It takes a patch from `next-build` by itself when that branch has a later version than main (`Select-Version` in `daily/run-state.ps1`),
   so push only reviewed patches there. `next-build.txt` and `skip-tests.txt` are only for runs started by hand.
 - A patch that doesn't apply or compile is left out, or main's version is built when the broken one came from `next-build`. The others go on. That version
@@ -207,8 +209,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   (a way of failing that only the feature-on side and plain Chromium show is fine too, if it's rare enough that the feature-off side can have missed it by chance)
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed;
   on Windows it runs on a hidden desktop of its own, because its tests would move the mouse). Anything worse is **less steady**, which counts.
-  For the memory check, plain Chromium means Google's ASan build of it (`-PlainAsanTarget`; `tools/get-plain-shell.py --asan`), with the
-  same limits (decided 2026-12-30). A crash, a memory error or a test that failed on every try in `out\Asan` still always counts, also one that Chromium lists as sometimes failing. Google's
+  For the memory check, plain Chromium means an ASan build of it (`-PlainAsanTarget`), with the same limits (decided 2026-12-30): our own, which the weekly
+  run makes with `out\Asan`'s settings (`--own`), or Google's when that's missing (`tools/get-plain-shell.py --asan`). A crash, a memory error or a test that failed on every try in `out\Asan` still always counts, also one that Chromium lists as sometimes failing. Google's
   build has no DCHECKs and ours does, so it's faster and shows no more failures than ours.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
   **failed** unless the same comparison shows all of the above.

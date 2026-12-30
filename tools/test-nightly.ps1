@@ -18,7 +18,14 @@ Tool autoninja @'
 import os, sys
 d = os.environ['INCUBATOR_ROOT']; out = sys.argv[2]
 files = [a[4:-2] + '.cc' for a in sys.argv if a.startswith('obj/')]
-open(d + '/builds.txt', 'a').write(('quick' if files else os.path.basename(out)) + '\n')
+plain = 'content_shell' in sys.argv
+open(d + '/builds.txt', 'a').write(('quick' if files else 'plain' if plain else os.path.basename(out)) + '\n')
+if plain and os.path.exists(d + '/plain-hangs'): import time; time.sleep(986)
+if plain and os.path.exists(d + '/plain-broken'): print('error'); sys.exit(1)
+if 'Asan' in out:   # what it's made from, written over the old file as a linker does
+    open(out + '/content_shell', 'w').write(open('one.cc').read() + open('ui/mouse.cc').read())
+    os.makedirs(out + '/locales', exist_ok=True); open(out + '/locales/en.pak', 'w').write('en' if plain else 'EN'); open(out + '/locales/de.pak', 'w').write('de')
+    if not plain: open(out + '/image_diff', 'w').write('diff')
 if os.path.exists(d + '/kill'): os.remove(d + '/kill'); import subprocess; subprocess.run(['pkill', '-9', '-f', d + '/wpi/daily/'])
 bad = False
 for f in files:
@@ -33,6 +40,7 @@ sys.exit(bad)
 Tool gn @'
 #!/usr/bin/env python3
 import sys
+if 'runtime_deps' in sys.argv: print('./content_shell\nlocales/en.pak\ngen/x.js\n../../one.cc'); sys.exit()
 for a in sys.argv[3:]: print('obj/' + a[2:-3] + '.o')
 '@
 Tool gclient "#!/bin/sh`necho gclient >> '$d/builds.txt'`n"
@@ -122,7 +130,14 @@ try {
   Remove-Item "$inc/daily/nightly.local.json"
 
   Night 0
-  Check 'first night: every check for all, no new Chromium' "$said|$builds|$tests" 'Ended: finished.|gclient quick Default Asan|one,two,three,four 0/4 next='
+  Check 'first night: every check for all, no new Chromium' "$said|$builds|$tests" 'Ended: finished.|gclient plain quick Default Asan|one,two,three,four 0/4 next='
+  $own = "$c/out/PlainAsanOwn"; $words = { (Get-Content $args[0] -ErrorAction Ignore) -join ' ' }
+  Check 'without patches: a copy of the plain build, with the mouse fix; out/Asan has the patches' "$(& $words "$own.built/content_shell")|$(& $words "$c/out/Asan/content_shell")|$(Test-Path "$own.built/gen")" 'base a c|v1 a c|False'
+  $get = { python3 "$here/tools/get-plain-shell.py" --chromium $c --name PlainAsanOwn @args 2>&1 | Out-String }
+  Check 'without patches: another Chromium''s isn''t taken' "$((& $get --own --keep --base "$base~0") -match 'our own build')|$((& $get --own --keep --base $base) -match 'already')" 'True|True'
+  Check 'without patches: the folder has the rest of out/Asan' "$(& $words "$own/content_shell") $(& $words "$own/locales/en.pak") $(& $words "$own/locales/de.pak") $(& $words "$own/image_diff") $(Test-Path "$own.built")" 'base a c en de diff False'
+  $was = git -C $c rev-parse HEAD; $said1 = & $get --own --keep --base $was
+  Check 'without patches: none for this Chromium' "$($LASTEXITCODE -ne 0) $($said1 -match 'has no build of') $(& $words "$own/content_shell")" 'True True base a c'
   Check 'the quick compile did compile' ($log -match 'All changed files compile') True
   Check 'the health page' "$($b.state) [$($b.problems)] $($null -ne $b.last) $($null -eq $b.started) $($b.revision -eq $base)" 'ok [] True True True'
   Check 'attempts older than 30 days are deleted' ((git -C $inc ls-tree -r --name-only '@{u}' data | ForEach-Object { git -C $inc show "@{u}:$_" }) -join ' ') '29 kept'
@@ -133,17 +148,17 @@ try {
 
   # The unsteady tests after a run that finished, with stand-ins for the download and the repeats.
   Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }'
-  Text "$inc/tools/get-plain-shell.py" "import os, sys`nprint(*sys.argv[1:], file=open('$d/plain.txt', 'a')); sys.exit('--asan' in sys.argv and os.path.exists('$d/no-asan'))`n"
+  Text "$inc/tools/get-plain-shell.py" "import os, sys`nprint(*sys.argv[1:], file=open('$d/plain.txt', 'a')); sys.exit('--own' in sys.argv and not os.path.exists('$d/own') or '--asan' in sys.argv and os.path.exists('$d/no-asan'))`n"
   Text "$inc/daily/repeat-flaky.ps1" "param(`$Chromium, `$Base, [datetime]`$Until, `$PlainTarget, `$PlainAsanTarget) `"`$(`$Until.ToString('s')) `$PlainTarget `$PlainAsanTarget`" | Set-Content '$d/repeat.txt'; `$env:TEMP + ' ' + `$env:VPYTHON_VIRTUALENV_ROOT | Set-Content '$d/repeat-env.txt'; if (Test-Path '$d/hang') { Set-Content `"`$Chromium/third_party/blink/web_tests/VirtualTestSuites`" ours; sleep 987 }; if (Test-Path '$d/no-repeat') { throw 'x' }`n"
   git -C $inc add -A; git -C $inc commit -q -m stand-ins; git -C $inc push -q; Night 1 '18:30'
   Check 'repeats: not without a run' "$said $(Test-Path "$d/repeat.txt")" "Tonight's run: finished. False"
-  foreach ($case in @('', 'The repeats ended.', 'Plain PlainAsan'), @('no-asan', 'The repeats ended.', 'Plain '), @('no-repeat', 'The repeats stopped with an error', 'Plain PlainAsan')) {
+  foreach ($case in @('', 'The repeats ended.', 'Plain PlainAsan'), @('no-asan', 'The repeats ended.', 'Plain '), @('own', 'The repeats ended.', 'Plain PlainAsanOwn'), @('no-repeat', 'The repeats stopped with an error', 'Plain PlainAsan')) {
     if ($case[0]) { Set-Content "$d/$($case[0])" 1 }
     Remove-Item "$d/.tmp/nightly.json"; Night 1
     Check "repeats: $($case[0] ? $case[0] : 'both plain builds')" "$($said -replace ': see .*')|$((Get-Content "$d/repeat.txt") -join '')|$((Read-Night).outcome)" "$($case[1])|$($day.AddDays(2).ToString('yyyy-MM-dd'))T08:00:00 $($case[2])|finished"
     if ($case[0]) { Remove-Item "$d/$($case[0])" }
   }
-  Check 'repeats: fetched only when needed' "$(@(Get-Content "$d/plain.txt" | Where-Object { $_ -match "--base $base --keep --name Plain(Asan --asan)?`$" }).Count)" 6
+  Check 'repeats: fetched only when needed' "$(@(Get-Content "$d/plain.txt" | Where-Object { $_ -match "--base $base --keep --name Plain(Asan --asan)?`$" }).Count)" 7
   Check 'repeats: the same folders for temporary files as the run' (Get-Content "$d/repeat-env.txt") "$d/.tmp $d/.vpython-root"
   # A hung test run, and a run that went on the next day.
   Set-Content "$d/hang" 1; Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "repeat_until": "18:30:20", "repeat_grace_minutes": 0 }'
@@ -185,7 +200,7 @@ try {
   Night 7 '17:00' '-Plan'; Check 'not before the time' "$said" "Tonight's run: finished."
   Night 7
   $rev = git -C $c rev-parse main
-  Check 'weekly: new Chromium, every check' "$($rev -ne $base)|$builds|$tests|$($b.revision -eq $rev)|[$($b.problems)]" 'True|gclient quick Default Asan|one,two,three,four 0/4 next=three|True|[]'
+  Check 'weekly: new Chromium, every check' "$($rev -ne $base)|$builds|$tests|$($b.revision -eq $rev)|[$($b.problems)]" 'True|gclient plain quick Default Asan|one,two,three,four 0/4 next=three|True|[]'
   Set-Full 7; Night 8
   Check 'the night after: nothing new' "$builds|$($b.state)" '|skipped'
 
@@ -210,6 +225,15 @@ try {
   Push-Patch one (Code one v5); Night 12 '19:30' '-Now'
   Check 'with it: tested' "[$(($b.problems) -join '; ')]|$tests" '[]|one,two 0/4 next=; three,four own 2/4 next='
   Needs two @(); Needs three @()
+
+  # A new Chromium that doesn't build without patches, or never ends: said, and the run goes on as before. Not tried again once a stack is built.
+  foreach ($why in 'plain-broken', 'plain-hangs') {
+    New-Chromium; Set-Content "$d/$why" 1; $env:INCUBATOR_PLAIN_MINUTES = $(if ($why -eq 'plain-hangs') { '0.1' }); Set-Full 0
+    Night 12 '20:00' '-Now'; Remove-Item "$d/$why"; $env:INCUBATOR_PLAIN_MINUTES = $null
+    Check "without patches: $why" "$said|$builds|$tests|$($b.state)|$($b.problems)|$(@(Get-Process sleep, python3 -ErrorAction Ignore | Where-Object CommandLine -match 'out/Asan content_shell').Count)" "Ended: finished.|gclient plain quick Default Asan|one,two,three,four 0/4 next=|ok|Chromium without patches couldn't be built for the memory checks, so Google's build of it is used|0"
+  }
+  Set-Full 0; Night 12 '20:30' '-Now'; Check 'without patches: not once a stack is built' "$builds" 'quick Default Asan'
+  Set-Full 7
 
   # Batches that fail: a second try after the others, then the page says so.
   Set-Content "$d/one.fails" 1; Push-Patch one (Code one v6); Night 13

@@ -137,6 +137,34 @@ try {
     if ((@(git diff --name-only) -join ',') -eq 'ui/platform_window/win/win_window.cc') { git checkout -q -- ui/platform_window/win/win_window.cc }
     $env:INCUBATOR_BASE = $rev   # fast-pass.ps1: the stack is one commit, so HEAD~N is no longer the Chromium base
     $env:INCUBATOR_STACK = Join-Path $tmp 'stack-versions.json'
+    # Dependencies follow main: synced when main moved since the last sync (also by run.ps1, which shares this checkout).
+    function Sync-Dependencies {
+      $marker = "$src/.git/incubator/synced"
+      if ((Get-Content $marker -ErrorAction SilentlyContinue) -eq $rev) { return }
+      gclient sync -D --no-history | Out-Host; if ($LASTEXITCODE) { throw 'gclient sync failed' }
+      New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null; Set-Content $marker $rev
+    }
+    # Once for each new Chromium, before any patch goes in: content_shell with out/Asan's settings and none of our patches, to compare
+    # unsteady memory checks with (nightly.ps1, repeat-flaky.ps1). It's built in out/Asan and copied out, so the build with the
+    # patches goes on from it and compiles only what they change. Never once a stack was built on this Chromium: going back to plain files
+    # would compile most of Blink again. Whatever goes wrong here, the run goes on, and those checks count as they do without it.
+    $plain = if ($last.plain.revision -eq $rev) { $last.plain } else { @{ revision = $rev; tries = 0; done = $false } }
+    if (-not $Daily -and $last.built.revision -ne $rev -and -not $plain.done -and $plain.tries -lt 2) {
+      $plain.tries++; $last.plain = $plain; Save-State $lastFile $last
+      Set-Health 'running' "Building Chromium $short without patches first, to compare the memory checks with, started $($started.ToString('u'))"
+      "=== build Plain $(Get-Date -Format s)"
+      try {
+        $out = & $python "$inc/tools/stack-tree.py" make --base $rev --local "$inc/config/local-tree/no-cursor-warp.diff" 2>&1 | Out-String
+        if ($LASTEXITCODE) { throw "the mouse fix doesn't apply: $out" }
+        & $python "$inc/tools/stack-tree.py" switch; if ($LASTEXITCODE) { throw 'the checkout has uncommitted changes' }
+        Sync-Dependencies
+        & "$inc/daily/move-locked.ps1" -Out out/Asan
+        $code = Invoke-Limited autoninja @('-C', 'out/Asan', 'content_shell', '-j', '16') "$tmp/plain-build.log" ([double]($env:INCUBATOR_PLAIN_MINUTES ?? 360))
+        if ($code) { Get-Content "$tmp/plain-build.log" -Tail 5; throw "the build $(if ($code -eq 'stopped') { 'took too long' } else { 'failed' })" }
+        & $python "$inc/tools/get-plain-shell.py" --chromium $src --base $rev --name PlainAsanOwn --keep-built; if ($LASTEXITCODE) { throw "it couldn't be copied" }
+        $plain.done = $true; Save-State $lastFile $last
+      } catch { "=== no build without patches: $_"; Add-Problem 'Chromium without patches couldn''t be built for the memory checks, so Google''s build of it is used' }
+    }
     for ($attempt = 1; $attempt -le 12; $attempt++) {
       $env:INCUBATOR_NEXT = @($all | Where-Object { $_.next }).name -join ','
       if ($env:INCUBATOR_NEXT) { "=== next-build patches: $env:INCUBATOR_NEXT" }
@@ -188,13 +216,7 @@ try {
       & $python "$inc/tools/stack-tree.py" cost | Select-Object -First 5
       & $python "$inc/tools/stack-tree.py" switch
       if ($LASTEXITCODE) { git status --short | Select-Object -First 20; Set-Health 'failed' "The Chromium checkout has uncommitted changes; the build didn't start"; throw 'The Chromium checkout has uncommitted changes' }
-      # Dependencies follow main: synced when main moved since the last sync (also by run.ps1, which shares this checkout).
-      $marker = "$src/.git/incubator/synced"
-      if (-not $synced -and (Get-Content $marker -ErrorAction SilentlyContinue) -ne $rev) {
-        gclient sync -D --no-history; if ($LASTEXITCODE) { Set-Health 'failed' "Chromium's dependencies couldn't be downloaded; the build didn't start"; throw 'gclient sync failed' }
-        New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null; Set-Content $marker $rev
-      }
-      $synced = $true
+      try { Sync-Dependencies } catch { Set-Health 'failed' "Chromium's dependencies couldn't be downloaded; the build didn't start"; throw }
       Set-Health 'running' "Building $($list.Count) patches together on Chromium $short, started $($started.ToString('u'))" "$($list.Count) patches applied together"
       "=== build Default $(Get-Date -Format s)"
       # The patches' own files first: an error there is ours to fix, and shows in minutes with every other one.

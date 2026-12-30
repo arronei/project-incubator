@@ -4,11 +4,16 @@ daily/repeat-flaky.ps1 can compare with plain Chromium without a second build.
 
   python3 tools/get-plain-shell.py --chromium ~/src/chromium/src --base <commit> [--name Plain]          for -PlainTarget
   python3 tools/get-plain-shell.py --chromium ~/src/chromium/src --base <commit> --asan [--name PlainAsan]   for -PlainAsanTarget
+  python3 tools/get-plain-shell.py --chromium ~/src/chromium/src --base <commit> --keep-built --name PlainAsanOwn   from out/Asan, see below
+  python3 tools/get-plain-shell.py --chromium ~/src/chromium/src --base <commit> --own --name PlainAsanOwn          for -PlainAsanTarget
 
 It takes the snapshot of the base commit, or the nearest one, at most --near commits away. Everything else that the test
 runner needs (image_diff, fonts, graphics libraries) is linked from out/Default; none of our patches change those.
 With --asan it's the AddressSanitizer build that Google makes for fuzzing, and the rest comes from out/Asan. That archive is 2 to 4 GB
 with Chrome, V8 and debug symbols in it, so only the parts for content_shell are downloaded: about 0.4 GB on Windows, 0.8 GB on Linux.
+The last two make the same from our own build. Google's has no debug checks, so it's faster than out/Asan, and a test that only slow builds
+fail passes there. run-full3.ps1 builds content_shell in out/Asan before any patch goes in, and --keep-built copies it, with what it needs to
+run, to out/<name>.built. --own makes the folder of it, later, when the build with the patches has made the rest.
 plain.json in the folder says which Chromium it is. With --keep, a folder that's already for this commit stays as it is.
 Run it again after moving to another Chromium: it replaces its own folder.
 """
@@ -31,11 +36,16 @@ def main():
     a.add_argument('--chromium', default=os.environ.get('INCUBATOR_CHROMIUM'))
     a.add_argument('--base', required=True)
     a.add_argument('--asan', action='store_true')
+    a.add_argument('--keep-built', action='store_true')
+    a.add_argument('--own', action='store_true')
     a.add_argument('--name')
     a.add_argument('--near', type=int, default=20)
     a.add_argument('--keep', action='store_true')
     o = a.parse_args()
-    source = ASAN if o.asan else PLAIN
+    mine = o.own or o.keep_built
+    if mine and (o.asan or not o.name):
+        a.error('--own and --keep-built need a --name, and not --asan')
+    source = ASAN if o.asan or mine else PLAIN
     o.name = o.name or ('PlainAsan' if o.asan else 'Plain')
     if not o.chromium:
         a.error('name the checkout with --chromium')
@@ -50,12 +60,23 @@ def main():
     text = subprocess.run(['git', '-C', o.chromium, 'log', '-1', '--format=%H%n%B', o.base + '^{commit}'],
                           check=True, capture_output=True, text=True, encoding='utf-8').stdout
     base = text.split('\n')[0]
+    if o.keep_built:
+        keep_built(o.chromium, ours, plain + '.built', base)
+        return
     if o.keep and os.path.exists(plain):
-        with open(os.path.join(plain, OURS)) as f:
-            there = json.load(f)
-        if there.get('base') == base and there.get('asan', False) == o.asan:
+        there = facts(plain)
+        if there.get('base') == base and there.get('asan', False) == (o.asan or o.own) and there.get('own', False) == o.own:
             print(f'{plain} is already for {base[:10]}')
             return
+    if o.own:
+        built = plain + '.built'
+        if facts(built).get('base') != base:
+            sys.exit(f'{built} has no build of {base[:10]}')
+        link_rest(ours, built)
+        shutil.rmtree(plain, ignore_errors=True)
+        os.rename(built, plain)
+        print(f'{plain}: our own build of {base[:10]} without patches')
+        return
     # The last one: a revert quotes the position of the commit that it reverts.
     found = re.findall(r'^Cr-Commit-Position: refs/heads/main@\{#(\d+)\}$', text, re.M)
     if not found:
@@ -84,6 +105,53 @@ def main():
     shutil.rmtree(plain, ignore_errors=True)
     os.rename(new, plain)
     print(f'{plain}: Chromium {near}, {abs(near - want)} commits from {base[:10]} ({want})')
+
+
+def facts(folder):
+    try:
+        with open(os.path.join(folder, OURS)) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def keep_built(chromium, ours, built, base):
+    """Copies content_shell and what it needs to run. Copies, not links: the next build writes over these files."""
+    gn = shutil.which('gn')
+    if not gn:
+        sys.exit("gn isn't on the PATH")
+    needs = subprocess.run([gn, 'desc', os.path.relpath(ours, chromium), '//content/shell:content_shell', 'runtime_deps'], cwd=chromium,
+                           check=True, capture_output=True, text=True).stdout.splitlines()
+    shutil.rmtree(built, ignore_errors=True)
+    os.makedirs(built)
+    for x in needs:
+        x = os.path.normpath(x.strip())
+        # Files of the source tree stay there, and what the build generates for the tests comes from out/Asan, as for Google's.
+        if x in ('.', '') or os.path.isabs(x) or x.replace(os.sep, '/').split('/')[0] in ('..', 'gen'):
+            continue
+        there, here = os.path.join(ours, x), os.path.join(built, x)
+        os.makedirs(os.path.dirname(here), exist_ok=True)
+        if os.path.isdir(there):
+            shutil.copytree(there, here, dirs_exist_ok=True)
+        elif os.path.exists(there):
+            shutil.copy2(there, here)
+    if not os.path.exists(os.path.join(built, 'content_shell' + EXE)):
+        sys.exit(f'{ours} has no content_shell, or gn doesn\'t name it')
+    with open(os.path.join(built, OURS), 'w') as f:   # last: without it, the copy isn't complete
+        json.dump({'base': base, 'asan': True, 'own': True}, f)
+    print(f'{built}: content_shell of {base[:10]} without patches')
+
+
+def link_rest(ours, new):
+    """Everything else, also in folders that were copied in part."""
+    for x in os.listdir(ours):
+        there, here = os.path.join(ours, x), os.path.join(new, x)
+        if x in ('layout-test-results', 'obj'):
+            continue
+        if not os.path.lexists(here):
+            link(there, here)
+        elif os.path.isdir(there) and os.path.isdir(here) and not os.path.islink(here):
+            link_rest(there, here)
 
 
 def unpack(z, new, asan):

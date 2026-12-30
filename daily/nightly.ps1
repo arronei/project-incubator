@@ -63,13 +63,6 @@ function Write-Obstacle([string]$why) {
     git -C $copy fetch -q; -not [int](git -C $copy rev-list --count origin/main..HEAD)
   } finally { Remove-Item -Recurse -Force $copy -ErrorAction Ignore }
 }
-# Runs one program with its output in a file, and stops it with everything it started when $minutes are over. Returns its exit code, or 'stopped'.
-function Invoke-Limited([string]$program, [string[]]$arguments, [string]$log, [double]$minutes) {
-  $p = Start-Process $program -ArgumentList @($arguments | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
-  $null = $p.Handle   # without it, Windows forgets the exit code
-  if ($p.WaitForExit([int][math]::Max(1, $minutes * 60000))) { return $p.ExitCode }
-  $p.Kill($true); [void]$p.WaitForExit(60000); 'stopped'
-}
 function Repeat-Unsteady {
   $src = $env:INCUBATOR_CHROMIUM ?? (Join-Path $root 'chromium' 'src'); $base = (Read-State "$tmp/last-runs.json").latest.revision
   if (-not $base) { throw 'the last run didn''t write down its Chromium' }
@@ -84,11 +77,14 @@ function Repeat-Unsteady {
   $env:INCUBATOR_STACK = Join-Path $tmp 'stack-versions.json'   # what's in the build
   $log = Join-Path $tmp "repeat-$(Get-Date -Format yyyyMMdd-HHmmss).log"
   $options = @('-NoProfile', '-File', "$inc/daily/repeat-flaky.ps1", '-Chromium', $src, '-Base', $base, '-Until', $until.ToString('s'))
-  # Without one of them, its tests are still repeated in our builds, and keep counting until it's there.
-  foreach ($plain in @('-PlainTarget', 'Plain'), @('-PlainAsanTarget', 'PlainAsan', '--asan')) {
+  # For the memory check, the weekly run's own build of plain Chromium (run-full3.ps1) has the same settings as ours; Google's is for when that's missing.
+  # Without either, or the other one, their tests are still repeated in our builds, and keep counting until it's there.
+  foreach ($plain in @('-PlainTarget', 'Plain'), @('-PlainAsanTarget', 'PlainAsanOwn', '--own'), @('-PlainAsanTarget', 'PlainAsan', '--asan')) {
+    if ($plain[0] -in $options) { continue }
     $fetchLog = $log -replace '\.log$', "-$($plain[1]).log"
     $code = Invoke-Limited $(if ($IsWindows) { 'python' } else { 'python3' }) (@("$inc/tools/get-plain-shell.py", '--chromium', $src, '--base', $base, '--keep', '--name', $plain[1]) + @($plain | Select-Object -Skip 2)) $fetchLog (& $left)
-    if ($code) { Say "Plain Chromium couldn't be fetched for out/$($plain[1]): see $fetchLog and $fetchLog.err" } else { $options += $plain[0..1] }
+    if ($code -and $plain[1] -eq 'PlainAsanOwn') { Say "There's no memory-check build of our own without patches for this Chromium, so Google's is used." }
+    elseif ($code) { Say "Plain Chromium couldn't be fetched for out/$($plain[1]): see $fetchLog and $fetchLog.err" } else { $options += $plain[0..1] }
   }
   if ($At + $clock.Elapsed -ge $until) { Say 'No time left to repeat the unsteady tests.'; return }
   Say "Repeating the unsteady tests until $($until.ToString('HH:mm')) at most. Its log: $log"

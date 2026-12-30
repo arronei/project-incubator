@@ -10,7 +10,7 @@
   and then up to 1,000 for a test that runs in plain Chromium too: at a failure rate near one half, 300 can be too few.
   With -PlainTarget (a folder under out\ with a content_shell of the same Chromium without patches, built here or Google's
   prebuilt one of that commit or a few commits from it), Default tests run there too.
-  With -PlainAsanTarget (the same with AddressSanitizer: tools/get-plain-shell.py --asan), Asan tests run in that one, with the same
+  With -PlainAsanTarget (the same with AddressSanitizer: our own from the weekly run, tools/get-plain-shell.py --own, or Google's, --asan), Asan tests run in that one, with the same
   limits (Arron, 2026-12-30). Crashes and memory errors in out\Asan always count all the same, and so does a test that failed
   on every try there. A test that leaked still runs in -PlainTarget: the leak check doesn't depend on ASan.
   Proposal tests run only with the feature on.
@@ -66,6 +66,7 @@ if ($IsLinux -and -not $env:ASAN_OPTIONS) { $env:ASAN_OPTIONS = 'detect_odr_viol
 if (-not $Recorded -and (Get-Process ninja, siso -ErrorAction SilentlyContinue)) { throw 'A Chromium build is running. Try again when it finishes.' }
 $Proposal = @($Proposal | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $stack = Read-Stack   # what's in the build, when the caller says so
+$plainAsanKind = if ($PlainAsanTarget -and (Test-Path "$Chromium/out/$PlainAsanTarget/plain.json") -and (Get-Content "$Chromium/out/$PlainAsanTarget/plain.json" -Raw | ConvertFrom-Json).own) { 'plain-asan-own' } else { 'plain-asan' }   # for the records
 $gateBuild = [ordered]@{ works = 'Default'; regressions = 'Default'; memory = 'Asan' }
 
 # 1. What to check. A result from another Chromium revision, or an older version of the patch, isn't in this build.
@@ -226,7 +227,7 @@ try {
       foreach ($s in $suites) {
         $side, $name = $about[$s.prefix].side, $about[$s.prefix].name
         $attempts = Read-Attempts $histories $s.prefix
-        Save-Attempts $attempts @{ label = "$name-$target-repeat-$side"; proposal = $name; build = $(if ($side -ne 'plain') { $target } elseif ($target -eq $PlainAsanTarget) { 'plain-asan' } else { 'plain' }); feature = $side; revision = $revision
+        Save-Attempts $attempts @{ label = "$name-$target-repeat-$side"; proposal = $name; build = $(if ($side -ne 'plain') { $target } elseif ($target -eq $PlainAsanTarget) { $plainAsanKind } else { 'plain' }); feature = $side; revision = $revision
           patch_version = $patches[$name].version; repeats = $Turn; features = $about[$s.prefix].features }
         foreach ($w in $here | Where-Object proposal -eq $name) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ })) { $w.$side.Add($a) } }
       }

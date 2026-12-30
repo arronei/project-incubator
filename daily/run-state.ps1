@@ -10,6 +10,13 @@ function Save-State([string]$File, $Value) {
   [IO.File]::WriteAllText("$File.new", ($Value | ConvertTo-Json -Depth 12), [Text.UTF8Encoding]::new($false))
   [IO.File]::Move("$File.new", $File, $true)
 }
+# Runs one program with its output in a file, and stops it with everything it started when $minutes are over. Returns its exit code, or 'stopped'.
+function Invoke-Limited([string]$program, [string[]]$arguments, [string]$log, [double]$minutes) {
+  $p = Start-Process $program -ArgumentList @($arguments | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+  $null = $p.Handle   # without it, Windows forgets the exit code
+  if ($p.WaitForExit([int][math]::Max(1, $minutes * 60000))) { return $p.ExitCode }
+  $p.Kill($true); [void]$p.WaitForExit(60000); 'stopped'
+}
 # ConvertFrom-Json has already made a date of most of them.
 function Get-UtcTime($Text) { if ($Text -is [datetime]) { return $Text.ToUniversalTime() }; [datetime]::Parse($Text, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal') }
 
