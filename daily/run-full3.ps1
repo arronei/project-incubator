@@ -147,7 +147,7 @@ try {
     # Once for each new Chromium, before any patch goes in: content_shell with out/Asan's settings and none of our patches, to compare
     # unsteady memory checks with (nightly.ps1, repeat-flaky.ps1). It's built in out/Asan and copied out, so the build with the
     # patches goes on from it and compiles only what they change. Never once a stack was built on this Chromium: going back to plain files
-    # would compile most of Blink again. Whatever goes wrong here, the run goes on, and those checks count as they do without it.
+    # would compile most of Blink again (so not with -Daily, which stays on the same Chromium). Whatever goes wrong here, the run goes on, and those checks count as they do without it.
     $plain = if ($last.plain.revision -eq $rev) { $last.plain } else { @{ revision = $rev; tries = 0; done = $false } }
     if (-not $Daily -and $last.built.revision -ne $rev -and -not $plain.done -and $plain.tries -lt 2) {
       $plain.tries++; $last.plain = $plain; Save-State $lastFile $last

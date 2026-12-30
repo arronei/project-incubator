@@ -130,14 +130,7 @@ try {
   Remove-Item "$inc/daily/nightly.local.json"
 
   Night 0
-  Check 'first night: every check for all, no new Chromium' "$said|$builds|$tests" 'Ended: finished.|gclient plain quick Default Asan|one,two,three,four 0/4 next='
-  $own = "$c/out/PlainAsanOwn"; $words = { (Get-Content $args[0] -ErrorAction Ignore) -join ' ' }
-  Check 'without patches: a copy of the plain build, with the mouse fix; out/Asan has the patches' "$(& $words "$own.built/content_shell")|$(& $words "$c/out/Asan/content_shell")|$(Test-Path "$own.built/gen")" 'base a c|v1 a c|False'
-  $get = { python3 "$here/tools/get-plain-shell.py" --chromium $c --name PlainAsanOwn @args 2>&1 | Out-String }
-  Check 'without patches: another Chromium''s isn''t taken' "$((& $get --own --keep --base "$base~0") -match 'our own build')|$((& $get --own --keep --base $base) -match 'already')" 'True|True'
-  Check 'without patches: the folder has the rest of out/Asan' "$(& $words "$own/content_shell") $(& $words "$own/locales/en.pak") $(& $words "$own/locales/de.pak") $(& $words "$own/image_diff") $(Test-Path "$own.built")" 'base a c en de diff False'
-  $was = git -C $c rev-parse HEAD; $said1 = & $get --own --keep --base $was
-  Check 'without patches: none for this Chromium' "$($LASTEXITCODE -ne 0) $($said1 -match 'has no build of') $(& $words "$own/content_shell")" 'True True base a c'
+  Check 'first night: every check for all, no new Chromium' "$said|$builds|$tests" 'Ended: finished.|gclient quick Default Asan|one,two,three,four 0/4 next='
   Check 'the quick compile did compile' ($log -match 'All changed files compile') True
   Check 'the health page' "$($b.state) [$($b.problems)] $($null -ne $b.last) $($null -eq $b.started) $($b.revision -eq $base)" 'ok [] True True True'
   Check 'attempts older than 30 days are deleted' ((git -C $inc ls-tree -r --name-only '@{u}' data | ForEach-Object { git -C $inc show "@{u}:$_" }) -join ' ') '29 kept'
@@ -197,10 +190,18 @@ try {
 
   # A week later: new Chromium, every check, the broken ones get another chance.
   New-Chromium; Push-Patch one (Code one v3); Push-Patch three (Code three v3) next-build
+  Copy-Item "$here/tools/get-plain-shell.py" "$inc/tools"; git -C $inc commit -qam "The real one again"; git -C $inc push -q
   Night 7 '17:00' '-Plan'; Check 'not before the time' "$said" "Tonight's run: finished."
   Night 7
   $rev = git -C $c rev-parse main
   Check 'weekly: new Chromium, every check' "$($rev -ne $base)|$builds|$tests|$($b.revision -eq $rev)|[$($b.problems)]" 'True|gclient plain quick Default Asan|one,two,three,four 0/4 next=three|True|[]'
+  $own = "$c/out/PlainAsanOwn"; $words = { (Get-Content $args[0] -ErrorAction Ignore) -join ' ' }
+  Check 'without patches: a copy of the plain build, with the mouse fix; out/Asan has the patches' "$(& $words "$own.built/content_shell")|$(& $words "$c/out/Asan/content_shell")|$(Test-Path "$own.built/gen")" 'base a c|v3 a c|False'
+  $get = { python3 "$here/tools/get-plain-shell.py" --chromium $c --name PlainAsanOwn @args 2>&1 | Out-String }
+  Check 'without patches: made once' "$((& $get --own --keep --base $rev) -match 'our own build')|$((& $get --own --keep --base $rev) -match 'already')" 'True|True'
+  Check 'without patches: the folder has the rest of out/Asan' "$(& $words "$own/content_shell") $(& $words "$own/locales/en.pak") $(& $words "$own/locales/de.pak") $(& $words "$own/image_diff") $(Test-Path "$own.built")" 'base a c en de diff False'
+  $said1 = & $get --own --keep --base $base
+  Check 'without patches: none for this Chromium' "$($LASTEXITCODE -ne 0) $($said1 -match 'has no build of') $(& $words "$own/content_shell")" 'True True base a c'
   Set-Full 7; Night 8
   Check 'the night after: nothing new' "$builds|$($b.state)" '|skipped'
 
@@ -254,6 +255,10 @@ try {
   Push-Patch one (Code one v9); Set-Content "$d/kill" 1; Night 16
   Night $now $time
   Check 'cut off while building: the build starts again' "$said|$builds|$tests" 'Ended: finished.|quick Default Asan|one 0/4 next=; two,three,four own 1/4 next='
+  New-Chromium; Set-Content "$d/kill" 1; Set-Full 0; Night 16 '20:00' '-Now'; $first = $builds
+  Night $now (Get-Date).ToString('HH:mm')
+  Check 'without patches: cut off, then built by the next start' "$first|$said|$builds|$($b.problems)" 'gclient plain|Ended: finished.|plain quick Default Asan|'
+  Set-Full 14
 
   # Two failures, then it waits for the next night.
   Set-Content "$c/one.cc" 'someone''s work'; Push-Patch one (Code one v10); Night 17

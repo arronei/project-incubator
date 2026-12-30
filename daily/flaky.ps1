@@ -319,7 +319,9 @@ function Get-LargerLeak($a, $b) {
   foreach ($side in $a, $b | Where-Object { $_ }) { foreach ($what in $side.Keys) { $most[$what] = [math]::Max($side[$what], ($most[$what] ?? 0)) } }
   if ($most.Count) { $most }
 }
-# The tests around one in its folder, in name order as the runner takes them, that ran in the same check: what the browser has loaded before it.
+# The tests around one in its folder, by name, that ran in the same check: what the browser may have loaded before it. The runner shuffles them
+# anew at each start, in both builds, so over many starts each of them comes before the test in some. When the one that matters isn't
+# among them, plain Chromium doesn't show the amount either, and the leak keeps counting.
 function Get-Neighbours($Items, [string]$Test, [int]$Before = 10, [int]$After = 5) {
   $folder = { ($args[0] -replace '\?.*$') -replace '/[^/]*$' }; $mine = & $folder $Test
   $all = @($Items | Where-Object { $_.status -ne 'skipped' -and (& $folder $_.test) -eq $mine } | ForEach-Object test | Sort-Object -Unique)

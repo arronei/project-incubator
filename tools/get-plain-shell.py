@@ -122,6 +122,7 @@ def keep_built(chromium, ours, built, base):
         sys.exit("gn isn't on the PATH")
     needs = subprocess.run([gn, 'desc', os.path.relpath(ours, chromium), '//content/shell:content_shell', 'runtime_deps'], cwd=chromium,
                            check=True, capture_output=True, text=True).stdout.splitlines()
+    needs.append('content_shell.exe.pdb')   # names the functions in a crash report
     shutil.rmtree(built, ignore_errors=True)
     os.makedirs(built)
     for x in needs:

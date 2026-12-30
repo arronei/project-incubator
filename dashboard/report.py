@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.6"
+VERSION = "2026-12-30.7"
 
 WINDOWS = os.name == "nt"
 
@@ -709,7 +709,8 @@ class FullBuild:
     # Minutes per phase for ten patches and per build, on a 24-core PC. Only used until this computer has its own.
     GUESS = {"Proposal tests": 4, "Default, feature on": 8, "Default, feature off": 6, "Default, tests known to vary": 4,
              "Asan, feature on": 34, "Asan, feature off": 24, "Asan, tests known to vary": 7, "Publish": 1, "Own tests": 8, "Default": 65, "Asan": 75,
-             "Default, new Chromium": 160, "Asan, new Chromium": 210}
+             "Default, new Chromium": 160, "Asan, new Chromium": 210,
+             "Plain": 210, "Plain, new Chromium": 210}   # Plain: content_shell without patches, built in out/Asan (run-full3.ps1)
 
     def __init__(self, cfg, state):
         self.cfg, self.state, self.activity, self.steps = cfg, state, Activity(), Steps()
@@ -939,6 +940,9 @@ class FullBuild:
                     r["dropped"][name] = "breaks the build"
             elif m := re.match(r"patch (\S+) doesn't apply", line):
                 r["dropped"][m[1]] = "doesn't apply on this Chromium"
+            elif line.startswith("=== no build without patches: "):
+                if r["builds"]:
+                    r["builds"][-1]["ok"] = False
             elif line == "ASan build failed" and r["builds"]:
                 r["no_asan"] = True
                 r["builds"][-1]["ok"] = False
@@ -1031,9 +1035,10 @@ class FullBuild:
         every = "every check but memory" if r["plan"].get("asan") is False or r["no_asan"] else "every check"
 
         steps = []
-        for name in ("Default", "Asan"):
+        names = [*(["Plain"] if any(b["name"] == "Plain" for b in r["builds"]) else []), "Default", "Asan"]
+        for name in names:
             tries = [b for b in r["builds"] if b["name"] == name]
-            label = f"Build {name}"
+            label = self.build_label(name)
             if not tries:
                 steps.append({"label": label, "state": "done" if built else "todo"})
             elif tries[-1]["end"]:
@@ -1042,7 +1047,7 @@ class FullBuild:
                               "note": f"on try {len(tries)}" if len(tries) > 1 else ""})
             else:
                 steps.append({"label": label, "state": "stopped" if over else "now", "start": tries[-1]["start"], "note": "stopped before its end" if over else ""})
-        for step, name in zip(steps, ("Default", "Asan")):
+        for step, name in zip(steps, names):
             if step["state"] in ("todo", "now"):
                 step["about"] = [self.minutes(name + r["fresh"]) * 60] * 2
         last = r["batches"][-1] if r["batches"] else None
@@ -1072,7 +1077,7 @@ class FullBuild:
             out["progress"] = {"done": done, "total": total, "unit": "patches tested"}
         speed = None
         if building and not current and not over and self.cfg.get("out"):
-            if count := self.steps.read(os.path.join(self.cfg["out"], building["name"])):
+            if count := self.steps.read(os.path.join(self.cfg["out"], "Asan" if building["name"] == "Plain" else building["name"])):
                 out["progress"] = {"done": count[0], "total": count[1], "unit": "build steps"}
                 out["live"] = True
                 speed = self.steps.left(*count, building["start"])
@@ -1096,7 +1101,8 @@ class FullBuild:
             i = next((i for i, p in enumerate(parts, 1) if p["batch"] is current), len(r["batches"]))
             out.update(state="working", headline=f"Testing {plural(total, 'patch', 'patches')}, batch {i} of {len(parts)}", note=self.phase(current))
         elif building:
-            out.update(state="working", headline=f"Building {building['name']} with {plural(total, 'patch', 'patches')}")
+            out.update(state="working", headline="Building Chromium without patches, for the memory checks" if building["name"] == "Plain" else
+                       f"Building {building['name']} with {plural(total, 'patch', 'patches')}")
         else:
             out.update(state="working", headline=f"Between steps of the {kind}" if r["builds"] else f"Preparing the {kind}")
         if out["state"] == "working":
@@ -1106,6 +1112,10 @@ class FullBuild:
             out.update(expect(soonest * 60, latest * 60), eta_note="Builds and tests, estimated from how long earlier ones took" if known else
                        "The builds only. How long the tests take is known after them.")
         return out
+
+    @staticmethod
+    def build_label(name):
+        return "Build Chromium without patches" if name == "Plain" else f"Build {name}"
 
     def phase(self, batch):
         """What a batch is doing. Its patches all get their results at its end, so this is what moves in between."""
@@ -1149,7 +1159,7 @@ class FullBuild:
 
     def recent(self, r):
         ev = [(p["at"], verdict(p)) for p in r["published"]]
-        ev += [(b["end"], f"Build {b['name']} " + ("finished" if b["ok"] else "failed")) for b in r["builds"] if b["end"]]
+        ev += [(b["end"], self.build_label(b["name"]) + " " + ("finished" if b["ok"] else "failed")) for b in r["builds"] if b["end"]]
         return [{"at": t, "text": s} for t, s in sorted(ev, key=lambda e: e[0], reverse=True)[:8]]
 
     def upcoming(self, r):

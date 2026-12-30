@@ -336,5 +336,15 @@ r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "u
 space["estimate"](r, old, 1800)
 check("server: a step with a time and no count", r["part"]["eta"], 5000)
 
+# A weekly run builds Chromium without patches first.
+PLAIN = f"=== full build {D}18:00:04\n=== sync {D}18:01:00\n=== build Plain {D}18:02:00\n"
+r = look(D + "18:30:00", {LOG: (PLAIN, D + "18:30:00")})
+check("weekly: Chromium without patches", (r["headline"], [(x["label"], x["state"]) for x in r["steps"][:3]]),
+      ("Building Chromium without patches, for the memory checks", [("Build Chromium without patches", "now"), ("Build Default", "todo"), ("Build Asan", "todo")]))
+r = look(D + "20:30:00", {LOG: (PLAIN + "=== no build without patches: the build failed\n=== problem: Chromium without patches couldn't be built for the memory checks, so Google's build of it is used\n"
+                               + f"=== stack 12 patches on 0123456789 (attempt 1) {D}20:00:00\n=== build Default {D}20:01:00\n", D + "20:30:00")})
+check("weekly: it failed, and the run went on", (r["headline"], [(x["label"], x["state"]) for x in r["steps"][:3]]),
+      ("Building Default with 12 patches", [("Build Chromium without patches", "failed"), ("Build Default", "now"), ("Build Asan", "todo")]))
+
 print(f"{count - bad} of {count} checks passed")
 sys.exit(1 if bad else 0)
