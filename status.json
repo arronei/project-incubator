@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-30T07:32:31Z",
+  "updated": "2026-12-30T11:21:56Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
     "state": "ok",
@@ -140680,6 +140680,11 @@
           "ok": false,
           "detail": "5377 tests ran as expected (5302 passed, 75 didn't), 3 didn't: 1 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
           "minutes": 17.3
+        },
+        "memory": {
+          "ok": false,
+          "detail": "5418 tests ran as expected (5343 passed, 75 didn't), 3 didn't: 1 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
+          "minutes": 44.6
         }
       },
       "verified": "2026-12-30T05:56:14Z",
