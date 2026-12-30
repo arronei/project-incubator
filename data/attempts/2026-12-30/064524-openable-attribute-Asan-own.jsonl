@@ -1,0 +1,9 @@
+{"time":"2026-12-30T06:45:24Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"own","label":"openable-attribute-Asan-own","patch_version":"c4fbc753a7e7426f","proposal":"openable-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":1,"result":"FAIL","seconds":2.39,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":2,"result":"FAIL","seconds":2.68,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":3,"result":"FAIL","seconds":2.82,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":4,"result":"FAIL","seconds":2.89,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":1,"result":"FAIL","seconds":1.41,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":2,"result":"FAIL","seconds":3.71,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":3,"result":"FAIL","seconds":3.95,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":4,"result":"FAIL","seconds":3.88,"failure":"FAIL: text diff by newlines only"}

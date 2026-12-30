@@ -1,0 +1,17 @@
+{"time":"2026-12-30T06:45:22Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"own","label":"tabs-element-v2-Asan-own","patch_version":"0048cc4d8570c6e5","proposal":"tabs-element-v2","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_url.html?file=plain-text-unsafe","attempt":1,"result":"FAIL","seconds":6.05,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_url.html?file=plain-text-unsafe","attempt":2,"result":"FAIL","seconds":7.01,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_url.html?file=plain-text-unsafe","attempt":3,"result":"FAIL","seconds":7.01,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_url.html?file=plain-text-unsafe","attempt":4,"result":"FAIL","seconds":6.88,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_url.html?file=tests19","attempt":1,"result":"FAIL","seconds":9.84,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_url.html?file=tests19","attempt":2,"result":"FAIL","seconds":12.38,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_url.html?file=tests19","attempt":3,"result":"FAIL","seconds":13.13,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_url.html?file=tests19","attempt":4,"result":"FAIL","seconds":13.4,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_write_single.html?file=tests19","attempt":1,"result":"FAIL","seconds":1.57,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_write_single.html?file=tests19","attempt":2,"result":"FAIL","seconds":3.74,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_write_single.html?file=tests19","attempt":3,"result":"FAIL","seconds":4.19,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_write_single.html?file=tests19","attempt":4,"result":"FAIL","seconds":4.89,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_write.html?file=tests19","attempt":1,"result":"FAIL","seconds":1.63,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_write.html?file=tests19","attempt":2,"result":"FAIL","seconds":3.87,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_write.html?file=tests19","attempt":3,"result":"FAIL","seconds":4.08,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/syntax/parsing/html5lib_write.html?file=tests19","attempt":4,"result":"FAIL","seconds":4.63,"failure":"FAIL: text diff by newlines only"}

@@ -1,0 +1,16 @@
+{"time":"2026-12-30T06:06:02Z","platform":"windows","at_once":8,"first_try_passes":605,"build":"Default","feature":"on","label":"openable-attribute-Default-on","patch_version":"c4fbc753a7e7426f","proposal":"openable-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"accessibility/aria-combo-box-with-delay-add.html","attempt":1,"result":"FAIL","seconds":0.13,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/notification-listeners.html","attempt":1,"result":"FAIL","seconds":0.15,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/scroll-containers.html","attempt":1,"result":"FAIL","seconds":0.13,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/show-context-menu-shadowdom.html","attempt":1,"result":"FAIL","seconds":0.15,"failure":"FAIL: asserts failed"}
+{"test":"accessibility/slot-poison.html","attempt":1,"result":"FAIL","seconds":0.23,"failure":"FAIL: -expected.png was missing"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":1,"result":"FAIL","seconds":0.28,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":2,"result":"FAIL","seconds":1.28,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":3,"result":"FAIL","seconds":1.27,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":4,"result":"FAIL","seconds":1.22,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":1,"result":"FAIL","seconds":0.91,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":2,"result":"FAIL","seconds":1.83,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":3,"result":"FAIL","seconds":1.91,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":4,"result":"FAIL","seconds":1.78,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-audio-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":1.95,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The play() request was interrupted by a call to pause(). httpLdLk#"}
+{"test":"external/wpt/html/semantics/the-button-element/command-and-commandfor/on-video-behavior.tentative.html","attempt":1,"result":"FAIL","seconds":1.56,"failure":"FAIL: harness_status.status = # , harness_status.message = Unhandled rejection: The element has no supported sources."}

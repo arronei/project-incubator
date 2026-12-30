@@ -1,0 +1,5 @@
+{"time":"2026-12-30T06:11:32Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Default","feature":"own","label":"visibility-hidden-until-found-Default-own","patch_version":"5da6d2ae5d922664","proposal":"visibility-hidden-until-found","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-contain/content-visibility/content-visibility-movebefore-view-transition.html","attempt":1,"result":"TIMEOUT","seconds":14.63,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-contain/content-visibility/content-visibility-movebefore-view-transition.html","attempt":2,"result":"TIMEOUT","seconds":14.32,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-contain/content-visibility/content-visibility-movebefore-view-transition.html","attempt":3,"result":"TIMEOUT","seconds":14.65,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-contain/content-visibility/content-visibility-movebefore-view-transition.html","attempt":4,"result":"TIMEOUT","seconds":14.87,"failure":"TIMEOUT: test timed out"}
