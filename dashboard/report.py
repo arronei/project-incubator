@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.7"
+VERSION = "2026-12-30.8"
 
 WINDOWS = os.name == "nt"
 
@@ -128,8 +128,34 @@ class Lines:
         return fresh, [p.decode("utf-8", "replace").rstrip("\r") for p in parts]
 
 
-TOOLS = re.compile(rb"siso|ninja|run-tests\.mjs|run_web_tests|content_shell|unittests|one-off\.py|clang")
-WINDOWS_TOOLS = re.compile(r"(siso|ninja|clang-cl|lld-link|content_shell|headless_shell|\w+_unittests)\.exe$", re.I)
+# What proves that work goes on: these programs, or an interpreter that runs one of these scripts.
+PROGRAMS = re.compile(r"(siso|ninja|clang|clang-cl|clang\+\+|clang-\d+|lld|ld\.lld|lld-link|rustc|content_shell|headless_shell|\w*unittests)(\.exe)?$", re.I)
+SCRIPTS = re.compile(r"((?:run-full\d*|fast-pass|gates|repeat-flaky|build-test-send|quick-compile)\.ps1|run_web_tests(?:\.py)?|run_benchmark|one-off\.py|run-tests\.mjs|"
+                     r"gclient(?:\.py)?|autoninja(?:\.py)?|stack-tree\.py|get-plain-shell\.py|shell-build\.sh|\bmach)(?=[\s\"']|$)", re.I)
+INTERPRETERS = re.compile(r"(python[\d.]*|vpython3?|pythonw|pwsh|powershell|node|cmd|bash|sh)(\.exe)?$", re.I)
+# A test browser can hang for days after its test, so it proves something only while new ones keep starting.
+BROWSERS = re.compile(r"content_shell|headless_shell|unittests", re.I)
+# The programs that a kind of work can't go on without.
+BUILD, TESTS = r"siso|ninja|clang|lld|rustc|gclient|one-off|shell-build|mach", r"run_web_tests|content_shell|headless_shell|unittests|run-tests"
+FULL, SPEED, REPEATS = rf"run-full|fast-pass|quick-compile|stack-tree|{BUILD}|{TESTS}", r"run_benchmark|gates", rf"repeat-flaky|get-plain|{TESTS}"
+
+
+def known(argv):
+    """The build or test program or script that a command line runs, or None. Only what is run counts, not a file that is
+    just named, as when someone reads a log."""
+    if not argv or not argv[0]:
+        return None
+    name = re.split(r"[\\/]", argv[0].strip('"'))[-1]
+    if m := PROGRAMS.match(name):
+        return m[1].lower()
+    if SCRIPTS.fullmatch(name):   # a script that starts itself
+        return name.lower()
+    if INTERPRETERS.match(name):
+        whole = WINDOWS or re.match(r"pwsh|powershell", name, re.I)   # there, the script can be inside a longer command
+        for part in [" ".join(argv[1:])] if whole else [re.split(r"/", x)[-1] for x in argv[1:4]]:
+            if m := SCRIPTS.search(part) if whole else SCRIPTS.fullmatch(part):
+                return m[1].lower()
+    return None
 
 
 class Process(ctypes.Structure):
@@ -139,7 +165,7 @@ class Process(ctypes.Structure):
                 ("flags", ctypes.c_uint32), ("name", ctypes.c_wchar * 260)]
 
 
-def programs():
+def windows_programs():
     """The build and test programs that run on this Windows computer, as {process id: name}."""
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
@@ -149,47 +175,85 @@ def programs():
     k.CloseHandle.argtypes = [ctypes.c_void_p]
     snapshot, found = k.CreateToolhelp32Snapshot(2, 0), {}   # 2: the list of processes
     if snapshot is None or snapshot == ctypes.c_void_p(-1).value:
-        return found
+        raise OSError("no list of processes")
     entry = Process(size=ctypes.sizeof(Process))
     more = k.Process32FirstW(snapshot, ctypes.byref(entry))
     while more:
-        if WINDOWS_TOOLS.match(entry.name):
-            found[entry.pid] = entry.name
+        line = windows_command(k, entry.pid) if INTERPRETERS.match(entry.name) else ""
+        if name := known([entry.name, line]):
+            found[entry.pid] = name
         more = k.Process32NextW(snapshot, ctypes.byref(entry))
     k.CloseHandle(snapshot)
     return found
 
 
-class Programs:
-    """Is a build or test program running? On Windows, a test browser can hang for days after its test, so there only a
-    program that started in the last three minutes counts: builds and tests start new ones all the time."""
+def windows_command(k, pid):
+    """A process's command line, or "" if Windows doesn't say."""
+    k.OpenProcess.restype = ctypes.c_void_p
+    k.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+    ask = ctypes.WinDLL("ntdll").NtQueryInformationProcess
+    ask.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+    ask.restype = ctypes.c_int32
+    handle = k.OpenProcess(0x1000, 0, pid)   # the least that allows the question
+    if not handle:
+        return ""
+    try:
+        room, size = ctypes.create_string_buffer(70_000), ctypes.c_uint32()
+        if ask(handle, 60, room, len(room), ctypes.byref(size)) < 0:   # 60: its command line
+            return ""
+        length = ctypes.c_uint16.from_buffer(room).value   # a UNICODE_STRING: its length in bytes, then where the text is
+        where = ctypes.c_void_p.from_buffer(room, ctypes.sizeof(ctypes.c_void_p)).value
+        return ctypes.wstring_at(where, length // 2) if where and length else ""
+    finally:
+        k.CloseHandle(handle)
 
-    def __init__(self):
-        self.seen, self.fresh = None, 0
 
-    def running(self):
-        if not WINDOWS:
-            return running()
-        try:
-            now = programs()
-        except (OSError, AttributeError, ValueError):
-            return False
-        if self.seen is not None and now.keys() - self.seen:
-            self.fresh = time.time()
-        self.seen = set(now)
-        return bool(now) and time.time() - self.fresh < 180
-
-
-def running():
-    """Is a build or test program running? Only looks at names in /proc, so it always says no on Windows."""
+def programs():
+    """The build and test programs that run on this computer, as {process id: name}."""
+    if WINDOWS:
+        return windows_programs()
+    found = {}
     for f in glob("/proc/[0-9]*/cmdline"):
         try:
             with open(f, "rb") as h:
-                if TOOLS.search(h.read(400)):
-                    return True
+                argv = h.read(4000).decode("utf-8", "replace").split("\0")
         except OSError:
-            pass
-    return False
+            continue
+        if name := known(argv):
+            found[int(f.split("/")[2])] = name
+    return found
+
+
+class Programs:
+    """Which build and test programs run now. names is None when that can't be told."""
+
+    def __init__(self):
+        self.seen, self.fresh, self.names, self.last = None, {}, None, {}
+
+    def look(self):
+        try:
+            now = programs()
+        except (OSError, AttributeError, ValueError):
+            self.names = None
+            return
+        for pid, name in now.items():
+            if self.seen is not None and pid not in self.seen:
+                self.fresh[name] = time.time()
+        self.seen = set(now)
+        self.names = {n for n in now.values() if not BROWSERS.search(n) or time.time() - self.fresh.get(n, 0) < 180}
+        self.last.update(dict.fromkeys(self.names, time.time()))
+
+    def any(self, kind=""):
+        """Does a program of this kind run? None: can't tell."""
+        return None if self.names is None else any(re.search(kind, n) for n in self.names)
+
+    def last_seen(self, kind=""):
+        return max((t for n, t in self.last.items() if re.search(kind, n)), default=0)
+
+
+def running():
+    """Is a build or test program running?"""
+    return not WINDOWS and bool(programs())
 
 
 def started_up():
@@ -296,7 +360,7 @@ class Steps:
                  "active": self.moved, "recent": r.get("recent", []), "next": r.get("next", [])}
         elif r.get("progress", {}).get("unit", "build steps") != "build steps":
             return r
-        r["progress"] = {"done": count[0], "total": count[1], "unit": "build steps"}
+        r["progress"], r["proven"] = {"done": count[0], "total": count[1], "unit": "build steps"}, True
         left = self.left(*count, start)
         if left:
             r.update(expect(*left), eta_note="This build only, from its speed so far")
@@ -488,10 +552,12 @@ class Chain:
         left = [x for x in steps if x["state"] == "todo"]
         last = max(x["end"] or x["start"] for x in begun)
         newest = max(begun, key=lambda x: x["start"])
-        if (not now and r["state"] == "working" and (r.get("job") or not r.get("whole_run")) and not r.get("live") and r.get("progress", {}).get("unit") != "build steps"
-                and newest["start"] - 120 <= (r.get("since") or 0) <= last and (r.get("touched") or r.get("active") or 0) <= last + 60):
-            # The step's own log can't tell that it was stopped, but the script said so.
-            r = {k: v for k, v in r.items() if k not in ("since", "progress", "steps", "eta", "eta_from", "eta_note", "job", "turn")} | {"state": "idle", "note": "", "ended": None}
+        # A job's own log can't tell that the job was stopped, but the script said so, or went on with its next step.
+        # A build that answers for itself is going on, and a whole full build isn't a script's step.
+        grew, own = r.get("touched") or r.get("active") or 0, r.get("since") or newest["start"]
+        ours = newest["start"] - 120 <= own <= last and newest["start"] <= grew <= last + 60
+        if r["state"] == "working" and not r.get("proven") and (r.get("job") or not r.get("whole_run")) and (grew < now["start"] if now else ours):
+            r = {k: v for k, v in r.items() if k not in WORKING} | {"state": "idle", "note": "", "ended": None}
         if not now and not (left and time.time() - last < 300):   # finished, or it stopped between two steps
             if r["state"] == "idle" and last > (r.get("ended") or 0):
                 end = max(begun, key=lambda x: x["end"] or 0)
@@ -506,7 +572,12 @@ class Chain:
         if now and (r.get("whole_run") or 0) > now["start"]:
             return r   # a full build began after it, so it had ended without saying so
         if now and now["start"] < started_up():
-            return r   # the computer was turned off in the middle of it
+            if r["state"] == "idle" and now["start"] > (r.get("ended") or 0):   # the computer was turned off in the middle of it
+                now.update(state="stopped", end=max(mtime(self.log), now["start"]), note="was cut off when the computer restarted or was turned off")
+                self.only_this_run(r, begun)
+                r.update(headline="Nothing running", ended=now["end"], note=f"Last job: {now['label']}. It {now['note']}.")
+                r.pop("steps", None)
+            return r
         if r["state"] == "working" and r.get("whole_run") and not r.get("job"):
             return r   # a step by hand beside a full build doesn't take its place
         if r["state"] == "working" and r.get("steps") and (r.get("since") or 0) >= begun[0]["start"] - 300:
@@ -514,7 +585,7 @@ class Chain:
         # Another log's own bar and note are the step's, unless that log is from before the step. A build is always going on.
         inner = r if r["state"] == "working" else {}
         begin = now["start"] if now else 0
-        if inner.get("progress", {}).get("unit") != "build steps" and ((inner.get("since") or begin) < begin - 120 or (inner.get("touched") or begin) < begin):
+        if not inner.get("proven") and inner.get("progress", {}).get("unit") != "build steps" and ((inner.get("since") or begin) < begin - 120 or (inner.get("touched") or begin) < begin):
             inner = {}
         r["part"] = None
         if inner.get("progress", {}).get("unit", "steps") != "steps":
@@ -666,6 +737,7 @@ class Nightly:
                 job["result"] = f"Its time was up with {plural(int(left[1]), 'result')} not settled yet."
             if not job["end"]:
                 path = os.path.join(self.folder, job["log"])
+                job.update(touched=max(mtime(path), job["start"]), proof=REPEATS)
                 hour, minute = map(int, job["until"].split(":"))
                 until = datetime.fromtimestamp(job["start"]).replace(hour=hour, minute=minute, second=0, microsecond=0)
                 until += timedelta(days=until.timestamp() <= job["start"])
@@ -757,7 +829,7 @@ class FullBuild:
         if not runs:
             out = {"state": "idle", "headline": "No build log found", "next": nightly["next"], "warnings": nightly["warnings"], "failures": [], "recent": []}
             if jobs := self.jobs(nightly):
-                self.show(out, max(jobs, key=lambda j: j["start"]), self.activity.check(self.cfg.get("watch", [])) or time.time())
+                self.show(out, self.current(jobs), self.activity.check(self.cfg.get("watch", [])) or time.time())
             return out
         log, run = max(runs, key=lambda x: (x[1]["start"] or 0, mtime(x[0])))
         watch = [log] + [p for w in self.cfg.get("watch", []) for p in glob(w)]
@@ -787,13 +859,13 @@ class FullBuild:
             else:
                 run["end"], run["nothing"] = at, run["nothing"] or ("" if "finished" in text else "GitHub or Chromium's server couldn't be reached.")
         jobs = [j for j in self.jobs(nightly) if j["start"] > run["start"]]
-        last = max(jobs, key=lambda j: j["start"], default=None)
+        last = self.current(jobs)
         # A run that was cut off never logs its end. It is over once something else has begun, the computer has
         # restarted, or its log has been still for longer than any step takes.
         building = run["builds"] and not run["builds"][-1]["end"]
         testing = run["batches"] and not run["batches"][-1]["end"]
         quiet = mtime(log)
-        if not run["end"] and not run["crashed"] and (last and last["start"] > quiet or self.over(quiet, 6 if building else 3 if testing else 2)):
+        if not run["end"] and not run["crashed"] and not (self.programs and self.programs.any(r"run-full")) and (last and last["start"] > quiet or self.over(quiet, 6 if building else 3 if testing else 2)):
             run["stopped"] = quiet
         for j in jobs:   # a later test of the same patch replaces its result
             names = {p["name"] for p in j["published"]}
@@ -803,6 +875,14 @@ class FullBuild:
             self.show(out, last, max(active or 0, mtime(os.path.join(os.path.dirname(self.cfg["log"]), last["log"])), mtime(self.cfg.get("repeats", {}).get("log", "")) if last["title"].startswith("Repeating") and not last.get("until") else 0))
         out["next"], out["warnings"] = nightly["next"] if nightly["used"] else self.upcoming(run), nightly["warnings"]
         return out
+
+    def current(self, jobs):
+        """The job that began last, unless an earlier one still goes on after that one has ended."""
+        last = max(jobs, key=lambda j: j["start"], default=None)
+        if last and last["end"]:
+            still = [j for j in jobs if not j["end"] and j.get("touched", 0) > last["end"]]
+            return max(still, key=lambda j: j["start"], default=last)
+        return last
 
     def over(self, at, hours):
         """Has work whose last sign of life was then surely ended?"""
@@ -821,7 +901,7 @@ class FullBuild:
                 continue
             b, at = r["batches"][-1], mtime(path)
             names = " and ".join(b["names"]) if len(b["names"]) == b["size"] < 3 else plural(b["size"], "patch", "patches")
-            job = {"title": f"Testing {names} again", "start": b["start"], "published": r["published"], "log": os.path.basename(path)}
+            job = {"title": f"Testing {names} again", "start": b["start"], "published": r["published"], "log": os.path.basename(path), "touched": at, "proof": rf"fast-pass|gates|{TESTS}"}
             if b["end"] or b["error"] or self.over(at, 3):
                 job.update(end=b["end"] or at, result="It ran to its end." if b["end"] else "It stopped with an error." if b["error"] else "It stopped before its end.")
             else:
@@ -845,8 +925,8 @@ class FullBuild:
         if not begun:
             return []
         start, ended = when(marks[begun[-1]][0]), marks[begun[-1] + 1:]
-        job = {"title": "Repeating unsteady tests", "start": start, "published": [], "log": os.path.basename(cfg["log"])}
         at = max(mtime(cfg["log"]), start)
+        job = {"title": "Repeating unsteady tests", "start": start, "published": [], "log": os.path.basename(cfg["log"]), "touched": at, "proof": REPEATS}
         if ended:
             return [{**job, "end": when(ended[0][0]), "result": "It ran to its end." if ended[0][1] == "0" else "It stopped with an error."}]
         if self.over(at, 3):
@@ -869,7 +949,7 @@ class FullBuild:
                 continue
             at, path, suite = logs[-1]
             count = sum(s == suite for _, _, s in logs)
-            job = {"title": f"Speed check: {name}", "start": start, "published": [], "log": os.path.basename(path), "touched": at}
+            job = {"title": f"Speed check: {name}", "start": start, "published": [], "log": os.path.basename(path), "touched": at, "proof": SPEED}
             whole = count % 6 == 0
             if self.over(at, 0.25 if whole else 0.75):   # the logs don't say how many suites there are
                 found.append({**job, "end": at, "result": f"Its last suite, {suite}, had all six runs." if whole else "It stopped before its end."})
@@ -886,7 +966,7 @@ class FullBuild:
             if not begun:
                 continue
             _, name, stamp = marks[begun[-1]]
-            job = {"title": f"Building and testing {name} by itself", "start": when(stamp), "published": [], "log": os.path.basename(path)}
+            job = {"title": f"Building and testing {name} by itself", "start": when(stamp), "published": [], "log": os.path.basename(path), "touched": max(mtime(path), when(stamp)), "proof": rf"{BUILD}|{TESTS}|gates"}
             if ended := marks[begun[-1] + 1:]:
                 found.append({**job, "end": when(ended[0][2]), "result": "It ran to its end."})
             elif self.over(mtime(path), 6):
@@ -897,7 +977,7 @@ class FullBuild:
 
     def show(self, out, job, active):
         """Put a job from after the full build on the card, in place of the build's own steps."""
-        for key in ("steps", "progress", "eta", "eta_from", "eta_note", "ended", "live"):
+        for key in ("steps", "progress", "eta", "eta_from", "eta_note", "ended", "live", "proof"):
             out.pop(key, None)
         names = {p["name"] for p in job["published"]}   # the build's other results are on the health page
         out.update(job=True, since=job["start"], log=job["log"], failures=[f for f in out["failures"] if f["name"] in names])
@@ -905,7 +985,7 @@ class FullBuild:
             out.update(state="idle", headline="Nothing running", ended=job["end"], note=f"Last job: {job['title']}. {job['result']}")
         else:
             out.update(state="working", headline=job["title"], active=active,
-                       **{k: job[k] for k in ("note", "steps", "progress", "eta", "eta_from", "eta_note", "touched") if k in job})
+                       **{k: job[k] for k in ("note", "steps", "progress", "eta", "eta_from", "eta_note", "touched", "proof") if k in job})
 
     def parse(self, text):
         r = {"start": None, "patches": 0, "commit": "", "dropped": {}, "builds": [], "batches": [], "published": [],
@@ -1065,7 +1145,7 @@ class FullBuild:
                 step["about"] = [self.batch_minutes(p, "but" not in every) * 60] * 2
             steps.append(step)
 
-        out = {"since": r["start"], "active": active, "log": os.path.basename(log), "steps": steps, "whole_run": r["start"],
+        out = {"since": r["start"], "active": active, "log": os.path.basename(log), "steps": steps, "whole_run": r["start"], "proof": FULL,
                "facts": [["Chromium", r["commit"]]], "recent": self.recent(r)}
         out["failures"] = [{"name": n, "note": f"Left out of this build: it {why}."} for n, why in r["dropped"].items()] + look_at(r["published"])
         known = {f["name"] for f in out["failures"]}
@@ -1275,7 +1355,7 @@ class NinjaBuild:
         failures = [{"name": d.split()[0], "note": "Left out of this build: it doesn't apply."} for d in r["dropped"]]
         failures += [{"name": os.path.basename(f), "note": "This file didn't compile."} for f in dict.fromkeys(r["failed"])]
         failures += [{"name": x["name"], "note": f"{x['passed']} of {x['total']} subtests pass.", "at": x["at"]} for x in finished if x["passed"] < x["total"]]
-        out = {"since": r["start"], "active": active, "log": log, "steps": steps, "failures": failures,
+        out = {"since": r["start"], "active": active, "log": log, "steps": steps, "failures": failures, "touched": active, "proof": rf"{BUILD}|{TESTS}",
                "facts": [["Chromium", r["commit"]]], "next": [],
                "recent": [{"at": x["at"], "text": f"{x['name']}: {x['passed']} of {x['total']} subtests pass"} for x in finished]}
         for p in r["passes"]:
@@ -1325,13 +1405,13 @@ class Jobs:
         # When several run at once, a job that gives results comes before one that doesn't.
         at_once = [j for j in jobs if not j["result"] and jobs[0]["at"] - j["at"] < 300]
         now = jobs[0] if jobs[0]["result"] else min(at_once, key=lambda j: bool(j["trouble"]))
-        out = {"active": active, "touched": now["at"], "log": now["file"], "failures": now["failures"], "next": [],
+        out = {"active": active, "touched": now["at"], "proof": now["proof"], "log": now["file"], "failures": now["failures"], "next": [],
                "recent": [{"at": j["at"], "text": f"{j['title']}: {j['result']}", "result": j["result"]} for j in jobs if j["result"]][:8],
                # For a script's run, which has many logs. What fails again without the features isn't theirs.
                "run_failures": [{**f, "at": j["at"]} for j in jobs if not j["off"] for f in j["failures"]]}
         if now["result"]:
             out.update(state="idle", headline="Nothing running", ended=now["at"], note=f"Last job: {now['title']}. {now['result']}")
-        elif running() or time.time() - now["at"] < (1800 if WINDOWS else 300):   # running() can't tell on Windows
+        elif (self.programs.any(now["proof"]) if self.programs and self.programs.names is not None else running()) or time.time() - now["at"] < (1800 if WINDOWS else 300):
             out.update(state="working", headline=now["title"], note=now["note"], trouble=now["trouble"])
             if now["elapsed"]:
                 out["since"] = now["at"] - now["elapsed"]
@@ -1358,7 +1438,7 @@ class Jobs:
         except OSError:
             return None
         j = {"file": os.path.basename(path), "at": mtime(real), "title": title.format(*m.groups()), "note": "", "result": "", "off": "/wt/" in path and path.endswith("-off/log.txt"),
-             "progress": None, "elapsed": None, "failures": [], "trouble": ""}
+             "proof": TESTS if re.search(r"/(pt|wt)/", path) else f"{BUILD}|{TESTS}", "progress": None, "elapsed": None, "failures": [], "trouble": ""}
         if "/wt/" in path and re.search(r"^\[\d+/\d+\] (?:virtual/[^/]+/)?wpt_internal/", text, re.M):
             j["title"] = f"Running web tests of our own ({m[1]})"
         if j["off"]:
@@ -1433,15 +1513,39 @@ def standard(work):
     ], {"log": at("steps.log"), "plan": at("steps-plan.txt"), "runs": [at("results", "*", "run.txt")]}
 
 
+def settle(r, programs):
+    """Work whose log has no end is only going on if something proves it: its log still grows, or its programs run.
+    Without either for ten minutes, or once the computer has restarted, it's over."""
+    if r["state"] != "working":
+        return r
+    grew = r.get("touched") or r.get("active") or 0
+    kind = r.get("proof", "")
+    if grew >= started_up():
+        if not programs or programs.any(kind) is not False or time.time() - max(grew, programs.last_seen(kind)) <= 600:
+            return r
+        why = f"Its log stops at {clock(grew)} without an end, and none of its programs run."
+    else:
+        why = "It was cut off when the computer restarted or was turned off."
+    return {**{k: v for k, v in r.items() if k not in WORKING}, "state": "idle", "headline": "Nothing running", "ended": grew or None,
+            "note": f"Last job: {r['headline']}. {why}"}
+
+
+# What only a card with work going on has.
+WORKING = ("since", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven")
+
+
 class Sources:
     """All the kinds of logs that a computer may write. The one with work going on is shown, or else the one that ended last."""
 
-    def __init__(self, cfgs, state):
+    def __init__(self, cfgs, state, programs=None):
+        self.programs = programs
         self.out = next((c["out"] for c in cfgs if c.get("out")), None)
         self.all = [SOURCES[c["kind"]](c, state) for c in cfgs]
+        for x in self.all:
+            x.programs = programs
 
     def report(self):
-        return max((s.report() for s in self.all), key=lambda r: (r["state"] == "working", (r.get("active") if r["state"] == "working" else r.get("ended")) or 0))
+        return max((settle(s.report(), self.programs) for s in self.all), key=lambda r: (r["state"] == "working", (r.get("active") if r["state"] == "working" else r.get("ended")) or 0))
 
 
 # ---------------------------------------------------------------- the computer itself
@@ -1516,6 +1620,39 @@ def note_file(path):
     return out
 
 
+def card(source, chain, live, tools):
+    """What the logs and programs say now."""
+    tools.look()
+    try:
+        r = source.report()
+        if not r.pop("live", False) and source.out:
+            r = live.add(r, source.out)
+        if chain:
+            r = chain.add(r)
+    except Exception as e:   # a log in an unexpected shape mustn't stop the reports
+        r = {"state": "unknown", "headline": "Couldn't read the logs", "note": f"{type(e).__name__}: {e}"}
+    # A script's step can be anything, so any of the programs counts.
+    kind = "" if r.get("steps") and r.get("progress", {}).get("unit") == "steps" else r.get("proof", "")
+    for key in ("run_failures", "whole_run", "job", "turn", "touched", "proof", "proven"):   # only for the parts of this program
+        r.pop(key, None)
+    r["alive"] = tools.any(kind)   # the page says so when nothing proves that the work goes on
+    return r
+
+
+def unproven(r):
+    """A script's step has no programs of its own to look for. It's over when its script's note, written later, says that
+    nothing runs, or after an hour without any proof, unless it only waits."""
+    if r["state"] != "working" or r.get("alive") is not False:
+        return
+    quiet, hand = time.time() - (r.get("active") or 0), r.get("hand") or {}
+    said = re.match(r"(nothing|none|idle)\b", hand.get("now") or "", re.I) and hand["at"] >= (r.get("active") or 0) - 60
+    if said or quiet > 3600 and not re.match(r"wait", r["headline"], re.I):
+        note = f"Last job: {r['headline']}. " + ("A note written after it says that nothing runs." if said else f"Its log stops at {clock(r.get('active') or 0)} without an end, and no build or test program runs.")
+        for key in WORKING:
+            r.pop(key, None)
+        r.update(state="idle", headline="Nothing running", note=note, ended=r.get("active"))
+
+
 def main():
     cfg = json.loads(read_text(sys.argv[1]))
     state_file = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), "report-state.json")
@@ -1532,26 +1669,17 @@ def main():
         kinds = {x["kind"]: x for x in more}
         sources = [{**kinds.pop(x["kind"], {}), **x} for x in sources] + list(kinds.values())   # what the settings say goes first
         steps = {**usual, **(steps or {})}
-    source = Sources(sources, state)
-    cpu, live, tools = Processor(), Steps(), Programs()
+    tools = Programs()
+    source = Sources(sources, state, tools)
+    cpu, live = Processor(), Steps()
     chain = Chain(steps) if steps else None
     cost = Cost(cfg["cost"], state) if cfg.get("cost") else None
 
     def build():
-        try:
-            r = source.report()
-            if not r.pop("live", False) and source.out:
-                r = live.add(r, source.out)
-            if chain:
-                r = chain.add(r)
-        except Exception as e:   # a log in an unexpected shape mustn't stop the reports
-            r = {"state": "unknown", "headline": "Couldn't read the logs", "note": f"{type(e).__name__}: {e}"}
-        for key in ("run_failures", "whole_run", "job", "turn", "touched"):   # only for the parts of this program
-            r.pop(key, None)
+        r = card(source, chain, live, tools)
         r.update(name=cfg["name"], version=VERSION, sent=time.time(), cpu=cpu.percent())
         # A build or test program that keeps at least half a core in use, so one that got stuck doesn't count.
-        going = tools.running()   # asked every time, because it compares with the time before
-        busy = (r["cpu"] or 0) >= 50 / (os.cpu_count() or 1) and going
+        busy = (r["cpu"] or 0) >= 50 / (os.cpu_count() or 1) and bool(r["alive"])
         if r["state"] == "working":
             if busy:   # some steps write nothing to their log for a long time
                 r["active"] = time.time()
@@ -1562,6 +1690,7 @@ def main():
         except OSError:
             pass
         r["hand"] = note_file(cfg.get("note"))
+        unproven(r)
         if cost:
             try:
                 r["cost"] = cost.report()

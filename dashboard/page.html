@@ -161,7 +161,8 @@
     if (c.state === "failed" && !c.busy) return ["bad", "Failed", "bad"];
     if (c.state === "unknown") return ["warn", "Unclear", "warn"];
     if (c.state === "working" && c.trouble) return ["warn", "Check this", "warn"];
-    if (c.state === "working") return c.active && now - c.active > 1200 ? ["warn", "Gone quiet", "warn"] : ["ok", "Working", ""];
+    if (c.state === "working") return c.active && now - c.active > (c.alive === false ? 600 : 1200) ? ["warn", "Gone quiet", "warn"] : ["ok", "Working", ""];
+    if (!c.busy && noted(c) && c.alive === false && now - c.hand.at > 1200) return ["warn", "Unclear", "warn"];   // only a note says so
     return c.busy || noted(c) ? ["ok", "Working", ""] : ["idle", "Idle", "idle"];
   }
 
@@ -257,7 +258,8 @@
     if (word === "Not set up yet") return box;
     if (live) {
       if (word === "Check this") box.append(el("p", "is-warn", `${c.trouble} It runs, but something may be wrong with it.`));
-      if (word === "Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}. It may be stuck.`));
+      if (word === "Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}` + (c.alive === false ? ", and no build or test program runs. It has probably stopped." : ". It may be stuck.")));
+      if (word === "Unclear" && c.state !== "unknown") box.append(el("p", "is-warn", "Only a note says that this is going on. No build or test program runs."));
       for (const w of c.warnings || []) box.append(el("p", "is-warn", w));
       box.append(...work(c), cost(c.cost, true) ?? "");
       if ((c.version || "") < newest) box.append(el("p", "is-warn", "Its reporter is an older version than another computer's, so this card may show less."));
