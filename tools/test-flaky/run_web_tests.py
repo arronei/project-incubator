@@ -9,6 +9,9 @@ given folders, virtual suites or a --test-list, and not at all when every test i
 A test with "names" lists the build's features, as Chromium's webexposed tests do: names maps a feature to what the test
 prints while it's on, and "file" is the features whose names its expected file has. It fails unless they match, and then
 gives the results of its side, "some" when only some proposals are on. Only such a test may be run with only some on.
+
+Copied as run_wpt_tests.py, it's that runner: only external/wpt, a leak is a crash with a leak log, every attempt is in
+full_results.json with its files, and there are no run histories.
 """
 import argparse, json, os, re, subprocess, sys
 
@@ -18,6 +21,8 @@ p.add_argument('--results-directory', default=''); p.add_argument('--write-run-h
 p.add_argument('--additional-driver-flag', action='append', default=[]); p.add_argument('--child-processes', type=int, default=4)
 p.add_argument('--iterations', type=int, default=1); p.add_argument('--num-retries', type=int)
 p.add_argument('--fully-parallel', action='store_true'); p.add_argument('--exit-after-n-failures', type=int); p.add_argument('--exit-after-n-crashes-or-timeouts', type=int)
+p.add_argument('--zero-tests-executed-ok', action='store_true')
+p.add_argument('--test-launcher-filter-file', action='append', default=[]); p.add_argument('--inverted-test-launcher-filter-file', action='append', default=[])
 p.add_argument('--test-list'); p.add_argument('paths', nargs='*')
 a = p.parse_args()   # an unknown switch, or an empty path, stops here
 if a.test_list: a.paths += [x.split('#')[0].strip() for x in open(a.test_list).read().splitlines()]
@@ -50,6 +55,14 @@ for path in a.paths:
         found = [(f'virtual/{s["prefix"]}/{t}', t, side(s['args'] + a.additional_driver_flag), on_now(s['args'] + a.additional_driver_flag)) for b in s['bases'] for t in expand(b)]
     else: found = [(t, t, side(a.additional_driver_flag), on_now(a.additional_driver_flag)) for t in expand(path)]
     tests += [t for t in found if t not in tests]
+wpt = os.path.basename(sys.argv[0]) == 'run_wpt_tests.py'
+if wpt: tests = [t for t in tests if t[1].startswith('external/wpt/')]
+def matches(name, line): return name.startswith(line[:-1]) if line.endswith('*') else name == line
+for f in a.test_launcher_filter_file:   # only lists of what to leave out are used
+    out = {x[1:] for x in open(f).read().splitlines()}; tests = [t for t in tests if t[0] not in out]
+for f in a.inverted_test_launcher_filter_file:
+    out = [x.split('#')[0].strip() for x in open(f).read().splitlines()]; tests = [t for t in tests if not any(x and matches(t[0], x) for x in out)]
+if not tests and (wpt or a.test_launcher_filter_file) and not a.zero_tests_executed_ok: sys.exit('No tests to run.')
 retries = a.num_retries if a.num_retries is not None else (3 if a.test_list or len(a.paths) < len(tests) else 0)
 counts_file = os.environ['FAKE_SCENARIO'] + '.counts'
 counts = json.load(open(counts_file)) if os.path.exists(counts_file) else {}
@@ -98,8 +111,26 @@ for t in tests:
     for x in parts[:-1]: node = node.setdefault(x, {})
     node[parts[-1]] = item; history += runs[t[0]]
 out = os.path.join(a.results_directory or f'out/{a.t}', 'layout-test-results'); os.makedirs(out, exist_ok=True)
+if wpt:
+    for name, *_ in tests:
+        node = tree
+        for x in name.split('/'): node = node[x]
+        def file(n, kind, end, content):
+            parts = ['layout-test-results'] + ([f'retry_{n}'] if n else []) + [os.path.splitext(name)[0] + end]
+            path = os.path.join(a.results_directory, *parts); os.makedirs(os.path.dirname(path), exist_ok=True); open(path, 'w').write(content)
+            node.setdefault('artifacts', {}).setdefault(kind, []).append('/'.join(parts))
+        kinds = []
+        for n, r in enumerate(runs[name]):
+            message = r.get('failures', [{}])[0].get('message', '')
+            if message.startswith('leak'):
+                kinds.append('CRASH'); file(n, 'crash_log', '-crash-log.txt', 'a message')
+                file(n, 'leak_log', '-leak-log.txt', 'Some DOM objects are still alive:\n' + ''.join(f'  {re.sub("([A-Z])", r"_\1", k[8:]).lower()[1:]}: Expected {v[0]}, got {v[1]}\n' for k, v in json.loads(message[15:]).items()))
+            else:
+                kinds.append(r['type'])
+                if r['type'] == 'FAIL': file(n, 'actual_text', '-actual.txt', '[PASS] another\n' + r['failure_reason']['primary_error_message'] + '\n')
+        node['actual'] = ' '.join(kinds)
 if not os.environ.get('FAKE_NO_RESULTS'): json.dump({'tests': tree, 'interrupted': bool(os.environ.get('FAKE_INTERRUPTED'))}, open(os.path.join(out, 'full_results.json'), 'w'))
-if a.write_run_histories_to: json.dump({'version': 1, 'run_histories': history}, open(a.write_run_histories_to, 'w'))
+if a.write_run_histories_to and not wpt: json.dump({'version': 1, 'run_histories': history}, open(a.write_run_histories_to, 'w'))
 json.dump(counts, open(counts_file, 'w'))
 print(f'{len(tests) - bad} tests ran as expected, {bad} didn\'t:' if bad else f'All {len(tests)} tests ran as expected.')
 # Like a test browser that hangs on exit: it still holds this run's output when the run is over.

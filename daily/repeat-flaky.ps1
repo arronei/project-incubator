@@ -115,7 +115,9 @@ if ($Recorded) {
     $sides = @{}; foreach ($side in 'on', 'off', 'plain') { $sides[$side] = Measure-Records $records["$($w.proposal) $($patches[$w.proposal].version) $side $($w.test)"] -On:($side -eq 'on') }
     $w | Add-Member recorded $sides
     # As many runs on every side as a fresh comparison that ends here has.
-    if ($sides.on.runs -ge $FlakyRepeats -and $sides.off.runs -eq $sides.on.runs -and $sides.plain.runs -eq $sides.on.runs) { $w.verdict = Get-FlakyVerdict $sides.on $sides.off $sides.plain }
+    # Runs in two browsers aren't one comparison.
+    $browsers = @('on', 'off', 'plain' | ForEach-Object { $records["$($w.proposal) $($patches[$w.proposal].version) $_ $($w.test)"] } | Where-Object { $_ } | ForEach-Object { "$($_.runner)" } | Select-Object -Unique)
+    if ($browsers.Count -eq 1 -and $sides.on.runs -ge $FlakyRepeats -and $sides.off.runs -eq $sides.on.runs -and $sides.plain.runs -eq $sides.on.runs) { $w.verdict = Get-FlakyVerdict $sides.on $sides.off $sides.plain }
     "{0,-20} {1} {2}: {3}, {4} and {5} failed of {6}, {7} and {8}" -f $w.proposal, $(if ($w.verdict -eq 'flaky') { 'flaky in Chromium' } else { 'stays less steady' }), $w.test, $sides.on.failed, $sides.off.failed, $sides.plain.failed, $sides.on.runs, $sides.off.runs, $sides.plain.runs
   }
   $work = @($work | Where-Object verdict -eq 'flaky')
@@ -196,6 +198,8 @@ try {
     foreach ($target in @('Default', 'Asan') + @($PlainTarget, $PlainAsanTarget | Where-Object { $_ })) {
       $isPlain = $target -in $PlainTarget, $PlainAsanTarget
       $here = @($open | Where-Object { if ($isPlain) { (Get-PlainTarget $_) -eq $target } else { $_.build -eq $target } })
+      # Plain Chromium must run a test in the same browser. Where it has no headless_shell, the test keeps counting ("needs plain").
+      if ($isPlain -and -not (Test-WebDriver $target)) { $here = @($here | Where-Object { $_.on.runner -notcontains 'webdriver' }) }
       if (-not $here) { continue }
       $suites = foreach ($name in $here.proposal | Select-Object -Unique) {
         $mine = @($here | Where-Object proposal -eq $name); $meta = $patches[$name].meta
@@ -209,7 +213,7 @@ try {
         $attempts = Read-Attempts $histories $s.prefix
         Save-Attempts $attempts @{ label = "$name-$target-repeat-$side"; proposal = $name; build = $(if ($side -ne 'plain') { $target } elseif ($target -eq $PlainAsanTarget) { 'plain-asan' } else { 'plain' }); feature = $side; revision = $revision
           patch_version = $patches[$name].version; repeats = $Turn; features = $about[$s.prefix].features }
-        foreach ($w in $here | Where-Object proposal -eq $name) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ })) { $w.$side.Add($a) } }
+        foreach ($w in $here | Where-Object proposal -eq $name) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ -and ($side -ne 'plain' -or $_.runner -eq $w.on[0].runner) })) { $w.$side.Add($a) } }
       }
     }
     # Verdicts come only after 100, 300 and 1,000 runs: looking after every turn would find a pattern by chance.

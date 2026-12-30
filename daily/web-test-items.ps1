@@ -20,7 +20,7 @@ $expectations = foreach ($f in 'TestExpectations', 'NeverFixTests') {
 function Excerpt($test) {
   # The most telling file first: crash and leak logs, then the text the test produced, then stderr without INFO lines.
   $base = Join-Path $Dir ($test -replace '\.[^./]+$', '')
-  $labels = [ordered]@{ '-crash-log.txt' = 'Crash log'; '-leak-log.txt' = 'Leak log'; '-actual.txt' = 'Test output'; '-stderr.txt' = 'Error output' }
+  $labels = [ordered]@{ '-crash-log.txt' = 'Crash log'; '-leak-log.txt' = 'Leak log'; '-actual.txt' = 'Test output'; '-message.txt' = 'Message'; '-stderr.txt' = 'Error output' }
   foreach ($suffix in $labels.Keys) {
     if (Test-Path "$base$suffix") {
       $lines = @(Get-Content "$base$suffix" | Where-Object { $_.Trim() -and $_ -notmatch ':INFO:' } | Select-Object -First 15)

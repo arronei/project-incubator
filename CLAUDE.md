@@ -218,6 +218,14 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 `daily/web-tests.ps1` starts Chromium's test runner for all three scripts. It logs a test browser that hangs on exit instead of
 waiting for it, and missing, old or incomplete results count as not run, never as passed.
 
+With `INCUBATOR_WEBDRIVER=1`, `external/wpt` tests run as on Chromium's own bots: in `headless_shell` through WebDriver
+(`run_wpt_tests.py`), which waits for each step, while `content_shell` can lose mouse moves on a busy page. Chromium's lists
+(`TestLists/content_shell.filter` and `chrome.filter`) say which of them stay in `content_shell`, along with `wpt_internal`, `fast/` and the like.
+- It's off until it has been tried on Windows. The build needs `headless_shell` and `chromedriver`, which `blink_tests` includes; without them everything stays in `content_shell`.
+- Every test runs in exactly one browser: what `run_wpt_tests.py` didn't run, `run_web_tests.py` does. `daily/webdriver-results.py` joins the results.
+- Runs in two browsers are never compared. An unsteady test there needs plain Chromium's `headless_shell` too, and counts without it.
+- Never pass `--enable-sanitizer` to `run_wpt_tests.py`: it turns ordinary failures into passes.
+
 After changing any of these scripts, run `pwsh tools/test-flaky.ps1`. It needs no Chromium.
 ### Results from other computers
 A computer that tests without push access to the proposal repos sends its results with `tools/send-results.py` to

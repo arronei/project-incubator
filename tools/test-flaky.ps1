@@ -153,7 +153,11 @@ Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.js
 ] }
 "@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
-foreach ($t in 'Default', 'Asan', 'Plain', 'PlainAsan') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
+Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" "$src/third_party/blink/tools/run_wpt_tests.py"
+$end = if ($IsWindows) { '.exe' } else { '' }
+foreach ($t in 'Default', 'Asan', 'Plain', 'PlainAsan') { foreach ($p in 'headless_shell', 'chromedriver') { Write-Text "$src/out/$t/$p$end" '' } }
+Write-Text "$src/third_party/blink/web_tests/TestLists/content_shell.filter" "# kept in content_shell`nwpt_internal/*`n$w/slow.html  # a comment`n"
+Write-Text "$src/third_party/blink/web_tests/TestLists/chrome.filter" "$w/listed*`n"
 Write-Text "$src/.gitignore" "out/`n"
 Q -C $src init -q -b main; Q -C $src config user.email t@example.com; Q -C $src config user.name t; Q -C $src add -A; Q -C $src commit -q -m base
 Q -C $src update-ref refs/remotes/origin/main HEAD
@@ -356,6 +360,36 @@ $ran = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match '"Plain
 Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default test there' "$($ran.Count -gt 0) $(@($ran | Where-Object { $_ -notmatch '--child-processes=\d' }).Count) $([bool]($suitesNow -match 'leak-|own-flaky|listed-chance'))" 'True 0 False'
 Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
 [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
+
+# With WebDriver: the same verdicts, every test in exactly one browser, and never a comparison between two.
+& {
+. "$inc/daily/web-tests.ps1"; $env:INCUBATOR_WEBDRIVER = '1'; Push-Location $src
+Remove-Item "$env:FAKE_SCENARIO.counts"
+$flags = @(Get-FeatureArgs (Get-Content "$root/asan-repo/one/patch/patch.json" -Raw | ConvertFrom-Json) 'On' | ForEach-Object { "--additional-driver-flag=$_" })
+$web = "$root/web"; $said = Invoke-TestRunner Default $web @('--num-retries=3'; $flags) @($w, 'wpt_internal/one'); $res = "$web/layout-test-results"
+$all = Read-Attempts "$res/run_histories.json"; $items = @{}; foreach ($i in & "$inc/daily/web-test-items.ps1" -Dir $res -Chromium $src) { $items[$i.test -replace '.*/'] = $i }
+Check 'WebDriver: every test ran, once' "$($all.Count) $($items.Count) $(@($items.Values.actual | Where-Object { -not $_ }).Count)" "$($scenario.Keys.Count - 1) $($scenario.Keys.Count - 1) 0"
+Check 'WebDriver: Chromium''s lists stay in content_shell' (@($all.Keys | Where-Object { -not $all[$_][0].runner } | ForEach-Object { $_ -replace '.*/' } | Sort-Object) -join ' ') `
+  (@($scenario.Keys | Where-Object { $_ -match '^wpt_internal/|/(listed.*|slow)\.html$' } | ForEach-Object { $_ -replace '.*/' } | Sort-Object) -join ' ')
+Check 'WebDriver: statuses' (('pass.html', 'broken.html', 'flaky-both.html', 'crash-once.html', 'leak-once.html', 'expected-fail.html', 'good.html', 'slow.html' | ForEach-Object { $items[$_].status }) -join ', ') 'passed, failed, unsteady, failed, failed, expected failure, passed, unsteady'
+Check 'WebDriver: a leak has its kind and amounts' "$($items['leak-once.html'].signatures) $($items['leak-once.html'].leaked.numberOfLiveNodes) $($items['leak-once.html'].actual) $($items['leak-once.html'].log)" "LEAK: leak detected 5 FAIL PASS Leak log:`n({`"numberOfLiveNodes`":[4,9]})"
+Check 'WebDriver: a crash whose place isn''t known' "$($all["$w/crash-once.html"][0].signature)" 'CRASH'
+Check 'WebDriver: each attempt has its own message' "$($all["$w/broken.html"].Count) $($all["$w/broken.html"][3].signature)" '4 FAIL: [FAIL] it works at # after # ms'
+Check 'WebDriver: summary' ($said.Trim().Split("`n")[-1] -match "^\d+ tests ran as expected, \d+ didn't:$") $true
+Check 'WebDriver: only tests that aren''t for it' (Invoke-TestRunner Default $web @('--num-retries=0'; $flags) @('wpt_internal/one/good.html')).Trim().Split("`n")[-1] 'All 1 tests ran as expected.'
+Check 'WebDriver: only tests that are' (Invoke-TestRunner Default $web @('--num-retries=0'; $flags) @("$w/pass.html")).Trim().Split("`n")[-1] 'All 1 tests ran as expected.'
+$env:FAKE_NO_RESULTS = '1'; Check 'WebDriver: no results count as not run' $(try { Invoke-TestRunner Default $web $flags @("$w/pass.html"); 'ran' } catch { "$_" -replace ':.*' }) "run_wpt_tests didn't run to the end (no full_results.json)"; $env:FAKE_NO_RESULTS = $null
+Remove-Item "$src/out/Plain/headless_shell$end"
+Check 'WebDriver: a build without headless_shell stays in content_shell' "$(Test-WebDriver Default) $(Test-WebDriver Plain)" 'True False'
+Pop-Location
+$webRepo = "$root/web-repo"; Copy-Item -Recurse "$root/asan-repo" $webRepo; Write-Text "$webRepo/one/patch/results.json" $first; Remove-Item "$env:FAKE_SCENARIO.counts"
+$options.ProposalRepos = $webRepo; $options.OutRoot = "$root/repeat-web"; $options.Remove('PlainAsanTarget'); $env:INCUBATOR_ATTEMPTS = "$root/web-attempts"
+& "$copy/daily/repeat-flaky.ps1" @options | Out-Host
+$i = (Get-Content "$webRepo/one/patch/results.json" -Raw | ConvertFrom-Json).gates.regressions.items | Where-Object { $_.test -like '*/flaky-both.html' }
+Check 'WebDriver: plain Chromium in another browser clears nothing' "$($i.status) $($i.recheck) $($i.reason -match 'Not yet compared with plain Chromium') $($i.reason -match 'in plain Chromium\.')" 'unsteady True True False'
+$env:INCUBATOR_WEBDRIVER = $null; $env:INCUBATOR_ATTEMPTS = $null
+}
+Write-Text "$src/out/Plain/headless_shell$end" ''; [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept)
 
 # Judged again from the records, without new runs. An older verdict is put back; a test that really is less steady stays so.
 $again = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable
