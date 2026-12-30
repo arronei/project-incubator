@@ -1,0 +1,3 @@
+{"time":"2026-12-30T20:22:34Z","platform":"windows","at_once":23,"first_try_passes":0,"build":"Default","feature":"on","label":"truncated-text-copy-Default-repeat-on","patch_version":"caae0ba8ad5b2aaf","proposal":"truncated-text-copy","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/clipboard-apis/async-svg-read-write.tentative.https.html","runs":25,"failed":0,"seconds":4.4,"failures":[],"times":{}}
+{"test":"external/wpt/clipboard-apis/async-write-image-read-image.https.html","runs":25,"failed":0,"seconds":3.93,"failures":[],"times":{}}
