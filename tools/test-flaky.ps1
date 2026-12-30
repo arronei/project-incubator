@@ -201,6 +201,8 @@ $scenario = @{
   "$w/listed-leak.html" = @{ expected = 'FAIL PASS'; on = 'LEAK'; off = 'LEAK'; plain = 'LEAK' }         # leaks in plain Chromium too
   "$w/listed-leak-patch.html" = @{ expected = 'FAIL'; on = 'LEAK'; off = 'FAIL' }                        # leaks only with the patch
   "$w/listed-leak-later.html" = @{ expected = 'FAIL PASS'; on = 'FAIL LEAK PASS'; off = 'FAIL PASS' }    # not in the first run
+  "$w/listed-crash-later.html" = @{ expected = 'FAIL PASS'; on = 'FAIL CRASH PASS CRASH'; off = 'FAIL' }       # and none passes with the feature off
+  "$w/listed-crash-known.html" = @{ expected = 'CRASH FAIL PASS'; on = 'FAIL CRASH PASS'; off = 'FAIL PASS' }   # Chromium lists the crash
   "$w/listed-fails.html" = @{ expected = 'FAIL PASS'; on = 'FAIL'; off = 'FAIL' }
   "$w/expected-fail.html" = @{ expected = 'FAIL'; on = 'FAIL' }
 }
@@ -233,6 +235,7 @@ foreach ($g in 'regressions', 'memory') {
   Check "$g listed, broken by the patch" (Status $r 'listed-broken') 'unsteady'
   Check "$g listed, fails either way" (Status $r 'listed-fails') 'expected failure'
   Check "$g listed, leaks" (('listed-leak', 'listed-leak-patch', 'listed-leak-later' | ForEach-Object { Status $r $_ }) -join ', ') 'failed, failed, failed'
+  Check "$g listed, crashes" (('listed-crash-later', 'listed-crash-known' | ForEach-Object { Status $r $_ }) -join ', ') 'failed, expected failure'
   Check "$g expected failure" (Status $r 'expected-fail') 'expected failure'
   Check "$g pass" (Status $r 'pass') 'passed'
 }
@@ -301,6 +304,7 @@ Check 'repeat: other leaks say why they count' "$($leaks.'leak-here'.reason -mat
 Check 'repeat: a leak in plain Chromium says so' "$($leaks.'leak-plain'.reason -match '^Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium\. Checked') $($leaks.'leak-larger'.reason -match 'of 1000 runs .*Plain Chromium leaks too, but not shown to be as often and as much')" 'True True'
 Check 'repeat: a leak that was larger in the checks counts' "$(Status $after.gates.memory 'leak-grew') $($leaks.'leak-grew'.reason -match 'The checks found more left in memory')" 'failed True'
 foreach ($g in 'memory', 'regressions') { Check "repeat: listed leaks, $g" (('listed-leak', 'listed-leak-patch', 'listed-leak-later' | ForEach-Object { Status $after.gates.$g $_ }) -join ', ') 'known failure, failed, failed' }
+Check 'repeat: listed crash not in plain Chromium' "$(Status $after.gates.regressions 'listed-crash-later') $(Status $after.gates.memory 'listed-crash-later')" 'failed failed'
 Check 'repeat: own leak never excused' (Status $after.gates.works 'leak-chromium-own') 'failed'
 $i = $after.gates.regressions.items | Where-Object { $_.test -like '*/close.html' }
 Check 'repeat: 1,000 runs settle what 300 can''t' "$($i.status) $($i.reason -match '^Fails now and then with or without this patch: 4\d\d of 1000 runs with the feature on, 4\d\d of 1000 with it off, 4\d\d of 1000 in plain Chromium')" 'flaky in Chromium True'
