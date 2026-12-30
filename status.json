@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T07:23:53Z",
+  "updated": "2026-12-30T07:31:19Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -79167,7 +79167,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T22:56:30.8812665Z",
+      "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "SelectMultiple",
       "needs": null,
       "changed": null,
@@ -79178,7 +79178,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-27T01:15:21Z",
-      "tested": "2026-12-29T22:56:30.8812665Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     },
     {
       "family": "HTML",
@@ -79214,7 +79214,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T22:56:30.8812665Z",
+      "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "SwitchElement",
       "needs": "update",
       "changed": "spec",
@@ -79225,7 +79225,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T19:55:16Z",
-      "tested": "2026-12-29T22:56:30.8812665Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     },
     {
       "family": "HTML",
@@ -79421,7 +79421,7 @@
           "minutes": null,
           "summary": null,
           "patch_version": "8b81c3547f49d2c4",
-          "ran": "2026-12-29T23:46:43.7847615Z",
+          "ran": "2026-12-30T07:30:41.4357216Z",
           "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
           "items": [
             {
@@ -79517,6 +79517,14 @@
               "log": null
             },
             {
+              "test": "wpt_internal/toolbar-element/current-item.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
               "test": "wpt_internal/toolbar-element/accessibility.html",
               "status": "passed",
               "expected": "PASS",
@@ -79541,63 +79549,7 @@
               "log": null
             },
             {
-              "test": "wpt_internal/toolbar-element/target.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/toolbar-element/more-menu-several.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/toolbar-element/orientation.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/toolbar-element/fields.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/toolbar-element/items.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
               "test": "wpt_internal/toolbar-element/more-fields.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/toolbar-element/current-item.html",
-              "status": "passed",
-              "expected": "PASS",
-              "actual": "PASS",
-              "reason": null,
-              "log": null
-            },
-            {
-              "test": "wpt_internal/toolbar-element/element.html",
               "status": "passed",
               "expected": "PASS",
               "actual": "PASS",
@@ -79615,8 +79567,66 @@
               "crashed_once": false,
               "listed": false,
               "recheck": false
+            },
+            {
+              "test": "wpt_internal/toolbar-element/items.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/toolbar-element/fields.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/toolbar-element/more-menu-several.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/toolbar-element/element.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/toolbar-element/target.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/toolbar-element/orientation.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
             }
           ]
+        },
+        "review": {
+          "ok": true,
+          "detail": "- Renderer-only, no new IPC or Mojo, nothing across origins: keys in a nested document stay in it, and `Tab` always leaves the toolbar.\n- No parsing of untrusted input in C++ beyond comparing attribute values with `EqualIgnoringAsciiCase`; no index arithmetic on raw buffers (`HeapVector` indexes are bounds-checked by `kNotFound` and size tests).\n- GC objects are held in `Member<>` (`last_used_item_`, `last_used_place_`, `last_focused_in_target_`), traced, and checked for connection and document before use.\n- `Focus()` and `scrollIntoViewWithOptions()` run script (focus events); the code rechecks `isConnected()` and the document afterwards and relies on conservative stack scanning for locals.\n- Disabled propagation runs under `EventDispatchForbiddenScope`, as the fieldset code does; the disabled count is kept balanced across attribute changes and `DidMoveToNewDocument`.\n- No script runs during style or layout: the keys read computed style at key press time only.\n- More menu: the shadow tree is a user agent one, its events are retargeted to the toolbar, and the menu fires no toggle events, so a page can't reach the inner button or menu.\n- What fits is decided after layout and changes only slot assignment and attributes in the user agent shadow tree; no script runs there. Focus moves and closing the menu run in tasks, which check again that everything is connected.\n- Changes that put more in the menu always go through, and others stop after six frames in a row, so sizes that depend on each other can't loop.",
+          "minutes": null,
+          "summary": null,
+          "patch_version": "8b81c3547f49d2c4",
+          "ran": "2026-12-30T07:30:41.4357216Z",
+          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+          "items": []
         },
         "memory": {
           "ok": false,
@@ -130799,16 +130809,6 @@
               "log": null
             }
           ]
-        },
-        "review": {
-          "ok": true,
-          "detail": "- Renderer-only, no new IPC or Mojo, nothing across origins: keys in a nested document stay in it, and `Tab` always leaves the toolbar.\n- No parsing of untrusted input in C++ beyond comparing attribute values with `EqualIgnoringAsciiCase`; no index arithmetic on raw buffers (`HeapVector` indexes are bounds-checked by `kNotFound` and size tests).\n- GC objects are held in `Member<>` (`last_used_item_`, `last_used_place_`, `last_focused_in_target_`), traced, and checked for connection and document before use.\n- `Focus()` and `scrollIntoViewWithOptions()` run script (focus events); the code rechecks `isConnected()` and the document afterwards and relies on conservative stack scanning for locals.\n- Disabled propagation runs under `EventDispatchForbiddenScope`, as the fieldset code does; the disabled count is kept balanced across attribute changes and `DidMoveToNewDocument`.\n- No script runs during style or layout: the keys read computed style at key press time only.\n- More menu: the shadow tree is a user agent one, its events are retargeted to the toolbar, and the menu fires no toggle events, so a page can't reach the inner button or menu.\n- What fits is decided after layout and changes only slot assignment and attributes in the user agent shadow tree; no script runs there. Focus moves and closing the menu run in tasks, which check again that everything is connected.\n- Changes that put more in the menu always go through, and others stop after six frames in a row, so sizes that depend on each other can't loop.",
-          "minutes": null,
-          "summary": null,
-          "patch_version": "8b81c3547f49d2c4",
-          "ran": "2026-12-29T23:46:43.7847615Z",
-          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-          "items": []
         }
       },
       "verified": "2026-12-27T00:50:00Z",
@@ -130822,7 +130822,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-27T00:25:25Z",
-      "tested": "2026-12-29T23:46:43.7847615Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     },
     {
       "family": "HTML",
@@ -130969,7 +130969,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T22:56:30.8812665Z",
+      "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "CSSConnectors",
       "needs": null,
       "changed": null,
@@ -130980,7 +130980,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T13:03:00Z",
-      "tested": "2026-12-29T22:56:30.8812665Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     },
     {
       "family": "CSS",
@@ -140639,7 +140639,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T22:56:30.8812665Z",
+      "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "FitPriority",
       "needs": null,
       "changed": null,
@@ -140650,7 +140650,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T16:38:48Z",
-      "tested": "2026-12-29T22:56:30.8812665Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     },
     {
       "family": "CSS",
@@ -151465,7 +151465,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T23:46:43.7847615Z",
+      "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "CalmerEvents",
       "needs": null,
       "changed": null,
@@ -151476,7 +151476,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T22:32:17Z",
-      "tested": "2026-12-29T23:46:43.7847615Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     },
     {
       "family": "JavaScript",
@@ -151512,7 +151512,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T23:46:43.7847615Z",
+      "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "ExpiringStorage",
       "needs": null,
       "changed": null,
@@ -151523,7 +151523,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T15:21:39Z",
-      "tested": "2026-12-29T23:46:43.7847615Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     },
     {
       "family": "JavaScript",
@@ -151559,7 +151559,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T23:46:43.7847615Z",
+      "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "FormObjects",
       "needs": null,
       "changed": null,
@@ -151570,7 +151570,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T15:16:19Z",
-      "tested": "2026-12-29T23:46:43.7847615Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     },
     {
       "family": "JavaScript",
@@ -151653,7 +151653,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-29T23:46:43.7847615Z",
+      "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "WatchSelector",
       "needs": null,
       "changed": null,
@@ -151664,7 +151664,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T03:09:21Z",
-      "tested": "2026-12-29T23:46:43.7847615Z"
+      "tested": "2026-12-30T07:30:41.4357216Z"
     }
   ],
   "archived": []
