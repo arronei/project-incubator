@@ -186,16 +186,19 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   switches as `features`. The scripts find these tests from the patch files that were stacked, listed in the file
   `$INCUBATOR_STACK` names (`Save-Stack`); without that list, no test gets this treatment.
 - Tests Chromium lists as sometimes failing are compared too, when they don't pass: four more runs with the feature on and off.
+  One that failed every time, and passed with the feature off, is **unsteady** until `repeat-flaky.ps1` compares it in full.
 - "Every proposal off" names every proposal feature in the build. `run_web_tests.py` turns on all experimental features, so turning
   off only the `HTMLAdditions` and `CSSAdditions` switches leaves the others on.
 - `daily/repeat-flaky.ps1` repeats unsteady tests 100 times each way, or 300 if that doesn't settle it, or 1,000
   if that doesn't either and the test runs in plain Chromium too. **flaky in Chromium** (doesn't
   count) needs all of: at least 3 failures with every proposal off, the same failure on both sides, a failure rate less than
   10 points higher with the feature on (95% confidence), and at least 3 failures in plain Chromium with no patches
+  (a way of failing that only the feature-on side and plain Chromium show is fine too, if it's about as common in both)
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed;
   on Windows it runs on a hidden desktop of its own, because its tests would move the mouse). Anything worse is **less steady**, which counts.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
   **failed** unless the same comparison shows all of the above.
+- `repeat-flaky.ps1 -Recorded` judges **less steady** tests again from the runs in `data/attempts`, after a change to these rules. It runs no tests.
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.
 - Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run. A finished full or nightly run

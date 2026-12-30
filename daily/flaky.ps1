@@ -420,7 +420,20 @@ function Measure-Attempts($Attempts) {
   [pscustomobject]@{ runs = $a.Count; failed = $bad.Count; signatures = @($bad.signature | Where-Object { $_ } | Select-Object -Unique)
                      crashed = [bool]@($bad | Where-Object { $_.type -eq 'CRASH' -or $_.leak }).Count
                      leaks = @($bad | Where-Object leak).Count; leaked = @($bad.leaked | Where-Object { $_ } | Sort-Object -Unique)
-                     grown = @($bad | Where-Object leak | ForEach-Object { $_.grown ?? @{} }) }
+                     grown = @($bad | Where-Object leak | ForEach-Object { $_.grown ?? @{} }); times = $(Get-Times $bad.signature) }
+}
+# How many attempts failed in each way.
+function Get-Times($Signatures) { $h = @{}; foreach ($s in $Signatures | Where-Object { $_ }) { $h[$s] = 1 + $h[$s] }; $h }
+
+# The same from the records of earlier repeat runs of this test (Save-Attempts), to judge it by newer rules without new runs.
+# A record says which ways a turn failed, not how often each did. So with the feature on, every failure of a turn counts for each
+# of its ways, and on the other sides each way counts once: no more is shown than the records prove.
+function Measure-Records($Records, [switch]$On) {
+  $times = @{}
+  foreach ($r in $Records) { foreach ($s in $r.failures) { $times[$s] += $(if ($On) { $r.failed } else { 1 }) } }
+  $ways = @($times.Keys | Sort-Object)
+  [pscustomobject]@{ runs = [int]($Records | Measure-Object runs -Sum).Sum; failed = [int]($Records | Measure-Object failed -Sum).Sum; signatures = $ways; times = $times
+                     crashed = Test-Crash $ways; leaks = 0; leaked = @(); grown = @() }
 }
 
 # Compares the leaks with the feature on with those in plain Chromium: how often each kind of thing stayed alive, and how many.
@@ -457,7 +470,7 @@ function Compare-Leaks($On, $Plain) {
 #                has those runs, also for the ASan build: what stays alive doesn't depend on ASan. Nothing else in the
 #                ASan build is compared with plain Chromium, so a crash or a memory error there always counts.
 #   flaky        about as flaky with the feature off, in the same way, and flaky in plain Chromium too
-#   less steady  fails more often with the feature on, or in a way it doesn't with it off
+#   less steady  fails more often with the feature on, or in a way it doesn't with it off or in plain Chromium
 #   needs plain  everything but plain Chromium is shown
 #   undecided    more runs could settle it
 #   not seen     never failed again on either side
@@ -483,7 +496,15 @@ function Get-FlakyVerdict($On, $Off, $Plain, [scriptblock]$LeakRecord, $PlainLea
   if (-not $On.failed -and -not $Off.failed) { return $(if ($On.runs -lt $FlakyRepeatsMax) { 'undecided' } else { 'not seen' }) }
   $d = Get-RateDifference $On.failed $On.runs $Off.failed $Off.runs
   if ($d.low -gt 0) { return 'less steady' }
-  if ($Off.failed -ge $FlakyMinFailures -and @($On.signatures | Where-Object { $_ -notin $Off.signatures }).Count) { return 'less steady' }
+  if ($Off.failed -ge $FlakyMinFailures) {
+    # A failure that the other side didn't show counts, unless plain Chromium fails in that way too, about as often
+    # (2026-12-30: with several ways to fail, one side can miss a rare one by chance).
+    $new = @($On.signatures | Where-Object { $_ -notin $Off.signatures })
+    if (@($new | Where-Object { -not $Plain -or $_ -notin $Plain.signatures }).Count) { return 'less steady' }
+    if (@($new | Where-Object { (Get-RateDifference $On.times[$_] $On.runs $Plain.times[$_] $Plain.runs).high -ge $FlakyMargin }).Count) {
+      return $(if ($On.runs -lt $FlakyRepeatsMax) { 'undecided' } else { 'less steady' })
+    }
+  }
   if ($Off.failed -ge $FlakyMinFailures -and $d.high -lt $FlakyMargin) {
     if (-not $Plain -or -not $Plain.runs) { return 'needs plain' }
     if ($Plain.failed -ge $FlakyMinFailures -and (Test-SameFailure $On.signatures $Plain.signatures)) { return 'flaky' }
