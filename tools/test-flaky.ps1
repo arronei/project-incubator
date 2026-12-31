@@ -544,10 +544,11 @@ $clean = [ordered]@{ 'wpt_internal/two/good.html' = @{}; "$w/pass.html" = @{} }
 Write-Text $env:FAKE_SCENARIO ($clean | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"
 # The performance check: what it runs and how it reads that. The arithmetic has tests of its own, test-speed.ps1.
 $file = "$repo/two/patch/patch.json"; $kept = Get-Content $file -Raw
-foreach ($c in @(@('good'), 'True good 0% overall (slowest story a_html_1 0%) 2'), @(@('good', 'slow'), 'True good 0% overall (slowest story a_html_1 0%); slow 3.1% overall (slowest story a_html_1 6.2%) 4'), @(@('good', 'none'), ' good 0% overall (slowest story a_html_1 0%); none gave no measurements 2')) {
+foreach ($c in @(@('good'), 'True good 0% overall (slowest story a_html_1 0%) 2', 'good 0 0'), @(@('good', 'slow'), 'True good 0% overall (slowest story a_html_1 0%); slow 3.1% overall (slowest story a_html_1 6.2%) 4', 'good 0 0, slow 3.1 6.2'), @(@('good', 'none'), ' good 0% overall (slowest story a_html_1 0%); none gave no measurements 2', 'good 0 0')) {
   $m = $kept | ConvertFrom-Json -AsHashtable; $m.perf_benchmarks = $c[0]; Write-Text $file ($m | ConvertTo-Json -Depth 8)
   $p = (& "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip works, memory, regressions).performance
   Check "performance: $($c[0])" "$($p.ok) $($p.detail -replace '\. Medians of 3 rounds.*') $($p.items.Count)" $c[1]
+  Check "performance: $($c[0]), as numbers" (@($p.suites | ForEach-Object { "$($_.suite) $($_.percent) $($_.story_percent)" }) -join ', ') $c[2]
 }
 Write-Text $file $kept
 $gates = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance

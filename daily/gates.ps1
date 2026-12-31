@@ -221,14 +221,14 @@ Stop-TestChrome $port $Chromium
       foreach ($row in Read-Speed $dir) { $row | Add-Member -PassThru on $on }
     }
     $perfItems = [Collections.Generic.List[object]]::new()
-    $failed = @(); $empty = @(); $lines = foreach ($suite in $meta.perf_benchmarks) {
+    $failed = @(); $empty = @(); $suites = [Collections.Generic.List[object]]::new(); $lines = foreach ($suite in $meta.perf_benchmarks) {
       $rows = @(for ($round = 1; $round -le $PerfRounds; $round++) { foreach ($on in $false, $true) { Bench $suite $on $round } })
       $r = Compare-Speed $suite $rows $PerfThreshold
       if (-not $r) { $empty += $suite; "$suite gave no measurements"; continue }   # that's no pass
-      $perfItems.AddRange($r.items); if ($r.failed) { $failed += $suite }
+      $perfItems.AddRange($r.items); if ($r.failed) { $failed += $suite }; $suites.Add((Get-SpeedNumbers $suite $r))
       Get-SpeedText $suite $r $PerfThreshold
     }
-    @{ ok = $(if ($failed) { $false } elseif ($empty) { $null } else { $true }); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%."; items = @($perfItems) }
+    @{ ok = $(if ($failed) { $false } elseif ($empty) { $null } else { $true }); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%."; suites = @($suites); items = @($perfItems) }
   }
   Gate review {
     $r = $meta.security_review

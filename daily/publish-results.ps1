@@ -71,6 +71,10 @@ function Read-Result($file) {
       if ("$($i.actual)" -notmatch '^[^`<>{}\[\]\\\p{C}]{0,200}\z') { throw "a test's result has characters it can't have" }
       foreach ($f in @($i.features | Where-Object { $null -ne $_ })) { if ($f -isnot [string] -or $f -cnotmatch '^\w{1,100}\z') { throw 'a test has a bad feature name' } }
     }
+    foreach ($s in @($g.suites | Where-Object { $_ })) {
+      if ($s.suite -isnot [string] -or $s.suite -cnotmatch '^blink_perf\.\w{1,50}\z' -or $s.story -isnot [string] -or $s.story -cnotmatch '^\w{1,200}\z') { throw 'a suite or story has a bad name' }
+      if (-not (Test-Number $s.percent) -or -not (Test-Number $s.story_percent)) { throw 'a suite''s percentage isn''t a number' }
+    }
     # A check can't pass with a test that counts against it.
     if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test', 'slower' })) { throw 'a check says it passed, but one of its tests didn''t' }
     if ($g.ok -and $null -ne $g.total -and ($g.passed -ne $g.total -or $g.total -lt 1)) { throw 'a check says it passed, but not every test did' }
@@ -88,6 +92,7 @@ function Read-Result($file) {
                     log = $(if ($log) { $log.Substring(0, [Math]::Min(8000, $log.Length)) }) }
         if ($_.features) { $item.features = @($_.features) }   # the switches of its rerun (Set-SharedFeatures in flaky.ps1)
         $item }) }
+    if ($k -eq 'performance' -and $g.suites) { $gates[$k].suites = @($g.suites | Where-Object { $_ } | ForEach-Object { [ordered]@{ suite = $_.suite; percent = $_.percent; story = $_.story; story_percent = $_.story_percent } }) }
   }
   # Only a commit on main says which tests ran; anything else would set the page's spec and test marks from nowhere.
   if ($r.tested) { git -C $Repo merge-base --is-ancestor $r.tested origin/main 2>$null; if ($LASTEXITCODE) { $r.tested = $null } }

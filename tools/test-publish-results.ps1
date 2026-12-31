@@ -49,11 +49,13 @@ function Head { git -C "$d/origin.git" rev-parse main }
 
 try {
   # Two computers, one after the other without pulling: the second's push needs the first's commit.
-  Send pcA linux-2 one (Patch 'first') $new (At 0) @{ works = (Works 3 3); memory = (Memory $true) } | Out-Null
+  Send pcA linux-2 one (Patch 'first') $new (At 0) @{ works = (Works 3 3); memory = (Memory $true); performance = @{ ok = $true; detail = 'fine'
+    suites = @([ordered]@{ suite = 'blink_perf.dom'; percent = -0.2; story = 'a_html_1'; story_percent = 3.0; extra = '<b>' }) } } | Out-Null
   $out = Send pcB linux-1 two (Patch 'first') $new (At 1) @{ works = (Works 2 3) }
   Check 'second computer''s push goes through' ($out -match 'sent') $true
   $out = Publish
   Check 'passing result published' "$((Json one patch.json).tests.passed) $((Json one patch.json).built_on) $((Json one results.json).gates.memory.ok)" '3 linux-2 True'
+  Check 'the speed check''s numbers stay, always as a list' "$((Json one patch.json).gates.performance.suites | ConvertTo-Json -Compress -AsArray) $((Json one results.json).gates.performance.suites -is [array])" '[{"suite":"blink_perf.dom","percent":-0.2,"story":"a_html_1","story_percent":3.0}] True'
   # Without verified, or a failed works gate and builds, the health page says "Not built or tested yet" (run.ps1).
   Check 'a pass is marked verified when its tests ended' "$(([datetime](Json one patch.json).verified).ToUniversalTime().ToString('s'))" ([datetime](Json one results.json).gates.works.ran).ToUniversalTime().ToString('s')
   Check 'its page is written' ((git -C $r show origin/main:one/patch/README.md) -join "`n" -match 'passed 3 of 3 tests') $true
@@ -128,10 +130,13 @@ try {
   $good = Get-ChildItem $x -Filter *Z-linux-2-works.json | Select-Object -Last 1 | Get-Content -Raw | ConvertFrom-Json -AsHashtable
   $evil = $good.Clone(); $evil.proposal = '../../one'; $evil | ConvertTo-Json -Depth 8 | Set-Content "$d/pcA/results/HTML/evil/a.json"
   $lie = $good.Clone(); $lie.gates = @{ works = @{ ok = $true; passed = 1; total = 3; items = @() } }; $lie | ConvertTo-Json -Depth 8 | Set-Content "$x/lie.json"
+  $n = 0; foreach ($s in @{ suite = 'blink_perf.dom<b>'; percent = 1; story = 'a'; story_percent = 1 }, @{ suite = 'blink_perf.dom'; percent = '1<b>'; story = 'a'; story_percent = 1 }, @{ suite = 'blink_perf.dom'; percent = 1; story = 'a b'; story_percent = 1 }) {
+    $bad1 = $good.Clone(); $bad1.gates = @{ performance = @{ ok = $true; suites = @($s) } }; $bad1 | ConvertTo-Json -Depth 8 | Set-Content "$x/suite-$([char](97 + $n++)).json"
+  }
   git -C "$d/pcA" add -A; git -C "$d/pcA" commit -q -m bad
   Send pcA linux-2 two (Patch 'third – “é”') $new (At 80) @{ works = (Works 3 3) } | Out-Null
   $out = Publish
-  Check 'bad files are named and the good one is published' "$(([regex]::Matches($out, 'can''t be used')).Count) $((Json two patch.json).tests.passed) $($null -eq (Json two results.json).attempt)" '3 3 True'
+  Check 'bad files are named and the good one is published' "$(([regex]::Matches($out, 'can''t be used')).Count) $((Json two patch.json).tests.passed) $($null -eq (Json two results.json).attempt)" '6 3 True'
 
   # Private names never reach the results repo.
   $sent = git -C "$d/results.git" rev-parse main

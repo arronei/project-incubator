@@ -34,6 +34,9 @@ Check 'the story itself' "$(Item $r a) $($r.failed)" 'slower, 12.5% True'
 $r = Compare-Speed css (Suite @{ a_html_1 = @{ a = @((Rounds (100, 100) (100, 100) (100, 100)), (Rounds (80, 80) (80, 80) (80, 80))) } } 'runs/s') 0.1
 Check 'a rate: lower is slower' "$(Item $r a) $($r.failed)" 'slower, 25% True'
 
+$n = Get-SpeedNumbers blink_perf.css (Compare-Speed css (Suite @{ a_html_1 = @{ a = $same; 'Document::recalcStyle' = $stray } }) 0.1)
+Check 'as numbers' ($n | ConvertTo-Json -Compress) '{"suite":"blink_perf.css","percent":1.2,"story":"a_html_1","story_percent":2.3}'
+
 # The rest.
 $r = Compare-Speed css (Suite @{ a_html_1 = @{ a = $same; 'X::y' = @((Rounds (3, 3) (3, 3) (3, 3)), $none) } }) 0.1
 Check 'work that the feature saves' "$(Item $r 'X::y') $($r.failed)" 'passed, 3 ms with it off, 0 ms on False'

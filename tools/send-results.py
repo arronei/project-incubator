@@ -164,7 +164,7 @@ def main():
         if not given.get(k):
             continue
         g = given[k]
-        gates[k] = {x: g[x] for x in ('ok', 'detail', 'minutes', 'passed', 'total', 'summary') if g.get(x) is not None}
+        gates[k] = {x: g[x] for x in ('ok', 'detail', 'minutes', 'passed', 'total', 'summary', 'suites') if g.get(x) is not None}
         gates[k].setdefault('ok', None)
         gates[k]['items'] = [{x: i.get(x) for x in ITEM if x != 'features' or i.get(x)} for i in g.get('items') or []]
     if not gates:

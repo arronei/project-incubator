@@ -68,3 +68,7 @@ function Get-SpeedText([string]$Suite, $Result, [double]$Threshold) {
   "$Suite $([math]::Round($Result.overall * 100, 1))% overall (slowest story $($Result.worst.story) $([math]::Round(($Result.worst.ratio - 1) * 100, 1))%)" +
     $(if ($Result.failed -and $Result.overall -le $Threshold) { ", but $([math]::Round($Result.byRatio * 100, 1))% when measurements that are mostly 0 ms count by their ratio" })
 }
+# The same as numbers, for the health page: how much slower in percent, below 0 is faster.
+function Get-SpeedNumbers([string]$Suite, $Result) {
+  [ordered]@{ suite = $Suite; percent = [math]::Round($Result.overall * 100, 1); story = $Result.worst.story; story_percent = [math]::Round(($Result.worst.ratio - 1) * 100, 1) }
+}

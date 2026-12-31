@@ -18,6 +18,7 @@ foreach ($g in $Gates.Keys) {
                          patch_version = $Gates[$g].patch_version   # which patch it was (Get-PatchVersion in flaky.ps1)
                          platform = $Gates[$g].platform ?? $here   # where the tests ran
                          ran = $Ran; chromium_revision = $Revision; items = @($Gates[$g].items | Where-Object { $_ }) }
+  if ($Gates[$g].suites) { $run[$g].suites = @($Gates[$g].suites) }   # the speed check's totals as numbers (speed.ps1)
   if ($Gates[$g].corrected) { $run[$g].corrected = $Gates[$g].corrected }   # why it took the place of a wrong result of the same run (publish-results.ps1)
 }
 if ($Attempt) {
@@ -46,8 +47,9 @@ if ($Attempt) {
     $meta.gates[$g] = [ordered]@{ ok = $Gates[$g].ok; detail = $Gates[$g].detail; minutes = $Gates[$g].minutes }
     if ($g -ne 'review') { $meta.gates[$g].platform = $run[$g].platform }
     foreach ($k in 'passed', 'total') { if ($null -ne $Gates[$g].$k) { $meta.gates[$g][$k] = $Gates[$g].$k } }
+    if ($run[$g].suites) { $meta.gates[$g].suites = $run[$g].suites }
   }
-  foreach ($g in $moved.Keys) { $meta.gates[$g] = [ordered]@{ ok = $moved[$g].ok; detail = $moved[$g].detail; minutes = $moved[$g].minutes; platform = $moved[$g].platform } }
+  foreach ($g in $moved.Keys) { $meta.gates[$g] = [ordered]@{ ok = $moved[$g].ok; detail = $moved[$g].detail; minutes = $moved[$g].minutes; platform = $moved[$g].platform }; if ($moved[$g].suites) { $meta.gates[$g].suites = @($moved[$g].suites) } }
   Save "$PatchDir/patch.json" $meta
 }
 Save $file $results
