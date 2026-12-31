@@ -21,7 +21,7 @@ $inc = $env:INCUBATOR_HOME ?? (Split-Path $PSScriptRoot); $src = 'D:\src\chromiu
 # The Chromium base: run-full3.ps1 says it (its stack is one commit); otherwise the patches are one commit each on it.
 $rev = $env:INCUBATOR_BASE ?? (git -C $src rev-parse "HEAD~$Total"); if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
-Set-ProposalFeatures $src
+Set-ProposalFeatures $src; Set-CrashTree $src $rev
 Set-ExpectedEditors $src -Base $rev
 $OutputSince = (Get-Date).AddSeconds(-2)   # copies keep the time; some file systems keep only even seconds
 . "$inc/daily/web-tests.ps1"

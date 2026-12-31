@@ -159,7 +159,7 @@ it builds and passes `works`; the other checks fill in after, and a failure is f
 `daily/gates.ps1`, which runs in `out\Default` and `out\Asan` (`config/args-asan.gn`):
 works (proposal tests + the patch's own `wpt_internal/<proposal>` tests, feature on), memory (those plus
 `regression_tests` under ASan, with leak detection), regressions (`regression_tests` web_tests folders), performance
-(`perf_benchmarks` blink_perf suites, feature on vs off in the same build, alternating, medians of 3 rounds, suite geomean at most 10% slower: a coarse screen because it runs on a PC that's also in use), and review (the writer's
+(`perf_benchmarks` blink_perf suites, feature on vs off in the same build, alternating, medians of 3 rounds, suite geomean at most 10% slower: a coarse screen because it runs on a PC that's also in use; `daily/speed.ps1` has the arithmetic: a side measurement that's 0 ms in most samples counts by the time it adds to its story, and a suite over the limit by its plain ratios still fails), and review (the writer's
 `security_review` in patch.json). A patch that fails `works` keeps the last published version; `save-results.ps1 -Attempt`
 records why on its results page (`RESULTS.md` from `results.json`, every test, written by `fill-readme.ps1`). New patches
 go in `config/order.txt` order. A check still Pending reruns in the next daily run.
@@ -221,6 +221,11 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   build has no DCHECKs and ours does, so it's faster and shows no more failures than ours.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
   **failed** unless the same comparison shows all of the above.
+- A crash in `out\Default` stops counting only after a comparison with our own build without patches (`--own`, which has the same debug checks). Needed: every crash
+  is at the same line of Chromium's code (the line before our patches moved it) with the same message; it's no more common than in that build; and no failure is
+  more common than with every feature off. A line that a patch wrote, a header or other shared code (`base/`, `wtf/`, V8), or a crash without a
+  message never matches. A timeout beside the crash has to show up with the features off too. In `out\Asan` a crash always counts, unless Chromium lists it.
+  Chromium's runner can't read its own crash messages at present, so `web-tests.ps1` corrects one line of it while our tests run (`Use-CrashMessages`).
 - On Linux, a test browser sometimes can't reach the screen as it starts ("Missing X server"), before it loads a page. `repeat-flaky.ps1` runs such a turn
   again, at most 3 times, if that explains every crash in it and nothing leaked. It keeps every turn's log and results in `turns/` in its output folder.
 - `repeat-flaky.ps1 -Recorded` judges **less steady** tests again from the runs in `data/attempts`, after a change to these rules. It runs no tests.
@@ -233,7 +238,7 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 waiting for it, and missing, old or incomplete results count as not run, never as passed.
 In ASan builds a test gets 48 s, as on Chromium's own ASan computers, instead of the runner's 12 s; slow tests get five times that, as everywhere.
 
-After changing any of these scripts, run `pwsh tools/test-flaky.ps1`. It needs no Chromium.
+After changing any of these scripts, run `pwsh tools/test-flaky.ps1`, and `pwsh tools/test-speed.ps1` after a change to daily/speed.ps1. They need no Chromium.
 ### Results from other computers
 A computer that tests without push access to the proposal repos sends its results with `tools/send-results.py` to
 `arronei/incubator-results`, the only repo its key can write to. GitHub jobs do the rest: each proposal repo runs
