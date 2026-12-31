@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T03:13:56Z",
+  "updated": "2026-12-31T03:21:13Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -1020,7 +1020,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T06:48:36.7373252Z",
+      "verified": "2026-12-31T03:20:39.3097109Z",
       "flag": "LinkDelegation",
       "needs": null,
       "changed": null,
@@ -1031,7 +1031,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-30T06:48:36.7373252Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     },
     {
       "family": "HTML",
@@ -1213,7 +1213,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T06:48:36.7373252Z",
+      "verified": "2026-12-31T03:20:39.3097109Z",
       "flag": "OpenableAttribute",
       "needs": null,
       "changed": null,
@@ -1224,7 +1224,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-30T06:48:36.7373252Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     },
     {
       "family": "HTML",
@@ -1638,7 +1638,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T07:30:41.4357216Z",
+      "verified": "2026-12-31T03:20:39.3097109Z",
       "flag": "SelectMultiple",
       "needs": null,
       "changed": null,
@@ -1649,7 +1649,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-27T01:15:21Z",
-      "tested": "2026-12-30T07:30:41.4357216Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     },
     {
       "family": "HTML",
@@ -1685,7 +1685,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T07:30:41.4357216Z",
+      "verified": "2026-12-31T03:20:39.3097109Z",
       "flag": "SwitchElement",
       "needs": "update",
       "changed": "spec",
@@ -1696,7 +1696,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T19:55:16Z",
-      "tested": "2026-12-30T07:30:41.4357216Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     },
     {
       "family": "HTML",
@@ -2066,7 +2066,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T07:30:41.4357216Z",
+      "verified": "2026-12-31T03:20:39.3097109Z",
       "flag": "CSSConnectors",
       "needs": null,
       "changed": null,
@@ -2077,7 +2077,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T13:03:00Z",
-      "tested": "2026-12-30T07:30:41.4357216Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     },
     {
       "family": "CSS",
@@ -18856,7 +18856,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T07:30:41.4357216Z",
+      "verified": "2026-12-31T03:20:39.3097109Z",
       "flag": "CalmerEvents",
       "needs": null,
       "changed": null,
@@ -18867,7 +18867,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T22:32:17Z",
-      "tested": "2026-12-30T07:30:41.4357216Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     },
     {
       "family": "JavaScript",
@@ -18876,50 +18876,165 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 76,
+        "passed": 75,
         "total": 76
       },
       "gates": {
         "works": {
-          "ok": true,
-          "detail": "76/76 proposal tests; web_tests: All 8 tests ran as expected.",
+          "ok": false,
+          "detail": "75/76 proposal tests; web_tests: All 8 tests ran as expected.",
           "minutes": null,
-          "passed": 76,
-          "total": 76
+          "summary": null,
+          "patch_version": "b9863c50761d4a45",
+          "ran": "2026-12-31T03:20:39.3097109Z",
+          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+          "items": [
+            {
+              "test": "expiring-storage/tests/documents.html",
+              "status": "passed",
+              "actual": "7/7 subtests",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "expiring-storage/tests/events.html",
+              "status": "failed",
+              "actual": "10/11 subtests",
+              "reason": "Subtests failed in Chrome with only this feature on.",
+              "log": "FAIL  a limit that has already passed fires the event for removing the item\nassert_equals: one event for the item that was removed, and none when there was nothing to remove expected \"[[null,\\\"value\\\"],[\\\"value\\\",null]]\" but got \"[[\\\"marker\\\",null],[null,\\\"value\\\"],[\\\"value\\\",null]]\""
+            },
+            {
+              "test": "expiring-storage/tests/idl.html",
+              "status": "passed",
+              "actual": "4/4 subtests",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "expiring-storage/tests/limits.html",
+              "status": "passed",
+              "actual": "11/11 subtests",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "expiring-storage/tests/options.html",
+              "status": "passed",
+              "actual": "24/24 subtests",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "expiring-storage/tests/other-methods.html",
+              "status": "passed",
+              "actual": "9/9 subtests",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "expiring-storage/tests/storing-again.html",
+              "status": "passed",
+              "actual": "10/10 subtests",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/manual/restart-manual.html",
+              "status": "skipped",
+              "expected": "PASS",
+              "actual": "SKIP",
+              "reason": "A manual test: it needs a person, so run_web_tests never runs it.",
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/idl.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/limits.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/options.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/documents.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/events.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/edge-cases.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/storing-again.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            },
+            {
+              "test": "wpt_internal/expiring-storage/other-methods.html",
+              "status": "passed",
+              "expected": "PASS",
+              "actual": "PASS",
+              "reason": null,
+              "log": null
+            }
+          ]
         },
         "review": {
           "ok": true,
           "detail": "- No new IPC, mojom or browser-process code; the renderer writes through the existing `StorageArea` mojo interface, as `setItem()` does today.\n- The stored string is page-controlled and same-origin; parsing it uses bounds-checked WTF calls (`starts_with`, `find`, `substr`, `subview`) and `StringToDouble`, which rejects trailing garbage. A malformed prefix is treated as a plain value.\n- No integer overflow: `maxAge` is limited to 2^53 - 1 by `[EnforceRange]` and converted to `double` before multiplying; non-finite parsed times are rejected.\n- No script runs during style or layout; the options dictionary is converted inside StorageArea::setItem (NativeValueTraits), so its getters can run page script, but before any storage access, and CanAccessStorage() is checked after them, so a window detached by a getter stores nothing.\n- Nothing cross-origin: the limit applies within the origin's existing storage area. A limit is not a security boundary (the spec says so); the browser's own data-clearing policies are unchanged.\n- Independent review (two passes): ok.\n- The clock is read through `gin::V8Platform`, the same coarsened clock as `Date.now()`, so expiry exposes no finer timer.",
-          "minutes": null
-        },
-        "memory": {
-          "ok": true,
-          "detail": "All 87 tests ran as expected.",
-          "minutes": null
-        },
-        "regressions": {
-          "ok": true,
-          "detail": "All 79 tests ran as expected.",
-          "minutes": null
-        },
-        "performance": {
-          "ok": true,
-          "detail": "blink_perf.dom 0% overall (slowest story select_open_picker_html_1 1.7%). Medians of 3 rounds on a shared PC; fails above 10%.",
-          "minutes": 44.1
+          "minutes": null,
+          "summary": null,
+          "patch_version": "b9863c50761d4a45",
+          "ran": "2026-12-31T03:20:39.3097109Z",
+          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+          "items": []
         }
       },
       "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "ExpiringStorage",
       "needs": null,
       "changed": null,
-      "note": "",
+      "note": "Failed works on the latest run",
       "separate": false,
       "spec": "expiring-storage/spec/",
       "demo": "expiring-storage/demo/",
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T15:21:39Z",
-      "tested": "2026-12-30T07:30:41.4357216Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     },
     {
       "family": "JavaScript",
@@ -18955,7 +19070,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T07:30:41.4357216Z",
+      "verified": "2026-12-31T03:20:39.3097109Z",
       "flag": "FormObjects",
       "needs": null,
       "changed": null,
@@ -18966,7 +19081,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T15:16:19Z",
-      "tested": "2026-12-30T07:30:41.4357216Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     },
     {
       "family": "JavaScript",
@@ -19049,7 +19164,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T07:30:41.4357216Z",
+      "verified": "2026-12-31T03:20:39.3097109Z",
       "flag": "WatchSelector",
       "needs": null,
       "changed": null,
@@ -19060,7 +19175,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T03:09:21Z",
-      "tested": "2026-12-30T07:30:41.4357216Z"
+      "tested": "2026-12-31T03:20:39.3097109Z"
     }
   ],
   "archived": []
