@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T17:40:27Z",
+  "updated": "2026-12-31T18:23:10Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -1875,6 +1875,11 @@
           "ok": true,
           "detail": "105 tests ran as expected, 2 didn't: 2 of them also fail without the feature.",
           "minutes": null
+        },
+        "performance": {
+          "ok": true,
+          "detail": "blink_perf.dom -0.6% overall (slowest story select_multiple_add_html_1 0.9%). Medians of 3 rounds on a shared PC; fails above 10%.",
+          "minutes": 44.2
         }
       },
       "verified": "2026-12-31T03:13:20.1256035Z",
