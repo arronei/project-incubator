@@ -12,6 +12,7 @@
 param([Parameter(Mandatory)][string]$Chrome, [Parameter(Mandatory)][string]$Chromium, [Parameter(Mandatory)][string]$Feature,
       [Parameter(Mandatory)][string[]]$Suites, [Parameter(Mandatory)][string]$Out, [int]$Runs = 2, [int]$Rounds = 3, [double]$Threshold = 0.10)
 $ErrorActionPreference = 'Stop'
+$Suites = @($Suites -split ',')   # `pwsh file.ps1 -Suites a,b` hands over one text
 . "$PSScriptRoot/../daily/speed.ps1"
 $Chrome = (Resolve-Path $Chrome).Path; $Out = (New-Item -ItemType Directory -Force $Out).FullName
 function Say($text) { $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $text"; $line; Add-Content "$Out/summary.txt" $line }
