@@ -22,9 +22,9 @@ echo "$at" > "$seen"; say "Tonight's run may start ($at)"
 
 # The scripts themselves first, so that a fix on GitHub counts tonight.
 git -C "$root/wpi" pull -q --rebase --autostash || git -C "$root/wpi" rebase --abort 2>/dev/null
-# The trial and the real thing differ only in where the results go.
+# The trial and the real thing differ only in where the results go. Memory checks: 60 at once worked on 90 cores (2026-12-31).
 python3 -I -c 'import json, sys
-s = json.load(open(sys.argv[1])); s["send"] = sys.argv[2]; json.dump(s, open(sys.argv[1], "w"), indent=2)' "$root/wpi/daily/nightly.local.json" "$send"
+s = json.load(open(sys.argv[1])); s["send"] = sys.argv[2]; s["asan_jobs"] = max(4, int(sys.argv[3]) * 2 // 3); json.dump(s, open(sys.argv[1], "w"), indent=2)' "$root/wpi/daily/nightly.local.json" "$send" "$(nproc)"
 state() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("outcome"))' "$root/.tmp/nightly.json" 2>/dev/null; }
 # A failed run has a second try, and one that can't begin (GitHub can't be reached, someone is building) looks again every 5 minutes for an hour.
 for try in $(seq 12); do

@@ -8,14 +8,14 @@ check() { count=$((count + 1)); [[ "$2" == "$3" ]] || { bad=$((bad + 1)); printf
 mkdir -p "$d/nightly/.tmp" "$d/bin"; git init -q --bare "$d/hub.git"; git clone -q "$d/hub.git" "$d/results" 2>/dev/null; git clone -q "$d/hub.git" "$d/job" 2>/dev/null
 git init -q "$d/nightly/wpi"; mkdir "$d/nightly/wpi/daily"
 # The stand-in says the next line of $d/says each time, and counts.
-printf '#!/bin/bash\necho x >> "%s/ran"; n=$(wc -l < "%s/ran"); sed -n "${n}p" "%s/says"\n' "$d" "$d" "$d" > "$d/bin/pwsh"; chmod +x "$d/bin/pwsh"; export PATH="$d/bin:$PATH"
+printf '#!/bin/bash\necho x >> "%s/ran"; n=$(wc -l < "%s/ran"); sed -n "${n}p" "%s/says"\n' "$d" "$d" "$d" > "$d/bin/pwsh"; printf '#!/bin/bash\necho 90\n' > "$d/bin/nproc"; chmod +x "$d/bin/pwsh" "$d/bin/nproc"; export PATH="$d/bin:$PATH"
 marker() { mkdir -p "$d/job/runs"; echo "$1" > "$d/job/runs/linux-2.json"; git -C "$d/job" add -A; git -C "$d/job" commit -qm x; git -C "$d/job" push -q origin HEAD:main; }
 night() { rm -f "$d/ran" "$d/off"; echo '{"send": "trial"}' > "$d/nightly/wpi/daily/nightly.local.json"; printf "$1" > "$d/says"; bash "$here/cloud/night.sh" > /dev/null 2>&1; got="$(cat "$d/ran" 2>/dev/null | wc -l) $([[ -e $d/off ]] && echo off || echo on)"; }
 now() { date -u -d "$1" +%FT%TZ; }
 night ''; check 'nothing written yet' "$got" '0 on'
 marker "{\"time\": \"$(now -1min)\", \"starts\": 1, \"started\": true, \"mode\": \"on\"}"
 night 'Ended: finished.\n'; check 'runs, then off' "$got" '1 off'
-check 'where the results go' "$(cat "$d/nightly/wpi/daily/nightly.local.json" | tr -d ' \n')" '{"send":"results"}'
+check 'where the results go' "$(cat "$d/nightly/wpi/daily/nightly.local.json" | tr -d ' \n')" '{"send":"results","asan_jobs":60}'
 night 'Ended: finished.\n'; check 'once for each word' "$got" '0 on'
 marker "{\"time\": \"$(now -2min)\", \"starts\": 2, \"started\": true, \"mode\": \"trial\"}"
 night "Waiting: a build\nEnded: failed.\nEnded: failed.\nTonight's run: failed.\n"; check 'waits and tries again' "$got" '4 off'
