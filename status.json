@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T09:00:06Z",
+  "updated": "2026-12-31T09:22:29Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -1302,6 +1302,11 @@
           "ok": true,
           "detail": "269 tests ran as expected (268 passed, 1 didn't), 4 didn't: 4 of them also fail without the feature.",
           "minutes": 10.9
+        },
+        "memory": {
+          "ok": true,
+          "detail": "281 tests ran as expected (280 passed, 1 didn't), 4 didn't: 4 of them also fail without the feature.",
+          "minutes": 14.7
         }
       },
       "verified": "2026-12-31T01:54:33Z",
