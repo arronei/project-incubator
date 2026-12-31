@@ -10,7 +10,8 @@
 # -Daily      no new Chromium; every check for a patch that hasn't had them all on this Chromium, its own tests for the rest
 # -Resume     go on with the run in <root>/.tmp/run-state.json: with the tests that are left, or with the build
 # Exit code: 0 finished, 75 GitHub or Chromium's server couldn't be reached and nothing was started, 1 anything else.
-param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild, [switch]$Nightly, [switch]$Daily, [switch]$Resume)
+# -PauseAt    from then on it starts no other batch of tests: it ends with exit code 76, and -Resume does the rest. -GoesOn is when that will be.
+param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild, [switch]$Nightly, [switch]$Daily, [switch]$Resume, [datetime]$PauseAt = [datetime]::MaxValue, [datetime]$GoesOn)
 $ErrorActionPreference = 'Stop'
 $root = $env:INCUBATOR_ROOT ?? 'D:\src'
 $tmp = Join-Path $root '.tmp'; $pub = Join-Path $root 'pub'; $src = Join-Path $root 'chromium/src'
@@ -29,6 +30,7 @@ $stateFile = "$tmp/run-state.json"; $lastFile = "$tmp/last-runs.json"
 . "$inc/daily/chromium-date.ps1"   # Test-Checked
 
 $last = Read-State $lastFile   # full, latest: when they ended and on what. broken: patches that didn't build. built: the last stack that did.
+$last.again ??= @{}   # patches that get every check again: name -> Chromium and patch version
 $run = if ($Resume) { Read-State $stateFile } else { @{} }
 $again = $run.phase -in 'build', 'test'
 if ($again) { $Daily = [bool]$run.daily; $Batch = $run.batch; if ($run.revision) { $NoSync = $true } }
@@ -91,6 +93,7 @@ try {
       if (-not $Nightly) { $next = @(Get-Content "$tmp/next-build.txt" | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' }) }
     }
     $sep = @(Get-Content "$inc/config/separate-builds.txt" | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' })
+    $unclear = [Collections.Generic.List[string]]::new()   # said after the list is made: whatever is written inside it becomes an entry
     $all = @(foreach ($n in Get-Content "$inc/config/order.txt" | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' -and $_ -notin $sep }) {
       foreach ($r in $families) {
         if (Test-Archived "$pub/$r" $n) { continue }
@@ -99,23 +102,25 @@ try {
         if (-not (Test-Path $new)) { $new = $null }
         if (-not $main -and -not $new) { continue }
         $take = if ($Nightly) { $new ? (Select-Version "$pub/$r" $n) : 'main' } else { $new -and $n -in $next ? 'next' : 'main' }
-        if ($take -eq 'unclear') { Add-Problem "${n}: next-build and the published patch each have changes that the other doesn't, so the published one was built"; $take = 'main' }
+        if ($take -eq 'unclear') { [void]$unclear.Add($n); $take = 'main' }
         if ($take -eq 'main' -and -not $main) { continue }
         [pscustomobject]@{ name = $n; main = $main; next = $take -eq 'next'; file = $(if ($take -eq 'next') { $new } else { $main }) }
         break
       }
     })
+    foreach ($n in $unclear) { Add-Problem "${n}: next-build and the published patch each have changes that the other doesn't, so the published one was built" }
     # A patch that didn't build on this Chromium isn't tried again until it changes: taking it out again would recompile
     # everything its files touch, every night.
     function Skip-Patch($p, [string]$why) {
+      $said = $why -replace "doesn't apply", "doesn't fit this Chromium together with the other patches"   # for the page's readers
       if ($p.next -and $p.main) {
-        Add-Problem "$($p.name): its new version $why, so the published one was built"
+        Add-Problem "$($p.name): its new version $said, so the published one was built"
         $p.next = $false; $p.file = $p.main
         $old = $broken.patches["$($p.name) $(Get-PatchVersion $p.file)"]
         if (-not $old) { return }
-        $why = $old
+        $why = $old; $said = $why -replace "doesn't apply", "doesn't fit this Chromium together with the other patches"
       }
-      Add-Problem "$($p.name): left out, because it $why"
+      Add-Problem "$($p.name): left out, because it $said"
       $dropped[$p.name] = "$why on Chromium $short"
     }
     function Add-Broken([string]$name, [string]$why) {
@@ -137,6 +142,34 @@ try {
     if ((@(git diff --name-only) -join ',') -eq 'ui/platform_window/win/win_window.cc') { git checkout -q -- ui/platform_window/win/win_window.cc }
     $env:INCUBATOR_BASE = $rev   # fast-pass.ps1: the stack is one commit, so HEAD~N is no longer the Chromium base
     $env:INCUBATOR_STACK = Join-Path $tmp 'stack-versions.json'
+    # Dependencies follow main: synced when main moved since the last sync (also by run.ps1, which shares this checkout).
+    function Sync-Dependencies {
+      $marker = "$src/.git/incubator/synced"
+      if ((Get-Content $marker -ErrorAction SilentlyContinue) -eq $rev) { return }
+      gclient sync -D --no-history | Out-Host; if ($LASTEXITCODE) { throw 'gclient sync failed' }
+      New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null; Set-Content $marker $rev
+    }
+    # Once for each new Chromium, before any patch goes in: content_shell with out/Asan's settings and none of our patches, to compare
+    # unsteady memory checks with (nightly.ps1, repeat-flaky.ps1). It's built in out/Asan and copied out, so the build with the
+    # patches goes on from it and compiles only what they change. Never once a stack was built on this Chromium: going back to plain files
+    # would compile most of Blink again (so not with -Daily, which stays on the same Chromium). Whatever goes wrong here, the run goes on, and those checks count as they do without it.
+    $plain = if ($last.plain.revision -eq $rev) { $last.plain } else { @{ revision = $rev; tries = 0; done = $false } }
+    if (-not $Daily -and $last.built.revision -ne $rev -and -not $plain.done -and $plain.tries -lt 2) {
+      $plain.tries++; $last.plain = $plain; Save-State $lastFile $last
+      Set-Health 'running' "Building Chromium $short without patches first, to compare the memory checks with, started $($started.ToString('u'))"
+      "=== build Plain $(Get-Date -Format s)"
+      try {
+        $out = & $python "$inc/tools/stack-tree.py" make --base $rev --local "$inc/config/local-tree/no-cursor-warp.diff" 2>&1 | Out-String
+        if ($LASTEXITCODE) { throw "the mouse fix doesn't apply: $out" }
+        & $python "$inc/tools/stack-tree.py" switch; if ($LASTEXITCODE) { throw 'the checkout has uncommitted changes' }
+        Sync-Dependencies
+        & "$inc/daily/move-locked.ps1" -Out out/Asan
+        $code = Invoke-Limited ($IsWindows ? 'autoninja.bat' : 'autoninja') @('-C', 'out/Asan', 'content_shell', '-j', '16') "$tmp/plain-build.log" ([double]($env:INCUBATOR_PLAIN_MINUTES ?? 360))
+        if ($code) { Get-Content "$tmp/plain-build.log" -Tail 5; throw "the build $(if ($code -eq 'stopped') { 'took too long' } else { 'failed' })" }
+        & $python "$inc/tools/get-plain-shell.py" --chromium $src --base $rev --name PlainAsanOwn --keep-built; if ($LASTEXITCODE) { throw "it couldn't be copied" }
+        $plain.done = $true; Save-State $lastFile $last
+      } catch { "=== no build without patches: $_"; Add-Problem 'Chromium without patches couldn''t be built for the memory checks, so Google''s build of it is used' }
+    }
     for ($attempt = 1; $attempt -le 12; $attempt++) {
       $env:INCUBATOR_NEXT = @($all | Where-Object { $_.next }).name -join ','
       if ($env:INCUBATOR_NEXT) { "=== next-build patches: $env:INCUBATOR_NEXT" }
@@ -150,14 +183,20 @@ try {
         # None for a patch whose tests are skipped, so that no other patch's failure is left to it.
         $draft = if ($p.next) { Get-DraftFile "$tmp/$($p.name).patch.json" $p.file }
         $entry.regression_tests = @(if ($p.name -notin $skipTests) { Get-StackedRegressions $p.main $p.file $draft })
+        $entry.depends_on = @(Get-StackedDependencies $p.main $p.file $draft)
         $versions[$p.name] = $entry
       }
+      # A patch that needs another one builds without it, but isn't tested then, so no other patch's failure is left to it either.
+      $waiting = [ordered]@{}
+      foreach ($p in $list) { if ($missing = @(Get-MissingPatches $versions[$p.name].depends_on $versions)) { $waiting[$p.name] = $missing; $versions[$p.name].regression_tests = @() } }
       # What a night's result depends on: Chromium, the patches in the build, and their tests. The same as last time: nothing to do.
       $key = (@($rev) + @(foreach ($p in $list) {
         $repo = Split-Path (Split-Path (Split-Path ($p.main ?? $p.file)))
         "$($p.name) $($versions[$p.name].built) $(git -C $repo rev-parse -q --verify "HEAD:$($p.name)/tests" 2>$null)" })) -join '|'
       if ($Daily) {
-        $unchecked = @($list | Where-Object { -not (Test-Checked (Split-Path ($_.main ?? $_.file)) $versions[$_.name].built $rev $src) }).name
+        $unchecked = @($list | Where-Object { $_.name -notin $waiting.Keys -and -not (Test-Checked (Split-Path ($_.main ?? $_.file)) $versions[$_.name].built $rev $src) }).name
+        # And what failed in the daytime, perhaps only because the computer was busy: every check again, once, at night.
+        $unchecked = @($unchecked) + @($list.name | Where-Object { $_ -notin $waiting.Keys -and $last.again[$_] -eq "$rev $($versions[$_].built)" }) | Where-Object { $_ } | Select-Object -Unique
         if ($last.latest.key -eq $key -and -not $unchecked) {
           "=== nothing to build $(Get-Date -Format s)"
           $now = [datetime]::UtcNow.ToString('o')
@@ -174,23 +213,19 @@ try {
       $out = & $python "$inc/tools/stack-tree.py" make --base $rev --local "$inc/config/local-tree/no-cursor-warp.diff" @absent @($all.file) 2>&1 | Out-String
       if ($LASTEXITCODE) {
         $bad = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
+        # All that git said about it, and nothing about the patches before it. Stacking stops at the first one that fails.
+        $why = if ($bad) { $out.Substring($out.IndexOf($Matches[0]) + $Matches[1].Length + 8).Trim() -replace "\r?\nThe patches don't apply together\..*" -replace '\r?\n', "`n    " }
         if (-not $bad) { $out; Set-Health 'failed' "The patches don't stack on Chromium $short"; throw 'stacking failed, no patch to drop' }
         # Already absent, and even its names don't apply: leave it out entirely (the shared headers then compile again).
         if ($bad -in $dropped.Keys) { "patch $bad left out entirely: its names don't apply either"; $all = @($all | Where-Object name -ne $bad); continue }
-        "patch $bad doesn't apply: $(($out -split "`n" | Where-Object { $_ -match 'conflict|error' } | Select-Object -Last 2) -join ' ')"
+        "patch $bad doesn't apply: $why"
         Add-Broken $bad "doesn't apply"
         continue
       }
       & $python "$inc/tools/stack-tree.py" cost | Select-Object -First 5
       & $python "$inc/tools/stack-tree.py" switch
       if ($LASTEXITCODE) { git status --short | Select-Object -First 20; Set-Health 'failed' "The Chromium checkout has uncommitted changes; the build didn't start"; throw 'The Chromium checkout has uncommitted changes' }
-      # Dependencies follow main: synced when main moved since the last sync (also by run.ps1, which shares this checkout).
-      $marker = "$src/.git/incubator/synced"
-      if (-not $synced -and (Get-Content $marker -ErrorAction SilentlyContinue) -ne $rev) {
-        gclient sync -D --no-history; if ($LASTEXITCODE) { Set-Health 'failed' "Chromium's dependencies couldn't be downloaded; the build didn't start"; throw 'gclient sync failed' }
-        New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null; Set-Content $marker $rev
-      }
-      $synced = $true
+      try { Sync-Dependencies } catch { Set-Health 'failed' "Chromium's dependencies couldn't be downloaded; the build didn't start"; throw }
       Set-Health 'running' "Building $($list.Count) patches together on Chromium $short, started $($started.ToString('u'))" "$($list.Count) patches applied together"
       "=== build Default $(Get-Date -Format s)"
       # The patches' own files first: an error there is ours to fix, and shows in minutes with every other one.
@@ -233,7 +268,8 @@ try {
     if (-not $asan) { 'ASan build failed'; Add-Problem 'The build for the memory checks failed, so they weren''t run' }
 
     # What to test: every check first, then the patches that only need their own tests.
-    $names = @($list.name)
+    foreach ($n in $waiting.Keys) { "=== not tested: $n, because $(Get-MissingText $waiting[$n])"; Add-Problem "${n}: not tested, because $(Get-MissingText $waiting[$n])" }
+    $names = @($list.name | Where-Object { $_ -notin $waiting.Keys })
     $full = @(if ($Daily) { $names | Where-Object { $_ -in $unchecked } } else { $names })
     $plan = @(foreach ($own in $false, $true) {
       $part = @(if ($own) { $names | Where-Object { $_ -notin $full } } else { $full })
@@ -245,26 +281,46 @@ try {
   }
 } finally { Pop-Location }
 
+if ($run.paused) { $run.idle = $run.idle + ([datetime]::UtcNow - (Get-UtcTime $run.paused)).TotalMinutes; $run.paused = $null; Save-Run }
 Set-Health 'running' "Built on Chromium $short; running each patch's checks" "$($run.count) patches applied together"
 # Each batch gets two tries; the second comes after all the others.
 foreach ($round in 1, 2) {
   for ($b = 0; $b -lt $run.plan.Count; $b++) {
     $part = $run.plan[$b]
     if ($part.done -or $part.tries -ge $round) { continue }
+    if ((Get-Date) -ge $PauseAt) {
+      $left = ($run.plan | Where-Object { -not $_.done } | ForEach-Object { $_.names.Count } | Measure-Object -Sum).Sum
+      $run.paused = [datetime]::UtcNow.ToString('o'); Save-Run
+      Set-Health 'paused' "$left of $($run.count) patches are still to be tested on Chromium $short. It goes on at $($GoesOn.ToUniversalTime().ToString('u'))"
+      "=== paused: $left of $($run.count) patches are left $(Get-Date -Format s)"
+      exit 76
+    }
     $offset = 0; for ($i = 0; $i -lt $b; $i++) { $offset += $run.plan[$i].names.Count }
     $options = @(if ($part.own) { '-OwnOnly' }; if (-not $run.asan) { '-NoAsan' })
-    pwsh -NoProfile -File "$inc/daily/fast-pass.ps1" -Names ($part.names -join ',') -OutRoot (Join-Path $tmp "fast-run3/b$($b + 1)") -Offset $offset -Total $run.count @options | Tee-Object -Variable said
+    $began = Get-Date; $folder = Join-Path $tmp "fast-run3/b$($b + 1)"
+    pwsh -NoProfile -File "$inc/daily/fast-pass.ps1" -Names ($part.names -join ',') -OutRoot $folder -Offset $offset -Total $run.count @options | Tee-Object -Variable said
     # Counted after it ended: a batch that was cut off with the computer isn't a failed try.
     $part.tries = $round; $part.done = -not $LASTEXITCODE
     foreach ($line in $said) {
       if ($line -match "^FAILED (\S+): (?!left out, because main has another version)") { Add-Problem "$($Matches[1]): its results couldn't be published" }
       if ($line -match '^not published: (\S+) ') { Add-Problem "$($Matches[1]): not published yet, because its own tests don't pass" }
     }
+    if ($part.done) {
+      $busy = Test-Busy $began (Get-Date) $env:INCUBATOR_BUSY; $stacked = Get-Content $run.versions -Raw | ConvertFrom-Json -AsHashtable
+      foreach ($n in $part.names) {
+        if (-not $busy) { if (-not $part.own) { $last.again.Remove($n) }; continue }
+        $file = Get-Item "$folder/$n.json" -ErrorAction Ignore
+        if (-not $file -or $file.LastWriteTime -lt $began -or -not (Test-MaybeBusy (Get-Content $file -Raw | ConvertFrom-Json -AsHashtable))) { continue }
+        $last.again[$n] = "$rev $($stacked[$n].built)"
+        Add-Problem "${n}: a test failed or timed out while the computer was also in use, so all its checks run again the next night"
+      }
+      Save-State $lastFile $last
+    }
     if (-not $part.done) { "=== batch $($b + 1) didn't finish"; if ($round -eq 2) { Add-Problem "The checks didn't finish for $($part.names -join ', ')" } }
     Save-Run
   }
 }
-$now = [datetime]::UtcNow; $mins = [math]::Round(($now - $started).TotalMinutes)
+$now = [datetime]::UtcNow; $mins = [math]::Round(($now - $started).TotalMinutes - $run.idle)
 $bad = @($run.plan | Where-Object { -not $_.done }).Count
 if ($bad -eq $run.plan.Count) { Set-Health 'failed' "Built on Chromium $short, but no check finished"; throw 'no batch finished' }
 $last.latest = @{ finished = $now.ToString('o'); revision = $rev; key = $(if (-not $bad) { $run.key }) }

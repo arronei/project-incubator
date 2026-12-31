@@ -11,13 +11,24 @@
     commits that aren't pushed, or another branch than main. It looks again the next time;
   - starts tonight's run (run-full3.ps1 -Nightly): once a week on a new Chromium with every check, otherwise with -Daily;
   - goes on with a run that the computer cut off, or tries once more after one that failed.
+  - when a run is still going at "pause_at": lets the batch that runs then end, and goes on with the others at the next start. A run that
+    was cut off or failed waits for the next start too, from that time on. A run started in the daytime isn't held up before the next morning.
+  - after a run that finished, with "repeat_unsteady" set: repeats the unsteady tests (repeat-flaky.ps1), also in Google's builds of
+    plain Chromium, which it fetches when there's a new Chromium. It ends before "repeat_until"; the next night does what's left.
+    If it hangs, it's stopped "repeat_grace_minutes" later, so that it never holds up the next run.
   A run has two tries. After the second the health page says what's wrong, and the next night starts a new one.
 
   Settings are in nightly.local.json beside this file, which git ignores. All are optional:
     { "root": "D:\\src",         the folder with chromium, pub and .tmp
       "start": "18:00",          this computer's own time
       "window_hours": 10,        a missed start still happens this long after it
+      "pause_at": "off",         "07:00": a run that's still going stops then until the next start. Off: it goes on to its end
+      "busy_hours": "08:00-18:00",   when someone uses this computer: what failed then in a way that a busy computer can cause gets every check
+                                 again the next night. "off": nothing does
       "new_chromium_days": 7,    nights from one new Chromium to the next
+      "repeat_unsteady": false,  true: repeat the unsteady tests after a run that finished
+      "repeat_until": "08:00",   and be done by then, the morning after the run's night
+      "repeat_grace_minutes": 60,
       "paused": false }          true: start nothing
 .EXAMPLE
   pwsh daily/nightly.ps1 -Plan    # says what it would do now
@@ -25,6 +36,7 @@
 #>
 param([switch]$Plan, [switch]$Now, [string]$Settings = "$PSScriptRoot/nightly.local.json", [datetime]$At = (Get-Date))
 $ErrorActionPreference = 'Stop'
+$clock = [Diagnostics.Stopwatch]::StartNew()   # $At plus this is now
 $inc = Split-Path $PSScriptRoot
 . "$PSScriptRoot/run-state.ps1"
 $set = if (Test-Path $Settings) { Get-Content $Settings -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
@@ -33,17 +45,28 @@ $tmp = Join-Path $root '.tmp'; New-Item -ItemType Directory -Force $tmp | Out-Nu
 $env:INCUBATOR_ROOT = $root; $env:INCUBATOR_HOME = $inc
 $env:INCUBATOR_REPOS = @('HTML', 'CSS', 'JavaScript' | ForEach-Object { Join-Path $root "pub/$_-Additions" }) -join ';'   # for Set-BuildStatus
 $begin = [timespan]::Parse(($set.start ?? '18:00'), [cultureinfo]::InvariantCulture)
+$pauseAt = if ("$($set.pause_at ?? 'off')" -notin 'off', 'false', '') { [timespan]::Parse($set.pause_at, [cultureinfo]::InvariantCulture) }
+$env:INCUBATOR_BUSY = $set.busy_hours ?? $env:INCUBATOR_BUSY ?? '08:00-18:00'   # for run-full3.ps1
 $stateFile = "$tmp/nightly.json"
 
 function Say($text) { "$(Get-Date -Format s) $text" }
 # The night a moment belongs to: from one start to the next.
 function Get-Night([datetime]$time) { ($time - $begin).Date }
+# The first time after a moment that the clock says $time.
+function Get-Next([datetime]$after, [timespan]$time) { $next = $after.Date + $time; if ($next -le $after) { $next.AddDays(1) } else { $next } }
+# When a run that's going now has to stop for the day and when it goes on, or nothing: by the second morning it goes on to its end,
+# because the start after that is too late for it.
+function Get-Pause([datetime]$started) {
+  if ($null -eq $pauseAt) { return }
+  $stop = Get-Next $At $pauseAt; $on = Get-Next $stop $begin
+  if (($on - $started).TotalHours -lt 36) { @{ stop = $stop; on = $on } }
+}
 # Why a run can't start in this clone, or nothing. The run pushes its status from here, and whatever is committed goes along.
 # Changes that aren't committed are fine: git sets them aside for each pull, and only the status is committed.
 function Get-Obstacle {
   if ("$(git -C $inc branch --show-current)" -ne 'main') { return "this computer's copy of $repoName isn't on its main branch" }
-  # A status that couldn't be pushed is the run's own, and goes with the next one.
-  $own = @(git -C $inc log -m --format= --name-only origin/main..HEAD | Where-Object { $_ -and $_ -ne 'status.json' -and $_ -notlike 'data/*' })
+  # A status or a repeat run's results that couldn't be pushed are our own, and go with the next one.
+  $own = @(git -C $inc log -m --format= --name-only origin/main..HEAD | Where-Object { $_ -and $_ -notin 'status.json', 'config/flaky-confirmed.json' -and $_ -notlike 'data/*' })
   if ($own) { "this computer's copy of $repoName has commits that aren't on GitHub" }
 }
 # Says so on the health page, from a fresh copy: this clone is what's in the way.
@@ -55,6 +78,44 @@ function Write-Obstacle([string]$why) {
     Set-BuildStatus $copy @{ state = 'failed'; started = $null; finished = $null; minutes = $null; note = "The nightly run didn't start: $why" } -Message 'Nightly run held'
     git -C $copy fetch -q; -not [int](git -C $copy rev-list --count origin/main..HEAD)
   } finally { Remove-Item -Recurse -Force $copy -ErrorAction Ignore }
+}
+function Repeat-Unsteady {
+  $src = $env:INCUBATOR_CHROMIUM ?? (Join-Path $root 'chromium' 'src'); $base = (Read-State "$tmp/last-runs.json").latest.revision
+  if (-not $base) { throw 'the last run didn''t write down its Chromium' }
+  # Counted from the run's own night, not from now: a run that went on the next day must not reach into the next night.
+  $first = [datetime]::ParseExact($state.night, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+  # One that went on into the next night: that night's own run comes first, for the patches that changed, and the repeats after it.
+  $this = Get-Night ($At + $clock.Elapsed)
+  if ($this -gt $first) {
+    if (($At + $clock.Elapsed - $this - $begin).TotalHours -le ($set.window_hours ?? 10)) { Say "Tonight's own run comes first, then the repeats."; return }
+    $first = $this
+  }
+  $until = $first + [timespan]::Parse(($set.repeat_until ?? '08:00'), [cultureinfo]::InvariantCulture); if ($until -le $first + $begin) { $until = $until.AddDays(1) }
+  # Whatever hangs ends some time later, and always before the next start.
+  $end = @($until.AddMinutes($set.repeat_grace_minutes ?? 60), ($first.AddDays(1) + $begin).AddMinutes(-15)) | Sort-Object | Select-Object -First 1
+  $left = { ($end - $At - $clock.Elapsed).TotalMinutes }
+  if ($At + $clock.Elapsed -ge $until) { Say "No time left to repeat the unsteady tests: that ends at $($until.ToString('yyyy-MM-dd HH:mm'))."; return }
+  $env:TEMP = $tmp; $env:TMP = $tmp; $env:VPYTHON_VIRTUALENV_ROOT = Join-Path $root '.vpython-root'   # as in run-full3.ps1
+  $env:INCUBATOR_STACK = Join-Path $tmp 'stack-versions.json'   # what's in the build
+  $log = Join-Path $tmp "repeat-$(Get-Date -Format yyyyMMdd-HHmmss).log"
+  $options = @('-NoProfile', '-File', "$inc/daily/repeat-flaky.ps1", '-Chromium', $src, '-Base', $base, '-Until', $until.ToString('s'))
+  # For the memory check, the weekly run's own build of plain Chromium (run-full3.ps1) has the same settings as ours; Google's is for when that's missing.
+  # Without either, or the other one, their tests are still repeated in our builds, and keep counting until it's there.
+  foreach ($plain in @('-PlainTarget', 'Plain'), @('-PlainAsanTarget', 'PlainAsanOwn', '--own'), @('-PlainAsanTarget', 'PlainAsan', '--asan')) {
+    if ($plain[0] -in $options) { continue }
+    $fetchLog = $log -replace '\.log$', "-$($plain[1]).log"
+    $code = Invoke-Limited $(if ($IsWindows) { 'python' } else { 'python3' }) (@("$inc/tools/get-plain-shell.py", '--chromium', $src, '--base', $base, '--keep', '--name', $plain[1]) + @($plain | Select-Object -Skip 2)) $fetchLog (& $left)
+    if ($code -and $plain[1] -eq 'PlainAsanOwn') { Say "There's no memory-check build of our own without patches for this Chromium, so Google's is used." }
+    elseif ($code) { Say "Plain Chromium couldn't be fetched for out/$($plain[1]): see $fetchLog and $fetchLog.err" } else { $options += $plain[0..1] }
+  }
+  if ($At + $clock.Elapsed -ge $until) { Say 'No time left to repeat the unsteady tests.'; return }
+  Say "Repeating the unsteady tests until $($until.ToString('HH:mm')) at most. Its log: $log"
+  # It puts these files back itself, unless it's stopped. The second as it is in Chromium: an earlier run may have left it changed.
+  $suites = "$src/third_party/blink/web_tests/VirtualTestSuites"; $was = [IO.File]::ReadAllBytes($suites)
+  $runner = 'third_party/blink/tools/blinkpy/web_tests/models/test_failures.py'
+  $code = Invoke-Limited 'pwsh' $options $log (& $left)
+  if ($code -eq 'stopped') { [IO.File]::WriteAllBytes($suites, $was); if (Test-Path "$src/$runner") { git -C $src checkout -q -- $runner } }
+  Say $(if ($code -eq 'stopped') { "The repeats were still going at $($end.ToString('HH:mm')), so they were stopped." } elseif ($code) { "The repeats stopped with an error: see $log.err" } else { 'The repeats ended.' })
 }
 $repoName = 'web-platform-incubator'; $heldFile = "$tmp/nightly-held.json"
 
@@ -69,9 +130,23 @@ try {
   $night = Get-Night $At; $tonight = $night.ToString('yyyy-MM-dd')
   $resume = $false
   # 'running' with nobody holding the lock: it was cut off. Going on is for as long as that night's results are still worth having.
-  if ($state.outcome -in 'running', 'failed' -and ($At.ToUniversalTime() - (Get-UtcTime $state.started)).TotalHours -lt 36) {
+  if ($state.outcome -in 'running', 'failed', 'paused' -and ($At.ToUniversalTime() - (Get-UtcTime $state.started)).TotalHours -lt 36) {
     if ($state.failures -lt 2 -and $state.starts -lt 6) { $resume = $true }
     elseif ($state.outcome -eq 'running') { $state.outcome = 'failed'; if (-not $Plan) { Save-State $stateFile $state } }
+  }
+  if ($resume -and -not $Now) {
+    if ($state.outcome -eq 'paused') { $wait = [datetime]$state.goes_on }
+    elseif ($null -ne $pauseAt) {   # cut off or failed, and it's past the time to stop, which came after it began
+      $on = Get-Next $At $begin; $stop = Get-Next $At $pauseAt; $began = (Get-UtcTime $state.started).ToLocalTime()
+      $wait = if ($on -lt $stop -and $began -lt $stop.AddDays(-1) -and ($on - $began).TotalHours -lt 36) { $on }
+    }
+    if ($wait -and $At -lt $wait) {
+      if ($state.outcome -ne 'paused' -and -not $Plan) {
+        $state.outcome = 'paused'; $state.goes_on = $wait.ToString('s'); Save-State $stateFile $state
+        if (-not (Get-Obstacle)) { Set-BuildStatus $inc @{ state = 'paused'; finished = $null; minutes = $null; note = "It goes on at $($wait.ToUniversalTime().ToString('u'))" } -Message 'Nightly run paused' }
+      }
+      Say "Stopped for the day; the run goes on at $($wait.ToString('HH:mm'))."; return
+    }
   }
   if (-not $resume -and -not $Now) {
     if ($state.night -eq $tonight) { Say "Tonight's run: $($state.outcome)."; return }
@@ -110,7 +185,7 @@ try {
   Remove-Item $heldFile -ErrorAction Ignore
 
   if ($resume) { $state.starts = 1 + $state.starts }
-  else { $state = @{ night = $tonight; started = [datetime]::UtcNow.ToString('o'); daily = $daily; starts = 1; failures = 0 } }
+  else { $state = @{ night = $tonight; started = ($At + $clock.Elapsed).ToUniversalTime().ToString('o'); daily = $daily; starts = 1; failures = 0 } }
   $before = $state.outcome
   $state.outcome = 'running'; Save-State $stateFile $state
   # A new process, so that it's the scripts just pulled that run. If GitHub can't be reached, run-full3.ps1 says so.
@@ -118,6 +193,8 @@ try {
   $log = Join-Path $tmp "full-$(Get-Date -Format yyyyMMdd-HHmmss).log"   # the status page reads full*.log
   Say "$what. Its log: $log"
   $options = @('-Nightly'; if ($daily) { '-Daily' }; if ($resume) { '-Resume' })
+  # Times on the real clock: $At can be another one.
+  if ($pause = Get-Pause (Get-UtcTime $state.started).ToLocalTime()) { $options += '-PauseAt', ((Get-Date) + ($pause.stop - $At - $clock.Elapsed)).ToString('s'), '-GoesOn', $pause.on.ToString('s') }
   pwsh -NoProfile -File "$inc/daily/run-full3.ps1" @options *> $log
   $code = $LASTEXITCODE
   if ($code -eq 75) {   # nothing was started: as if this time never came, so the next one tries again
@@ -125,6 +202,7 @@ try {
     if ($resume) { $state.starts--; $state.outcome = $before; Save-State $stateFile $state } else { Remove-Item $stateFile }
     return
   }
+  if ($code -eq 76) { $state.outcome = 'paused'; $state.goes_on = $pause.on.ToString('s'); Save-State $stateFile $state; Say "Stopped for the day; the run goes on at $($pause.on.ToString('HH:mm'))."; return }
   if ($code) { $state.failures = 1 + $state.failures; $state.outcome = 'failed' } else { $state.outcome = 'finished' }
   Save-State $stateFile $state
   if ($code -and $state.failures -ge 2) {
@@ -133,6 +211,8 @@ try {
     if ($status.build.state -ne 'failed') { Set-BuildStatus $inc @{ state = 'failed'; finished = $null; minutes = $null; note = 'The nightly run stopped twice before it finished' } -Message 'Nightly run stopped' }
   }
   Say "Ended: $($state.outcome)."
+  # The night's results are published by now, so nothing that goes wrong here can spoil them.
+  if (-not $code -and $set.repeat_unsteady) { try { Repeat-Unsteady } catch { Say "The unsteady tests couldn't be repeated: $_" } }
   # Logs of the last month are enough.
-  Get-ChildItem $tmp -Filter 'full-*.log' | Where-Object { $_.Name -match '^full-\d{8}-\d{6}\.log$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item
+  Get-ChildItem $tmp -File | Where-Object { $_.Name -match '^(full|repeat)-\d{8}-\d{6}(-\w+)?\.log(\.err)?$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-30) } | Remove-Item
 } finally { $lock.Dispose() }

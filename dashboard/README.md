@@ -90,7 +90,7 @@ There are three kinds of `source`:
 
 | Kind | Reads |
 | --- | --- |
-| `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on.`reruns` (a list of patterns) names logs of batches that were tested again, and `repeats` the two logs of the unsteady tests' repeat runs: `log` has the counts and `times` the start and end. The newest of these takes the build's place on the card once the build is over. |
+| `full-build` | The log of a full build: two builds, then the patches tested in batches. `log` can be a pattern, and the newest match is used. `next` lists the patches waiting for the next build, one per line. `watch` names files or folders that change while work goes on.`reruns` (a list of patterns) names logs of batches that were tested again, and `repeats` the two logs of the unsteady tests' repeat runs: `log` has the counts and `times` the start and end. `speed` lists the logs of speed checks, and `separate` those of patches built by themselves. The newest of these takes the build's place on the card once the build is over. It also reads what the nightly run writes beside the log: `run-state.json` (which patches get every check, and which only their own tests), `nightly.log` (the next start, the repeats after a run, and a run that didn't start) and `last-runs.json`. |
 | `ninja-build` | A build log with ninja's `[done/total]` lines, and a folder of test results. `log` and `results` can be lists of files or patterns. The log that changed last is used. |
 | `jobs` | Many logs, one per job. The one that changed last is the current job. A proposal test log gets a bar when it has a line `FILES <count>`. |
 
@@ -98,8 +98,15 @@ A computer that does more than one kind of work can have a list: `"source": [{ "
 The page shows the one that is working, or else the one that ended last.
 
 A bar has an estimated finish time once there is enough progress to go by: at least 5 minutes and 3 items. Some reporters
-work it out themselves; `server.py` does it for the rest. A bar that counts the steps of a script has none, because the
-steps can take very different times.
+work it out themselves; `server.py` does it for the rest. A bar that counts the steps of a script only has one when there is something to go by for
+every step that's left. The step that runs has a bar of its own above it when its log has counts. Without a time from its speed, a step gets one from how long
+it took the last three times, or else from the last six steps like it: those whose names differ only in the number at the end, or
+have the same first word (`regr-one` and `regr-two`). The steps still to come show that too. A name that the plan uses for different work gets no time, and
+neither does a build, which can take seconds or hours. A card shows one expected time: the running step's, or else the one for all the steps.
+
+A build's end is shown as a range when its speed so far and its speed over the last half hour disagree, because its number of
+steps still shrinks while it runs. While a nightly run builds, only the end of the builds is estimated: how many patches get
+every check is known after them.
 
 The card shows a warning when a job runs but its test files all end without a result, none has given one after 5 minutes, or
 nearly every web test fails. While a script with `steps` runs, only results from that run are listed. It also
@@ -109,6 +116,24 @@ Each kind can also have `out`, the folder that holds Chromium's build folders (`
 asks a running build for its live step count, as `siso ps` does, so the page shows its progress even when the build prints
 nothing or writes to a log that isn't listed here. In that last case the page leaves out the steps and failures of the
 older log.
+
+"Working" needs proof, because a log can't say that its work was killed. The proof is a log that still grows, or a running program that belongs
+to that kind of work and started before the log's last line (`PROGRAMS`, `SCRIPTS` and the lists below them in `report.py`; add new scripts there).
+Without either for 5 minutes, or after a restart, the job is over. A script's step can run anything, so it only turns to "Gone quiet" then,
+and is over after an hour. A stuck program or test browser that uses no processor time doesn't count as busy. After a line about a
+step's end in the steps' `log`, what the job's own log says no longer counts.
+
+Work that runs while no log shows any gets a name from its command line and from the script that started it (`CALLED` and `describe` in
+`report.py`), such as "Web tests, Asan build: ...", with its start. It has no steps or times, so log every step, also a short check by hand.
+Programs from before the last job's end get two minutes to end too, so nothing shows for them between two jobs.
+
+A short check by hand can log its own step beside a longer one: afterwards the card goes back to the longer step, as long as a program
+or script from before the check still runs. The times in `history.jsonl` are the server's own.
+
+The server adds a line to `history.jsonl`, beside `latest.json`, whenever what a card says changes. Look there when a card was wrong for a moment.
+
+A build's own speed says nothing in its first tenth. Until then, a full build shows a time from how long earlier ones took, and any other
+build shows none.
 
 The parsers in `report.py` expect the lines that this project's own build scripts print. For other logs, add a class
 beside them and name it in `SOURCES`.
@@ -128,9 +153,17 @@ web-tests = Chromium's web tests, 38 patches
 speed = Speed check
 ```
 
+A text that ends in a time, `speed = Speed check ~45 min`, says how long the step should take, for work that hasn't run before.
+
+The card shows when the running step ends, and in large type when all the steps do. Something that nobody can tell the length of makes that
+"finish after about". A script that adds its steps one by one, or stops at a set time, says so in the plan: `# until 2026-03-10T17:30:00`
+(this computer's time). `overall` in `server.py` adds it all up.
+
 A step whose text ends in a count, like the first one, gets a bar of its own: the script adds a line that starts with
 `RESULT <patch>` or `WT <patch>` to the log as each one is done. `watch` can list more files that change while the script
-works. Write the finish line when a step fails too (`rc=1`). When none of them has changed for 20 minutes, the page says that the computer has gone quiet.
+works. Write the finish line when a step fails too (`rc=1`), and `rc=0 stopped` when it was stopped on purpose. The exit code only
+says whether the step ran to its end, not whether its tests passed: the page takes test results from the tests' own logs. `runs`
+lists the output files of `build-test-send.ps1`, which have each patch's checks. When none of them has changed for 20 minutes, the page says that the computer has gone quiet.
 
 `cost` turns the time that the computer has been on into an estimate, for the current run and for the month so far. It
 reads the computer's own list of starts (`journalctl --list-boots`), so it needs no billing access. Take the prices from

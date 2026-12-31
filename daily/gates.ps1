@@ -31,6 +31,7 @@ param(
 )
 $meta = Get-Content ($MetaFile ? $MetaFile : "$Repo/$Proposal/patch/patch.json") -Raw | ConvertFrom-Json
 . "$PSScriptRoot/flaky.ps1"
+. "$PSScriptRoot/speed.ps1"
 . "$PSScriptRoot/web-tests.ps1"
 Set-ProposalFeatures $Chromium
 $own = "wpt_internal/$Proposal"
@@ -40,10 +41,26 @@ $patchVersion = if ($PatchFile) { Get-PatchVersion $PatchFile } elseif ($LASTEXI
 $revision = if ($Base) { git -C $Chromium rev-parse --verify --quiet "$Base^{commit}" } else { git -C $Chromium merge-base HEAD origin/main }   # the Chromium commit under the patches
 # In a shallow checkout, origin/main may share no fetched history with it.
 if (-not $revision) { throw "Couldn't find the Chromium commit under the patches in $Chromium$(if ($Base) { ": $Base isn't there" } else { '. Name it with -Base' })" }
+Set-CrashTree $Chromium $revision
 $OutputSince = (Get-Date).AddSeconds(-2)   # some file systems keep whole or even seconds
 Set-ExpectedEditors $Chromium -Base $revision   # what else is in a combined build: $INCUBATOR_STACK
 $regressionTests = @(Get-RegressionTests $Proposal $meta)
 $result = [ordered]@{}
+# With a patch missing that this one needs, no check says anything about it.
+if ($needs = @($meta.depends_on | Where-Object { $_ })) {
+  $stack = Read-Stack
+  if (-not $stack) {   # one patch's own checkout: the build has a patch when it has its feature
+    $stack = @{}
+    foreach ($n in $needs) {
+      $file = Get-Item "$Repo/../*/$n/patch/patch.json" -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($file -and (Get-Content $file -Raw | ConvertFrom-Json).flag -in $ProposalFeatures) { $stack[$n] = @{} }
+    }
+  }
+  if ($missing = @(Get-MissingPatches $needs $stack)) {
+    foreach ($g in 'works', 'memory', 'regressions', 'performance' | Where-Object { $_ -notin $Skip }) { $result[$g] = @{ ok = $null; detail = "Not run: $(Get-MissingText $missing)"; patch_version = $patchVersion } }
+    return $result
+  }
+}
 $chrome = Join-Path $Chromium 'out' 'Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
 function Gate($name, [scriptblock]$check) {
   if ($name -in $Skip) { return }
@@ -201,44 +218,17 @@ Stop-TestChrome $port $Chromium
       $p = Start-Process vpython3 -NoNewWindow -PassThru -RedirectStandardOutput "$dir-$PID.log" -RedirectStandardError "$dir-$PID.err" -ArgumentList `
         "tools/perf/run_benchmark $suite --browser=exact `"--browser-executable=$chrome`" `"--extra-browser-args=$browserArgs`" `"--output-dir=$dir`""
       $p.WaitForExit()
-      # Each story writes artifacts/<run>/<story>/measurements.json: { measurements: { name: { unit, samples } } }.
-      foreach ($file in Get-ChildItem $dir -Recurse -Filter measurements.json) {
-        $story = $file.Directory.Name
-        foreach ($m in (Get-Content $file.FullName -Raw | ConvertFrom-Json).measurements.PSObject.Properties) {
-          [pscustomobject]@{ name = $m.Name; stories = $story; unit = $m.Value.unit
-                             avg = ($m.Value.samples | Measure-Object -Average).Average }
-        }
-      }
-    }    function Median($values) { $v = @($values | Sort-Object); if ($v.Count % 2) { $v[[int][math]::Floor($v.Count / 2)] } else { ($v[$v.Count / 2 - 1] + $v[$v.Count / 2]) / 2 } }
-    $perfItems = [Collections.Generic.List[object]]::new()
-    $failed = @(); $lines = foreach ($suite in $meta.perf_benchmarks) {
-      $runs = @{}   # "name|story" -> @{ unit; off = @(); on = @() }
-      for ($round = 1; $round -le $PerfRounds; $round++) {
-        foreach ($on in $false, $true) {
-          foreach ($row in Bench $suite $on $round) {
-            if (-not [double]$row.avg) { continue }
-            $key = "$($row.name)|$($row.stories)"
-            if (-not $runs[$key]) { $runs[$key] = @{ unit = $row.unit; off = @(); on = @() } }
-            $runs[$key][$(if ($on) { 'on' } else { 'off' })] += [double]$row.avg
-          }
-        }
-      }
-      $ratios = foreach ($key in $runs.Keys) {
-        $r = $runs[$key]; if (-not $r.off -or -not $r.on) { continue }
-        $ratio = (Median $r.on) / (Median $r.off)
-        if ($r.unit -match '/s|score') { $ratio = 1 / $ratio }   # higher is better for rates and scores
-        [pscustomobject]@{ story = $key.Split('|')[1]; ratio = $ratio }
-        $perfItems.Add([ordered]@{ test = "$suite/$($key.Split('|')[1]) ($($key.Split('|')[0]))"
-          status = $(if ($ratio - 1 -gt $PerfThreshold) { 'slower' } else { 'passed' })
-          actual = "$([math]::Round(($ratio - 1) * 100, 1))%"; reason = $null; log = $null })
-      }
-      if (-not $ratios) { continue }
-      $geomean = [math]::Exp((($ratios | ForEach-Object { [math]::Log($_.ratio) }) | Measure-Object -Sum).Sum / @($ratios).Count)
-      $worst = $ratios | Sort-Object ratio -Descending | Select-Object -First 1
-      if ($geomean - 1 -gt $PerfThreshold) { $failed += $suite }
-      "$suite $([math]::Round(($geomean - 1) * 100, 1))% overall (slowest story $($worst.story) $([math]::Round(($worst.ratio - 1) * 100, 1))%)"
+      foreach ($row in Read-Speed $dir) { $row | Add-Member -PassThru on $on }
     }
-    @{ ok = (-not $failed); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%."; items = @($perfItems) }
+    $perfItems = [Collections.Generic.List[object]]::new()
+    $failed = @(); $empty = @(); $lines = foreach ($suite in $meta.perf_benchmarks) {
+      $rows = @(for ($round = 1; $round -le $PerfRounds; $round++) { foreach ($on in $false, $true) { Bench $suite $on $round } })
+      $r = Compare-Speed $suite $rows $PerfThreshold
+      if (-not $r) { $empty += $suite; "$suite gave no measurements"; continue }   # that's no pass
+      $perfItems.AddRange($r.items); if ($r.failed) { $failed += $suite }
+      Get-SpeedText $suite $r $PerfThreshold
+    }
+    @{ ok = $(if ($failed) { $false } elseif ($empty) { $null } else { $true }); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%."; items = @($perfItems) }
   }
   Gate review {
     $r = $meta.security_review

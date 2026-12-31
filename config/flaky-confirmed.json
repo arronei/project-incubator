@@ -1,6 +1,138 @@
 {
   "entries": [
     {
+      "test": "external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html",
+      "build": "Asan",
+      "platform": "windows",
+      "proposal": "truncated-text-copy",
+      "patch_version": "caae0ba8ad5b2aaf",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "crash": true,
+      "signatures": [
+        "LEAK: leak detected"
+      ],
+      "on": {
+        "failed": 100,
+        "runs": 100
+      },
+      "off": {
+        "failed": 100,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 100,
+        "runs": 100
+      },
+      "leaked": {
+        "numberOfLiveDocuments": 1.0,
+        "numberOfLiveFrames": 1.0,
+        "numberOfLiveNodes": 14.0,
+        "numberOfLiveResourceFetchers": 1.0
+      },
+      "confirmed": "2026-12-30T20:32:49Z",
+      "expires": "2027-01-13T20:32:49Z",
+      "reason": "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026. The checks found more left in memory than these runs did, or didn't record how much, so it counts."
+    },
+    {
+      "test": "external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "truncated-text-copy",
+      "patch_version": "caae0ba8ad5b2aaf",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "crash": true,
+      "signatures": [
+        "LEAK: leak detected"
+      ],
+      "on": {
+        "failed": 100,
+        "runs": 100
+      },
+      "off": {
+        "failed": 100,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 100,
+        "runs": 100
+      },
+      "leaked": {
+        "numberOfLiveDocuments": 1.0,
+        "numberOfLiveFrames": 1.0,
+        "numberOfLiveNodes": 14.0,
+        "numberOfLiveResourceFetchers": 1.0
+      },
+      "confirmed": "2026-12-30T20:32:49Z",
+      "expires": "2027-01-13T20:32:49Z",
+      "reason": "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026. The checks found more left in memory than these runs did, or didn't record how much, so it counts."
+    },
+    {
+      "test": "external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html",
+      "build": "Asan",
+      "platform": "windows",
+      "proposal": "truncated-text-copy",
+      "patch_version": "caae0ba8ad5b2aaf",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "crash": true,
+      "signatures": [
+        "LEAK: leak detected"
+      ],
+      "on": {
+        "failed": 100,
+        "runs": 100
+      },
+      "off": {
+        "failed": 100,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 100,
+        "runs": 100
+      },
+      "leaked": {
+        "numberOfLiveDocuments": 1.0,
+        "numberOfLiveFrames": 1.0,
+        "numberOfLiveNodes": 14.0,
+        "numberOfLiveResourceFetchers": 1.0
+      },
+      "confirmed": "2026-12-30T20:32:49Z",
+      "expires": "2027-01-13T20:32:49Z",
+      "reason": "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026. The checks found more left in memory than these runs did, or didn't record how much, so it counts."
+    },
+    {
+      "test": "external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "truncated-text-copy",
+      "patch_version": "caae0ba8ad5b2aaf",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "crash": true,
+      "signatures": [
+        "LEAK: leak detected"
+      ],
+      "on": {
+        "failed": 100,
+        "runs": 100
+      },
+      "off": {
+        "failed": 100,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 100,
+        "runs": 100
+      },
+      "leaked": {
+        "numberOfLiveDocuments": 1.0,
+        "numberOfLiveFrames": 1.0,
+        "numberOfLiveNodes": 14.0,
+        "numberOfLiveResourceFetchers": 1.0
+      },
+      "confirmed": "2026-12-30T20:32:49Z",
+      "expires": "2027-01-13T20:32:49Z",
+      "reason": "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026. The checks found more left in memory than these runs did, or didn't record how much, so it counts."
+    },
+    {
       "test": "external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html",
       "build": "Default",
       "platform": "windows",
@@ -184,6 +316,32 @@
     },
     {
       "test": "external/wpt/pointerevents/pointerevent_boundary_events_on_image_map.html",
+      "build": "Asan",
+      "platform": "windows",
+      "proposal": "touch-action-axes",
+      "patch_version": "94bbf72d1884cf4f",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: text diff"
+      ],
+      "on": {
+        "failed": 21,
+        "runs": 100
+      },
+      "off": {
+        "failed": 22,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 19,
+        "runs": 100
+      },
+      "confirmed": "2026-12-30T22:05:46Z",
+      "expires": "2027-01-13T22:05:46Z",
+      "reason": "Fails now and then with or without this patch: 21 of 100 runs with the feature on, 22 of 100 with it off, 19 of 100 in plain Chromium. Checked December 30, 2026."
+    },
+    {
+      "test": "external/wpt/pointerevents/pointerevent_boundary_events_on_image_map.html",
       "build": "Default",
       "platform": "windows",
       "proposal": "touch-action-axes",
@@ -233,6 +391,33 @@
       "confirmed": "2026-12-30T18:15:39Z",
       "expires": "2027-01-13T18:15:39Z",
       "reason": "Fails now and then with or without this patch: 88 of 100 runs with the feature on, 87 of 100 with it off, 61 of 100 in plain Chromium. Checked December 30, 2026."
+    },
+    {
+      "test": "fast/events/middleClickAutoscroll-latching.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "link-delegation",
+      "patch_version": "4f939311df16b629",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "TIMEOUT: test timed out",
+        "FAIL: harness_status.status = # , harness_status.message = Uncaught Error: assert_not_equals: got disallowed value #"
+      ],
+      "on": {
+        "failed": 112,
+        "runs": 300
+      },
+      "off": {
+        "failed": 118,
+        "runs": 300
+      },
+      "plain": {
+        "failed": 125,
+        "runs": 300
+      },
+      "confirmed": "2026-12-30T19:56:59Z",
+      "expires": "2027-01-13T19:56:59Z",
+      "reason": "Fails now and then with or without this patch: 112 of 300 runs with the feature on, 118 of 300 with it off, 125 of 300 in plain Chromium. Checked December 30, 2026. One test at a time: 24 of 25 failed with the feature on, 24 of 25 with it off."
     }
   ]
 }

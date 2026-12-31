@@ -141,7 +141,7 @@ $explain = [ordered]@{
   works = "The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in ``wpt_internal/$Proposal``."
   memory = "The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test, even if it passes when run again. A leak doesn't count only if it's as common with the feature off and Chromium's own leak tests show it too."
   regressions = "Chromium's existing web_tests in the folders patch.json lists, with the feature on. A test counts if it fails with the patch and not without it, or if it only passes some of the time and that isn't shown to happen without the patch too."
-  performance = "Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed; it runs on a PC that's also in use, so single stories are noisy."
+  performance = "Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed. A side measurement that's 0 ms in most samples is compared by the time it adds to its story; it runs on a PC that's also in use, so single stories are noisy."
   review = "The patch writer's review against Chromium's security guidelines." }
 $why = [ordered]@{ 'failed' = 'Failed with the patch, and not known to fail without it.'; 'known failure' = 'Also fails without the patch, so it doesn''t count against it.'
   'unsteady' = 'Failed, then passed when run again. Not yet compared with the feature off.'

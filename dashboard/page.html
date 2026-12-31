@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer"><!-- the sites in the menu don't need to know this page's address -->
-<title>Web Platform computers</title>
+<title>Web Platform Machine Status</title>
 <script>document.documentElement.dataset.theme = localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
@@ -44,8 +44,9 @@
   #lost { margin: 0 0 24px; padding: 12px 16px; border: 2px solid var(--bad); border-radius: 6px; font-weight: 600; }
   #computers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 40px; }
   #computers.old { opacity: 0.45; }
-  section { border-top: 4px solid var(--link); padding-top: 14px; }
-  section.off { border-color: var(--line); } section.bad { border-color: var(--bad); } section.warn { border-color: var(--warn); } section.idle { border-color: var(--idle-dot); }
+  /* The line has the color of the status dot. */
+  section { border-top: 4px solid var(--ok); padding-top: 14px; }
+  section.off { border-color: var(--soft); } section.bad { border-color: var(--bad); } section.warn { border-color: var(--warn); } section.idle { border-color: var(--idle-dot); }
   .top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
   h2 { margin: 0; font-size: 26px; line-height: 1.2; }
   .state { font-weight: 600; white-space: nowrap; }
@@ -54,8 +55,10 @@
   .headline { margin: 10px 0 0; font-size: 18px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
   p { margin: 4px 0 0; } .soft { color: var(--soft); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
   .bar { height: 14px; margin: 16px 0 6px; background: var(--tab); border-radius: 3px; overflow: hidden; }
+  .bar.thin { height: 6px; }
   .bar i { display: block; height: 100%; background: var(--link); }
   .count { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .step-eta { font-size: 15px; line-height: 1.45; }
   .eta { margin-top: 14px; } .eta b { display: block; font-size: 26px; line-height: 1.2; font-weight: 700; }
   h3 { margin: 24px 0 6px; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--soft); }
   ul { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.45; }
@@ -82,7 +85,7 @@
 </head>
 <body>
 <header>
-  <div class="name"><img src="logo.svg" alt="" width="48" height="48"><h1>Web Platform computers</h1></div>
+  <div class="name"><img src="logo.svg" alt="" width="48" height="48"><h1>Web Platform Machine Status</h1></div>
   <div class="tools">
     <div id="clock">Loading</div>
     <button id="open" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu">
@@ -129,6 +132,11 @@
   const at = s => day(s) === day(now) ? time(s) : `${day(s)}, ${time(s)}`;
   const span = s => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
+  const about = ([low, high]) => {   // how long a step should take
+    const round = s => s < 1500 ? Math.max(60, s) : Math.round(s / 300) * 300, a = span(round(low)), b = span(round(high));
+    return high < 60 ? "under 1 min" : a === b ? `about ${b}` : `${high < 3570 ? a.replace(" min", "") : a} to ${b}`;
+  };
+
   // Everything in a report is set as text, never as markup.
   const el = (tag, cls, ...kids) => {
     const e = document.createElement(tag);
@@ -145,7 +153,7 @@
 
   // A note counts only until the next piece of work ends. After that it describes something that is over.
   const fresh = c => c.hand?.at && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.hand.at > (c.ended || 0));
-  const noted = c => fresh(c) && c.hand.now && !/^(idle|nothing|none|paused|on hold|waiting)\b/i.test(c.hand.now);
+  const noted = c => fresh(c) && c.hand.now && !/^(idle|nothing|none|paused|on hold|waiting|stopped|finished|ended|done|cancell?ed)\b/i.test(c.hand.now);
 
   function status(c) {
     if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
@@ -154,41 +162,62 @@
     if (c.state === "failed" && !c.busy) return ["bad", "Failed", "bad"];
     if (c.state === "unknown") return ["warn", "Unclear", "warn"];
     if (c.state === "working" && c.trouble) return ["warn", "Check this", "warn"];
-    if (c.state === "working") return c.active && now - c.active > 1200 ? ["warn", "Gone quiet", "warn"] : ["ok", "Working", ""];
+    if (c.state === "working") return c.active && now - c.active > (c.alive === false ? 300 : 1200) ? ["warn", "Gone quiet", "warn"] : ["ok", "Working", ""];
+    if (!c.busy && noted(c) && c.alive === false && now - c.hand.at > 1200) return ["warn", "Unclear", "warn"];   // only a note says so
     return c.busy || noted(c) ? ["ok", "Working", ""] : ["idle", "Idle", "idle"];
   }
 
   function work(c) {
     const out = [], byHand = c.state !== "working" && noted(c);
     if (byHand) out.push(el("p", "headline", c.hand.now), el("p", "soft", `Noted at ${at(c.hand.at)}`));
-    else if (c.busy) out.push(el("p", "headline", "Running tests or checks that have no log here"));
+    else if (c.busy) {
+      if (!c.unlogged?.length) out.push(el("p", "headline", "A build or test is running that writes no log here"));
+      for (const x of c.unlogged || [])
+        out.push(el("p", "headline", x.what), el("p", "soft", `Started ${at(x.since)}, ${span(now - x.since)} ago${x.by ? `, by ${x.by}` : ""}. It isn't in the logs, so there are no steps or times.`));
+    }
     const hands = byHand || c.busy;   // then "Nothing running" would only be about the logs
     if (!hands || c.headline !== "Nothing running") out.push(el("p", hands ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
     if (!byHand && noted(c)) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
     if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
     if (c.state !== "working" && c.ended) out.push(el("p", "soft", `${hands ? "That ended" : "Ended"} ${at(c.ended)}`));
-    const p = c.progress;
-    if (p?.total && c.state === "working") {
+    const meter = (p, cls) => {
+      if (!p?.total || c.state !== "working") return;
       const share = Math.min(100, 100 * p.done / p.total), fill = el("i");
       fill.style.width = share + "%";
-      const bar = el("div", "bar", fill);
+      const bar = el("div", "bar" + cls, fill);
       bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuenow", Math.round(share)); bar.setAttribute("aria-label", p.unit);
       out.push(bar, el("div", "count", el("span", "", `${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")} ${p.unit}`), el("b", "", Math.floor(share) + "%")));
-    }
-    if (c.eta && c.state === "working") {
-      const five = Math.round(c.eta / 300) * 300;   // an estimate, so to the nearest five minutes
-      out.push(el("div", "eta", "Expected to finish about", el("b", "", at(five)), el("span", "soft", c.eta_note || "")));
-    }
-    const mark = { done: "✓", now: "●", failed: "✗", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad" };
+    };
+    const finish = (e, small) => {
+      if (!e?.eta || c.state !== "working") return;
+      const five = s => at(Math.round(s / 300) * 300), wide = e.eta_from && five(e.eta_from) !== five(e.eta);   // estimates, so to the nearest five minutes
+      const note = e.eta_note || "", when = wide ? `${five(e.eta_from)} and ${five(e.eta)}` : five(e.eta), all = c.steps?.length ? "All steps expected" : "Expected";
+      if (small) {
+        const why = note.replace(/^This (step|build) only[.,] ?/, "").replace(/^./, x => x.toUpperCase()).replace(/[^.]$/, "$&.");
+        out.push(e.eta < now - 300 ? el("p", "soft", `This step is taking longer than expected. ${why}`)
+          : el("p", "step-eta", wide ? "This step ends between about " : "This step ends about ", el("b", "", when), el("span", "soft", why && ` ${why}`)));
+      } else out.push(e.eta < now - 300 ? el("p", "soft", `It's taking longer than expected. ${note}`)
+        : el("div", "eta", e.eta_kind === "least" ? `${all} to finish after about` : e.eta_kind === "most" ? `${all} to finish by` : `${all} to finish ${wide ? "between about" : "about"}`, el("b", "", when), el("span", "soft", note)));
+    };
+    // The step that runs now first, then the whole list of steps it belongs to.
+    // Small, when this step ends. Large, when all the work does. For the last step that's the same time, so then only the large one.
+    const same = c.eta && c.part?.eta && !c.eta_kind && Math.abs(c.eta - c.part.eta) < 150;
+    const own = c.progress?.unit === "build steps";   // then the only bar is the step's
+    if (c.part) { meter(c.part, ""); if (!same && !own) finish(c.part, true); }
+    meter(c.progress, c.part?.total ? " thin" : "");
+    if (c.part && !same && own) finish(c.part, true);
+    finish(same ? { ...c, eta_note: (c.eta_note || "").replace(/^This step only[.,] ?/, "").replace(/^./, x => x.toUpperCase()) } : c);
+    const mark = { done: "✓", now: "●", failed: "✗", stopped: "–", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad", stopped: "is-warn" };
     out.push(...list("Steps", "steps", (c.steps || []).map(s => el("li", s.state,
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
-      el("time", "", s.state === "now" && s.start ? span(now - s.start) + " so far" : s.start && s.end ? span(s.end - s.start) : ""),
+      el("time", "", s.state === "now" && s.start ? span(now - s.start) + " so far" : s.start && s.end ? span(s.end - s.start) : s.state === "todo" && s.about ? about(s.about) : ""),
       s.note ? el("small", "", s.note) : null))));
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
     else out.push(...list("To look at", "fails", fails));
-    const next = [...(fresh(c) && c.hand.next || []), ...(c.next || [])];
+    const hand = fresh(c) && c.hand.next || [], night = /nightly run/i;   // a note about the nightly run and the page's own line are one
+    const next = [...hand, ...(c.next || []).filter(n => !(night.test(n) && hand.some(h => night.test(h))))];
     out.push(...list("Up next", "", next.map(n => el("li", "", n))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;
@@ -214,6 +243,28 @@
     return box;
   }
 
+  // What a computer that was turned off left behind.
+  function left(c) {
+    const steps = c.steps || [], begun = steps.filter(s => s.start), working = c.state === "working";
+    const now = steps.filter(s => s.state === "now"), last = begun.at(-1);
+    const todo = steps.slice(steps.lastIndexOf(last) + 1).filter(s => s.state === "todo");   // one before the last that ran was left out
+    const names = some => some.map(s => s.label).join("; ");
+    const say = c.state === "failed" ? `Its last work failed: ${c.headline}.`
+      : c.busy ? `Still running then, without a log: ${(c.unlogged || []).map(x => x.what).join(", ") || "a build or test"}.`
+      : !working && noted(c) ? `A note said that this was going on: ${c.hand.now}.`
+      : !working && /stopped|error|cut off|without an end|finish line|time was up/i.test(c.note || "") ? c.note
+      : !working ? "Its work was done."
+      : now.length ? `It was still working: ${names(now)}.`
+      : !steps.length ? `It was still working: ${c.headline}.`
+      : todo.length ? "It was turned off between two steps."
+      : last?.state === "failed" ? `Its last step stopped with an error: ${last.label}.` : "Its work was done.";
+    const out = [el("p", working && (now.length || !steps.length || todo.length) || !/^Its work was done/.test(say) ? "is-warn" : "", say)];
+    if (working && todo.length) out.push(el("p", "soft", `Not begun: ${names(todo)}.`));
+    out.push(...list("To look at", "fails", (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)))));
+    if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
+    return out;
+  }
+
   function computer(c) {
     const [tone, word, edge] = status(c), live = !["Off", "Not reporting", "Not set up yet"].includes(word);
     const dot = el("i", "", word === "Failed" ? "✗" : "●");
@@ -223,7 +274,9 @@
     if (word === "Not set up yet") return box;
     if (live) {
       if (word === "Check this") box.append(el("p", "is-warn", `${c.trouble} It runs, but something may be wrong with it.`));
-      if (word === "Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}. It may be stuck.`));
+      if (word === "Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}` + (c.alive === false ? ", and no program of its kind was found. It may have stopped." : ". It may be stuck.")));
+      if (word === "Unclear" && c.state !== "unknown") box.append(el("p", "is-warn", "Only a note says that this is going on. No build or test program runs."));
+      for (const w of c.warnings || []) box.append(el("p", "is-warn", w));
       box.append(...work(c), cost(c.cost, true) ?? "");
       if ((c.version || "") < newest) box.append(el("p", "is-warn", "Its reporter is an older version than another computer's, so this card may show less."));
       const bits = [c.cpu != null && `Processor ${c.cpu}% busy`, c.disk_free && `${Math.round(c.disk_free / 1e9)} GB free`, ...(c.facts || []).filter(f => f[1]).map(f => f.join(" "))];
@@ -231,7 +284,8 @@
     } else {
       box.append(el("p", "headline", word === "Off" ? `Turned off at ${at(c.off)}` : `Last heard from at ${at(c.received)}`));
       if (word !== "Off") box.append(el("p", "soft", "It may be off, asleep or offline."));
-      if (c.headline) box.append(fold("before", "What it was doing then", el("p", "", c.headline),
+      else if (c.received) box.append(...left(c));
+      if (c.headline && word !== "Off") box.append(fold("before", "What it was doing then", el("p", "", c.headline),
         c.progress ? el("p", "soft", `${c.progress.done.toLocaleString("en-US")} of ${c.progress.total.toLocaleString("en-US")} ${c.progress.unit}`) : null));
       box.append(cost(c.cost, false) ?? "");
     }

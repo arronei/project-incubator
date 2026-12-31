@@ -261,7 +261,25 @@ def make(args):
     print(commit)
 
 
+# daily/web-tests.ps1 changes one line of this file while tests run (Use-CrashMessages), and a run that was killed leaves it changed.
+RUNNER, RUNNER_CHANGE = 'third_party/blink/tools/blinkpy/web_tests/models/test_failures.py', '|:[0-9]+))\\]? (.*)$'
+
+
+def restore_runner():
+    """Only that change: whatever else is in the checkout still stops the switch."""
+    now = os.path.join(git('rev-parse', '--show-toplevel').strip(), RUNNER)
+    if not os.path.exists(now) or subprocess.run(['git', 'cat-file', '-e', 'HEAD:' + RUNNER], capture_output=True).returncode:
+        return
+    with open(now, encoding='utf-8', newline='') as f:
+        ours = f.read().replace('\r\n', '\n').strip().split('\n')
+    theirs = git('show', 'HEAD:' + RUNNER).split('\n')
+    different = [a for a, b in zip(ours, theirs) if a != b]
+    if len(ours) == len(theirs) and len(different) == 1 and RUNNER_CHANGE in different[0]:
+        git('checkout', '-q', '--', ':/' + RUNNER)
+
+
 def switch(args):
+    restore_runner()
     dirty = git('status', '--porcelain', '--untracked-files=no', '--ignore-submodules=all')
     if dirty:
         sys.exit('The checkout has uncommitted changes. Nothing was moved:\n' + dirty)

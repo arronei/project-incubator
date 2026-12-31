@@ -5,7 +5,7 @@
 
 Run it on a checkout of the proposal repo's main with nothing uncommitted. It makes one commit that:
 - moves the proposal from _data/proposals.yml to _data/archived.json, with the date, the reason and its last commit.
-  The archive page shows that list, and Web Platform Incubator's scripts leave everything in it alone (daily/archived.ps1).
+  The home page shows that list as cards in its closed Archived section, the archive page shows it too, and Web Platform Incubator's scripts leave everything in it alone (daily/archived.ps1).
 - takes it out of the tables in README.md and tests/README.md,
 - marks its README, patch pages and spec as archived, and builds the spec again (needs Bikeshed).
 The folder stays where it is, so links keep working. Without --push, check the commit and push it yourself.
@@ -69,6 +69,22 @@ def field(lines, name):
     return None
 
 
+def parts(entry):
+    """The smaller proposals in one that is a folder of them. Their links are on its card."""
+    found = []
+    for i, line in enumerate(entry):
+        if line.strip() == 'parts:':
+            for more in entry[i + 1:]:
+                if more.strip() and indent(more) <= indent(line):
+                    break
+                m = re.match(r'^\s*(- )?(name|folder): *(.*)$', more)
+                if m and m[1]:
+                    found.append({})
+                if m:
+                    found[-1][m[2]] = re.sub(r'''^(['"])(.*)\1$''', r'\2', m[3].strip())
+    return found
+
+
 def find_entry(lines, folder):
     """(start, end, version) of the proposal's item in proposals.yml. version: it's an item in another one's `more` list."""
     for i, line in enumerate(lines):
@@ -90,7 +106,7 @@ def find_entry(lines, folder):
 
 
 def remove_entry(text, folder):
-    """Takes the proposal out of proposals.yml. Returns the new text, its name, its sentence and its group."""
+    """Takes the proposal out of proposals.yml. Returns the new text, its name, its sentence, its group and its parts."""
     lines = text.split('\n')
     found = find_entry(lines, folder)
     if not found:
@@ -118,7 +134,7 @@ def remove_entry(text, folder):
     after = next((i for i in range(group_at + 1, len(lines)) if lines[i].startswith('- group:')), len(lines))
     if not any(line.startswith('    - ') for line in lines[group_at:after]):
         del lines[group_at:after]
-    return '\n'.join(lines).rstrip('\n') + '\n', name, sentence, group
+    return '\n'.join(lines).rstrip('\n') + '\n', name, sentence, group, parts(entry)
 
 
 def remove_row(text, folder, prefix=''):
@@ -199,7 +215,7 @@ def main():
 
     # Work out every edit first.
     before = read(repo / '_data/proposals.yml')
-    listed, name, sentence, group = remove_entry(before, folder)
+    listed, name, sentence, group, smaller = remove_entry(before, folder)
     changes[repo / '_data/proposals.yml'] = listed
     replaced = None
     if a.replaced_by:
@@ -215,6 +231,8 @@ def main():
                 title = remove_entry(before, other)[1]
             replaced = {'name': title, 'url': f'{other}/'}
     entry = {'folder': folder, 'name': name, 'text': sentence, 'group': group, 'archived': date.isoformat(), 'reason': reason}
+    if smaller:
+        entry['parts'] = smaller
     if replaced:
         entry['replaced_by'] = replaced
     entry['commit'] = commit

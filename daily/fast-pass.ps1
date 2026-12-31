@@ -21,7 +21,7 @@ $inc = $env:INCUBATOR_HOME ?? (Split-Path $PSScriptRoot); $src = 'D:\src\chromiu
 # The Chromium base: run-full3.ps1 says it (its stack is one commit); otherwise the patches are one commit each on it.
 $rev = $env:INCUBATOR_BASE ?? (git -C $src rev-parse "HEAD~$Total"); if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
-Set-ProposalFeatures $src
+Set-ProposalFeatures $src; Set-CrashTree $src $rev
 Set-ExpectedEditors $src -Base $rev
 $OutputSince = (Get-Date).AddSeconds(-2)   # copies keep the time; some file systems keep only even seconds
 . "$inc/daily/web-tests.ps1"
@@ -52,6 +52,10 @@ $list = foreach ($n in $Names) {
       break
     }
   }
+}
+if ($stacked.Count) {
+  foreach ($p in $list) { if ($missing = @(Get-MissingPatches $p.meta.depends_on $stacked)) { "=== not tested: $($p.name), because $(Get-MissingText $missing)"; $list = @($list | Where-Object name -ne $p.name) } }
+  if (-not $list) { "=== done: nothing to test $(Get-Date -Format s)"; return }
 }
 "=== fast pass: $(@($list).Count) patches $(Get-Date -Format s)"
 if (-not $list) { throw 'no patches found' }

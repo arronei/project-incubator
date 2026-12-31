@@ -795,6 +795,9 @@ def make(chromium, chain, revision, fixes, warn):
         write_tree(tmp, base, {})
         everything = sorted(set(paths) | set(base))
         stages = [base]
+        # A patch can need another one only to be used (tooltip-template). If it applies alone, it's converted alone.
+        if len(chain) > 1 and not subprocess.run(['git', 'apply', '--check', '-'], cwd=tmp, input=chain[-1][1].encode(), capture_output=True).returncode:
+            chain = chain[-1:]
         for name, patch in chain:
             r = subprocess.run(['git', 'apply', '--whitespace=nowarn', '-'], cwd=tmp, input=patch.encode(), capture_output=True)
             if r.returncode:

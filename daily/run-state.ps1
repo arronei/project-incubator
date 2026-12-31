@@ -10,6 +10,31 @@ function Save-State([string]$File, $Value) {
   [IO.File]::WriteAllText("$File.new", ($Value | ConvertTo-Json -Depth 12), [Text.UTF8Encoding]::new($false))
   [IO.File]::Move("$File.new", $File, $true)
 }
+# Runs one program with its output in a file, and stops it with everything it started when $minutes are over. Returns its exit code, or 'stopped'.
+function Invoke-Limited([string]$program, [string[]]$arguments, [string]$log, [double]$minutes) {
+  $p = Start-Process $program -ArgumentList @($arguments | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+  $null = $p.Handle   # without it, Windows forgets the exit code
+  if ($p.WaitForExit([int][math]::Max(1, $minutes * 60000))) { return $p.ExitCode }
+  $p.Kill($true); [void]$p.WaitForExit(60000); 'stopped'
+}
+# Whether a time between two others is in the hours that someone uses this computer ("08:00-18:00", its own time; anything else: never).
+function Test-Busy([datetime]$from, [datetime]$to, [string]$hours) {
+  if ($hours -notmatch '^(\d\d?:\d\d)-(\d\d?:\d\d)$') { return $false }
+  $start, $end = $Matches[1, 2] | ForEach-Object { [timespan]::Parse($_, [cultureinfo]::InvariantCulture) }
+  for ($day = $from.Date; $day -le $to.Date; $day = $day.AddDays(1)) { if ($from -lt $day + $end -and $to -gt $day + $start) { return $true } }
+  $false
+}
+# Whether results have a failure that a busy computer can cause: a test that timed out, that didn't fail every time, or one of the proposal's
+# own page tests, which run once. Crashes and memory errors aren't: they count as always.
+function Test-MaybeBusy($gates) {
+  foreach ($k in 'works', 'memory', 'regressions') {
+    foreach ($i in $gates.$k.items) {
+      if ("$($i.actual)" -match 'CRASH' -or $i.signatures -match '^(CRASH|LEAK)\b') { continue }
+      if ($i.status -in 'unsteady', 'less steady', 'unsteady proposal test' -or ($i.status -eq 'failed' -and "$($i.actual)" -match 'TIMEOUT|subtests$')) { return $true }
+    }
+  }
+  $false
+}
 # ConvertFrom-Json has already made a date of most of them.
 function Get-UtcTime($Text) { if ($Text -is [datetime]) { return $Text.ToUniversalTime() }; [datetime]::Parse($Text, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal') }
 
@@ -26,7 +51,9 @@ function Set-BuildStatus([string]$Inc, [hashtable]$Build, [hashtable]$Other = @{
       $f = "$Inc/status.json"; $s = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
       $old = $s.build ?? @{}; $new = [ordered]@{}
       foreach ($k in @(@('state', 'finished', 'note') + @($old.Keys) + @($Build.Keys) | Select-Object -Unique)) {
-        $value = if ($Build.ContainsKey($k)) { $Build[$k] } else { $old[$k] }
+        # Not $value = if (...) { ... }: that turns a list of one into its entry, and the page then showed a warning letter by letter.
+        if ($Build.ContainsKey($k)) { $value = $Build[$k] } else { $value = $old[$k] }
+        if ($k -eq 'problems' -and $null -ne $value) { $value = @($value) }   # one that was written so before 2026-12-31
         if ($null -ne $value -or $k -eq 'finished') { $new[$k] = $value }
       }
       $s.build = $new

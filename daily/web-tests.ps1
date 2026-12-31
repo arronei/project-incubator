@@ -81,15 +81,37 @@ namespace Incubator { public static class Desktop {
 # Runs the tests, after any other web test run has finished (they share server ports), and returns the runner's output.
 # Results are in $dir/layout-test-results, with every attempt in run_histories.json. Missing, old or incomplete results
 # throw: they count as not run, never as passed.
+# With ASan, a test gets as long as on Chromium's own ASan and leak computers (infra/config, linux-blink-asan-rel: --timeout-ms 48000).
+# The runner's own limit, 12 s with debug checks, cuts off tests that are only slow there, before they could show a memory error.
+# A test that hangs still times out, and out\Default keeps the runner's limit.
+$AsanTimeLimit = 48000
+function Get-TimeLimit([string]$target) {
+  if ((Test-Path "out/$target/args.gn") -and (Get-Content "out/$target/args.gn" -Raw) -match '(?m)^\s*is_asan\s*=\s*true') { "--timeout-ms=$AsanTimeLimit" }
+}
+# The runner looks for "file.cc(12)] message" in what a crashed browser printed, to put it in run_histories.json. Chromium has written
+# "file.cc:12] message" for a while, so it found nothing, and every crash looked alike. So it reads both while our tests run, with the
+# folder too, and gets its own text back afterwards. If Chromium changes that line, nothing is replaced: crashes have no place then, and all count.
+function Use-CrashMessages([scriptblock]$Run) {
+  $file = "$PWD/third_party/blink/tools/blinkpy/web_tests/models/test_failures.py"; $bytes = $null
+  if (Test-Path $file) {
+    $ours = '|:[0-9]+))\]? (.*)$'; $text = [IO.File]::ReadAllText($file)
+    # A run that was killed left it changed: Chromium's own text first, so that this run puts that back. stack-tree.py switch does the same.
+    if ($text.Contains($ours)) { git checkout -q -- $file; $text = [IO.File]::ReadAllText($file) }
+    $new = $text.Replace('([a-zA-Z0-9_.]+\.[a-zA-Z0-9_]+\([0-9]+\))\]? (.*)$', '((?:[a-zA-Z]:)?[-a-zA-Z0-9_./\\]+\.[a-zA-Z0-9_]+(?:\([0-9]+\)|:[0-9]+))\]? (.*)$')
+    if ($new -cne $text) { $bytes = [IO.File]::ReadAllBytes($file); [IO.File]::WriteAllText($file, $new, [Text.UTF8Encoding]::new($false)) }
+    elseif (-not $text.Contains($ours)) { Write-Host "=== run_web_tests won't say where a crash happened: test_failures.py has changed, see Use-CrashMessages" }
+  }
+  try { & $Run } finally { if ($bytes) { [IO.File]::WriteAllBytes($file, $bytes) } }
+}
 function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, [string[]]$tests) {
   $res = "$dir/layout-test-results"
   # Without the two limits, the runner stops early after many failures, and its results are incomplete.
   $all = @('-t', $target, '--no-show-results', '--enable-leak-detection', '--exit-after-n-failures=1000000', '--exit-after-n-crashes-or-timeouts=1000000',
-    "--results-directory=$dir", "--write-run-histories-to=$([IO.Path]::GetFullPath("$res/run_histories.json", $PWD.Path))") + $arguments
+    "--results-directory=$dir", "--write-run-histories-to=$([IO.Path]::GetFullPath("$res/run_histories.json", $PWD.Path))") + @(Get-TimeLimit $target) + $arguments
   Remove-Item -Recurse -Force $res -ErrorAction SilentlyContinue
   do {
     $start = Get-Date
-    $out = Start-TestRunner $all $dir $tests -ownDesktop:($IsWindows -and $target -notin 'Default', 'Asan')
+    $out = Use-CrashMessages { Start-TestRunner $all $dir $tests -ownDesktop:($IsWindows -and $target -notin 'Default', 'Asan') }
     $busy = $out -match 'holding the OS lock'
     if ($busy) { Start-Sleep 60 }
   } while ($busy)

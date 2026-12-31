@@ -55,6 +55,29 @@ def rename_base(patch):
     return re.sub(r"^index (?!0+\.)([0-9a-f]+)\.\.", base, patch, flags=re.M)
 
 
+def full_hashes(patch):
+    """A patch made in a small clone names files by short hashes. In a full checkout one can stand for several files, and then
+    `git am -3` stops with "could not build fake ancestor". Such a hash is written out, when the file that the patch changes has
+    it now, or had it before the other patches of the stack."""
+    before = None   # path -> the hashes it had before each of the latest commits
+    sections = re.split(r"^(?=diff --git )", patch, flags=re.M)
+    for i, section in enumerate(sections):
+        m = re.search(r"^index (?!0+\.)([0-9a-f]{4,39})\.\.", section, re.M)
+        path = re.search(r"^--- a/([^\t\r\n]+)", section, re.M)
+        if not m or not path or git("rev-parse", "-q", "--verify", m[1] + "^{blob}").returncode == 0:
+            continue
+        if before is None:
+            before = {}
+            log = git("-c", "core.quotePath=false", "log", "--first-parent", "-100", "--raw", "--no-abbrev", "--no-renames", "--format=", "HEAD").stdout
+            for old, name in re.findall(r"^:\d+ \d+ (\w+) \w+ \w\t(.*)$", log, re.M):
+                before.setdefault(name, []).append(old)
+        now = git("rev-parse", "-q", "--verify", f"HEAD:{path[1]}").stdout.strip()
+        blob = next((b for b in [now, *before.get(path[1], [])] if b.startswith(m[1])), None)
+        if blob:
+            sections[i] = section[:m.start(1)] + blob + section[m.end(1):]
+    return "".join(sections)
+
+
 def is_shared(theirs, ours):
     """True when theirs is a run of whole lines already in ours and isn't generic (a lone brace or `break;`)."""
     return (("\n" + ours).find("\n" + theirs) != -1 and
@@ -105,25 +128,29 @@ def apply(patch):
         return False
     with tempfile.TemporaryDirectory() as tmp:
         file = patch
+        ready = full_hashes(text)
         if rename(text) != text:
-            file = f"{tmp}/renamed.patch"
+            ready = rename_base(rename(ready))
+        if ready != text:
+            file = f"{tmp}/ready.patch"
             with open(file, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
-                f.write(rename_base(rename(text)))
+                f.write(ready)
         am = git("-c", "merge.conflictStyle=diff3", "am", "-3", file)
     if am.returncode == 0:
         return True
     files = git("diff", "--name-only", "--diff-filter=U").stdout.split()
     if not files:
         # run.ps1 and run-full3.ps1 look for these first words to know which patch to leave out.
-        print(f"{patch}: conflict needs a person, or git stopped for another reason:\n{(am.stderr or am.stdout).strip()}")
+        print(f"{patch}: conflict needs a person, or git stopped for another reason:\n{(am.stderr + am.stdout).strip()}")
         return False
     if not all(resolve_insertions(f) for f in files):
         print(f"{patch}: conflict needs a person. Fix it and run `git am --continue`, "
               f"or undo it with `git am --abort`.\nFiles: {', '.join(files)}")
         return False
     git("add", *files)
-    if git("-c", "core.editor=true", "am", "--continue").returncode != 0:
-        print(f"{patch}: `git am --continue` failed. See `git status`.")
+    go_on = git("-c", "core.editor=true", "am", "--continue")
+    if go_on.returncode != 0:
+        print(f"{patch}: `git am --continue` failed. See `git status`.\n{(go_on.stderr + go_on.stdout).strip()}")
         return False
     print(f"{patch}: merged with other patches in {', '.join(files)}")
     return True
