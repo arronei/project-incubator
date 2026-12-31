@@ -18,7 +18,14 @@ Tool autoninja @'
 import os, sys
 d = os.environ['INCUBATOR_ROOT']; out = sys.argv[2]
 files = [a[4:-2] + '.cc' for a in sys.argv if a.startswith('obj/')]
-open(d + '/builds.txt', 'a').write(('quick' if files else os.path.basename(out)) + '\n')
+plain = 'content_shell' in sys.argv
+open(d + '/builds.txt', 'a').write(('quick' if files else 'plain' if plain else os.path.basename(out)) + '\n')
+if plain and os.path.exists(d + '/plain-hangs'): import time; time.sleep(986)
+if plain and os.path.exists(d + '/plain-broken'): print('error'); sys.exit(1)
+if 'Asan' in out:   # what it's made from, written over the old file as a linker does
+    open(out + '/content_shell', 'w').write(open('one.cc').read() + open('ui/mouse.cc').read())
+    os.makedirs(out + '/locales', exist_ok=True); open(out + '/locales/en.pak', 'w').write('en' if plain else 'EN'); open(out + '/locales/de.pak', 'w').write('de')
+    if not plain: open(out + '/image_diff', 'w').write('diff')
 if os.path.exists(d + '/kill'): os.remove(d + '/kill'); import subprocess; subprocess.run(['pkill', '-9', '-f', d + '/wpi/daily/'])
 bad = False
 for f in files:
@@ -33,6 +40,7 @@ sys.exit(bad)
 Tool gn @'
 #!/usr/bin/env python3
 import sys
+if 'runtime_deps' in sys.argv: print('./content_shell\nlocales/en.pak\ngen/x.js\n../../one.cc'); sys.exit()
 for a in sys.argv[3:]: print('obj/' + a[2:-3] + '.o')
 '@
 Tool gclient "#!/bin/sh`necho gclient >> '$d/builds.txt'`n"
@@ -82,10 +90,12 @@ param([string]$Names, [string]$OutRoot, [string]$Total, [int]$Offset, [switch]$O
 $d = $env:INCUBATOR_ROOT; . "$PSScriptRoot/run-state.ps1"
 Add-Content "$d/tests.txt" "$Names$(if ($OwnOnly) { ' own' })$(if ($NoAsan) { ' no-asan' }) $Offset/$Total next=$env:INCUBATOR_NEXT"
 if (Test-Path "$d/power-cut") { Remove-Item "$d/power-cut"; pkill -9 -f "$d/wpi/daily/" }
+if (Test-Path "$d/slow") { Start-Sleep 12 }
 $stack = Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable
 foreach ($n in $Names -split ',') {
   if (Test-Path "$d/$n.fails") { $left = [int](Get-Content "$d/$n.fails") - 1; if ($left) { Set-Content "$d/$n.fails" $left } else { Remove-Item "$d/$n.fails" }; exit 1 }
   $dir = (Get-ChildItem "$d/pub/*/$n/patch" -Directory | Select-Object -First 1).FullName; if (-not $dir) { continue }
+  if (Test-Path "$d/$n.unsteady") { New-Item -ItemType Directory -Force $OutRoot | Out-Null; Set-Content "$OutRoot/$n.json" '{ "memory": { "items": [{ "test": "a", "status": "unsteady", "actual": "TIMEOUT PASS" }] } }' }
   $r = Read-State "$dir/results.json"; if (-not $r.gates) { $r.gates = @{} }
   $kinds = @('works'; if (-not $OwnOnly) { 'regressions'; if (-not $NoAsan) { 'memory' } })
   foreach ($k in $kinds) { $r.gates[$k] = @{ ok = $true; patch_version = $stack[$n].built; chromium_revision = $env:INCUBATOR_BASE } }
@@ -133,17 +143,17 @@ try {
 
   # The unsteady tests after a run that finished, with stand-ins for the download and the repeats.
   Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }'
-  Text "$inc/tools/get-plain-shell.py" "import os, sys`nprint(*sys.argv[1:], file=open('$d/plain.txt', 'a')); sys.exit('--asan' in sys.argv and os.path.exists('$d/no-asan'))`n"
+  Text "$inc/tools/get-plain-shell.py" "import os, sys`nprint(*sys.argv[1:], file=open('$d/plain.txt', 'a')); sys.exit('--own' in sys.argv and not os.path.exists('$d/own') or '--asan' in sys.argv and os.path.exists('$d/no-asan'))`n"
   Text "$inc/daily/repeat-flaky.ps1" "param(`$Chromium, `$Base, [datetime]`$Until, `$PlainTarget, `$PlainAsanTarget) `"`$(`$Until.ToString('s')) `$PlainTarget `$PlainAsanTarget`" | Set-Content '$d/repeat.txt'; `$env:TEMP + ' ' + `$env:VPYTHON_VIRTUALENV_ROOT | Set-Content '$d/repeat-env.txt'; if (Test-Path '$d/hang') { Set-Content `"`$Chromium/third_party/blink/web_tests/VirtualTestSuites`" ours; sleep 987 }; if (Test-Path '$d/no-repeat') { throw 'x' }`n"
   git -C $inc add -A; git -C $inc commit -q -m stand-ins; git -C $inc push -q; Night 1 '18:30'
   Check 'repeats: not without a run' "$said $(Test-Path "$d/repeat.txt")" "Tonight's run: finished. False"
-  foreach ($case in @('', 'The repeats ended.', 'Plain PlainAsan'), @('no-asan', 'The repeats ended.', 'Plain '), @('no-repeat', 'The repeats stopped with an error', 'Plain PlainAsan')) {
+  foreach ($case in @('', 'The repeats ended.', 'Plain PlainAsan'), @('no-asan', 'The repeats ended.', 'Plain '), @('own', 'The repeats ended.', 'Plain PlainAsanOwn'), @('no-repeat', 'The repeats stopped with an error', 'Plain PlainAsan')) {
     if ($case[0]) { Set-Content "$d/$($case[0])" 1 }
     Remove-Item "$d/.tmp/nightly.json"; Night 1
     Check "repeats: $($case[0] ? $case[0] : 'both plain builds')" "$($said -replace ': see .*')|$((Get-Content "$d/repeat.txt") -join '')|$((Read-Night).outcome)" "$($case[1])|$($day.AddDays(2).ToString('yyyy-MM-dd'))T08:00:00 $($case[2])|finished"
     if ($case[0]) { Remove-Item "$d/$($case[0])" }
   }
-  Check 'repeats: fetched only when needed' "$(@(Get-Content "$d/plain.txt" | Where-Object { $_ -match "--base $base --keep --name Plain(Asan --asan)?`$" }).Count)" 6
+  Check 'repeats: fetched only when needed' "$(@(Get-Content "$d/plain.txt" | Where-Object { $_ -match "--base $base --keep --name Plain(Asan --asan)?`$" }).Count)" 7
   Check 'repeats: the same folders for temporary files as the run' (Get-Content "$d/repeat-env.txt") "$d/.tmp $d/.vpython-root"
   # A hung test run, and a run that went on the next day.
   Set-Content "$d/hang" 1; Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "repeat_until": "18:30:20", "repeat_grace_minutes": 0 }'
@@ -182,10 +192,18 @@ try {
 
   # A week later: new Chromium, every check, the broken ones get another chance.
   New-Chromium; Push-Patch one (Code one v3); Push-Patch three (Code three v3) next-build
+  Copy-Item "$here/tools/get-plain-shell.py" "$inc/tools"; git -C $inc commit -qam "The real one again"; git -C $inc push -q
   Night 7 '17:00' '-Plan'; Check 'not before the time' "$said" "Tonight's run: finished."
   Night 7
   $rev = git -C $c rev-parse main
-  Check 'weekly: new Chromium, every check' "$($rev -ne $base)|$builds|$tests|$($b.revision -eq $rev)|[$($b.problems)]" 'True|gclient quick Default Asan|one,two,three,four 0/4 next=three|True|[]'
+  Check 'weekly: new Chromium, every check' "$($rev -ne $base)|$builds|$tests|$($b.revision -eq $rev)|[$($b.problems)]" 'True|gclient plain quick Default Asan|one,two,three,four 0/4 next=three|True|[]'
+  $own = "$c/out/PlainAsanOwn"; $words = { (Get-Content $args[0] -ErrorAction Ignore) -join ' ' }
+  Check 'without patches: a copy of the plain build, with the mouse fix; out/Asan has the patches' "$(& $words "$own.built/content_shell")|$(& $words "$c/out/Asan/content_shell")|$(Test-Path "$own.built/gen")" 'base a c|v3 a c|False'
+  $get = { python3 "$here/tools/get-plain-shell.py" --chromium $c --name PlainAsanOwn @args 2>&1 | Out-String }
+  Check 'without patches: made once' "$((& $get --own --keep --base $rev) -match 'our own build')|$((& $get --own --keep --base $rev) -match 'already')" 'True|True'
+  Check 'without patches: the folder has the rest of out/Asan' "$(& $words "$own/content_shell") $(& $words "$own/locales/en.pak") $(& $words "$own/locales/de.pak") $(& $words "$own/image_diff") $(Test-Path "$own.built")" 'base a c en de diff False'
+  $said1 = & $get --own --keep --base $base
+  Check 'without patches: none for this Chromium' "$($LASTEXITCODE -ne 0) $($said1 -match 'has no build of') $(& $words "$own/content_shell")" 'True True base a c'
   Set-Full 7; Night 8
   Check 'the night after: nothing new' "$builds|$($b.state)" '|skipped'
 
@@ -200,6 +218,25 @@ try {
   Check 'no memory build: said, and not tested on an old one' "$builds|$tests|$($b.problems)" "quick Default Asan Asan|four no-asan 0/4 next=; one,two,three own no-asan 1/4 next=|The build for the memory checks failed, so they weren't run"
   Remove-Item "$d/asan-broken"; Night 12
   Check 'the memory check runs the next night' "$tests|[$($b.problems)]" 'four 0/4 next=; one,two,three own 1/4 next=|[]'
+
+  # A patch that needs another one: built, but not tested without it, and tested again once it's back.
+  function Needs($n, $what) { $p = "$d/person-$($home1[$n])"; git -C $p fetch -q; git -C $p checkout -q -B main origin/main; Text "$p/$n/patch/patch.json" (@{ regression_tests = @('old'); written = '2026-12-01'; depends_on = @($what) } | ConvertTo-Json); git -C $p commit -qam needs; git -C $p push -q origin main }
+  Needs two one; Needs three two; Push-Patch one (Code one BAD); Push-Patch two (Code two v5); Night 12 '18:30' '-Now'
+  Check 'without a patch they need: built, not tested, and said' "$(($b.problems) -join '; ')|$tests" "one: left out, because it doesn't compile; two: not tested, because it needs one, which isn't in this build; three: not tested, because it needs one, which isn't in this build|four own 0/1 next="
+  Night 12 '19:00' '-Now'
+  Check 'the next night: nothing to do for them alone' "$builds|$($b.state)" '|skipped'
+  Push-Patch one (Code one v5); Night 12 '19:30' '-Now'
+  Check 'with it: tested' "[$(($b.problems) -join '; ')]|$tests" '[]|one,two 0/4 next=; three,four own 2/4 next='
+  Needs two @(); Needs three @()
+
+  # A new Chromium that doesn't build without patches, or never ends: said, and the run goes on as before. Not tried again once a stack is built.
+  foreach ($why in 'plain-broken', 'plain-hangs') {
+    New-Chromium; Set-Content "$d/$why" 1; $env:INCUBATOR_PLAIN_MINUTES = $(if ($why -eq 'plain-hangs') { '0.1' }); Set-Full 0
+    Night 12 '20:00' '-Now'; Remove-Item "$d/$why"; $env:INCUBATOR_PLAIN_MINUTES = $null
+    Check "without patches: $why" "$said|$builds|$tests|$($b.state)|$($b.problems)|$(@(Get-Process sleep, python3 -ErrorAction Ignore | Where-Object CommandLine -match 'out/Asan content_shell').Count)" "Ended: finished.|gclient plain quick Default Asan|one,two,three,four 0/4 next=|ok|Chromium without patches couldn't be built for the memory checks, so Google's build of it is used|0"
+  }
+  Set-Full 0; Night 12 '20:30' '-Now'; Check 'without patches: not once a stack is built' "$builds" 'quick Default Asan'
+  Set-Full 7
 
   # Batches that fail: a second try after the others, then the page says so.
   Set-Content "$d/one.fails" 1; Push-Patch one (Code one v6); Night 13
@@ -220,6 +257,10 @@ try {
   Push-Patch one (Code one v9); Set-Content "$d/kill" 1; Night 16
   Night $now $time
   Check 'cut off while building: the build starts again' "$said|$builds|$tests" 'Ended: finished.|quick Default Asan|one 0/4 next=; two,three,four own 1/4 next='
+  New-Chromium; Set-Content "$d/kill" 1; Set-Full 0; Night 16 '20:00' '-Now'; $first = $builds
+  Night $now (Get-Date).ToString('HH:mm')
+  Check 'without patches: cut off, then built by the next start' "$first|$said|$builds|$($b.problems)" 'gclient plain|Ended: finished.|plain quick Default Asan|'
+  Set-Full 14
 
   # Two failures, then it waits for the next night.
   Set-Content "$c/one.cc" 'someone''s work'; Push-Patch one (Code one v10); Night 17
@@ -233,6 +274,42 @@ try {
   Rename-Item "$d/CSS-Additions.git" away; Night 19; Rename-Item "$d/away" CSS-Additions.git
   Check 'no network: tries again later' "$said|$builds" "GitHub or Chromium's server can't be reached; trying again later.|"
   Night 19 '18:30'; Check 'and does' $said 'Ended: finished.'
+
+  # Still going at 7 AM: the other batches wait for the evening, then that night's own run, then the repeats.
+  Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true, "pause_at": "07:00" }'
+  Push-Patch one (Code one v11); Set-Content "$d/slow" 1; Set-Full 14; Remove-Item "$d/repeat.txt" -ErrorAction Ignore
+  Night 20 '06:59:50' '-Now'; $s = Read-Night; $goes = $day.AddDays(20).AddHours(18)
+  Check 'pause: after the batch that was going' "$said|$tests|$($s.outcome) $($s.failures)|$($b.state)|$($b.note)|$($log -match '=== paused: 3 of 4 patches are left \d')|$(Test-Path "$d/repeat.txt")" "Stopped for the day; the run goes on at 18:00.|one 0/4 next=|paused 0|paused|3 of 4 patches are still to be tested on Chromium $($b.note -replace '.*Chromium (\S+)\. .*', '$1'). It goes on at $($goes.ToUniversalTime().ToString('u'))|True|False"
+  Night 20 '07:30'; Check 'pause: nothing in the daytime' "$said|$builds|$tests" 'Stopped for the day; the run goes on at 18:00.||'
+  Night 20 '18:00'; Check 'pause: goes on in the evening, builds nothing' "$($out -match "Tonight's own run comes first")|$((Read-Night).outcome)|$builds|$tests|$($b.state) $($b.minutes -lt 5)" 'True|finished||two,three,four own 1/4 next=|ok True'
+  Push-Patch one (Code one v12); Night 20 '18:30'
+  Check 'pause: then that night''s own run and the repeats' "$said|$tests|$((Get-Content "$d/repeat.txt") -replace ' .*')" "The repeats ended.|one 0/4 next=; two,three,four own 1/4 next=|$($day.AddDays(21).ToString('yyyy-MM-dd'))T08:00:00"
+  $cut = { Text "$d/.tmp/nightly.json" "{ `"night`": `"$($day.AddDays(19).ToString('yyyy-MM-dd'))`", `"started`": `"$($day.AddDays(19).AddHours($args[0]).ToUniversalTime().ToString('o'))`", `"daily`": true, `"starts`": 1, `"failures`": 0, `"outcome`": `"running`" }" }
+  & $cut 18; Night 20 '08:00' '-Plan'; Check 'pause: -Plan changes nothing' "$said|$((Read-Night).outcome)" 'Stopped for the day; the run goes on at 18:00.|running'
+  Night 20 '08:00'; Check 'pause: cut off, and it''s daytime' "$said|$((Read-Night).outcome)|$($b.state)" 'Stopped for the day; the run goes on at 18:00.|paused|paused'
+  Night 20 '08:30' '-Now'; Check 'pause: -Now goes on at once' "$($out -match 'Going on with')|$((Read-Night).outcome)" 'True|finished'
+  & $cut 32; Night 20 '09:00' '-Plan'; Check 'pause: a run started in the daytime goes on in the daytime' $said 'Going on with the run that didn''t finish.'
+  & $cut 18; Night 20 '05:00' '-Plan'; Check 'pause: before that time it goes on' $said 'Going on with the run that didn''t finish.'
+  Remove-Item "$d/slow", "$d/.tmp/nightly.json", "$inc/daily/nightly.local.json"; Set-Full 14
+
+  # In the hours that someone uses the computer: a patch with a failure that this can cause gets every check again the next night, once.
+  Text "$inc/daily/nightly.local.json" '{ "busy_hours": "00:00-24:00" }'.Replace('24:00', '23:59'); Push-Patch two (Code two v21); Set-Content "$d/two.unsteady" 1; Night 20
+  Check 'busy: said on the page' "$tests|$($b.problems)" 'two 0/4 next=; one,three,four own 1/4 next=|two: a test failed or timed out while the computer was also in use, so all its checks run again the next night'
+  Text "$inc/daily/nightly.local.json" '{ "busy_hours": "off" }'; Set-Full 15; Remove-Item "$d/two.unsteady"; Night 21
+  Check 'busy: every check again the next night, though nothing changed' "$tests|[$($b.problems)]" 'two 0/4 next=; one,three,four own 1/4 next=|[]'
+  Set-Full 16; Night 22; Check 'busy: once' "$tests|$($b.state)" '|skipped'
+  . "$here/daily/run-state.ps1"; $busy = { Test-Busy ([datetime]$args[0]) ([datetime]$args[1]) '08:00-18:00' }
+  Check 'busy: the hours' "$(& $busy '2026-03-01 06:00' '2026-03-01 07:59') $(& $busy '2026-03-01 07:00' '2026-03-01 08:30') $(& $busy '2026-03-01 18:00' '2026-03-02 07:00') $(& $busy '2026-03-01 17:00' '2026-03-01 19:00') $(& $busy '2026-03-01 19:00' '2026-03-02 09:00') $(Test-Busy '2026-03-01 09:00' '2026-03-01 10:00' 'off')" 'False True False True True False'
+  $one = { Test-MaybeBusy @{ works = @{ items = @(@{ status = 'passed'; actual = 'PASS' }) }; memory = @{ items = @(@{ status = $args[0]; actual = $args[1]; signatures = @($args[2]) }) } } }
+  Check 'busy: which failures' "$(& $one unsteady 'FAIL PASS') $(& $one failed 'TIMEOUT TIMEOUT') $(& $one failed '3/4 subtests') $(& $one failed 'FAIL FAIL') $(& $one failed 'CRASH TIMEOUT') $(& $one unsteady 'FAIL PASS' 'LEAK x') $(& $one 'known failure' 'TIMEOUT')" 'True True True False False False False'
+  # A patch that doesn't apply: git's whole message is in the log.
+  Push-Patch one (Code one v21) next-build; Set-Full 16; Night 22 '19:00' '-Now'
+  Check 'changes on both sides: main''s is built, and the page says so' "$said|$($b.problems)" "Ended: finished.|one: next-build and the published patch each have changes that the other doesn't, so the published one was built"
+  Push-Patch one (Get-Content "$d/pub/HTML-Additions/one/patch/one.patch" -Raw) next-build
+  Push-Patch one ((Code one v22) -replace '(?m)^-.*$', '-other' -replace '(?m)^index \w+', 'index 1234567') next-build; Set-Full 17; Night 23
+  Check 'doesn''t apply: main''s is built, and the log says why' "$said|$($b.problems)|$($log -match "patch one doesn't apply: .*\n    error: (.*\n    )+Applying: one")" "Ended: finished.|one: its new version doesn't fit this Chromium together with the other patches, so the published one was built|True"
+  Push-Patch one (Get-Content "$d/pub/HTML-Additions/one/patch/one.patch" -Raw) next-build
+  Set-Full 14; Remove-Item "$inc/daily/nightly.local.json", "$d/.tmp/nightly.json"
 
   # Another build or a nightly run is going.
   Text "$d/gates.ps1" 'Start-Sleep 60'; $p = Start-Process pwsh "-NoProfile -File $d/gates.ps1" -PassThru; Start-Sleep 1
@@ -280,6 +357,11 @@ try {
 
   # The page's part: other keys stay, and a push that's refused starts again.
   $other = "$d/other"; git clone -q "$d/inc.git" $other; Text "$other/x.txt" x; git -C $other add -A; git -C $other commit -q -m x; git -C $other push -q
+  $kinds = { $j = [Text.Json.JsonDocument]::Parse((git -C "$d/inc.git" show main:status.json | Out-String)).RootElement.GetProperty('build').GetProperty('problems'); "$($j.ValueKind) $($j.ToString() -replace '\s')" }
+  Set-BuildStatus $inc @{ problems = @('one') } -Message m; $kind = & $kinds; Set-BuildStatus $inc @{ note = 'x' } -Message m; $kind += ', ' + (& $kinds)
+  $t = Get-Content "$inc/status.json" -Raw | ConvertFrom-Json -AsHashtable; $t.build.problems = 'old'; Text "$inc/status.json" ($t | ConvertTo-Json -Depth 9); git -C $inc commit -qam old; git -C $inc push -q
+  Set-BuildStatus $inc @{ note = 'y' } -Message m; $kind += ', ' + (& $kinds); Set-BuildStatus $inc @{ problems = @() } -Message m; $kind += ', ' + (& $kinds)
+  Check 'one problem is still a list' $kind 'Array ["one"], Array ["one"], Array ["old"], Array []'
   Set-BuildStatus $inc @{ note = 'n'; revision = $null } -Message m
   $s = git -C "$d/inc.git" show main:status.json | Out-String | ConvertFrom-Json
   Check 'keeps the rest of the build''s facts' "$($s.build.note) $($null -ne $s.build.last) $($s.build.PSObject.Properties.Name -contains 'revision')" 'n True False'

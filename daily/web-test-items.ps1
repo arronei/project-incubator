@@ -22,6 +22,11 @@ function Excerpt($test) {
   $base = Join-Path $Dir ($test -replace '\.[^./]+$', '')
   $labels = [ordered]@{ '-crash-log.txt' = 'Crash log'; '-leak-log.txt' = 'Leak log'; '-actual.txt' = 'Test output'; '-stderr.txt' = 'Error output' }
   foreach ($suffix in $labels.Keys) {
+    # A test with an expected file, such as the listings of every property: what differs says more than the start of a long output.
+    if ($suffix -eq '-actual.txt' -and (Test-Path "$base-diff.txt")) {
+      $lines = @(Get-Content "$base-diff.txt" | Where-Object { $_ -match '^[-+]' -and $_ -notmatch '^(---|\+\+\+) ' -and $_.Substring(1).Trim() })
+      if ($lines) { return "Differences from the expected output (- expected, + actual):`n" + (@($lines | Select-Object -First 40) -join "`n") + $(if ($lines.Count -gt 40) { "`n... and $($lines.Count - 40) more lines" }) }
+    }
     if (Test-Path "$base$suffix") {
       $lines = @(Get-Content "$base$suffix" | Where-Object { $_.Trim() -and $_ -notmatch ':INFO:' } | Select-Object -First 15)
       if ($lines) { return "$($labels[$suffix]):`n" + ($lines -join "`n") }

@@ -154,6 +154,7 @@ Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.js
 "@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
 foreach ($t in 'Default', 'Asan', 'Plain', 'PlainAsan') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
+Write-Text "$src/out/Default/args.gn" "# is_asan = true is in args-asan.gn`nis_debug = false`n"; foreach ($t in 'Asan', 'PlainAsan') { Write-Text "$src/out/$t/args.gn" "is_debug = false`nis_asan = true`n" }
 Write-Text "$src/.gitignore" "out/`n"
 Q -C $src init -q -b main; Q -C $src config user.email t@example.com; Q -C $src config user.name t; Q -C $src add -A; Q -C $src commit -q -m base
 Q -C $src update-ref refs/remotes/origin/main HEAD
@@ -354,8 +355,47 @@ Check 'plain ASan: worse with the patch, or its own test' "$(Status $asan.memory
 Check 'plain ASan: leaks as before' (('leak-chromium', 'leak-patch', 'leak-here', 'leak-plain', 'leak-larger' | ForEach-Object { Status $asan.memory $_ }) -join ', ') 'known failure, failed, failed, known failure, failed'
 $ran = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match '"PlainAsan"' }); $suitesNow = Get-Content "$root/repeat-asan/turns/*-PlainAsan.json" -Raw
 Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default test there' "$($ran.Count -gt 0) $(@($ran | Where-Object { $_ -notmatch '--child-processes=\d' }).Count) $([bool]($suitesNow -match 'leak-|own-flaky|listed-chance'))" 'True 0 False'
+$ran = Get-Content "$env:FAKE_SCENARIO.log" | Group-Object { "$([regex]::Match($_, '"-t", "(\w+)"').Groups[1].Value) $($_ -match '"--timeout-ms=48000"')" } | ForEach-Object Name | Sort-Object
+Check 'time limit: longer in ASan builds only' ($ran -join ', ') 'Asan True, Default False, Plain False, PlainAsan True'
 Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
 [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
+
+# What a page shows of a failed listing: the lines that differ, not the start of a long output.
+& {
+  $dir = "$root/excerpt"; Write-Text "$dir/full_results.json" '{ "tests": { "list.html": { "expected": "PASS", "actual": "FAIL", "is_unexpected": true }, "long.html": { "expected": "PASS", "actual": "FAIL", "is_unexpected": true }, "none.html": { "expected": "PASS", "actual": "FAIL", "is_unexpected": true } } }'
+  foreach ($t in 'list', 'long', 'none') { Write-Text "$dir/$t-actual.txt" (@(1..30 | ForEach-Object { "line $_" }) -join "`n") }
+  Write-Text "$dir/list-diff.txt" "--- a`n+++ b`n@@ -1,3 +1,3 @@`n same`n-old`n-`n+new: 1`n"
+  Write-Text "$dir/long-diff.txt" (@('--- a', '+++ b') + @(1..50 | ForEach-Object { "+n$_" }) -join "`n")
+  $log = @{}; foreach ($i in & "$inc/daily/web-test-items.ps1" -Dir $dir -Chromium $src) { $log[$i.test] = $i.log }
+  Check 'excerpt: the lines that differ' (($log.'list.html' -split "`n" | Select-Object -Skip 1) -join '|') '-old|+new: 1'
+  Check 'excerpt: at most 40' "$(($log.'long.html' -split "`n").Count) $($log.'long.html' -match 'and 10 more lines$')" '42 True'
+  Check 'excerpt: no difference file' (($log.'none.html' -split "`n")[0, 1] -join '|') 'Test output:|line 1'
+}
+# A leak that's larger when another test ran before it in the same browser, as in the checks.
+Check 'neighbours' "$(Get-Neighbours @(foreach ($n in 'a/9', 'a/1', 'a/3?x/y', 'a/b/2', 'a/5', 'a/7') { @{ test = $n; status = $(if ($n -eq 'a/7') { 'skipped' } else { 'passed' }) } }) 'a/3?x/y' 1 1) | $(Get-Neighbours @() 'a/1')" 'a/1 a/3?x/y a/5 | a/1'
+Check 'larger leak' (Get-LargerLeak ([ordered]@{ a = 2; b = 1 }) ([ordered]@{ a = 1; b = 3; c = 1 }) | ConvertTo-Json -Compress) '{"a":2,"b":3,"c":1}'
+& {
+  $scenarioWas = $env:FAKE_SCENARIO; $env:FAKE_SCENARIO = "$root/near.json"; $env:INCUBATOR_ATTEMPTS = "$root/near-attempts"
+  $n = 'external/wpt/near'; $five = @{ numberOfLiveNodes = @(4, 9) }; $six = @{ numberOfLiveNodes = @(4, 10) }; $seven = @{ numberOfLiveNodes = @(4, 11) }
+  $leak = { @{ on = 'LEAK'; off = 'LEAK'; plain = 'LEAK'; leaked = @{ on = $five; off = $five; plain = $five }; after = $args[0] } }
+  Write-Text $env:FAKE_SCENARIO (@{ "$n/a.html" = @{}; "$n/both.html" = & $leak @{ on = $six; plain = $six }; "$n/c.html" = @{}; "$n/patch.html" = & $leak @{ on = $six }; "$n/q.html" = @{}; "$n/rest.html" = & $leak @{ on = $six; plain = $six } } | ConvertTo-Json -Depth 8)
+  $r = Get-Content "$root/asan-repo/one/patch/results.json" -Raw | ConvertFrom-Json -AsHashtable; $r.Remove('attempt'); foreach ($g in 'works', 'memory') { $r.gates.Remove($g) }
+  $item = { @{ test = "$n/$($args[0]).html"; status = $(if ($args[1]) { 'failed' } else { 'passed' }); recheck = [bool]$args[1]; signatures = @(if ($args[1]) { 'LEAK: leak detected' }); actual = 'x'; leaked = $(if ($args[1]) { @{ numberOfLiveNodes = $args[1] } }) } }
+  $r.gates.regressions.items = @((& $item a), (& $item both 6), (& $item c), (& $item patch 6), (& $item q), (& $item rest 7))
+  $r.gates.regressions.patch_version = Get-PatchVersion "$root/asan-repo/one/patch/one.patch"
+  Copy-Item -Recurse "$root/asan-repo" "$root/near-repo"; $file = "$root/near-repo/one/patch/results.json"; $text = $r | ConvertTo-Json -Depth 8
+  $go = { param($more) Write-Text $file $text; Write-Text "$root/near-list.json" '{ "entries": [] }'
+    & "$copy/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos "$root/near-repo" -ConfirmedList "$root/near-list.json" -OutRoot "$root/repeat-near" -NoPush @more | Out-Host
+    $h = @{}; foreach ($i in (Get-Content $file -Raw | ConvertFrom-Json).gates.regressions.items) { $h[$i.test -replace '.*/|\.html$'] = $i }; $h }
+  $h = (& $go @{ PlainTarget = 'Plain' }) | Select-Object -Last 1
+  Check 'near: excused only where plain Chromium leaves as much' "$($h.both.status), $($h.patch.status), $($h.rest.status)" 'known failure, failed, failed'
+  Check 'near: says so' "$($h.both.reason -match 'Among other tests in the same browser, as in the checks, it leaked in 100 of 100 runs with the feature on and in 100 of 100 in plain Chromium, and about as much') $($h.patch.reason -match 'in 300 of 300 .* but not shown .* The checks found more')" 'True True'
+  Check 'near: the list has the larger amount only there' ((Read-Confirmed "$root/near-list.json" | ForEach-Object { "$($_.test -replace '.*/') $($_.leaked.numberOfLiveNodes)" }) -join ', ') 'both.html 6, patch.html 5, rest.html 6'
+  $log = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match 'inc-near' })
+  Check 'near: tests in one folder run in turn' "$($log.Count -gt 0) $(@($log -match 'fully-parallel').Count)" 'True 0'
+  Check 'near: no plain Chromium, nothing excused' ((& $go @{}) | Select-Object -Last 1).both.status 'failed'
+  $env:FAKE_SCENARIO = $scenarioWas; $env:INCUBATOR_ATTEMPTS = $null
+}
 
 # Judged again from the records, without new runs. An older verdict is put back; a test that really is less steady stays so.
 $again = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable
@@ -839,6 +879,22 @@ $gates = & "$d/project-incubator/daily/gates.ps1" -Proposal two -Repo $css -Chro
 Check 'version from the branch' ($gates.works.patch_version -ne (Get-PatchVersion "$css/two/patch/two.patch")) $true
 Q -C $src format-patch -1 "--output=$root/two.patch" incubator/two
 Check 'same version once exported' $gates.works.patch_version (Get-PatchVersion "$root/two.patch")
+
+# A patch that needs another one isn't tested without it: neither passed nor failed.
+$s = @{ a = @{ depends_on = @('b') }; b = @{ depends_on = @('c', 'a') }; d = @{} }
+Check 'needs: also what a needed patch needs' "$(Get-MissingPatches @('b') $s)|$(Get-MissingPatches @('d') $s)|$(Get-MissingPatches $null $s)|$(Get-MissingPatches @('x', 'y') $s)|$(Get-MissingText @('x', 'y'))" "c|||x y|it needs x and y, which aren't in this build"
+$file = "$css/two/patch/patch.json"; $kept = Get-Content $file -Raw; $stackWas = $env:INCUBATOR_STACK; $env:INCUBATOR_STACK = $null
+function Needs($what) { $m = $kept | ConvertFrom-Json -AsHashtable; $m.depends_on = @($what); Write-Text $file ($m | ConvertTo-Json -Depth 8) }
+$two = { $g = & "$d/project-incubator/daily/gates.ps1" -Proposal two -Repo $css -Chromium $src -Skip performance, memory; "$($g.works.ok) $($g.regressions.ok) $($g.works.detail)" }
+$runs = @(Get-Content "$env:FAKE_SCENARIO.log").Count
+Needs gone; Check 'gates: a needed patch that isn''t there' "$(& $two) $(@(Get-Content "$env:FAKE_SCENARIO.log").Count - $runs)" "  Not run: it needs gone, which isn't in this build 0"
+Needs four; Check 'gates: in a checkout of its own, a needed patch is there when its feature is' ((& $two) -match 'Not run') $false
+Write-Text "$root/needs.json" '{ "two": { "depends_on": ["four"] } }'; $env:INCUBATOR_STACK = "$root/needs.json"
+Check 'gates: with a list of the build, that decides' ((& $two) -match 'it needs four, which') $true
+Remove-Item "$env:FAKE_SCENARIO.log"; $before = git -C $css rev-parse HEAD
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names two -Total 1 -OutRoot "$root/fast" 2>&1 | Out-String
+Check 'fast: not tested, nothing published' "$LASTEXITCODE $($out -match "=== not tested: two, because it needs four, which isn't in this build") $(Test-Path "$env:FAKE_SCENARIO.log") $((git -C $css rev-parse HEAD) -eq $before)" '0 True False True'
+[IO.File]::WriteAllText($file, $kept); $env:INCUBATOR_STACK = $stackWas
 
 # Test names reach run_web_tests whole, whatever is in them, and however many there are: on Windows vpython3 is a .cmd, run by
 # cmd.exe, which splits at &, replaces %PATH% and refuses more than 8,191 characters.

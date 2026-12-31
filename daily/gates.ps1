@@ -44,6 +44,21 @@ $OutputSince = (Get-Date).AddSeconds(-2)   # some file systems keep whole or eve
 Set-ExpectedEditors $Chromium -Base $revision   # what else is in a combined build: $INCUBATOR_STACK
 $regressionTests = @(Get-RegressionTests $Proposal $meta)
 $result = [ordered]@{}
+# With a patch missing that this one needs, no check says anything about it.
+if ($needs = @($meta.depends_on | Where-Object { $_ })) {
+  $stack = Read-Stack
+  if (-not $stack) {   # one patch's own checkout: the build has a patch when it has its feature
+    $stack = @{}
+    foreach ($n in $needs) {
+      $file = Get-Item "$Repo/../*/$n/patch/patch.json" -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($file -and (Get-Content $file -Raw | ConvertFrom-Json).flag -in $ProposalFeatures) { $stack[$n] = @{} }
+    }
+  }
+  if ($missing = @(Get-MissingPatches $needs $stack)) {
+    foreach ($g in 'works', 'memory', 'regressions', 'performance' | Where-Object { $_ -notin $Skip }) { $result[$g] = @{ ok = $null; detail = "Not run: $(Get-MissingText $missing)"; patch_version = $patchVersion } }
+    return $result
+  }
+}
 $chrome = Join-Path $Chromium 'out' 'Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
 function Gate($name, [scriptblock]$check) {
   if ($name -in $Skip) { return }

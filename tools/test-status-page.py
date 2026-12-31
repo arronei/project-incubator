@@ -239,8 +239,8 @@ r = look(D + "22:00:00", {**both, "full-20260310-213000.log": (rest + f"=== fast
 check("going on: the first part's failures count", (r["failures"][0]["name"], r["note"]), ("full-a", "2 had every check, 10 only their own tests. 1 patch needs a look."))
 r = look(D + "21:30:15", {**both, "full-20260310-213000.log": (rest, D + "21:30:10")})
 check("going on: the builds are done", [s["state"] for s in r["steps"][:2]], ["done", "done"])
-r = look(D + "18:32:00", files(START + f"patch full-a doesn't apply: x\n=== problem: full-a: its new version doesn't apply, so the published one was built\n", "18:31:00"))
-check("only a new version was left out", [f["note"] for f in r["failures"]], ["Its new version doesn't apply, so the published one was built."])
+r = look(D + "18:32:00", files(START + f"patch full-a doesn't apply: x\n=== problem: full-a: its new version doesn't fit this Chromium together with the other patches, so the published one was built\n", "18:31:00"))
+check("only a new version was left out", [f["note"] for f in r["failures"]], ["Its new version doesn't fit this Chromium together with the other patches, so the published one was built."])
 said = f"{D}18:00:03 Starting the nightly run. Its log: D:\\x\\{LOG}\n{D}18:40:00 Ended: failed.\n"
 r = look(D + "18:41:00", files(START, "18:39:00", **{"nightly.log": (said, D + "18:40:00"), "nightly.json": ({"failures": 2}, D + "18:40:00")}))
 check("nightly.ps1 saw it fail", (r["state"], r["next"]), ("failed", ["Nightly run at 6:00 PM"]))
@@ -655,6 +655,24 @@ check("server: its speed beats a time from earlier runs", (r["part"]["eta"], r["
 r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "part": {"eta": 5000, "guess": True}}
 space["estimate"](r, old, 1800)
 check("server: a step with a time and no count", r["part"]["eta"], 5000)
+
+# A weekly run builds Chromium without patches first.
+PLAIN = f"=== full build {D}18:00:04\n=== sync {D}18:01:00\n=== build Plain {D}18:02:00\n"
+r = look(D + "18:30:00", {LOG: (PLAIN, D + "18:30:00")})
+check("weekly: Chromium without patches", (r["headline"], [(x["label"], x["state"]) for x in r["steps"][:3]]),
+      ("Building Chromium without patches, for the memory checks", [("Build Chromium without patches", "now"), ("Build Default", "todo"), ("Build Asan", "todo")]))
+r = look(D + "20:30:00", {LOG: (PLAIN + "=== no build without patches: the build failed\n=== problem: Chromium without patches couldn't be built for the memory checks, so Google's build of it is used\n"
+                               + f"=== stack 12 patches on 0123456789 (attempt 1) {D}20:00:00\n=== build Default {D}20:01:00\n", D + "20:30:00")})
+check("weekly: it failed, and the run went on", (r["headline"], [(x["label"], x["state"]) for x in r["steps"][:3]]),
+      ("Building Default with 12 patches", [("Build Chromium without patches", "failed"), ("Build Default", "now"), ("Build Asan", "todo")]))
+
+# A run that stops for the day between two batches.
+STOP = TWO.split("=== fast pass: 10 patches")[0] + f"=== paused: 10 of 12 patches are left {D}21:20:30\n"
+r = look(D + "23:50:00", {LOG: (STOP, D + "21:20:30"), "run-state.json": ({"started": "2026-03-11T01:00:04.1884969Z", "daily": False, "phase": "test", "count": 12,
+          "plan": [{"names": ["full-a", "full-b"], "own": False, "done": True}, {"names": [f"own-{x}" for x in "abcdefghij"], "own": False, "done": False}]}, D + "21:20:30"),
+          "nightly.log": (f"{D}18:00:03 Starting the weekly run, on a new Chromium. Its log: x\\{LOG}\n{D}21:20:31 Stopped for the day; the run goes on at 23:59.\n{D}23:30:01 Stopped for the day; the run goes on at 23:59.\n", D + "23:30:01")})
+check("paused for the day", (r["state"], r["headline"], r["note"], r["next"], r["warnings"]),
+      ("idle", "The weekly run is paused for the day", "2 of 12 patches tested. It goes on with the others at its next start.", ["The run goes on, at 11:59 PM"], []))
 
 with tempfile.TemporaryDirectory() as folder:   # the history: a line only when what a card says changes
     space = {"os": os, "json": json, "time": time, "HISTORY": os.path.join(folder, "history.jsonl")}

@@ -234,7 +234,8 @@ if (-not $DetectOnly) {
       $entries = [ordered]@{}; foreach ($n in $names | Where-Object { $use[$_] }) {         # Its regression tests, when they run today.
         $facts = "$(($ready | Where-Object name -eq $n).repo)/$n/patch/patch.json"
         $tests = @(if (($Weekly -or $newBase -or $n -in $changedPatches) -and (Test-Path $facts)) { (Get-Content $facts -Raw | ConvertFrom-Json).regression_tests })
-        $entries[$n] = @{ built = Get-PatchVersion $use[$n]; file = $use[$n]; regression_tests = $tests } }
+        $needs = @(if (Test-Path $facts) { (Get-Content $facts -Raw | ConvertFrom-Json).depends_on | Where-Object { $_ } })
+        $entries[$n] = @{ built = Get-PatchVersion $use[$n]; file = $use[$n]; regression_tests = $tests; depends_on = $needs } }
       $env:INCUBATOR_STACK = Join-Path $staging 'stack.json'; Save-Stack $env:INCUBATOR_STACK $entries
       $stack.state = if ($stack.conflicts) { 'conflicts' } else { 'ok' }
       $stack.note = "$(@($names | Where-Object { $use[$_] }).Count) patches applied together"
@@ -314,6 +315,7 @@ if (-not $DetectOnly) {
       $patchDir = Join-Path $p.repo "$($p.name)/patch"
       $p.builds = $built
       if (-not $built) { continue }
+      if ($missing = @(Get-MissingPatches ((Read-Stack)[$p.name].depends_on) (Read-Stack))) { $attention.Add("$($p.name): not tested, because $(Get-MissingText $missing)"); continue }
       # The weekly run does every check on every patch, except performance, which only reruns when the patch changed or
       # it has no result. Between them, a patch that didn't change runs its own tests; its other results carry over.
       $whole = $Weekly -or $newBase -or $p.name -in $changedPatches

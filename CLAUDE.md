@@ -66,7 +66,7 @@ Each proposal's patch is one commit on the Chromium branch `incubator/<proposal>
 
 Each proposal's patches live beside it in its proposal repo, for example
 `D:\GitHub\HTML-Additions\highlight-attribute\patch\`: `<proposal>.patch` (from `git format-patch -1 --output=<file> incubator/<proposal>`;
-git history keeps earlier days), `patch.json` (flag, summary, gaps, changes, proposal_commit and tests_commit: the spec it matches and the tests it last passed, and the daily results),
+git history keeps earlier days; add `--full-index` in a shallow or partial clone, where git writes hashes too short for a full checkout), `patch.json` (flag, summary, gaps, changes, proposal_commit and tests_commit: the spec it matches and the tests it last passed, and the daily results),
 and `README.md` filled in from `templates/patch-README.md` (its `{{...}}` placeholders: revision, flag, coverage, tests, changes).
 Each proposal repo has one `diff/index.html` (identical in every proposal repo) that shows any patch side by side with a file list:
 `https://arronei.github.io/<Family>-Additions/diff/?patch=<proposal>`. `&version=experimental` or `no-flag` opens another version of the patch (below). The patch README links to it (`{{DIFF_URL}}`).
@@ -116,13 +116,23 @@ build or test is going, goes on with a run that was cut off, and gives a failed 
   pushed, or another branch than main, would be: the run doesn't start then, says why on the health page, and looks again 30 minutes later.
 - `run-full3.ps1 -Nightly` does the work. Once a week it takes a new Chromium and runs every check. Other nights (`-Daily`) stay on that
   Chromium: every check for a patch that hasn't had all of them there, its own tests for the others, and nothing if nothing changed.
+- A run may go on into the day. What fails then in a way that a busy computer can cause (a timeout, a test that also passed, one of the proposal's own page
+  tests) counts as always, but its patch gets every check again the next night, and the health page says so (`Test-MaybeBusy`; `"busy_hours"`, 8 AM to 6 PM). A crash or
+  a memory error isn't run again for that. The nightly scripts never run the performance check. Test browsers have no window and ignore the real mouse and keyboard.
+- With `"pause_at": "07:00"` (off by default) a run that's still going then starts no other batch of tests. It goes on at the next start with the batches that are left, then
+  comes that night's own run, then the repeats. No check is left out. One that isn't done by the second morning goes on to its end.
 - With `"repeat_unsteady": true` in its settings, a run that finished is followed by `repeat-flaky.ps1` for every unsteady test, compared with
   Google's builds of plain Chromium (`tools/get-plain-shell.py`), until 8 AM after the run's night at most. What isn't settled by then waits for the next night,
   and a repeat run that hangs is stopped an hour later.
+- On a new Chromium it first builds `content_shell` in `out\Asan` without any patch, only with the mouse fix, and keeps a copy (`out\PlainAsanOwn.built`) for the
+  repeats of unsteady memory checks. The build with the patches then goes on in `out\Asan`. If it fails or takes over 6 hours, the health page says so and the run goes on with Google's build.
 - It takes a patch from `next-build` by itself when that branch has a later version than main (`Select-Version` in `daily/run-state.ps1`),
   so push only reviewed patches there. `next-build.txt` and `skip-tests.txt` are only for runs started by hand.
 - A patch that doesn't apply or compile is left out, or main's version is built when the broken one came from `next-build`. The others go on. That version
   isn't tried again on the same Chromium: push a fixed one.
+- A patch whose `depends_on` (`patch.json`) names a patch that isn't in the build is built but not tested, and the health page says so. No check
+  counts then, for or against it, and its published version and results stay. `gates.ps1`, `fast-pass.ps1`, `run.ps1` and `repeat-flaky.ps1` do the same;
+  `build-test-send.ps1` stops before it builds. Put the needed feature in `driver_flags` too (`--enable-blink-features=...`): some checks turn every other feature off.
 - Problems go in `build.problems` of `status.json`, and the health page shows them. It's public, so they're fixed sentences, never a path or a program's
   message.
 - In `<root>/.tmp`: `run-state.json` (the run and its batches), `last-runs.json` (the last weekly run, the patches that didn't build), `nightly.json`
@@ -183,6 +193,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   build, because the leak check counts what stays alive and doesn't depend on ASan. It gets as many runs as the other sides, 100, 300 or 1,000. The leak must be
   less than 10 points more common with the feature on, for every kind of thing that leaked and every amount: if plain
   Chromium always leaks one document, two documents still count.
+  In those runs a test follows only itself, and in the checks other tests, which can leave more in memory. So if the checks found more, it also runs
+  among its neighbours in the folder, one after another in one browser, here and in plain Chromium, 100 or 300 times. The larger amount is allowed only if the same limits hold there.
   Results items and the confirmed list keep the largest amount of each kind (`leaked`; in the list, only as much as the side without the patch showed too), and a later leak is excused only up to that. A crash or a memory error never qualifies.
 - A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
   apart, because that file holds the names of every patch that edits it. Its "only this proposal on" rerun also turns on the
@@ -204,8 +216,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   (a way of failing that only the feature-on side and plain Chromium show is fine too, if it's rare enough that the feature-off side can have missed it by chance)
   (`-PlainTarget`; `tools/get-plain-shell.py` fetches Google's prebuilt one, no build needed;
   on Windows it runs on a hidden desktop of its own, because its tests would move the mouse). Anything worse is **less steady**, which counts.
-  For the memory check, plain Chromium means Google's ASan build of it (`-PlainAsanTarget`; `tools/get-plain-shell.py --asan`), with the
-  same limits (decided 2026-12-30). A crash, a memory error or a test that failed on every try in `out\Asan` still always counts, also one that Chromium lists as sometimes failing. Google's
+  For the memory check, plain Chromium means an ASan build of it (`-PlainAsanTarget`), with the same limits (decided 2026-12-30): our own, which the weekly
+  run makes with `out\Asan`'s settings (`--own`), or Google's when that's missing (`tools/get-plain-shell.py --asan`). A crash, a memory error or a test that failed on every try in `out\Asan` still always counts, also one that Chromium lists as sometimes failing. Google's
   build has no DCHECKs and ours does, so it's faster and shows no more failures than ours.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
   **failed** unless the same comparison shows all of the above.
@@ -219,6 +231,7 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 
 `daily/web-tests.ps1` starts Chromium's test runner for all three scripts. It logs a test browser that hangs on exit instead of
 waiting for it, and missing, old or incomplete results count as not run, never as passed.
+In ASan builds a test gets 48 s, as on Chromium's own ASan computers, instead of the runner's 12 s; slow tests get five times that, as everywhere.
 
 After changing any of these scripts, run `pwsh tools/test-flaky.ps1`. It needs no Chromium.
 ### Results from other computers

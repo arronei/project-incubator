@@ -342,6 +342,7 @@ const prose = text => {
 };
 const commit = r => `<a href="https://chromium.googlesource.com/chromium/src/+/${esc(r)}"><code>${esc(r.slice(0, 10))}</code></a>`;
 const state = s => ({ ok: '<span class="ok">✓ OK</span>', failed: '<span class="bad">✗ Failed</span>', conflicts: '<span class="bad">✗ Conflicts</span>',
+  paused: '<span class="soft">Paused for the day</span>',
   running: '<span class="warn">● Running</span>', 'not-run': '<span class="soft">Not run yet</span>', skipped: '<span class="soft">Skipped: nothing changed</span>' }[s] || `<span class="soft">${esc(s)}</span>`);
 
 // The seven steps, in the order they run. value: true, false, or null when there is no result.
@@ -390,7 +391,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   // What the last build couldn't do, and a build that stopped without saying so. A weekly run takes about 13 hours.
   const hours = t => (Date.now() - new Date(t)) / 36e5;
   general.push(...many(s.build.problems));
-  if (s.build.state === 'running' && s.build.started && hours(s.build.started) > 36) general.unshift('The build that started ' + when(s.build.started) + ' may have stopped: it should have finished by now.');
+  if (['running', 'paused'].includes(s.build.state) && s.build.started && hours(s.build.started) > 36) general.unshift('The build that started ' + when(s.build.started) + ' may have stopped: it should have finished by now.');
   else if (s.build.last && hours(s.build.last) > 60) general.unshift('No build has finished since ' + when(s.build.last) + '.');
   // Nobody needs to act on an archived proposal, so its entries are left out, and its name is taken off a list of several.
   const shelved = new Set(many(s.archived).map(p => p.name).filter(n => !names.has(n))), unfinished = "The checks didn't finish for ";

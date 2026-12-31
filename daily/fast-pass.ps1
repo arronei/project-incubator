@@ -53,6 +53,10 @@ $list = foreach ($n in $Names) {
     }
   }
 }
+if ($stacked.Count) {
+  foreach ($p in $list) { if ($missing = @(Get-MissingPatches $p.meta.depends_on $stacked)) { "=== not tested: $($p.name), because $(Get-MissingText $missing)"; $list = @($list | Where-Object name -ne $p.name) } }
+  if (-not $list) { "=== done: nothing to test $(Get-Date -Format s)"; return }
+}
 "=== fast pass: $(@($list).Count) patches $(Get-Date -Format s)"
 if (-not $list) { throw 'no patches found' }
 $original = [IO.File]::ReadAllText($vts)
