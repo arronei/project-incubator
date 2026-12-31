@@ -138,12 +138,14 @@ def night(at, text, changed, done=0, plan=True, **more):
 
 
 r = night("18:30:00", START, "18:04:00", plan=False)
-check("night: while it builds, only the builds are estimated", (r["headline"], r["eta_note"]), ("Building Default with 12 patches", "The builds only. How long the tests take is known after them."))
+check("night: while it builds, only the builds are estimated", (r["headline"], r["eta_note"]), ("Building Default with 12 patches", "The builds and each patch's own tests. Some patches need every check, which takes longer. How many is known after the builds."))
+check("night: the present build has a time of its own", (r["eta_kind"], 0 < r["part"]["eta"] - NOW[0] < r["eta"] - NOW[0]), ("least", True))
 r = night("20:55:00", LISTED, "20:50:00")
 check("night: batches from the run's plan", [s["label"] for s in r["steps"]][2:], ["Batch 1: 2 patches, every check", "Batch 2: 10 patches, own tests"])
 check("night: the first batch", (r["headline"], bar(r["progress"])), ("Testing 12 patches, batch 1 of 2", (0, 12, "patches tested")))
 check("night: the tests known to vary have their own part", r["note"], "Asan, tests known to vary")
 r = night("21:22:00", TWO, "21:22:00", 1)
+check("night: the present batch has a time of its own", 0 < r["part"]["eta"] - NOW[0] <= r["eta"] - NOW[0], True)
 check("night: quick batches are estimated as quick ones", 3 * 60 < r["eta"] - NOW[0] < 15 * 60, True)
 check("night: patches tested so far", bar(r["progress"]), (2, 12, "patches tested"))
 check("night: a check that couldn't run isn't a pass", texts(r)[:2], ["full-b: some checks couldn't run", "full-a: passed every check"])
@@ -304,8 +306,13 @@ r = R.repeat_progress("5 unsteady results to check, in 2 patches\n300 runs each 
 check("repeats: no longer than their time", (r["eta"], r["eta_note"]), (NOW[0] + 3600, "Its time is up then"))
 
 # ---- how long steps should take
+with open(os.path.join(HERE, "server.py")) as f:
+    code = f.read()
+server = {}
+exec(code[code.index("def estimate"):code.index("class Handler")], server)
 def expected(plan, log, at="10:59:00"):
     r = look(D + at, {"steps.log": (log, D + "10:50:00"), "steps-plan.txt": (plan, D + "09:00:00")})
+    server["overall"](r, NOW[0])   # as the server does with a report
     return r, [[round(x / 60) for x in s["about"]] if s.get("about") else None for s in r["steps"] if s["state"] in ("now", "todo")]
 
 
@@ -323,7 +330,20 @@ r, about = expected("pt8 = Proposal tests\nregr-c = Check c\nnew = Something new
 check("times: similar steps, and one the plan gives", (about, r["steps"][2]["label"]), ([[30, 30], [3, 8], [45, 45]], "Something new"))
 check("times: this step's and all the steps'", (r["part"]["eta"], r["part"]["eta_note"], r["eta"]), (R.when(D + "11:20:00"), "This step only. 1 similar step took 30 minutes", R.when(D + "12:13:00")))
 r, about = expected("pt8 = Proposal tests\nbroken = Broken before\nregr-c = Check c\n", log)
-check("times: none from a run that failed, and then none for them all", (about, r.get("eta")), ([[30, 30], None, [3, 8]], None))
+check("times: none from a run that failed, and then only the earliest end of them all", (about, r["eta_kind"], r["eta"], r["eta_note"]),
+      ([[30, 30], None, [3, 8]], "least", R.when(D + "11:23:00"), "Nothing says yet how long 1 of the 2 steps after it will take."))
+r, about = expected("pt8 = Proposal tests\n", log)
+check("times: the last step's is that of all the work", (r["eta"], r.get("eta_kind")), (r["part"]["eta"], None))
+r, about = expected("first = First of its kind\n", "STEP first START 2026-03-10T17:50:00Z\n")
+check("times: none when nothing is known", r.get("eta"), None)
+r, about = expected("first = First of its kind\nregr-c = Check c ~40 min\n", "STEP first START 2026-03-10T17:50:00Z\n")
+check("times: the running step has none", (r["eta"], r["eta_kind"], r["eta_note"]), (R.when(D + "11:39:00"), "least", "Nothing says yet how long the step that runs now will take."))
+until = lambda t: expected(f"pt8 = Proposal tests\nregr-c = Check c\n# until {t}\n", log)[0]
+check("times: a script that stops at a set time, with less to do", (until(D + "17:30:00")["eta"], until(D + "17:30:00").get("eta_kind")), (R.when(D + "11:28:00"), None))
+check("times: with more to do", (until(D + "11:25:00")["eta"], until(D + "11:25:00")["eta_kind"]), (R.when(D + "11:25:00"), "most"))
+check("times: a set time that is over says nothing", until(D + "08:00:00").get("eta_kind"), None)
+r = expected(f"pt8 = Proposal tests\n# until {D}17:30:00\n", log)[0]
+check("times: a script that adds its steps one by one", (r["eta"], r["eta_kind"]), (R.when(D + "17:30:00"), "most"))
 r, about = expected("pt8 = Proposal tests\nregr-a = One thing\nregr-a = Another\n", log)
 check("times: none for a name with two meanings", about, [[30, 30], None, None])
 
@@ -625,8 +645,9 @@ for at, done in [(0, 200), (600, 225), (1200, 250), (1800, 275)]:
     space["estimate"](r, old, at)
     old = r
 check("server: the running step gets the time, its script none", (r["part"].get("eta"), r.get("eta")), (2400, None))
-r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "eta": 9000, "part": {"done": 275, "total": 300, "unit": "runs each way at most", "eta": 5000, "guess": True}}
+r = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "rest": {"low": 4000, "high": 4000, "steps": 1, "unknown": 0, "running": True, "until": None}, "part": {"done": 275, "total": 300, "unit": "runs each way at most", "eta": 5000, "guess": True}}
 space["estimate"](r, old, 1800)
+space["overall"](r, 1800)
 r2 = {"state": "working", "headline": "x", "progress": {"done": 3, "total": 5, "unit": "steps"}, "part": {"done": 275, "total": 300, "unit": "runs each way at most", "early": True}}
 space["estimate"](r2, old, 1800)
 check("server: no guess early in a build", r2["part"].get("eta"), None)

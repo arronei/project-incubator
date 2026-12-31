@@ -1,0 +1,5 @@
+{"time":"2026-12-31T03:20:38Z","platform":"windows","at_once":2,"first_try_passes":8,"build":"Default","feature":"on","label":"link-delegation-Default-on","patch_version":"4f939311df16b629","proposal":"link-delegation","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"wpt_internal/link-delegation/edge-cases.html","attempt":1,"result":"FAIL","seconds":0.75,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/link-delegation/edge-cases.html","attempt":2,"result":"FAIL","seconds":1.35,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/link-delegation/edge-cases.html","attempt":3,"result":"FAIL","seconds":1.42,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/link-delegation/edge-cases.html","attempt":4,"result":"FAIL","seconds":1.38,"failure":"FAIL: asserts failed"}

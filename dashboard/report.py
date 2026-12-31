@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.13"
+VERSION = "2026-12-30.14"
 
 WINDOWS = os.name == "nt"
 
@@ -718,15 +718,15 @@ class Chain:
             r["turn"] = f"Repeating unsteady tests: {turn[1]} runs each way so far, " + (
                 f"{plural(int(turn[2]), 'result')} still unclear" if turn[2] != "0" else "finishing up")
 
-    def whole(self, r, steps, now):
-        """When all the steps are done, if there is something to go by for each one that's left."""
-        left, part = [x for x in steps if x["state"] == "todo"], r["part"] or {}
-        if not left or not all(x["about"] for x in left) or now and not part.get("eta"):
-            return
-        latest = max(part.get("eta", 0), time.time())
-        soonest = max(part.get("eta_from") or latest, time.time())
-        r.update(expect(soonest - time.time() + sum(x["about"][0] for x in left), latest - time.time() + sum(x["about"][1] for x in left)),
-                 eta_note="All the steps, from how long steps like them took")
+    def rest(self, r, steps, now):
+        """What comes after the running step: how long that takes, and what isn't known. The server adds it to that step's own
+        time, to say when all the work ends."""
+        left = [x for x in steps if x["state"] == "todo"]
+        about = [x["about"] for x in left if x["about"]]
+        # A script that stops at a set time, however much is left, says so in its plan:  # until 2026-03-10T17:30:00
+        until = max((moment(t) for t in re.findall(r"^#\s*until\s+(\S+)", read_text(self.plan), re.M)), default=0)
+        r["rest"] = {"low": sum(x[0] for x in about), "high": sum(x[1] for x in about), "steps": len(left), "unknown": len(left) - len(about),
+                     "running": bool(now), "until": until if until > time.time() else None}
 
     def add(self, r):
         """Put the steps on the card, and a bar for them unless a build has its own."""
@@ -777,7 +777,7 @@ class Chain:
             inner = {}
         r["part"] = None
         if inner.get("progress", {}).get("unit", "steps") != "steps":
-            r["part"] = {**inner["progress"], **{k: inner[k] for k in ("eta", "eta_from", "eta_note") if inner.get(k)}}
+            r["part"] = {**inner["progress"], **{k: inner[k] for k in ("eta", "eta_from", "eta_note") if inner.get(k) and not inner.get("eta_kind")}}
         detail = inner.get("note", "")
         if r["part"] and r["part"]["unit"] == "build steps":
             detail = inner["headline"]
@@ -799,7 +799,7 @@ class Chain:
             soonest, latest = (now["start"] + x for x in now["about"])
             r["part"] = {**(r["part"] or {}), "eta": latest, "eta_from": soonest if soonest > time.time() and latest - soonest > 300 else None,
                          "eta_note": f"This step only. {now['why']}", "guess": True}
-        self.whole(r, steps, now)
+        self.rest(r, steps, now)
         for x in steps:
             x.pop("why", None)
         return r
@@ -1410,8 +1410,19 @@ class FullBuild:
             # A nightly run gives every check only to some patches. How many is written down once the builds are done.
             known = bool(r["plan"].get("plan")) or not r["night"]
             soonest, latest = self.left(r, parts if known else [], building, current, now, speed, built, "but" not in every)
+            if not known:   # at least each patch's own tests
+                soonest, latest = (x + self.minutes("Own tests") * total / 10 for x in (soonest, latest))
             out.update(expect(soonest * 60, latest * 60), eta_note="Builds and tests, estimated from how long earlier ones took" if known else
-                       "The builds only. How long the tests take is known after them.")
+                       "The builds and each patch's own tests. Some patches need every check, which takes longer. How many is known after the builds.")
+            if not known:
+                out["eta_kind"] = "least"
+            if building:
+                guess = [x * 60 for x in self.left(r, [], building, None, now, speed, True, True)]
+                out["part"] = {**expect(*guess), "eta_note": "From its speed so far" if speed else "From how long earlier ones took"}
+            elif current:
+                size = next((p for p in parts if p["batch"] is current), {"own": False})
+                phases = [x for x in self.PHASES[:-1] if "but" not in every or not x.startswith("Asan")]
+                out["part"] = {**expect(*[self.batch_left(current, now, size["own"], phases) * 60] * 2), "eta_note": "From how long earlier batches took"}
         return out
 
     @staticmethod
@@ -1765,7 +1776,7 @@ def settle(r, programs):
 
 
 # What only a card with work going on has.
-WORKING = ("since", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven", "main")
+WORKING = ("since", "rest", "eta_kind", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven", "main")
 
 
 class Sources:
