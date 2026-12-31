@@ -67,6 +67,7 @@
   .recent li { grid-template-columns: minmax(0, 1fr) auto; }
   .steps .now { font-weight: 600; } .steps .todo { color: var(--soft); }
   .steps small { grid-column: 2 / -1; font-size: 14px; font-weight: 400; color: var(--soft); }
+  li > small.soft { display: block; font-size: 14px; }
   .eta { display: flow-root; } .run-cost { float: right; font-size: 15px; line-height: 1.6; } .eta:empty { display: none; }
   time { color: var(--soft); white-space: nowrap; }
   .now time { color: inherit; text-align: right; } .now time span { display: block; font-weight: 400; color: var(--soft); }   /* so far, and below it what was expected */
@@ -237,13 +238,14 @@
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
     else out.push(...list("To look at", "fails", fails));
     // What comes after all the steps above, never one of them. A note doesn't know which steps the plan has, so the plan goes first.
-    const planned = (c.after || []).map(s => s.label + (s.from > now ? `, ${at(s.from)}` : "") + (s.about ? `, ${about(s.about)}` : ""));
+    // Each line is work that could move to another computer, unless it says why not:  Speed trial (only here: needs a quiet PC)
+    const only = / \((only here: [^)]+)\)$/i, planned = (c.after || []).map(s => s.label.replace(only, "") + (s.from > now ? `, ${at(s.from)}` : "") + (s.about ? `, ${about(s.about)}` : ""));
     const listed = c.state === "working" && c.steps?.length, night = /nightly run/i;   // a note about the nightly run and the page's own line are one
     const hand = !listed && !planned.length && fresh(c) && c.hand.next || [];
     const next = [...planned, ...hand, ...(c.next || []).filter(n => !(night.test(n) && [...planned, ...hand].some(h => night.test(h))))];
     if (later.length) next.push(later.length === 1 ? "The step for another day" : `The ${later.length} steps for another day`);
     if (listed && !next.length) next.push("Nothing planned");
-    out.push(...list("Up next", "", next.map(n => el("li", "", n))));
+    out.push(...list("Up next", "", next.map((n, i) => el("li", "", n, only.test(c.after?.[i]?.label) ? el("small", "soft", c.after[i].label.match(only)[1].replace(/^o/, "O")) : null))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;
   }
