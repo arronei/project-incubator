@@ -689,6 +689,8 @@ class Chain:
         for x, y in zip(steps[:], steps[1:]):
             if x["state"] == "stopped" and x["name"] == y["name"] and y.get("start"):
                 y["tries"] = x.get("tries", 1) + 1
+                if "said" in x:
+                    y.setdefault("said", x["said"])
                 steps.remove(x)
         for x in steps:
             if tries := x.pop("tries", 0):
