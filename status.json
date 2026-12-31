@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T15:00:10Z",
+  "updated": "2026-12-31T15:21:30Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -18506,98 +18506,6 @@
     },
     {
       "family": "CSS",
-      "name": "tooltip-pseudo",
-      "patch": "tooltip-pseudo.patch",
-      "applies": true,
-      "builds": true,
-      "tests": {
-        "passed": 200,
-        "total": 200
-      },
-      "gates": {
-        "works": {
-          "ok": true,
-          "detail": "200/200 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 27 tests ran as expected.",
-          "minutes": null,
-          "ran": "2026-12-31T00:05:18Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-          "passed": 200,
-          "total": 200
-        },
-        "memory": {
-          "ok": true,
-          "detail": "No crashes, no memory errors, and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on: the patch's own 27 web tests passed, with leak detection. The proposal's tests and Chromium's related tests haven't run under AddressSanitizer with this version yet.",
-          "minutes": null,
-          "ran": "2026-12-31T01:10:09Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
-        },
-        "review": {
-          "ok": true,
-          "detail": "The page chooses the look of the box, not its place, its text or when it shows. It is drawn in the page's own viewport, clipped to its frame, at most 800px wide, so it can't cover browser interface or an embedding page. Its content is one text node in a user agent shadow tree; nothing in it runs, takes focus or gets events. Script gets no event, animation, hit test, geometry or style change from it, and displaying it starts no fetch, so the page and its servers can't tell when it is displayed. The tree changes only outside style recalc and layout: showing and hiding run from timers. The controller belongs to the page and refers to elements weakly, apart from the displayed box, which leaves with its document. No new IPC. getComputedStyle() exposes only the cascaded style.",
-          "minutes": null
-        }
-      },
-      "verified": "2026-12-31T00:05:18Z",
-      "flag": "TooltipPseudo",
-      "needs": null,
-      "changed": null,
-      "note": "",
-      "separate": false,
-      "spec": "tooltip-pseudo/spec/",
-      "demo": "tooltip-pseudo/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "linux-2",
-      "written": "2026-12-30T23:59:28Z",
-      "tested": "2026-12-31T00:05:18Z"
-    },
-    {
-      "family": "CSS",
-      "name": "tooltip-template",
-      "patch": "tooltip-template.patch",
-      "applies": true,
-      "builds": true,
-      "tests": {
-        "passed": 108,
-        "total": 108
-      },
-      "gates": {
-        "works": {
-          "ok": true,
-          "detail": "108/108 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 20 tests ran as expected.",
-          "minutes": null,
-          "ran": "2026-12-31T00:05:36Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-          "passed": 108,
-          "total": 108
-        },
-        "memory": {
-          "ok": true,
-          "detail": "No crashes, no memory errors, and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on: the patch's own 20 web tests passed, with leak detection. The proposal's tests and Chromium's related tests haven't run under AddressSanitizer with this version yet.",
-          "minutes": null,
-          "ran": "2026-12-31T01:10:38Z",
-          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
-        },
-        "review": {
-          "ok": true,
-          "detail": "The template's contents are copied into a closed shadow root that is never connected. Only the spec's list of elements is copied, made raw, so no custom element is upgraded and no script element exists. Event handler attributes, URL attributes other than src and srcset on img and source, and external references in SVG attributes are left out. Inline style sheets go through the page's CSP (nonce or hash), and style attributes through the usual check; image and font fetches go through the document's fetcher. No nodes are made during style recalc. Observers refer to the document's data weakly, so an adopted template or shadow root doesn't keep the old document alive. A displayed tooltip gets a copy of that tree in the user agent shadow tree of its box, which is inert; the page's rules, selectors and hit tests don't reach it. The copy starts no fetch: images that aren't loaded are left out. No IPC.",
-          "minutes": null
-        }
-      },
-      "verified": "2026-12-31T00:05:36Z",
-      "flag": "TooltipTemplate",
-      "needs": null,
-      "changed": null,
-      "note": "",
-      "separate": false,
-      "spec": "tooltip-template/spec/",
-      "demo": "tooltip-template/demo/",
-      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-      "built_on": "linux-2",
-      "written": "2026-12-30T23:32:19Z",
-      "tested": "2026-12-31T00:05:36Z"
-    },
-    {
-      "family": "CSS",
       "name": "touch-action-axes",
       "patch": "touch-action-axes.patch",
       "applies": true,
@@ -19204,5 +19112,112 @@
       "tested": "2026-12-31T03:20:39.3097109Z"
     }
   ],
-  "archived": []
+  "archived": [
+    {
+      "family": "CSS",
+      "name": "tooltip-pseudo",
+      "patch": "tooltip-pseudo.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 200,
+        "total": 200
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "200/200 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 27 tests ran as expected.",
+          "minutes": null,
+          "ran": "2026-12-31T00:05:18Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 200,
+          "total": 200
+        },
+        "memory": {
+          "ok": true,
+          "detail": "No crashes, no memory errors, and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on: the patch's own 27 web tests passed, with leak detection. The proposal's tests and Chromium's related tests haven't run under AddressSanitizer with this version yet.",
+          "minutes": null,
+          "ran": "2026-12-31T01:10:09Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
+        "review": {
+          "ok": true,
+          "detail": "The page chooses the look of the box, not its place, its text or when it shows. It is drawn in the page's own viewport, clipped to its frame, at most 800px wide, so it can't cover browser interface or an embedding page. Its content is one text node in a user agent shadow tree; nothing in it runs, takes focus or gets events. Script gets no event, animation, hit test, geometry or style change from it, and displaying it starts no fetch, so the page and its servers can't tell when it is displayed. The tree changes only outside style recalc and layout: showing and hiding run from timers. The controller belongs to the page and refers to elements weakly, apart from the displayed box, which leaves with its document. No new IPC. getComputedStyle() exposes only the cascaded style.",
+          "minutes": null
+        }
+      },
+      "verified": "2026-12-31T00:05:18Z",
+      "flag": "TooltipPseudo",
+      "needs": null,
+      "changed": null,
+      "note": "",
+      "separate": false,
+      "spec": "tooltip-pseudo/spec/",
+      "demo": "tooltip-pseudo/demo/",
+      "archived": {
+        "date": "2026-12-31",
+        "reason": "Tooltips should use the standard [`popover=hint`](https://html.spec.whatwg.org/multipage/popover.html), opened with [`interestfor`](https://open-ui.org/components/interest-invokers.explainer/), instead.",
+        "replaced_by": null,
+        "commit": "aaf0279988b23275467ef0d5b8b7a8e3ca3b99ff",
+        "title": "Tooltip pseudo-element"
+      },
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "linux-2",
+      "written": "2026-12-30T23:59:28Z",
+      "tested": "2026-12-31T00:05:18Z"
+    },
+    {
+      "family": "CSS",
+      "name": "tooltip-template",
+      "patch": "tooltip-template.patch",
+      "applies": true,
+      "builds": true,
+      "tests": {
+        "passed": 108,
+        "total": 108
+      },
+      "gates": {
+        "works": {
+          "ok": true,
+          "detail": "108/108 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. web_tests: 20 tests ran as expected.",
+          "minutes": null,
+          "ran": "2026-12-31T00:05:36Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+          "passed": 108,
+          "total": 108
+        },
+        "memory": {
+          "ok": true,
+          "detail": "No crashes, no memory errors, and no leaks under AddressSanitizer, in a one-off build with other patches and all their features on: the patch's own 20 web tests passed, with leak detection. The proposal's tests and Chromium's related tests haven't run under AddressSanitizer with this version yet.",
+          "minutes": null,
+          "ran": "2026-12-31T01:10:38Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
+        "review": {
+          "ok": true,
+          "detail": "The template's contents are copied into a closed shadow root that is never connected. Only the spec's list of elements is copied, made raw, so no custom element is upgraded and no script element exists. Event handler attributes, URL attributes other than src and srcset on img and source, and external references in SVG attributes are left out. Inline style sheets go through the page's CSP (nonce or hash), and style attributes through the usual check; image and font fetches go through the document's fetcher. No nodes are made during style recalc. Observers refer to the document's data weakly, so an adopted template or shadow root doesn't keep the old document alive. A displayed tooltip gets a copy of that tree in the user agent shadow tree of its box, which is inert; the page's rules, selectors and hit tests don't reach it. The copy starts no fetch: images that aren't loaded are left out. No IPC.",
+          "minutes": null
+        }
+      },
+      "verified": "2026-12-31T00:05:36Z",
+      "flag": "TooltipTemplate",
+      "needs": null,
+      "changed": null,
+      "note": "",
+      "separate": false,
+      "spec": "tooltip-template/spec/",
+      "demo": "tooltip-template/demo/",
+      "archived": {
+        "date": "2026-12-31",
+        "reason": "Tooltips should use the standard [`popover=hint`](https://html.spec.whatwg.org/multipage/popover.html), opened with [`interestfor`](https://open-ui.org/components/interest-invokers.explainer/), instead.",
+        "replaced_by": null,
+        "commit": "aaf0279988b23275467ef0d5b8b7a8e3ca3b99ff",
+        "title": "Tooltip templates"
+      },
+      "revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "built_on": "linux-2",
+      "written": "2026-12-30T23:32:19Z",
+      "tested": "2026-12-31T00:05:36Z"
+    }
+  ]
 }
