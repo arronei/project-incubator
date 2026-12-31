@@ -725,6 +725,12 @@ r = hours("get = Get the code\nbuild = Full build ~3 h\ntests = Tests ~1 h 30 mi
 check("plan: hours", [(x["label"], x.get("about")) for x in r["steps"][1:]], [("Full build", [10800] * 2), ("Tests", [5400] * 2), ("More", [5400] * 2), ("Last", [1200] * 2), ("Only ~", None)])
 check("a step that began again is one step", ([(x["name"], x["state"], x.get("note")) for x in r["steps"]][:2], r["progress"]), ([("get", "done", ""), ("build", "now", "Started 3 times, because it was stopped before")], {"done": 1, "total": 6, "unit": "steps"}))
 
+r = hours("get = Get the code\nbuild = Full build ~3 h\nspeed = Speed trial from 10 PM ~7 h\nafter = Report, from 6:30 am ~10 min\n")
+check("plan: a step that waits for a time", [(x["label"], x.get("from"), x["about"]) for x in r["steps"][2:]],
+      [("Speed trial", R.when(D + "22:00:00"), [25200] * 2), ("Report", R.when(D + "06:30:00"), [600] * 2)])
+server["overall"](r, NOW[0])
+check("plan: the wait counts in the end", r["eta"], R.when("2026-03-11T05:10:00"))
+
 # ---- a rented computer that comes back with more CPUs
 cpus, R.os.cpu_count = R.os.cpu_count, lambda: 90
 real_start, R.started_up = R.started_up, lambda: R.when(D + "09:00:00")

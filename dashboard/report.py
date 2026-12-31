@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.4"
+VERSION = "2026-12-31.5"
 
 WINDOWS = os.name == "nt"
 
@@ -87,6 +87,19 @@ def moment(text):
 
 def clock(at):
     return datetime.fromtimestamp(at).strftime("%I:%M %p").lstrip("0")
+
+
+def coming(hour, minute, half):
+    """The moment that a plan's "from 10 PM" means, in Pacific time: the next one, or one that has just passed."""
+    try:
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo("America/Los_Angeles")
+    except Exception:   # Windows has no list of time zones; the computer's own is the same
+        zone = None
+    now = time.time()
+    at = datetime.fromtimestamp(now, zone).replace(hour=int(hour) % 12 + 12 * (half.upper() == "PM"), minute=int(minute or 0), second=0, microsecond=0)
+    at += timedelta(days=(at.timestamp() <= now - 6 * 3600) - (at.timestamp() > now + 18 * 3600))
+    return at.timestamp()
 
 
 def read_json(path):
@@ -617,6 +630,10 @@ class Chain:
         said = [re.search(r"\s*~\s*(?=\d)(?:(\d+(?:\.\d+)?) ?h(?:ours?)?)? ?(?:(\d+) ?min(?:utes?)?)?$", label) for _, label in plan]
         fits = size_at(mtime(self.plan)) == size_at()   # a time from before the computer changed size says nothing
         plan = [[name, label[:m.start()] if m else label] for (name, label), m in zip(plan, said)]
+        begins = {}   # a step that waits for a time of day:  <name> = <label> from 10 PM ~45 min
+        for x in plan:
+            if m := re.search(r",? from (\d{1,2})(?::(\d\d))? ?([AP]M)$", x[1], re.I):
+                x[1], begins[x[0]] = x[1][:m.start()], m.groups()
         found, everything, limit = [], [], mtime(self.log) + 60
         for m in reversed(list(self.LINE.finditer(read_text(self.log)))):
             if m[4]:
@@ -700,6 +717,8 @@ class Chain:
         reused |= {x["name"] for x in steps if re.search(r"build|compil", x["name"] + " " + x["label"].split(" ")[0], re.I)}
         for x in steps:
             planned = x.pop("said", None)
+            if x["state"] == "todo" and x["name"] in begins:
+                x["from"] = coming(*begins[x["name"]])
             if x["state"] in ("todo", "now"):
                 x["about"], x["why"] = ([planned] * 2, "As planned for this step") if planned else (None, "") if x["name"] in reused else self.usual(x["name"])
         return steps
@@ -801,7 +820,8 @@ class Chain:
         left = [x for x in steps if x["state"] == "todo"]
         about = [x["about"] for x in left if x["about"]]
         r["rest"] = {"low": sum(x[0] for x in about), "high": sum(x[1] for x in about), "steps": len(left), "unknown": len(left) - len(about),
-                     "running": bool(now), "until": self.until()}
+                     "running": bool(now), "until": self.until(),
+                     "legs": [[x.get("from") or 0, *(x["about"] or [0, 0])] for x in left]}   # one after the other, each not before its time
 
     def add(self, r):
         """Put the steps on the card, and a bar for them unless a build has its own."""
