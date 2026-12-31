@@ -393,6 +393,13 @@
         "new": "  // Hooks from the rest of Blink.\n"
       }
     ],
+    "tooltip-pseudo": [
+      {
+        "file": "tooltip_controller.h",
+        "old": "a tooltip to show, or without the feature.\n",
+        "new": "a tooltip to show.\n"
+      }
+    ],
     "truncated-text-copy": [
       {
         "file": "editor_command.cc",
