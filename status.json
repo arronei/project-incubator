@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T18:23:10Z",
+  "updated": "2026-12-31T19:20:32Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -24,7 +24,6 @@
     "note-element: spec changed since its patch was made",
     "reveal-attribute: spec changed since its patch was made",
     "switch-element: spec changed since its patch was made",
-    "tabs-element: spec and tests changed since its patch was made",
     "external-queries: tests changed since its patch was made",
     "expiring-storage: tests changed since its patch was made"
   ],
@@ -1348,6 +1347,13 @@
           "passed": 161,
           "total": 161
         },
+        "memory": {
+          "ok": true,
+          "detail": "100 tests ran as expected, 2 didn't: they list every interface and property, and show only the added names of other patches that were in the same build. No memory error and no leak.",
+          "minutes": null,
+          "ran": "2026-12-31T18:26:30Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "regressions": {
           "ok": true,
           "detail": "90 of 91 existing Chromium tests ran as expected. The other one lists every interface, and misses those of another patch that was in the same build. It also fails with every proposal feature off.",
@@ -1541,6 +1547,13 @@
           "passed": 1927,
           "total": 1927
         },
+        "memory": {
+          "ok": true,
+          "detail": "All 927 tests ran as expected. No memory error and no leak. As the browser closed, two of Chromium's own tests logged a failed debug check in Chromium's font code (`last_resort_fallback`), which runs of other patches show too.",
+          "minutes": null,
+          "ran": "2026-12-31T18:35:15Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
         "regressions": {
           "ok": true,
           "detail": "886 of 887 existing Chromium tests ran as expected. The other one timed out once in the full test run and once in 5 runs beside a compile, both with the feature on. Run alone, it passes 100 of 100 with the feature on and 100 of 100 with every proposal feature off.",
@@ -1721,34 +1734,52 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 223,
+        "passed": 224,
         "total": 224
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "223/224 proposal tests on Chromium 82d80ef58c (one-off build, 85 minutes, 2026-12-24, tests from HTML-Additions dcd359a). The one failure is an expected gap: ::tab-list isn't laid out ahead of ::before (pseudo-elements.html). selection.html passes 16/16, also run on its own, with no crash or DCHECK; accessibility.html 8/8, label.html 14/14, keyboard.html 36/36. Memory and regressions not run on this build.",
-          "minutes": 85,
-          "ran": "2026-12-25T02:30:00Z"
+          "ok": true,
+          "detail": "224/224 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches, with only this feature on. web_tests: All 15 tests ran as expected.",
+          "minutes": null,
+          "ran": "2026-12-31T19:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 224,
+          "total": 224
+        },
+        "memory": {
+          "ok": true,
+          "detail": "405 tests ran as expected, 3 didn't: 3 of them also fail without the feature. No memory error and no leak.",
+          "minutes": null,
+          "ran": "2026-12-31T18:42:45Z",
+          "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+        },
+        "regressions": {
+          "ok": true,
+          "detail": "389 of 392 existing Chromium tests ran as expected. The other three fail the same way with every proposal feature off, and pass in headless_shell with the feature on and off.",
+          "minutes": null,
+          "ran": "2026-12-31T19:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e"
         },
         "review": {
           "ok": true,
-          "detail": "Independent review of the seventh patch (two passes): ok. The focus hook in Element::SetFocused runs only for a tab's provided label, can't recurse, and clears :focus on blur; FindFocusableElementWithTabs always moves forward or back, so it can't loop; HandleKeydown and SelectTabForUser re-check that the label and tab are still in place after focus and click dispatch; find-in-page reveal reuses the kTab branch that re-checks state after beforematch; AX updates are deferred. HandleLocalEvents runs at every node in the event path, canceled or not, so a canceled keydown can't leave a Space press; the press is tied to the label it started on and cleared when focus leaves. Minor notes fixed: Shift+Tab to a focusable tabs element, outline style only on change, tabIndex 0 for the strip stop, IsTabDisabled in AX, repeated keys ignored, provided label AX refresh.",
-          "minutes": null
+          "detail": "Independent reviews of every change, the focus change of 12-31 included: ready.",
+          "minutes": null,
+          "ran": "2026-12-31T07:55:00Z"
         }
       },
-      "verified": null,
+      "verified": "2026-12-31T19:00:00Z",
       "flag": "TabsElement",
-      "needs": "update",
-      "changed": "spec and tests",
-      "note": "Spec and tests changed since the patch was made",
+      "needs": null,
+      "changed": null,
+      "note": "",
       "separate": true,
       "spec": "tabs-element/spec/",
       "demo": "tabs-element/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Cloud",
-      "written": "2026-12-25T00:41:25Z",
-      "tested": "2026-12-25T02:30:00Z"
+      "written": "2026-12-31T13:24:48Z",
+      "tested": "2026-12-31T19:00:00Z"
     },
     {
       "family": "HTML",
