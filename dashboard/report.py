@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.10"
+VERSION = "2026-12-30.11"
 
 WINDOWS = os.name == "nt"
 
@@ -328,12 +328,18 @@ def describe(lines):
     return what
 
 
+def own_part(lines):
+    """How many of these programs, from the inside out, do the work that describe() names. What started them comes after."""
+    pattern = next((p for p, _ in CALLED if any(re.search(p, known(argv) or "") for _, argv, _ in lines)), "")
+    return 1 + max((i for i, (_, argv, _) in enumerate(lines) if (name := known(argv)) and re.search(pattern, name)), default=0)
+
+
 def started_by(lines):
-    """The script that started a program, if it's not one of the usual ones."""
+    """The script that started a program, from the ones around it, inside out."""
     for _, argv, _ in lines:
-        if INTERPRETERS.match(re.split(r"[\\/]", argv[0])[-1]) and not known(argv):
-            if script := next((x for x in argv[1:6] if re.search(r"\.(sh|ps1|py|mjs|js|bat)$", x.strip("\"'"), re.I)), None):
-                return re.split(r"[\\/]", script.strip("\"'"))[-1]
+        if INTERPRETERS.match(re.split(r"[\\/]", argv[0])[-1]):
+            if script := next((x for x in re.split(r"[\s\"';&|]+", " ".join(argv[1:])[:2000]) if re.search(r"\.(sh|ps1|py|mjs|js|bat)$", x, re.I)), None):
+                return re.split(r"[\\/]", script)[-1]
     return ""
 
 
@@ -386,9 +392,10 @@ class Programs:
                 lines = []
             lines = lines or [(pid, [name], start)]
             top = max(i for i, x in enumerate(lines) if i == 0 or known(x[1]))   # the outermost one that is a build or test
-            job = jobs.setdefault(lines[top][0], {"since": lines[top][2], "what": "", "by": started_by(lines[top + 1:]), "depth": -1})
+            job = jobs.setdefault(lines[top][0], {"what": "", "depth": -1})
             if len(lines) > job["depth"] and (what := describe(lines)):
-                job.update(what=what, depth=len(lines))
+                own = own_part(lines)
+                job.update(what=what, since=lines[own - 1][2], by=started_by(lines[own:]), depth=len(lines))
         found = {(j["what"], j["by"]): j for j in sorted(jobs.values(), key=lambda j: -j["since"])}   # the oldest of the same ones
         return [{k: j[k] for k in ("what", "since", "by")} for j in found.values()][:3]
 

@@ -375,8 +375,10 @@ for argvs, want in {
     ("python3 ./mach build",): ("Firefox build or test", ""),
 }.items():
     lines = line(*argvs)
-    top = max(i for i, x in enumerate(lines) if i == 0 or R.known(x[1]))
-    check(f"no log: {argvs[0][:40]}", (R.describe(lines), R.started_by(lines[top + 1:])), want)
+    check(f"no log: {argvs[0][:40]}", (R.describe(lines), R.started_by(lines[R.own_part(lines):])), want)
+lines = line("clang-cl.exe a.cc", "siso.exe ninja -C out/Asan", "cmd.exe /c autoninja.bat -C out/Asan", "pwsh.exe -File D:/x/run-full3.ps1 -Nightly", "pwsh.exe -Command & 'D:/x/nightly.ps1' -Now")
+own = R.own_part(lines)
+check("no log: a build's own start, and the script around it", (own, R.started_by(lines[own:]), R.started_by(lines[own + 1:])), (3, "run-full3.ps1", "nightly.ps1"))
 
 done = {"steps.log": (f"STEP one START 2026-03-10T17:00:00Z\nSTEP one END rc=0 2026-03-10T17:59:30Z\n", D + "10:59:30"), "steps-plan.txt": ("one = First thing\n", D + "09:00:00")}
 r = full_card(D + "11:00:00", done, {"run_web_tests.py": "10:20:00", "siso": "10:59:00"}, cores=3)
