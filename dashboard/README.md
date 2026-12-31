@@ -171,7 +171,8 @@ works. Write the finish line when a step fails too (`rc=1`), and `rc=0 stopped` 
 says whether the step ran to its end, not whether its tests passed: the page takes test results from the tests' own logs. `runs`
 lists the output files of `build-test-send.ps1`, which have each patch's checks. When none of them has changed for 20 minutes, the page says that the computer has gone quiet.
 
-`cost` turns the time that the computer has been on into an estimate, for the current run and for the month so far. It
+`cost` turns the time that the computer has been on into an estimate: for the month so far, since it was turned on, and for the machine alone from
+the first step of the run to its expected end (beside "All steps end"). It
 reads the computer's own list of starts (`journalctl --list-boots`), so it needs no billing access. Take the prices from
 your provider's price list, and check the estimate against the real bill.
 

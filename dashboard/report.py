@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.6"
+VERSION = "2026-12-31.7"
 
 WINDOWS = os.name == "nt"
 
@@ -714,6 +714,7 @@ class Chain:
         steps = [x for x in steps if x["run"] >= current or x["state"] == "now"]
         for x in steps:
             del x["run"]
+        self.began = min((x["start"] for x in steps if x.get("start")), default=None)
         # One that was cut off and then began again, as when a rented computer is taken away, is still one step.
         for x, y in zip(steps[:], steps[1:]):
             if x["state"] == "stopped" and x["name"] == y["name"] and y.get("start"):
@@ -859,6 +860,7 @@ class Chain:
                          note=f"Last job: {end['label']}. " + (f"It {end['note']}." if end["note"] else "It ran to its end."))
                 for key in ("turn", "steps", "since"):   # those of the work before it
                     r.pop(key, None)
+                r["ran"] = [self.began, last]
             return r
         # Something that a step started, and that still runs, proves it.
         proven = now and self.programs and self.programs.any(since=now["start"], by=(r["whole_run"] - 300) if (r.get("whole_run") or 0) > now["start"] else None, others=True)
@@ -890,6 +892,7 @@ class Chain:
             detail = inner["headline"]
         self.only_this_run(r, begun)
         r["steps"], r["log"] = steps, os.path.basename(self.log)
+        r["ran"] = [self.began, None]
         r["since"] = now["start"] if now else None   # the headline names the step
         r["active"] = max([r.get("active") or 0, mtime(self.log)] + [mtime(f) for w in self.watch + self.runs for f in glob(w)])
         for key in ("eta", "eta_from", "eta_note", "ended", "whole_run", "main", "job"):   # the card is the step's now
@@ -1888,7 +1891,7 @@ def settle(r, programs):
 
 
 # What only a card with work going on has.
-WORKING = ("since", "later", "rest", "eta_kind", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven", "main")
+WORKING = ("since", "ran", "later", "rest", "eta_kind", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven", "main")
 
 
 class Sources:
@@ -1964,6 +1967,7 @@ class Cost:
         used = [(max(0, end - max(start, first)), end) for start, end in spans.values()]
         return {"at": now, "since": spans[boot][0], "from": max(first, created), "until": following.timestamp(),
                 "on": sum(t for t, _ in used), "on_cost": sum(t / 3600 * price(end) for t, end in used if t), "per_hour_on": price(now),
+                "spans": sorted([start, end, price(end)] for start, end in spans.values()),   # for the cost of one run
                 **{k: self.cfg.get(k) for k in ("per_hour_always", "priced", "bill")}}
 
 

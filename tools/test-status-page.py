@@ -741,6 +741,11 @@ check("new run: also with a step that isn't planned", other("STEP fetch START 20
 check("new run: not begun yet", other("STEP memory START 2026-03-10T16:35:00Z\n", "first = First\nmemory = Memory checks\n# New run\nfetch = Get Firefox\n")[0], [("memory", "done"), ("memory", "now"), ("fetch", "todo")])
 check("new run: without the line, one list", other("STEP fetch START 2026-03-10T16:35:00Z\n", "memory = Memory checks\nfetch = Get Firefox\n")[0], [("memory", "done"), ("fetch", "now")])
 
+r = hours("get = Get the code\nbuild = Full build\n")
+check("cost: a run counts from its first step, also one that began again", r["ran"], [R.when(D + "08:50:00"), None])
+r = look(D + "09:40:00", {"steps.log": (mem, D + "09:30:00"), "steps-plan.txt": ("memory = Memory checks\n", D + "08:00:00")})
+check("cost: a run that ended", (r["state"], r["ran"]), ("idle", [R.when(D + "09:00:00"), R.when(D + "09:30:00")]))
+
 # ---- a rented computer that comes back with more CPUs
 cpus, R.os.cpu_count = R.os.cpu_count, lambda: 90
 real_start, R.started_up = R.started_up, lambda: R.when(D + "09:00:00")
@@ -765,6 +770,7 @@ with open("/proc/sys/kernel/random/boot_id") as f:
 r = price({"per_hour_by_cpus": {"8": 0.1, "90": 0.9}})
 check("size: each start at its own price", (round(r["on_cost"], 6), r["per_hour_on"], r["on"]), (1.1, 0.9, 10800))
 r = price({"per_hour_on": 0.1})
+check("cost: each time it was on, for one run", [x[2] for x in r["spans"]], [0.1, 0.1])
 check("size: one price", (round(r["on_cost"], 6), r["per_hour_on"]), (0.3, 0.1))
 R.os.cpu_count = lambda: 8   # back to the small one
 R.started_up = lambda: R.when(D + "12:00:00")
