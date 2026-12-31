@@ -692,6 +692,31 @@ r = look(D + "23:50:00", {LOG: (STOP, D + "21:20:30"), "run-state.json": ({"star
 check("paused for the day", (r["state"], r["headline"], r["note"], r["next"], r["warnings"]),
       ("idle", "The weekly run is paused for the day", "2 of 12 patches tested. It goes on with the others at its next start.", ["The run goes on, at 11:59 PM"], []))
 
+# The speed checks that wait, from the log of the script that runs them.
+queue = "=== zero left out: another version is in the build\r\n5 patches\r\none 1 ~45 min\r\ntwo 2 ~60 min\r\nthree 1 ~50 min\r\nfour 2 ~124 min\r\nfive 1 ~10 min\r\n=== one 2026-03-10T10:00:00\r\nTrue 40 min\r\n=== published one 2026-03-10T10:40:00 ## main\r\n=== two 2026-03-10T10:41:00\r\n"
+def waits(until, at="10:51:00", text=queue, last=""):
+    r = look(D + at, {"steps.log": ("STEP perf-one START 2026-03-10T17:00:00Z\nSTEP perf-one END rc=0 2026-03-10T17:40:00Z\nSTEP perf-two START 2026-03-10T17:41:00Z\n" + last, D + "10:41:00"),
+                             "steps-plan.txt": (f"perf-one = Speed check: one ~45 min\nperf-two = Speed check: two ~60 min\n{until}", D + "10:41:00"), "night-speed.log": (text, D + "10:41:00")})
+    server["overall"](r, NOW[0])
+    return r
+names = lambda xs: [x["label"].split(": ")[-1] for x in xs or []]
+r = waits(f"# until {D}13:00:00\n")
+check("queue: what fits today, and what doesn't", (names(r["steps"]), names(r.get("later")), r["progress"]["total"], r["later"][0]["about"]), (["one", "two", "three", "five"], ["four"], 4, [7440, 7440]))
+check("queue: this run ends at its set time", (r["eta"], r.get("eta_kind")), (R.when(D + "13:00:00"), "most"))
+r = waits(f"# until {D}12:33:00\n")
+check("queue: 6% to spare, as in the script", (names(r["steps"]), names(r["later"])), (["one", "two", "five"], ["three", "four"]))
+r = waits(f"# until {D}13:00:00\n", at="11:40:30", text=queue + "=== published two 2026-03-10T11:40:00 ## main\r\n", last="STEP perf-two END rc=0 2026-03-10T18:40:00Z\n")
+check("queue: between two checks", (r["state"], r["headline"], names(r["steps"]), names(r["later"])), ("working", "Between steps", ["one", "two", "three", "five"], ["four"]))
+r = waits(f"# until {D}13:00:00\n", text=queue + "=== five left out: no time before the end\r\n")
+check("queue: one that the script left out", names(r["later"]), ["four", "five"])
+r = waits(f"# until {D}13:00:00\n", text=queue + "=== end\r\n")
+check("queue: gone through", (names(r["steps"]), names(r["later"])), (["one", "two"], ["three", "four", "five"]))
+r = waits("")
+check("queue: all of them, for a script that goes on to the end", (names(r["steps"]), r.get("later"), r["eta"]), (["one", "two", "three", "four", "five"], None, R.when(D + "14:45:00")))
+check("queue: one from another run says nothing", names(waits("", text=queue.replace("10:41:00", "03:41:00"))["steps"]), ["one", "two"])
+r = waits("", last="STEP perf-two END rc=0 stopped 2026-03-10T17:50:00Z\nSTEP hand START 2026-03-10T17:50:10Z\n")
+check("queue: something else runs now", (r["headline"], names(r["later"])), ("hand", ["three", "four", "five"]))
+
 with tempfile.TemporaryDirectory() as folder:   # the history: a line only when what a card says changes
     space = {"os": os, "json": json, "time": time, "HISTORY": os.path.join(folder, "history.jsonl")}
     exec(code[code.index("def remember"):code.index("def estimate")], space)

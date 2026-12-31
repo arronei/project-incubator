@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.1"
+VERSION = "2026-12-31.2"
 
 WINDOWS = os.name == "nt"
 
@@ -578,6 +578,7 @@ class Chain:
         self.log, self.plan = os.path.expanduser(cfg["log"]), os.path.expanduser(cfg["plan"])
         self.watch = [os.path.expanduser(w) for w in cfg.get("watch", [])]
         self.runs = [os.path.expanduser(w) for w in cfg.get("runs", [])]
+        self.queue = os.path.expanduser(cfg.get("queue", ""))
         self.programs = None
         self.before = []   # (name, how long it took) of each step that ran to its end, the latest last
 
@@ -728,15 +729,49 @@ class Chain:
             r["turn"] = f"Repeating unsteady tests: {turn[1]} runs each way so far, " + (
                 f"{plural(int(turn[2]), 'result')} still unclear" if turn[2] != "0" else "finishing up")
 
+    def until(self):
+        """When the script stops, however much is left, if its plan says so:  # until 2026-03-10T17:30:00"""
+        at = max((moment(t) for t in re.findall(r"^#\s*until\s+(\S+)", read_text(self.plan), re.M)), default=0)
+        return at if at > time.time() else None
+
+    def queued(self, steps):
+        """The speed checks that still wait, and whether their script goes on. It adds each one to the plan only as it starts, but its own
+        log names all of them first, in order:  "42 patches", then  <patch> <suites> ~<minutes> min.  "=== <patch> <time>" is a start,
+        "=== <patch> left out: no time ..." one that no longer fits, and "=== end" the end of the queue."""
+        text = (read_text(self.queue) if self.queue else "").replace("\r", "")
+        begun = re.findall(r"^=== (\S+) (\d{4}-\S+)$", text, re.M)
+        last = begun and next((x for x in steps if x["name"] == "perf-" + begun[-1][0] and abs((x.get("start") or 0) - moment(begun[-1][1])) < 300), None)
+        block = re.search(r"^\d+ patches\n((?:(?!===).*\n)*)", text, re.M)
+        if not last or not block:
+            return [], False   # it hasn't begun, or this is another run's
+        out = set(re.findall(r"^=== (\S+) left out", text, re.M))
+        known = {x["name"] for x in steps if x["state"] == "todo"} | {"perf-" + name for name, _ in begun}
+        return [{"name": "perf-" + name, "label": f"Speed check: {name}", "state": "todo", "about": [int(m) * 60] * 2 if m else None, "out": name in out}
+                for name, m in re.findall(r"^([a-z][\w-]*) \d+(?: ~(\d+) min)?$", block[1], re.M) if "perf-" + name not in known], \
+            last["state"] != "stopped" and not re.search(r"^=== end\b", text, re.M)
+
+    def share_out(self, r, steps):
+        """Put what fits before the script's end among the steps, and the others apart. Like the script, it goes on to a shorter one
+        when one doesn't fit, and leaves 6% to spare."""
+        (waiting, goes_on), until, later = self.queued(steps), self.until(), []
+        at = max(time.time(), (r["part"] or {}).get("eta") or 0) + sum(x["about"][1] for x in steps if x["state"] == "todo" and x["about"])
+        for x in waiting:
+            if goes_on and not x.pop("out") and (not until or x["about"] and at + 1.06 * x["about"][1] <= until):
+                at += (x["about"] or [0, 0])[1]
+                steps.append(x)
+            else:
+                later.append({"label": x["label"], "about": x["about"]})
+        if later:
+            r["later"] = later
+        r["progress"]["total"] = len(steps)
+
     def rest(self, r, steps, now):
         """What comes after the running step: how long that takes, and what isn't known. The server adds it to that step's own
         time, to say when all the work ends."""
         left = [x for x in steps if x["state"] == "todo"]
         about = [x["about"] for x in left if x["about"]]
-        # A script that stops at a set time, however much is left, says so in its plan:  # until 2026-03-10T17:30:00
-        until = max((moment(t) for t in re.findall(r"^#\s*until\s+(\S+)", read_text(self.plan), re.M)), default=0)
         r["rest"] = {"low": sum(x[0] for x in about), "high": sum(x[1] for x in about), "steps": len(left), "unknown": len(left) - len(about),
-                     "running": bool(now), "until": until if until > time.time() else None}
+                     "running": bool(now), "until": self.until()}
 
     def add(self, r):
         """Put the steps on the card, and a bar for them unless a build has its own."""
@@ -745,7 +780,7 @@ class Chain:
         if not begun:
             return r
         now = next((x for x in reversed(begun) if x["state"] == "now"), None)
-        left = [x for x in steps if x["state"] == "todo"]
+        left = [x for x in steps if x["state"] == "todo"] or self.queued(steps)[1]
         last = max(x["end"] or x["start"] for x in begun)
         # A job's own log can't tell that the job was stopped, but the script said so, or went on with its next step.
         # A build that answers for itself is going on, and a whole full build isn't a script's step.
@@ -809,6 +844,7 @@ class Chain:
             soonest, latest = (now["start"] + x for x in now["about"])
             r["part"] = {**(r["part"] or {}), "eta": latest, "eta_from": soonest if soonest > time.time() and latest - soonest > 300 else None,
                          "eta_note": f"This step only. {now['why']}", "guess": True}
+        self.share_out(r, steps)
         self.rest(r, steps, now)
         for x in steps:
             x.pop("why", None)
@@ -1765,7 +1801,7 @@ def standard(work):
          "speed": [at("incubator-perf-*.log")], "separate": [at("separate-*.log")]},
         {"kind": "ninja-build", "log": at("build-full*.log"), "results": [at("results", "*.txt")]},
         {"kind": "jobs", "logs": [at("logs", "*.log"), at("results", "batch.txt"), at("results", "pt", "*.txt"), at("results", "wt", "*", "log.txt")]},
-    ], {"log": at("steps.log"), "plan": at("steps-plan.txt"), "runs": [at("results", "*", "run.txt")]}
+    ], {"log": at("steps.log"), "plan": at("steps-plan.txt"), "runs": [at("results", "*", "run.txt")], "queue": at("night-speed.log")}
 
 
 def settle(r, programs):
@@ -1786,7 +1822,7 @@ def settle(r, programs):
 
 
 # What only a card with work going on has.
-WORKING = ("since", "rest", "eta_kind", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven", "main")
+WORKING = ("since", "later", "rest", "eta_kind", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven", "main")
 
 
 class Sources:

@@ -213,6 +213,10 @@
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
       el("time", "", s.state === "now" && s.start ? span(now - s.start) + " so far" : s.start && s.end ? span(s.end - s.start) : s.state === "todo" && s.about ? about(s.about) : ""),
       s.note ? el("small", "", s.note) : null))));
+    // What waits for another day, because the script stops at a set time.
+    const later = c.state === "working" ? c.later || [] : [], hours = Math.round(later.reduce((sum, s) => sum + (s.about?.[1] || 0), 0) / 3600);
+    out.push(...list(`For another day: ${later.length === 1 ? "1 step" : later.length + " steps"}` + (hours > 1 ? `, about ${hours} h` : ""), "steps", later.map(s => el("li", "todo",
+      el("span", "", mark.todo), el("span", "", s.label), el("time", "", s.about ? about(s.about) : "")))));
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
     else out.push(...list("To look at", "fails", fails));

@@ -100,7 +100,7 @@ def overall(r, now):
     soonest = max(part.get("eta_from") or latest, now)
     low, high = soonest + rest["low"], latest + rest["high"]
     blind = rest["running"] and not part.get("eta")   # nothing says when the running step ends
-    if rest.get("until") and (blind or rest["unknown"] or high >= rest["until"] or not rest["steps"]):
+    if rest.get("until") and (blind or rest["unknown"] or high >= rest["until"] or not rest["steps"] or r.get("later")):
         r.update(eta=rest["until"], eta_kind="most", eta_note="It stops then, even if something is left. More steps can be added until then.")
     elif blind or rest["unknown"]:
         if low - now >= 300:
