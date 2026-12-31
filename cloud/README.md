@@ -8,6 +8,7 @@ the proposal repos: its results go to the private results repo, and GitHub's job
 1. **Look.** Every 30 minutes from 6 PM Pacific, `keeper.yml` runs `keeper.py`. The private results repo calls it, so its log is
    private. If tonight's run isn't done and the month is below its limit, it writes `runs/<label>.json` there and starts the machine.
 2. **Run.** The machine's timer (`night.sh`) finds that file and runs `daily/nightly.ps1`, the same scripts as everywhere else.
+   Meanwhile `cores.py` notes each minute how busy the cores are and in which step, and sends the night's sums to `cores/` in the results repo.
 3. **Off.** The machine turns itself off. One that someone started by hand is never turned off by a run that ended.
 
 When Google takes the machine away, the next look starts it again and the run goes on. When none is free, it tries until midnight, after an

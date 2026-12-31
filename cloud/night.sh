@@ -26,6 +26,10 @@ git -C "$root/wpi" pull -q --rebase --autostash || git -C "$root/wpi" rebase --a
 python3 -I -c 'import json, sys
 s = json.load(open(sys.argv[1])); s["send"] = sys.argv[2]; s["asan_jobs"] = max(4, int(sys.argv[3]) * 2 // 3); json.dump(s, open(sys.argv[1], "w"), indent=2)' "$root/wpi/daily/nightly.local.json" "$send" "$(nproc)"
 state() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("outcome"))' "$root/.tmp/nightly.json" 2>/dev/null; }
+# How busy the cores are in each step, for the choice of machine (cloud/cores.py). Nothing depends on it.
+busy=$root/.tmp/cores-$(date +%Y%m%d-%H%M%S).log
+python3 -I "$root/wpi/cloud/cores.py" watch "$root/.tmp" "$busy" 9>&- 2>/dev/null & watcher=$!
+trap 'kill "$watcher" 2>/dev/null' EXIT
 # A failed run has a second try, and one that can't begin (GitHub can't be reached, someone is building) looks again every 5 minutes for an hour.
 for try in $(seq 12); do
   begun=$SECONDS
@@ -34,4 +38,9 @@ for try in $(seq 12); do
   (( SECONDS - begun > 300 )) || sleep "${NIGHT_WAIT:-300}"
 done
 say "The run: $(state)"
+kill "$watcher" 2>/dev/null
+if [[ -s $busy ]]; then
+  mkdir -p "$results/cores/$label"; name=cores/$label/$(basename "$busy" .log | cut -c7-).json
+  python3 -I "$root/wpi/cloud/cores.py" sum "$busy" > "$results/$name" && INCUBATOR_RESULTS=$results timeout 300 python3 "$root/wpi/tools/send-results.py" --add "$name" --message 'Cores' >> "$log" 2>&1
+fi
 if [[ $started == yes && ! -e $HOME/keep-on ]]; then say 'Turning the machine off'; ${NIGHT_OFF:-sudo shutdown -h now}; fi
