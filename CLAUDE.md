@@ -196,6 +196,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   In those runs a test follows only itself, and in the checks other tests, which can leave more in memory. So if the checks found more, it also runs
   among its neighbours in the folder, one after another in one browser, here and in plain Chromium, 100 or 300 times. The larger amount is allowed only if the same limits hold there.
   Results items and the confirmed list keep the largest amount of each kind (`leaked`; in the list, only as much as the side without the patch showed too), and a later leak is excused only up to that. A crash or a memory error never qualifies.
+- A failure that the checks saw and 300 runs didn't is taken among its neighbors too, with the features on, off and in plain Chromium, up to 1,000 times. Where it
+  fails there, that comparison is its result, with the same limits, for or against the patch. Otherwise it keeps counting.
 - A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
   apart, because that file holds the names of every patch that edits it. Its "only this proposal on" rerun also turns on the
   features of every patch that edits the same file. It's a **known failure** only if it passes then; failing with every proposal

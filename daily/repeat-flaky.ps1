@@ -29,6 +29,8 @@
   In these runs a test follows only itself, in a browser that every leak restarts. In the checks other tests ran before it, and then more can
   stay in memory. So where the checks found more than these runs, the test also runs among its neighbours, here and in plain Chromium, with the
   same limits: only an amount that plain Chromium leaves there about as often is allowed, and only for a leak that the runs above already explain.
+  A test that failed in the checks and never in these runs is taken among its neighbors too: with the feature on, with it off and in plain Chromium,
+  with the same limits and up to as many runs. What that shows is its result. If it shows nothing, the test counts as before.
   -Recorded runs nothing. It judges the tests marked "less steady" again, after a change to the rules, from the records of the
   runs that were made for the same patch and Chromium (data/attempts), and changes only those that now are flaky in Chromium.
 
@@ -261,35 +263,48 @@ try {
   }
   # A leak that was larger in the checks: compare it among its neighbours too.
   $larger = @($work | Where-Object { $_.leaks -and $PlainTarget -and -not $_.own -and $_.verdict -in 'leaks in Chromium', 'leaks in plain Chromium' -and (Get-ItemLeak $_.item).Count -and -not (Test-LeakWithin $_.item (Get-AllowedLeak $_)) })
-  foreach ($w in $larger) { $w.near = [pscustomobject]@{ on = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'unclear' } }
+  # A failure that the checks saw and these runs didn't: what ran before the test may cause it. All three sides, because it isn't explained yet.
+  $unseen = @($work | Where-Object { $_.verdict -eq 'not seen' -and -not $_.own -and -not $_.leaks -and -not $_.item.features -and (Get-PlainTarget $_) })
+  foreach ($w in $larger + $unseen) {
+    $w.near = [pscustomobject]@{ on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'unclear'
+                                 all = $w.verdict -eq 'not seen'; plainTarget = $(if ($w.verdict -eq 'not seen') { Get-PlainTarget $w } else { $PlainTarget }) }
+  }
   $copies = 5; $each = [int][math]::Ceiling($Turn / $copies)   # suites with the same tests run side by side, each in a browser of its own
   if ($longest.TotalMinutes -lt 10) { $longest = [timespan]::FromMinutes(10) }
-  for ($done = 0; $larger -and $done -lt $FlakyRepeatsMax; $done += $copies * $each) {
-    $open = @($larger | Where-Object { $_.near.verdict -eq 'unclear' }); if (-not $open) { break }
-    if ($stopped -or (Get-Date).Add($longest * 1.25) -ge $Until) { foreach ($w in $open) { $w.near.verdict = 'no time' }; "No time left to run $($open.Count) larger leaks among their neighbours"; break }
+  for ($done = 0; $done -lt $FlakyRepeatsLong; $done += $copies * $each) {
+    $open = @($larger + $unseen | Where-Object { $_.near.verdict -eq 'unclear' -and ($_.near.all -or $done -lt $FlakyRepeatsMax) }); if (-not $open) { break }
+    if ($stopped -or (Get-Date).Add($longest * 1.25) -ge $Until) { foreach ($w in $open) { $w.near.verdict = 'no time' }; "No time left to run $($open.Count) tests among their neighbors"; break }
     $turnStart = Get-Date
-    foreach ($target in 'Default', 'Asan', $PlainTarget) {
-      $isPlain = $target -eq $PlainTarget; $side = if ($isPlain) { 'plain' } else { 'on' }
-      $here = @($open | Where-Object { $isPlain -or $_.build -eq $target }); if (-not $here) { continue }
-      $n = 0; $groups = @(foreach ($g in $here | Group-Object proposal, build, { $_.test -replace '\?.*$' -replace '/[^/]*$' }) {
-        $n++; [pscustomobject]@{ work = @($g.Group); prefix = "inc-near$n"; tests = @($g.Group | ForEach-Object { Get-Neighbours $_.gate.items $_.test } | Select-Object -Unique) } })
-      $histories = Invoke-Turn $target @(foreach ($g in $groups) { foreach ($c in 1..$copies) { New-Suite "$($g.prefix)-$c" $g.tests @(Get-FeatureArgs $patches[$g.work[0].proposal].meta $(if ($isPlain) { 'Off' } else { 'On' })) } }) $each -together
+    foreach ($target in @('Default', 'Asan') + @($PlainTarget, $PlainAsanTarget | Where-Object { $_ })) {
+      $isPlain = $target -in $PlainTarget, $PlainAsanTarget
+      $here = @($open | Where-Object { $(if ($isPlain) { $_.near.plainTarget } else { $_.build }) -eq $target }); if (-not $here) { continue }
+      $n = 0; $groups = @(foreach ($g in $here | Group-Object proposal, build, { $_.near.all }, { $_.test -replace '\?.*$' -replace '/[^/]*$' }) {
+        $tests = @($g.Group | ForEach-Object { Get-Neighbours $_.gate.items $_.test } | Select-Object -Unique)
+        # On and off in one run, so that a busy moment on the computer affects both.
+        foreach ($side in $(if ($isPlain) { 'plain' } elseif ($g.Group[0].near.all) { 'on', 'off' } else { 'on' })) { $n++; [pscustomobject]@{ work = @($g.Group); prefix = "inc-near$n"; side = $side; tests = $tests } } })
+      $histories = Invoke-Turn $target @(foreach ($c in 1..$copies) { foreach ($g in $groups) { New-Suite "$($g.prefix)-$c" $g.tests @(Get-FeatureArgs $patches[$g.work[0].proposal].meta $(if ($g.side -eq 'on') { 'On' } else { 'Off' })) } }) $each -together
       foreach ($g in $groups) {
-        $kept = @{}
-        foreach ($c in 1..$copies) { $attempts = Read-Attempts $histories "$($g.prefix)-$c" -Plain:$isPlain; foreach ($w in $g.work) { foreach ($a in @($attempts[$w.test] | Where-Object { $_ })) { $w.near.$side.Add($a); $kept[$w.test] += @($a) } } }
+        $kept = @{}; $side = $g.side
+        foreach ($c in 1..$copies) { $attempts = Read-Attempts $histories "$($g.prefix)-$c" -Plain:$isPlain; foreach ($w in $g.work) {
+          foreach ($a in @($attempts[$w.test] | Where-Object { $_ -and (-not $w.near.all -or $side -ne 'plain' -or $_.runner -eq $w.on[0].runner) })) { $w.near.$side.Add($a); $kept[$w.test] += @($a) } } }
         $name = $g.work[0].proposal
-        Save-Attempts $kept @{ label = "$name-$target-near-$side"; proposal = $name; build = $(if ($isPlain) { 'plain' } else { $target }); feature = $side; revision = $revision; patch_version = $patches[$name].version; repeats = $copies * $each }
+        Save-Attempts $kept @{ label = "$name-$target-near-$side"; proposal = $name; build = $(if (-not $isPlain) { $target } elseif ($target -eq $PlainAsanTarget) { $plainAsanKind } else { 'plain' }); feature = $side; revision = $revision; patch_version = $patches[$name].version; repeats = $copies * $each }
       }
     }
-    if ($FlakyRepeats, $FlakyRepeatsMax | Where-Object { $done -lt $_ -and $done + $copies * $each -ge $_ }) {
+    if ($FlakyRepeats, $FlakyRepeatsMax, $FlakyRepeatsLong | Where-Object { $done -lt $_ -and $done + $copies * $each -ge $_ }) {
       foreach ($w in $open) {
         $on = Measure-Attempts $w.near.on; $plain = Measure-Attempts $w.near.plain
+        if ($w.near.all -and $w.build -eq 'Asan' -and $on.crashed) { $plain = $null }   # as in Measure-Work: plain Chromium never clears a crash there
+        $w.near.verdict = if ($w.near.all) {
+          # 'needs plain' can't happen unless plain Chromium has no browser of the same kind: more runs don't change that.
+          $v = Get-FlakyVerdict $on (Measure-Attempts $w.near.off) $plain; if ($v -eq 'undecided') { 'unclear' } else { $v }
+        }
         # Any other failure there isn't a leak that plain Chromium explains.
-        $w.near.verdict = if (-not $on.runs -or $on.failed -ne $on.leaks) { 'more' } else { Compare-Leaks $on $plain }
+        elseif (-not $on.runs -or $on.failed -ne $on.leaks) { 'more' } else { Compare-Leaks $on $plain }
       }
     }
     if ((Get-Date) - $turnStart -gt $longest) { $longest = (Get-Date) - $turnStart }
-    "$($done + $copies * $each) runs each way among other tests, $([math]::Round($clock.Elapsed.TotalMinutes)) min; still open: $(@($larger | Where-Object { $_.near.verdict -eq 'unclear' }).Count)"
+    "$($done + $copies * $each) runs each way among other tests, $([math]::Round($clock.Elapsed.TotalMinutes)) min; still open: $(@($open | Where-Object { $_.near.verdict -eq 'unclear' }).Count)"
   }
   foreach ($target in 'Default', 'Asan' | Where-Object { -not $stopped }) {
     $slow = @($work | Where-Object { $_.build -eq $target -and $_.on.type -contains 'TIMEOUT' -and -not @($_.on.type | Where-Object { $_ -notin 'PASS', 'TIMEOUT' }).Count })
@@ -317,6 +332,17 @@ try {
 }
 
 if (-not $work.Count) { 'Nothing was settled, so nothing changed.'; return }
+# What a test did among its neighbors is its result where it failed there, for or against the patch.
+foreach ($w in $work | Where-Object { $_.near.all }) {
+  $runs = "$($w.on.Count) runs with the feature on and $($w.off.Count) with it off"
+  if ($w.near.verdict -in 'flaky', 'less steady', 'crash') {
+    $w.verdict = $w.near.verdict; $w.on = $w.near.on; $w.off = $w.near.off; $w.plain = $w.near.plain
+    $w.alone = " These runs had other tests before it in the same browser, as in the checks. On its own it never failed, in $runs."
+  } elseif ($w.near.verdict -ne 'no time') {
+    $a, $b, $c = (Measure-Attempts $w.near.on), (Measure-Attempts $w.near.off), (Measure-Attempts $w.near.plain)
+    $w.alone = " With other tests before it in the same browser, as in the checks, it failed in $($a.failed) of $($a.runs) runs with the feature on, $($b.failed) of $($b.runs) with it off and $($c.failed) of $($c.runs) in plain Chromium, which doesn't settle it."
+  }
+}
 
 # 3. Write the verdicts into the results, and the confirmed ones into the list.
 $now = [datetime]::UtcNow; $checkedOn = "Checked $([TimeZoneInfo]::ConvertTimeBySystemTimeZoneId($now, 'America/Los_Angeles').ToString('MMMM d, yyyy', [cultureinfo]::InvariantCulture))."

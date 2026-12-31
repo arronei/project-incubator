@@ -499,6 +499,8 @@ Write-Text "$src/out/Plain/headless_shell$end" ''; [IO.File]::WriteAllText("$env
   Check 'excerpt: at most 40' "$(($log.'long.html' -split "`n").Count) $($log.'long.html' -match 'and 10 more lines$')" '42 True'
   Check 'excerpt: no difference file' (($log.'none.html' -split "`n")[0, 1] -join '|') 'Test output:|line 1'
 }
+Write-Text "$root/userns1" "1`n"; Write-Text "$root/userns0" "0`n"
+& { . "$inc/daily/web-tests.ps1"; Check 'no sandbox, only where Linux forbids it' "$(Test-NoSandbox "$root/userns1") $(Test-NoSandbox "$root/userns0") $(Test-NoSandbox "$root/none")" "$IsLinux False False" }
 # A leak that's larger when another test ran before it in the same browser, as in the checks.
 Check 'neighbours' "$(Get-Neighbours @(foreach ($n in 'a/9', 'a/1', 'a/3?x/y', 'a/b/2', 'a/5', 'a/7') { @{ test = $n; status = $(if ($n -eq 'a/7') { 'skipped' } else { 'passed' }) } }) 'a/3?x/y' 1 1) | $(Get-Neighbours @() 'a/1')" 'a/1 a/3?x/y a/5 | a/1'
 Check 'larger leak' (Get-LargerLeak ([ordered]@{ a = 2; b = 1 }) ([ordered]@{ a = 1; b = 3; c = 1 }) | ConvertTo-Json -Compress) '{"a":2,"b":3,"c":1}'
@@ -522,6 +524,20 @@ Check 'larger leak' (Get-LargerLeak ([ordered]@{ a = 2; b = 1 }) ([ordered]@{ a 
   $log = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match 'inc-near' })
   Check 'near: tests in one folder run in turn' "$($log.Count -gt 0) $(@($log -match 'fully-parallel').Count)" 'True 0'
   Check 'near: no plain Chromium, nothing excused' ((& $go @{}) | Select-Object -Last 1).both.status 'failed'
+
+  # Failures that the checks saw and the repeats don't: only among other tests, on every side or with the patch alone, or never again.
+  $env:FAKE_SCENARIO = "$root/unseen.json"; $pass = @{ on = 'PASS'; off = 'PASS'; plain = 'PASS' }
+  $among = { $pass + @{ among = @{ on = $args[0]; off = $args[1]; plain = $args[2] } } }
+  Write-Text $env:FAKE_SCENARIO (@{ "$n/a.html" = @{}; "$n/z-crash.html" = & $among '20%' '20%' '20%' | ForEach-Object { $_.among.on = 'CRASH'; $_ }; "$n/ends.html" = & $among '50%' '50%' '50%'; "$n/never.html" = $pass; "$n/ours.html" = & $among '50%' '10%' '10%'; "$n/plain.html" = & $among '50%' '50%' 'PASS' } | ConvertTo-Json -Depth 8)
+  $item = { @{ test = "$n/$($args[0]).html"; status = $(if ($args[1]) { 'unsteady' } else { 'passed' }); recheck = [bool]$args[1]; signatures = @(if ($args[1]) { $args[1] }); actual = 'FAIL PASS' } }
+  $f = 'FAIL: [FAIL] it works at # after # ms'
+  $r.gates.regressions.items = @((& $item a), (& $item z-crash $f), (& $item ends $f), (& $item never $f), (& $item ours $f), (& $item plain $f)); $text = $r | ConvertTo-Json -Depth 8
+  $h = (& $go @{ PlainTarget = 'Plain' }) | Select-Object -Last 1
+  Check 'near, not seen alone: verdicts' "$($h.ends.status), $($h.ours.status), $($h.plain.status), $($h.never.status), $($h.'z-crash'.status)" 'flaky in Chromium, less steady, less steady, unsteady, failed'
+  Check 'near, not seen alone: says so' "$($h.ends.reason -match 'had other tests before it in the same browser') $($h.never.reason -match 'it failed in 0 of 300 runs with the feature on, 0 of 300 with it off and 0 of 300 in plain')" 'True True'
+  Check 'near, not seen alone: the list' ((Read-Confirmed "$root/near-list.json" | ForEach-Object { $_.test -replace '.*/' }) -join ', ') 'ends.html'
+  $h = (& $go @{}) | Select-Object -Last 1
+  Check 'near, not seen alone: nothing excused without plain Chromium' "$($h.ends.status) $(@(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match 'Default' -and $_ -match 'inc-near' }).Count -gt 0)" 'unsteady True'
   $env:FAKE_SCENARIO = $scenarioWas; $env:INCUBATOR_ATTEMPTS = $null
 }
 

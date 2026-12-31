@@ -131,8 +131,7 @@ function Proposal-Tests($p) {
   $feat = @($p.meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
   $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
   # Ubuntu and Mint block the user namespaces that the sandbox of a browser built here needs.
-  $restricted = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns'
-  if ($IsLinux -and (Test-Path $restricted) -and (Get-Content $restricted) -eq '1') { $env:CHROME_ARGS += ' --no-sandbox' }
+  if (Test-NoSandbox) { $env:CHROME_ARGS += ' --no-sandbox' }
   $repo = $p.repo; $name = $p.name
   # HTML-Additions' runner attaches to whatever Chrome holds its port: a Chrome left there by an earlier run lacks this
   # feature, which once turned whole patches into 0 passes. So each run gets a free port of its own (web-tests.ps1).

@@ -144,8 +144,7 @@ try {
   $feat = @($meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
   $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
     # Ubuntu and Mint block the user namespaces that the sandbox of a browser built here needs.
-    $restricted = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns'
-    if ($IsLinux -and (Test-Path $restricted) -and (Get-Content $restricted) -eq '1') { $env:CHROME_ARGS += ' --no-sandbox' }
+    if (Test-NoSandbox) { $env:CHROME_ARGS += ' --no-sandbox' }
     # A proposal test that hangs (a page that never finishes) would stall every check after it: give up after 5 minutes.
 $env:CHROME_PORT = $port = Get-FreePort   # its own port: the runner attaches to whatever Chrome holds it
 $job = Start-ThreadJob { node "$using:Repo/tools/run-tests.mjs" "$using:Proposal/" 2>&1 | Out-String }
