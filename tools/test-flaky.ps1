@@ -417,6 +417,13 @@ Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-Chi
   Check 'crash compared: why' (@($after.regressions.items | Where-Object { $_.test -like '*/same.html' }).reason -match '^Crashes at the same line of Chromium''s code, with the same message, without our patches: 100 of 100 runs') True
   Check 'crash compared: once for each run of the checks' ((& $repeat 'PlainAsanOwn') -match 'Nothing to check') True
   Check 'crash compared: Chromium''s runner has its own text back' ((Get-Content $runnerFile -Raw) -ceq $runnerText) True
+  # As often with the feature on as off, and clearly less often in plain Chromium: still flaky, and the page says so.
+  Write-Text $env:FAKE_SCENARIO (@{ "$x/lower.html" = @{ on = '50%'; off = '50%'; plain = '20%' }; "$x/equal.html" = @{ on = '50%'; off = '50%'; plain = '50%' } } | ConvertTo-Json -Depth 5)
+  $items = @(foreach ($n in 'lower', 'equal') { @{ test = "$x/$n.html"; status = 'unsteady'; expected = 'PASS'; actual = 'FAIL PASS'; signatures = @(); recheck = $true } })
+  Write-Text $file (@{ gates = @{ regressions = @{ ok = $false; chromium_revision = $base; patch_version = $version; items = $items } } } | ConvertTo-Json -Depth 8)
+  Copy-Item "$root/crash-list.json" "$root/crash-list.kept"; & $repeat 'PlainAsanOwn' | Out-Host; Copy-Item "$root/crash-list.kept" "$root/crash-list.json" -Force
+  $after = (Get-Content $file -Raw | ConvertFrom-Json).gates.regressions.items
+  Check 'flaky: says when plain Chromium does better' (@(foreach ($n in 'lower', 'equal') { $r = ($after | Where-Object { $_.test -like "*/$n.html" }).reason; "$($r -match '^Fails now and then') $($r -match 'less often in plain Chromium')" }) -join ', ') 'True True, True False'
   $list = Read-Confirmed "$root/crash-list.json"
   foreach ($c in @('the same again', @($time, $here), 'known failure'), @('at another line', @($here.Replace('12', '13')), 'failed'), @('and another one', @($here, 'CRASH'), 'failed'), @('and a leak', @($here, 'LEAK: leak detected'), 'failed')) {
     $i = [ordered]@{ test = "$x/same.html"; status = 'failed'; signatures = $c[1]; actual = 'CRASH' }

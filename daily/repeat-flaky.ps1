@@ -333,6 +333,9 @@ foreach ($w in $work) {
       # A test that failed every time in the results is excused only here, by the whole comparison ($w.steady; Arron, 2026-12-30).
       # So is one that Chromium lists as sometimes failing: it's here because it failed every time and passed with the feature off.
       $i.reason = "Fails now and then with or without this patch: $rates. $checked"
+      # The patches' code is also in the build with every feature off, so equal rates there don't rule it out: say so when plain Chromium does better.
+      if ($plain.runs -and (Get-RateDifference $on.failed $on.runs $plain.failed $plain.runs).low -gt 0) {
+        $i.reason += ' It fails less often in plain Chromium. That can come from the build, which has no debug checks when it''s Google''s, or from patch code that also runs with the features off.' }
       if (($i.status -eq 'unsteady' -or $w.steady -or $Recorded) -and ($i.legacy -or @($i.signatures | Where-Object { $_ }).Count) -and -not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures + $off.signatures }).Count) { $i.status = 'flaky in Chromium' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision
         signatures = @($on.signatures + $off.signatures | Select-Object -Unique)
