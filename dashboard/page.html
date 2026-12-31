@@ -134,7 +134,7 @@
 
   const about = ([low, high]) => {   // how long a step should take
     const round = s => s < 1500 ? Math.max(60, s) : Math.round(s / 300) * 300, a = span(round(low)), b = span(round(high));
-    return high < 60 ? "under 1 min" : a === b ? `about ${b}` : `${high < 3570 ? a.replace(" min", "") : a} to ${b}`;
+    return high < 60 ? "under 1 min" : a === b ? `~${b}` : `${high < 3570 ? a.replace(" min", "") : a} to ${b}`;
   };
 
   // Everything in a report is set as text, never as markup.
@@ -192,13 +192,13 @@
     const finish = (e, small) => {
       if (!e?.eta || c.state !== "working") return;
       const five = s => at(Math.round(s / 300) * 300), wide = e.eta_from && five(e.eta_from) !== five(e.eta);   // estimates, so to the nearest five minutes
-      const note = e.eta_note || "", when = wide ? `${five(e.eta_from)} and ${five(e.eta)}` : five(e.eta), all = c.steps?.length ? "All steps expected" : "Expected";
+      const note = e.eta_note || "", near = s => five(s).replace(/\d+:/, "~$&"), when = wide ? `${near(e.eta_from)} and ${near(e.eta)}` : e.eta_kind === "most" ? five(e.eta) : near(e.eta), all = c.steps?.length ? "All steps expected" : "Expected";
       if (small) {
         const why = note.replace(/^This (step|build) only[.,] ?/, "").replace(/^./, x => x.toUpperCase()).replace(/[^.]$/, "$&.");
         out.push(e.eta < now - 300 ? el("p", "soft", `This step is taking longer than expected. ${why}`)
-          : el("p", "step-eta", wide ? "This step ends between about " : "This step ends about ", el("b", "", when), el("span", "soft", why && ` ${why}`)));
+          : el("p", "step-eta", wide ? "This step ends between " : "This step ends ", el("b", "", when), el("span", "soft", why && ` ${why}`)));
       } else out.push(e.eta < now - 300 ? el("p", "soft", `It's taking longer than expected. ${note}`)
-        : el("div", "eta", e.eta_kind === "least" ? `${all} to finish after about` : e.eta_kind === "most" ? `${all} to finish by` : `${all} to finish ${wide ? "between about" : "about"}`, el("b", "", when), el("span", "soft", note)));
+        : el("div", "eta", e.eta_kind === "least" ? `${all} to finish after` : e.eta_kind === "most" ? `${all} to finish by` : `${all} to finish${wide ? " between" : ""}`, el("b", "", when), el("span", "soft", note)));
     };
     // The step that runs now first, then the whole list of steps it belongs to.
     // Small, when this step ends. Large, when all the work does. For the last step that's the same time, so then only the large one.
@@ -215,7 +215,7 @@
       s.note ? el("small", "", s.note) : null))));
     // What waits for another day, because the script stops at a set time.
     const later = c.state === "working" ? c.later || [] : [], hours = Math.round(later.reduce((sum, s) => sum + (s.about?.[1] || 0), 0) / 3600);
-    out.push(...list(`For another day: ${later.length === 1 ? "1 step" : later.length + " steps"}` + (hours > 1 ? `, about ${hours} h` : ""), "steps", later.map(s => el("li", "todo",
+    out.push(...list(`For another day: ${later.length === 1 ? "1 step" : later.length + " steps"}` + (hours > 1 ? `, ~${hours} h` : ""), "steps", later.map(s => el("li", "todo",
       el("span", "", mark.todo), el("span", "", s.label), el("time", "", s.about ? about(s.about) : "")))));
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
@@ -238,7 +238,7 @@
     const box = el("div", "cost", el("h3", "", "Rough cost"),
       el("div", "", el("span", "", live ? `Since it was turned on, ${span(k.at - k.since)} ago` : `Last time it was on, ${span(k.at - k.since)}`), el("b", "", usd(run))),
       el("div", "", el("span", "", `${name} so far`), el("b", "", usd(month))),
-      el("p", "soft", `An estimate from list prices${k.priced ? ` on ${k.priced}` : ""}: ${usd(k.per_hour_on + k.per_hour_always)} an hour while on, and about $${Math.round(k.per_hour_always * 730)} a month for the disk, even while off. Credits, tax and data transfer aren't counted.`));
+      el("p", "soft", `An estimate from list prices${k.priced ? ` on ${k.priced}` : ""}: ${usd(k.per_hour_on + k.per_hour_always)} an hour while on, and ~$${Math.round(k.per_hour_always * 730)} a month for the disk, even while off. Credits, tax and data transfer aren't counted.`));
     if (/^https:\/\//.test(k.bill || "")) {
       const a = el("a", "", "See the real bill");
       a.href = k.bill;
