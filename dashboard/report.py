@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.3"
+VERSION = "2026-12-31.4"
 
 WINDOWS = os.name == "nt"
 
@@ -614,7 +614,8 @@ class Chain:
         steps added at its end, so work that began more than an hour after everything before it had ended is a new run,
         and what came before isn't shown."""
         plan = [[x.strip() for x in line.split("=", 1)] for line in read_text(self.plan).splitlines() if "=" in line and not line.startswith("#")]
-        said = [re.search(r"\s*~\s*(\d+) min(?:utes?)?$", label) for _, label in plan]
+        said = [re.search(r"\s*~\s*(?=\d)(?:(\d+(?:\.\d+)?) ?h(?:ours?)?)? ?(?:(\d+) ?min(?:utes?)?)?$", label) for _, label in plan]
+        fits = size_at(mtime(self.plan)) == size_at()   # a time from before the computer changed size says nothing
         plan = [[name, label[:m.start()] if m else label] for (name, label), m in zip(plan, said)]
         found, everything, limit = [], [], mtime(self.log) + 60
         for m in reversed(list(self.LINE.finditer(read_text(self.log)))):
@@ -655,7 +656,7 @@ class Chain:
         # Each start is the next step of that name in the plan. One that isn't planned, or not so often, comes after the
         # step before it. The steps come one after the other, so a start also ends a step that didn't write its end, unless
         # the script runs two at a time: then it started both within a minute, or the step's end comes later.
-        steps = [{"name": name, "label": label, "state": "todo", **({"said": int(m[1]) * 60} if m else {})} for (name, label), m in zip(plan, said)]
+        steps = [{"name": name, "label": label, "state": "todo", **({"said": round(float(m[1] or 0) * 3600) + int(m[2] or 0) * 60} if m and fits else {})} for (name, label), m in zip(plan, said)]
         labels, place, going = dict(plan), -1, []
         for k, (name, kind, rest, at) in enumerate(found):
             if kind == "START":
@@ -684,6 +685,14 @@ class Chain:
         place = min([place] + [steps.index(x) for x in going])
         # What the plan has before the last step that began, and didn't run, was left out or is from an earlier run.
         steps = [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
+        # One that was cut off and then began again, as when a rented computer is taken away, is still one step.
+        for x, y in zip(steps[:], steps[1:]):
+            if x["state"] == "stopped" and x["name"] == y["name"] and y.get("start"):
+                y["tries"] = x.get("tries", 1) + 1
+                steps.remove(x)
+        for x in steps:
+            if tries := x.pop("tries", 0):
+                x["note"] = ". ".join(filter(None, [x.get("note"), f"Started {tries} times, because it was stopped before"]))
         # Earlier times say nothing when one name stands for different work, nor for a build, which takes from seconds to hours.
         reused = {name for name, label in plan if label != labels[name]}
         reused |= {x["name"] for x in steps if re.search(r"build|compil", x["name"] + " " + x["label"].split(" ")[0], re.I)}

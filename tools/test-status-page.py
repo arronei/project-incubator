@@ -717,6 +717,14 @@ check("queue: one from another run says nothing", names(waits("", text=queue.rep
 r = waits("", last="STEP perf-two END rc=0 stopped 2026-03-10T17:50:00Z\nSTEP hand START 2026-03-10T17:50:10Z\n")
 check("queue: something else runs now", (r["headline"], names(r["later"])), ("hand", ["three", "four", "five"]))
 
+# ---- times in hours, and a step that began again after it was cut off
+log = "STEP get START 2026-03-10T15:50:00Z\nSTEP get END rc=0 2026-03-10T16:00:00Z\nSTEP build START 2026-03-10T16:00:00Z\nSTEP build START 2026-03-10T16:20:00Z\nSTEP build END rc=0 stopped 2026-03-10T16:30:00Z\nSTEP build START 2026-03-10T16:31:00Z\n"
+def hours(plan, at=D + "09:32:00"):
+    return look(D + "09:40:00", {"steps.log": (log, at), "steps-plan.txt": (plan, D + "08:00:00")})
+r = hours("get = Get the code\nbuild = Full build ~3 h\ntests = Tests ~1 h 30 min\nmore = More ~1.5 h\nlast = Last ~20 min\nplain = Only ~\n")
+check("plan: hours", [(x["label"], x.get("about")) for x in r["steps"][1:]], [("Full build", [10800] * 2), ("Tests", [5400] * 2), ("More", [5400] * 2), ("Last", [1200] * 2), ("Only ~", None)])
+check("a step that began again is one step", ([(x["name"], x["state"], x.get("note")) for x in r["steps"]][:2], r["progress"]), ([("get", "done", ""), ("build", "now", "Started 3 times, because it was stopped before")], {"done": 1, "total": 6, "unit": "steps"}))
+
 # ---- a rented computer that comes back with more CPUs
 cpus, R.os.cpu_count = R.os.cpu_count, lambda: 90
 real_start, R.started_up = R.started_up, lambda: R.when(D + "09:00:00")
@@ -730,6 +738,7 @@ sizes = "STEP tests-a START 2026-03-10T13:00:00Z\nSTEP tests-a END rc=0 2026-03-
 again = "STEP tests-a END rc=0 2026-03-10T16:20:00Z\nSTEP tests-a START 2026-03-10T16:20:10Z\n"
 late = lambda text: look(D + "09:25:00", {"steps.log": (text, D + "09:21:00"), "steps-plan.txt": ("tests-a = Web tests\n", D + "05:00:00")})["steps"][-1]["about"]
 check("size: steps on fewer CPUs don't count, those since do", (late(sizes), late(sizes + again)), (None, [600, 600]))
+check("size: a planned time for the other size doesn't count", (hours("build = Full build ~3 h\n")["steps"][0]["label"], hours("build = Full build ~3 h\n")["steps"][0]["about"]), ("Full build", None))
 def price(settings):
     c = R.Cost({"created": "2026-03-10T08:00:00Z", "per_hour_always": 0.03, **settings}, {"on": {"old": [R.when(D + "02:00:00"), R.when(D + "04:00:00")], boot: [R.when(D + "09:00:00"), R.when(D + "09:30:00")]}})
     c.checked = NOW[0]
