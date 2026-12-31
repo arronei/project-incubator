@@ -357,7 +357,7 @@ const steps = [
   ['works', 'Its tests', "The proposal's own tests, plus tests in the patch for edge cases, pass with the feature on. The numbers count the proposal's tests."],
   ['memory', 'Memory', 'Memory safety: no crash, memory error or leak under AddressSanitizer.'],
   ['regressions', 'Existing tests', "No regressions: Chromium's own tests for the code it touches still pass."],
-  ['performance', 'Speed', 'Performance: no more than 10% slower with the feature on. The percentage is for the slowest group of speed tests, or for the fastest one if none got slower. A ✓ alone means a change of less than NOISE%, which can be chance. A yellow ? means that one test came out so much slower than the rest that the number is likely wrong.'],
+  ['performance', 'Speed', 'Performance: no more than 10% slower with the feature on. The percentage is for the slowest group of speed tests, or for the fastest one if none got slower. Red is slower, and green is faster. A ✓ alone means a change of less than NOISE%, which can be chance. A yellow ? means that one test came out so much slower than the rest that the number is likely wrong.'],
   ['review', 'Security', 'A security review of the change found no issue. Doubt counts as a fail.']
 ];
 const result = (p, key) => key === 'Applies' ? p.applies : key === 'Builds' ? p.builds : p.gates?.[key]?.ok ?? null;
@@ -429,12 +429,13 @@ Promise.all([fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) 
   const speed = p => {
     const g = p.gates.performance, all = suites(g); if (!all.length) return '';
     const slowest = Math.max(...all.map(x => x.percent)), fastest = Math.min(...all.map(x => x.percent)), strange = oddStories(p), doubt = strange.some(x => !x.reason);
-    const text = slowest >= noise ? `${Math.round(slowest)}% slower` : fastest <= -noise ? `${Math.round(-fastest)}% faster` : '';
+    // The number's color says which way: red is slower, green is faster. The mark before it says whether the check passed.
+    const [change, way, tint] = slowest >= noise ? [slowest, 'slower', 'bad'] : fastest <= -noise ? [-fastest, 'faster', 'ok'] : [];
     const [color, sign, words] = !g.ok ? ['bad', '✗', 'failed'] : doubt ? ['warn', '?', 'passed, but a number is likely wrong'] : ['ok', '✓', 'passed'];
     const lines = all.map(x => `<span>${esc(x.suite.replace('blink_perf.', ''))}: ${x.percent > 0 ? `${x.percent}% slower` : x.percent < 0 ? `${-x.percent}% faster` : 'no change'}</span>`)
       .concat(strange.map(x => `<span${x.reason ? '' : ' class="since"'}>One test, ${esc(x.story.replace(/_html_\d+$/, ''))}, came out ${Math.round(x.story_percent)}% slower. ${x.reason ? esc(x.reason) : 'That number is likely wrong and needs investigation.'}</span>`));
     const id = `speed-${esc(p.name.replace(/\W/g, '-'))}`;
-    return `<button class="speed ${color}" type="button" aria-describedby="${id}"><span aria-hidden="true">${sign}</span><span class="sr">${words}</span>${text && (g.ok || slowest > limit) ? ` ${text}` : ''}<span class="tip" id="${id}" aria-hidden="true">${lines.join('')}</span></button>`;
+    return `<button class="speed ${color}" type="button" aria-describedby="${id}"><span aria-hidden="true">${sign}</span><span class="sr">${words}</span>${change && (g.ok || slowest > limit) ? ` <span class="${doubt ? 'warn' : tint}">${Math.round(change)}%<span class="sr"> ${way}</span></span>` : ''}<span class="tip" id="${id}" aria-hidden="true">${lines.join('')}</span></button>`;
   };
   const cell = (p, [key, label]) => {
     const v = result(p, key), n = key === 'works' && counts(p);
