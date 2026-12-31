@@ -17,6 +17,7 @@ $Suites = @($Suites -split ',')   # `pwsh file.ps1 -Suites a,b` hands over one t
 . "$PSScriptRoot/../daily/speed.ps1"
 $Chrome = (Resolve-Path $Chrome).Path; $Out = (New-Item -ItemType Directory -Force $Out).FullName
 if ($LeaveOut -match '[\s"]') { throw '-LeaveOut goes on a command line: no spaces or quotes' }
+$leave = $(if ($LeaveOut) { ' "--story-filter-exclude=' + $LeaveOut + '"' })
 function Say($text) { $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $text"; $line; Add-Content "$Out/summary.txt" $line }
 Push-Location $Chromium
 try {
@@ -29,7 +30,7 @@ try {
       $dir = "$Out/raw/$suite-run$run-$round-$on"; Remove-Item -Recurse -Force $dir -ErrorAction Ignore; New-Item -ItemType Directory -Force "$Out/raw" | Out-Null
       $browserArgs = '--headless=new' + $(if ($on) { " --enable-blink-features=$Feature" })
       $p = Start-Process vpython3 -NoNewWindow -PassThru -RedirectStandardOutput "$dir.log" -RedirectStandardError "$dir.err" -ArgumentList `
-        "tools/perf/run_benchmark $suite --browser=exact `"--browser-executable=$Chrome`" `"--extra-browser-args=$browserArgs`" `"--output-dir=$dir`"$(if ($LeaveOut) { " `"--story-filter-exclude=$LeaveOut`"" })"
+        "tools/perf/run_benchmark $suite --browser=exact `"--browser-executable=$Chrome`" `"--extra-browser-args=$browserArgs`" `"--output-dir=$dir`"$leave"
       $p.WaitForExit()
       # Telemetry's own list of what failed: such a story has no measurement, and nothing else would say so.
       foreach ($m in Select-String -Path "$dir.log", "$dir.err" -Pattern '\[\s+FAILED\s+\]\s+(\S+/\S+)' -ErrorAction Ignore) { $none.Add("$($m.Matches[0].Groups[1].Value) (round $round, $($on ? 'on' : 'off'))") }
