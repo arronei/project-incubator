@@ -170,6 +170,14 @@ Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.js
 # Chromium's own pattern on 2026-12-30, which reads file.cc(12) only, and a source file that patch one adds lines to.
 $runnerText = "FATAL_MESSAGE_RE = re.compile(`n    r'^.*FATAL.*?([a-zA-Z0-9_.]+\.[a-zA-Z0-9_]+\([0-9]+\))\]? (.*)$',`n    re.MULTILINE,`n)`n"; $runnerFile = "$src/third_party/blink/tools/blinkpy/web_tests/models/test_failures.py"
 Write-Text $runnerFile $runnerText; Write-Text "$src/content/foo.cc" ((1..40 | ForEach-Object { "line $_`n" }) -join '')
+Write-Text "$src/tools/perf/run_benchmark" @"
+import json, os, sys
+suite, args = sys.argv[1], dict(a.split('=', 1) for a in sys.argv[2:])
+on = '--enable-blink-features=' in args['--extra-browser-args']
+if suite != 'none':
+    d = args['--output-dir'] + '/artifacts/run_1/a_html_1'; os.makedirs(d)
+    json.dump({'measurements': {'a': {'unit': 'ms', 'samples': [8, 9 if on and suite == 'slow' else 8]}, 'X::y': {'unit': 'ms', 'samples': [0] * 30 + ([0.1] if on else [0])}}}, open(d + '/measurements.json', 'w'))
+"@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
 foreach ($t in 'Default', 'Asan', 'Plain', 'PlainAsan') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
 Write-Text "$src/out/Default/args.gn" "# is_asan = true is in args-asan.gn`nis_debug = false`n"; foreach ($t in 'Asan', 'PlainAsan') { Write-Text "$src/out/$t/args.gn" "is_debug = false`nis_asan = true`n" }
@@ -497,6 +505,14 @@ Check 'recorded: confirmed list' @(Read-Confirmed "$copy/config/flaky-confirmed.
 # 4. Nothing wrong anywhere: no reruns, empty lists, and everything passes.
 $clean = [ordered]@{ 'wpt_internal/two/good.html' = @{}; "$w/pass.html" = @{} }
 Write-Text $env:FAKE_SCENARIO ($clean | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"
+# The performance check: what it runs and how it reads that. The arithmetic has tests of its own, test-speed.ps1.
+$file = "$repo/two/patch/patch.json"; $kept = Get-Content $file -Raw
+foreach ($c in @(@('good'), 'True good 0% overall (slowest story a_html_1 0%) 2'), @(@('good', 'slow'), 'True good 0% overall (slowest story a_html_1 0%); slow 3.1% overall (slowest story a_html_1 6.2%) 4'), @(@('good', 'none'), ' good 0% overall (slowest story a_html_1 0%); none gave no measurements 2')) {
+  $m = $kept | ConvertFrom-Json -AsHashtable; $m.perf_benchmarks = $c[0]; Write-Text $file ($m | ConvertTo-Json -Depth 8)
+  $p = (& "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip works, memory, regressions).performance
+  Check "performance: $($c[0])" "$($p.ok) $($p.detail -replace '\. Medians of 3 rounds.*') $($p.items.Count)" $c[1]
+}
+Write-Text $file $kept
 $gates = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance
 # The project's new name alone doesn't make another version. Any other difference does.
 $named = "diff --git a/x.cc b/x.cc`nindex 11111..22222 100644`n--- a/x.cc`n+++ b/x.cc`n@@ -1 +1,3 @@`n+// Project Incubator: a`n+// (Project`n+// Incubator)`n+int x;`n"
