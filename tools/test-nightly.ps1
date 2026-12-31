@@ -48,7 +48,7 @@ Tool gclient "#!/bin/sh`necho gclient >> '$d/builds.txt'`n"
 # Chromium, with a server it's fetched from.
 $c = "$d/chromium/src"; $names = 'third_party/blink/renderer/platform/runtime_enabled_features.json5'
 git init -q $c; New-Item -ItemType Directory "$c/out/Default", "$c/out/Asan" | Out-Null
-Text "$c/$names" "{`n  name: `"HTMLAdditions`",`n},`n"; Text "$c/third_party/blink/web_tests/VirtualTestSuites" "[]`n"; Text "$c/ui/mouse.cc" "a`nb`n"; Text "$c/.gitignore" "out/`n"
+Text "$c/$names" "{`n  name: `"HTMLAdditions`",`n},`n"; Text "$c/third_party/blink/web_tests/VirtualTestSuites" "[]`n"; Text "$c/third_party/blink/tools/blinkpy/web_tests/models/test_failures.py" "x`n"; Text "$c/ui/mouse.cc" "a`nb`n"; Text "$c/.gitignore" "out/`n"
 Text "$c/style.cc" "int size;`nint a;`nint b;`nint c;`nint end;`n"; Text "$c/late.h" "x`n1`n2`n3`n4`n5`n6`ny`n"; foreach ($n in 'one', 'two', 'three', 'four', 'five') { Text "$c/$n.cc" "base`n" }
 git -C $c add -A; git -C $c commit -q -m base; $base = git -C $c rev-parse HEAD
 git clone -q --bare $c "$d/chromium.git"; git -C $c remote add origin "$d/chromium.git"; git -C $c checkout -q --detach
@@ -144,7 +144,7 @@ try {
   # The unsteady tests after a run that finished, with stand-ins for the download and the repeats.
   Text "$inc/daily/nightly.local.json" '{ "repeat_unsteady": true }'
   Text "$inc/tools/get-plain-shell.py" "import os, sys`nprint(*sys.argv[1:], file=open('$d/plain.txt', 'a')); sys.exit('--own' in sys.argv and not os.path.exists('$d/own') or '--asan' in sys.argv and os.path.exists('$d/no-asan'))`n"
-  Text "$inc/daily/repeat-flaky.ps1" "param(`$Chromium, `$Base, [datetime]`$Until, `$PlainTarget, `$PlainAsanTarget) `"`$(`$Until.ToString('s')) `$PlainTarget `$PlainAsanTarget`" | Set-Content '$d/repeat.txt'; `$env:TEMP + ' ' + `$env:VPYTHON_VIRTUALENV_ROOT | Set-Content '$d/repeat-env.txt'; if (Test-Path '$d/hang') { Set-Content `"`$Chromium/third_party/blink/web_tests/VirtualTestSuites`" ours; sleep 987 }; if (Test-Path '$d/no-repeat') { throw 'x' }`n"
+  Text "$inc/daily/repeat-flaky.ps1" "param(`$Chromium, `$Base, [datetime]`$Until, `$PlainTarget, `$PlainAsanTarget) `"`$(`$Until.ToString('s')) `$PlainTarget `$PlainAsanTarget`" | Set-Content '$d/repeat.txt'; `$env:TEMP + ' ' + `$env:VPYTHON_VIRTUALENV_ROOT | Set-Content '$d/repeat-env.txt'; if (Test-Path '$d/hang') { Set-Content `"`$Chromium/third_party/blink/web_tests/VirtualTestSuites`" ours; Set-Content `"`$Chromium/third_party/blink/tools/blinkpy/web_tests/models/test_failures.py`" ours; sleep 987 }; if (Test-Path '$d/no-repeat') { throw 'x' }`n"
   git -C $inc add -A; git -C $inc commit -q -m stand-ins; git -C $inc push -q; Night 1 '18:30'
   Check 'repeats: not without a run' "$said $(Test-Path "$d/repeat.txt")" "Tonight's run: finished. False"
   foreach ($case in @('', 'The repeats ended.', 'Plain PlainAsan'), @('no-asan', 'The repeats ended.', 'Plain '), @('own', 'The repeats ended.', 'Plain PlainAsanOwn'), @('no-repeat', 'The repeats stopped with an error', 'Plain PlainAsan')) {

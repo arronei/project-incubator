@@ -110,10 +110,11 @@ function Repeat-Unsteady {
   }
   if ($At + $clock.Elapsed -ge $until) { Say 'No time left to repeat the unsteady tests.'; return }
   Say "Repeating the unsteady tests until $($until.ToString('HH:mm')) at most. Its log: $log"
-  # It puts this file back itself, unless it's stopped.
+  # It puts these files back itself, unless it's stopped. The second as it is in Chromium: an earlier run may have left it changed.
   $suites = "$src/third_party/blink/web_tests/VirtualTestSuites"; $was = [IO.File]::ReadAllBytes($suites)
+  $runner = 'third_party/blink/tools/blinkpy/web_tests/models/test_failures.py'
   $code = Invoke-Limited 'pwsh' $options $log (& $left)
-  if ($code -eq 'stopped') { [IO.File]::WriteAllBytes($suites, $was) }
+  if ($code -eq 'stopped') { [IO.File]::WriteAllBytes($suites, $was); if (Test-Path "$src/$runner") { git -C $src checkout -q -- $runner } }
   Say $(if ($code -eq 'stopped') { "The repeats were still going at $($end.ToString('HH:mm')), so they were stopped." } elseif ($code) { "The repeats stopped with an error: see $log.err" } else { 'The repeats ended.' })
 }
 $repoName = 'web-platform-incubator'; $heldFile = "$tmp/nightly-held.json"
