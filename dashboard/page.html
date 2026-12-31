@@ -58,6 +58,7 @@
   .bar.thin { height: 6px; }
   .bar i { display: block; height: 100%; background: var(--link); }
   .count { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .step-eta { font-size: 15px; line-height: 1.45; }
   .eta { margin-top: 14px; } .eta b { display: block; font-size: 26px; line-height: 1.2; font-weight: 700; }
   h3 { margin: 24px 0 6px; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--soft); }
   ul { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.45; }
@@ -188,17 +189,25 @@
       bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuenow", Math.round(share)); bar.setAttribute("aria-label", p.unit);
       out.push(bar, el("div", "count", el("span", "", `${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")} ${p.unit}`), el("b", "", Math.floor(share) + "%")));
     };
-    const finish = e => {
+    const finish = (e, small) => {
       if (!e?.eta || c.state !== "working") return;
       const five = s => at(Math.round(s / 300) * 300), wide = e.eta_from && five(e.eta_from) !== five(e.eta);   // estimates, so to the nearest five minutes
-      out.push(e.eta < now - 300 ? el("p", "soft", `It's taking longer than expected. ${e.eta_note || ""}`)
-        : el("div", "eta", wide ? "Expected to finish between about" : "Expected to finish about", el("b", "", wide ? `${five(e.eta_from)} and ${five(e.eta)}` : five(e.eta)), el("span", "soft", e.eta_note || "")));
+      const note = e.eta_note || "", when = wide ? `${five(e.eta_from)} and ${five(e.eta)}` : five(e.eta), all = c.steps?.length ? "All steps expected" : "Expected";
+      if (small) {
+        const why = note.replace(/^This (step|build) only[.,] ?/, "").replace(/^./, x => x.toUpperCase()).replace(/[^.]$/, "$&.");
+        out.push(e.eta < now - 300 ? el("p", "soft", `This step is taking longer than expected. ${why}`)
+          : el("p", "step-eta", wide ? "This step ends between about " : "This step ends about ", el("b", "", when), el("span", "soft", why && ` ${why}`)));
+      } else out.push(e.eta < now - 300 ? el("p", "soft", `It's taking longer than expected. ${note}`)
+        : el("div", "eta", e.eta_kind === "least" ? `${all} to finish after about` : e.eta_kind === "most" ? `${all} to finish by` : `${all} to finish ${wide ? "between about" : "about"}`, el("b", "", when), el("span", "soft", note)));
     };
     // The step that runs now first, then the whole list of steps it belongs to.
-    // One expected time is enough: the running step's, if it has one.
-    if (c.part) { meter(c.part, ""); finish(c.part); }
-    meter(c.progress, c.part ? " thin" : "");
-    if (!c.part?.eta) finish(c);
+    // Small, when this step ends. Large, when all the work does. For the last step that's the same time, so then only the large one.
+    const same = c.eta && c.part?.eta && !c.eta_kind && Math.abs(c.eta - c.part.eta) < 150;
+    const own = c.progress?.unit === "build steps";   // then the only bar is the step's
+    if (c.part) { meter(c.part, ""); if (!same && !own) finish(c.part, true); }
+    meter(c.progress, c.part?.total ? " thin" : "");
+    if (c.part && !same && own) finish(c.part, true);
+    finish(same ? { ...c, eta_note: (c.eta_note || "").replace(/^This step only[.,] ?/, "").replace(/^./, x => x.toUpperCase()) } : c);
     const mark = { done: "✓", now: "●", failed: "✗", stopped: "–", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad", stopped: "is-warn" };
     out.push(...list("Steps", "steps", (c.steps || []).map(s => el("li", s.state,
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
