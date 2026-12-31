@@ -165,6 +165,17 @@ check that waits: those that fit before the script stops among the steps, the ot
 A line `# new run` in the plan says that the steps below it are other work. Until the first of them begins, they are under "Up next", and the end
 time and the cost leave them out. Then they become the list of steps, and the ones above the line go, however little time is between them.
 
+Keep the list short: only the present piece of work, with other work below `# new run: Firefox memory check`. A run with a name is one line under "Up next",
+with its start and its length. Small steps that belong together are one line when their texts begin the same way before a `>`:
+
+```
+eq-build = external-queries > Build ~20 min
+eq-tests = external-queries > Proposal tests ~2 min
+# new run: Speed trial
+trial = Speed trial, first round from 10 PM ~4 h
+# after: Turns off
+```
+
 "Up next" is what comes after all the listed steps: the steps of the next runs, and any lines such as `# after: Turns off` in the plan. While a list
 of steps is shown, the note's `next:` lines don't count.
 

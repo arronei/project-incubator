@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.9"
+VERSION = "2026-12-31.10"
 
 WINDOWS = os.name == "nt"
 
@@ -626,10 +626,11 @@ class Chain:
         """Every planned step, and any others that ran, each with its start and end. A log can go on for days, with new
         steps added at its end, so work that began more than an hour after everything before it had ended is a new run,
         and what came before isn't shown."""
-        plan, runs = [], []   # runs: for each planned step, how many "# new run" lines are above it
+        plan, runs, titles, groups = [], [], [""], {}   # runs: for each planned step, how many "# new run" lines are above it
         for line in read_text(self.plan).splitlines():
-            if re.match(r"#\s*new run\b", line, re.I):
+            if m := re.match(r"#\s*new run\b\s*:?\s*(.*)", line, re.I):
                 runs.append(None)
+                titles.append(m[1].strip())
             elif "=" in line and not line.startswith("#"):
                 plan.append([x.strip() for x in line.split("=", 1)])
                 runs.append(runs.count(None))
@@ -637,10 +638,18 @@ class Chain:
         said = [re.search(r"\s*~\s*(?=\d)(?:(\d+(?:\.\d+)?) ?h(?:ours?)?)? ?(?:(\d+) ?min(?:utes?)?)?$", label) for _, label in plan]
         fits = size_at(mtime(self.plan)) == size_at()   # a time from before the computer changed size says nothing
         plan = [[name, label[:m.start()] if m else label] for (name, label), m in zip(plan, said)]
+        for x in plan:   # small steps that belong together:  <name> = external-queries > Proposal tests ~2 min
+            group, sign, label = x[1].partition(" > ")
+            if sign:
+                x[1] = f"{group}: {label}"
+                groups[x[1]] = group
         begins = {}   # a step that waits for a time of day:  <name> = <label> from 10 PM ~45 min
         for x in plan:
             if m := re.search(r",? from (\d{1,2})(?::(\d\d))? ?([AP]M)$", x[1], re.I):
+                group = groups.get(x[1])
                 x[1], begins[x[0]] = x[1][:m.start()], m.groups()
+                if group:
+                    groups[x[1]] = group
         found, everything, limit = [], [], mtime(self.log) + 60
         for m in reversed(list(self.LINE.finditer(read_text(self.log)))):
             if m[4]:
@@ -715,8 +724,11 @@ class Chain:
         later = [x for x in steps if x["run"] > current]
         steps = [x for x in steps if x["run"] == current or x["state"] == "now"]
         for x in steps + later:
-            del x["run"]
+            if x["label"] in groups:
+                x["group"] = groups[x["label"]]
         self.began = min((x["start"] for x in steps if x.get("start")), default=None)
+        for x in steps:
+            del x["run"]
         # One that was cut off and then began again, as when a rented computer is taken away, is still one step.
         for x, y in zip(steps[:], steps[1:]):
             if x["state"] == "stopped" and x["name"] == y["name"] and y.get("start"):
@@ -729,7 +741,7 @@ class Chain:
                 x["note"] = ". ".join(filter(None, [x.get("note"), f"Started {tries} times, because it was stopped before"]))
         # Earlier times say nothing when one name stands for different work, nor for a build, which takes from seconds to hours.
         reused = {name for name, label in plan if label != labels[name]}
-        reused |= {x["name"] for x in steps if re.search(r"build|compil", x["name"] + " " + x["label"].split(" ")[0], re.I)}
+        reused |= {x["name"] for x in steps + later if re.search(r"build|compil", x["name"] + " " + x["label"][len(x.get("group", "")):].lstrip(": ").split(" ")[0], re.I)}
         for x in steps + later:
             planned = x.pop("said", None)
             if x["state"] == "todo" and x["name"] in begins:
@@ -737,7 +749,13 @@ class Chain:
             if x["state"] in ("todo", "now"):
                 x["about"], x["why"] = ([planned] * 2, "As planned for this step") if planned else (None, "") if x["name"] in reused else self.usual(x["name"])
         # What comes after this run: the steps of the next ones, and lines such as  # after: Turns off
-        self.after = [{k: x[k] for k in ("label", "about", "from") if x.get(k)} for x in later]
+        self.after = []
+        for n in sorted({x["run"] for x in later}):   # one line for a run that has a name, or else each of its steps
+            run = [x for x in later if x["run"] == n]
+            if titles[n]:
+                known = all(x["about"] for x in run)
+                run = [{"label": titles[n], "from": run[0].get("from"), "about": [sum(x["about"][i] for x in run) for i in (0, 1)] if known else None}]
+            self.after += [{k: x[k] for k in ("label", "about", "from") if x.get(k)} for x in run]
         self.after += [{"label": m.strip()} for m in re.findall(r"^#\s*after\s*:\s*(\S.*)$", read_text(self.plan), re.M | re.I)]
         return steps
 

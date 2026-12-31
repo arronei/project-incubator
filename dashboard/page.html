@@ -211,6 +211,7 @@
       const lead = small ? "Step ends: " : c.steps?.length ? "All steps end:" : "Ends:", word = late ? "" : wide ? "between " : e.eta_kind === "least" ? "after " : e.eta_kind === "most" ? "by " : "";
       const line = small ? el("p", "step-eta", lead, word, el("b", "", when)) : el("div", "eta", small ? null : runCost(e.eta_kind === "least" ? null : Math.max(e.eta, now)), lead, el("b", "", el("span", "", word), when));
       line.title = (e.eta_note || "").replace(/^This (step|build) only[.,] ?/, "").replace(/^./, x => x.toUpperCase());   // where the time comes from
+      if (!small && c.after?.length) line.title = `For the steps below, without what's up next. ${line.title}`;
       out.push(line);
     };
     // The step that runs now first, then the whole list of steps it belongs to.
@@ -218,12 +219,13 @@
     const same = c.eta && c.part?.eta && !c.eta_kind && Math.abs(c.eta - c.part.eta) < 150;
     const own = c.progress?.unit === "build steps";   // then the only bar is the step's
     if (c.part) { meter(c.part, ""); if (!same && !own) finish(c.part, true); }
-    meter(c.progress, c.part?.total ? " thin" : "");
+    const lines = rows(c.steps || []);   // the count is about the lines that the list shows
+    meter(c.progress?.unit === "steps" && c.steps ? { ...c.progress, done: lines.filter(s => !["todo", "now"].includes(s.state)).length, total: lines.length } : c.progress, c.part?.total ? " thin" : "");
     if (c.part && !same && own) finish(c.part, true);
     finish(c);
     if (c.state === "working" && !c.eta && (c.steps || c.progress)) out.push(el("div", "eta", runCost()));
     const mark = { done: "✓", now: "●", failed: "✗", stopped: "–", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad", stopped: "is-warn" };
-    out.push(...list(until ? `Steps${until}: ${(c.steps || []).length}` : "Steps", "steps", (c.steps || []).map(s => el("li", s.state,
+    out.push(...list(until ? `Steps${until}: ${lines.length}` : "Steps", "steps", lines.map(s => el("li", s.state,
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
       el("time", "", ...s.state === "now" && s.start ? [document.getElementById("clock-icon").content.cloneNode(true), span(now - s.start), s.about ? el("span", "", about(s.about)) : ""] : [s.start && s.end ? span(s.end - s.start) : s.state === "todo" && s.about ? about(s.about) : ""]),
       s.from > now ? el("small", "", `Starts ${at(s.from)}`) : null, s.note ? el("small", "", s.note) : null))));
@@ -251,6 +253,24 @@
   function machine(k, from, to) {
     const spans = k.spans || [[k.since, k.at, k.per_hour_on]];
     return spans.reduce((sum, [start, end, price], i) => sum + Math.max(0, (i === spans.length - 1 && to > k.at ? to : Math.min(end, to)) - Math.max(start, from)) / 3600 * price, 0);
+  }
+  const order = v => (v || "").replace(/\d+$/, n => n.padStart(3, "0"));   // so that .10 comes after .9
+  // Small steps that belong together, such as a patch's build and tests, are one line in the list.
+  function rows(steps) {
+    const out = [];
+    for (const s of steps) {
+      const last = out.at(-1);
+      if (s.group && last?.[0].group === s.group) last.push(s); else out.push([s]);
+    }
+    return out.map(all => {
+      if (all.length === 1) return all[0];
+      const is = state => all.filter(s => s.state === state), begun = all.filter(s => s.start), todo = is("todo"), name = s => s.label.replace(`${s.group}: `, "");
+      const state = is("now").length || begun.length && todo.length ? "now" : todo.length ? "todo" : is("failed").length ? "failed" : is("stopped").length ? "stopped" : "done";
+      const known = all.every(s => s.end || s.about), sum = i => all.reduce((t, s) => t + (s.end ? s.end - s.start : s.about[i]), 0);
+      const now = is("now")[0], notes = [now && `Now: ${name(now)}, ${all.indexOf(now) + 1} of ${all.length}`, ...all.filter(s => s.note).map(s => `${name(s)}: ${s.note}`)];
+      return { label: all[0].group, state, start: begun[0]?.start, end: todo.length || now ? null : Math.max(...all.map(s => s.end)), from: begun.length ? 0 : all[0].from,
+        about: known && (state === "now" || state === "todo") ? [sum(0), sum(1)] : null, note: notes.filter(Boolean).join(". ") };
+    });
   }
   // A rented computer's cost from list prices. What it pays for while off, such as its disk, keeps counting here.
   function cost(c, live) {
@@ -308,7 +328,7 @@
       if (word === "Unclear" && c.state !== "unknown") box.append(el("p", "is-warn", "Only a note says that this is going on. No build or test program runs."));
       for (const w of c.warnings || []) box.append(el("p", "is-warn", w));
       box.append(...work(c), cost(c, true) ?? "");
-      if ((c.version || "") < newest) box.append(el("p", "is-warn", "Its reporter is an older version than another computer's, so this card may show less."));
+      if (order(c.version) < newest) box.append(el("p", "is-warn", "Its reporter is an older version than another computer's, so this card may show less."));
       const bits = [c.cpu != null && `Processor ${c.cpu}% busy`, c.disk_free && `${Math.round(c.disk_free / 1e9)} GB free`, ...(c.facts || []).filter(f => f[1]).map(f => f.join(" "))];
       box.append(el("div", "foot", bits.filter(Boolean).join(" · ")));
     } else {
@@ -326,7 +346,7 @@
     const open = new Set([...document.querySelectorAll("details[open]")].map(d => d.closest("section").dataset.name + d.dataset.key));
     const focus = document.activeElement?.closest?.("details");
     const kept = focus && focus.closest("section").dataset.name + focus.dataset.key;
-    newest = data.computers.map(c => c.version || "").sort().at(-1);
+    newest = data.computers.map(c => order(c.version)).sort().at(-1);
     const boxes = data.computers.map(computer);
     for (const b of boxes) for (const d of b.querySelectorAll("details")) d.open = open.has(b.dataset.name + d.dataset.key);
     const html = boxes.map(b => b.outerHTML).join("");

@@ -753,6 +753,19 @@ check("after: its last run", after("STEP fetch START 2026-03-10T16:35:00Z\n"), (
 check("after: waiting for the next run", after(""), ("idle", todo))
 check("after: just between two runs", after("", "09:31:00"), ("working", todo))
 check("after: an old plan says nothing", after("", "23:40:00"), ("idle", []))
+grouped = """memory = Memory checks
+# new run
+eq-build = queries > Build ~20 min
+eq-tests = queries > Proposal tests ~2 min
+# new run: Speed trial
+one = First round from 10 PM ~4 h
+two = Second round ~1 h
+# new run: Something
+three = No time
+"""
+r = look(D + "09:40:00", {"steps.log": (mem + "STEP eq-build START 2026-03-10T16:35:00Z\n", D + "09:35:00"), "steps-plan.txt": (grouped, D + "08:00:00")})
+check("groups: each step knows its own", ([(x["label"], x.get("group"), x["about"]) for x in r["steps"]], r["headline"]), ([("queries: Build", "queries", [1200] * 2), ("queries: Proposal tests", "queries", [120] * 2)], "queries: Build"))
+check("after: a run with a name is one line", r["after"], [{"label": "Speed trial", "about": [18000, 18000], "from": R.when(D + "22:00:00")}, {"label": "Something"}])
 check("new run: without the line, one list", other("STEP fetch START 2026-03-10T16:35:00Z\n", "memory = Memory checks\nfetch = Get Firefox\n")[0], [("memory", "done"), ("fetch", "now")])
 
 r = hours("get = Get the code\nbuild = Full build\n")
