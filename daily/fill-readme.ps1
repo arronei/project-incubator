@@ -159,6 +159,7 @@ function Section($g, $level) {
   $items = @($g.items)
   $out = @()
   if ($g.ran) { $out += "Ran $(([datetime]$g.ran).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC on Chromium $(Short $g.chromium_revision)$(if ($g.minutes) { ", in $($g.minutes) minutes" })." }
+  if ($g.corrected) { $out += "`nCorrected afterwards: $(SafeText $g.corrected)" }
   if ($items) {
     $counts = $items | Group-Object status | Sort-Object { $order.IndexOf($_.Name) } -Descending |
       ForEach-Object { "$($_.Count) $($_.Name -replace '(failure|proposal test)$', $(if ($_.Count -gt 1) { '$1s' } else { '$1' }))" }

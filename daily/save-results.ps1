@@ -17,6 +17,7 @@ foreach ($g in $Gates.Keys) {
                          summary = $Gates[$g].summary   # what the test runner said, for rewriting detail (repeat-flaky.ps1)
                          patch_version = $Gates[$g].patch_version   # which patch it was (Get-PatchVersion in flaky.ps1)
                          ran = $Ran; chromium_revision = $Revision; items = @($Gates[$g].items | Where-Object { $_ }) }
+  if ($Gates[$g].corrected) { $run[$g].corrected = $Gates[$g].corrected }   # why it took the place of a wrong result of the same run (publish-results.ps1)
 }
 if ($Attempt) {
   # The last failed run's other checks stay when it was the same patch on the same Chromium: most nights only its own tests run.

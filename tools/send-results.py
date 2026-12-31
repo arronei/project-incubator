@@ -97,6 +97,7 @@ def main():
     for x in ('proposal', 'gates', 'patch', 'tested', 'chromium', 'ran'):
         a.add_argument('--' + x)
     a.add_argument('--built-on', choices=('linux-1', 'linux-2'), default=os.environ.get('INCUBATOR_BUILT_ON'))
+    a.add_argument('--corrects', metavar='WHY', help="this result is a correction of the one with exactly this --ran time, which was wrong because of WHY (one sentence, shown on the page)")
     a.add_argument('--dry-run', action='store_true', help='write the file, but commit and push nothing')
     a.add_argument('--push', action='store_true', help='only push what waits here')
     o = a.parse_args()
@@ -109,6 +110,8 @@ def main():
     for x in ('tested', 'chromium'):
         if not re.fullmatch('[0-9a-f]{40}', getattr(o, x)):
             a.error(f'--{x} needs a full 40-character commit')
+    if o.corrects is not None and (not o.ran or not o.corrects.strip()):
+        a.error("--corrects needs a reason, and --ran: the time of the result that it corrects")
     given = json.load(open(o.gates, encoding='utf-8-sig'))
     gates = {}
     for k in CHECKS:
@@ -131,9 +134,11 @@ def main():
     result = {'format': 1, 'family': o.family, 'proposal': o.proposal, 'built_on': o.built_on,
               'ran': ran.strftime('%Y-%m-%dT%H:%M:%SZ'), 'chromium_revision': o.chromium, 'tested': o.tested,
               'patch_version': patch_version(o.patch), 'gates': gates}
+    if o.corrects:
+        result['corrects'] = o.corrects.strip()
     text = json.dumps(result, indent=1, ensure_ascii=False) + '\n'
     text = text.replace(os.path.expanduser('~'), '~')
-    path = f'results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}.json'
+    path = f'results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}{"-corrected" if o.corrects else ""}.json'
     refuse_private(path + '\n' + text, 'the result')
     full = os.path.join(repo, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
