@@ -192,13 +192,12 @@
     const finish = (e, small) => {
       if (!e?.eta || c.state !== "working") return;
       const five = s => at(Math.round(s / 300) * 300), wide = e.eta_from && five(e.eta_from) !== five(e.eta);   // estimates, so to the nearest five minutes
-      const note = e.eta_note || "", near = s => five(s).replace(/\d+:/, "~$&"), when = wide ? `${near(e.eta_from)} and ${near(e.eta)}` : e.eta_kind === "most" ? five(e.eta) : near(e.eta), all = c.steps?.length ? "All steps expected" : "Expected";
-      if (small) {
-        const why = note.replace(/^This (step|build) only[.,] ?/, "").replace(/^./, x => x.toUpperCase()).replace(/[^.]$/, "$&.");
-        out.push(e.eta < now - 300 ? el("p", "soft", `This step is taking longer than expected. ${why}`)
-          : el("p", "step-eta", wide ? "This step ends between " : "This step ends ", el("b", "", when), el("span", "soft", why && ` ${why}`)));
-      } else out.push(e.eta < now - 300 ? el("p", "soft", `It's taking longer than expected. ${note}`)
-        : el("div", "eta", e.eta_kind === "least" ? `${all} to finish after` : e.eta_kind === "most" ? `${all} to finish by` : `${all} to finish${wide ? " between" : ""}`, el("b", "", when), el("span", "soft", note)));
+      const near = s => five(s).replace(/\d+:/, "~$&"), late = e.eta < now - 300;
+      const when = late ? `${near(e.eta)}, running late` : wide ? `${five(e.eta_from)} and ${five(e.eta)}` : e.eta_kind === "most" ? five(e.eta) : near(e.eta);
+      const lead = (small ? "Step ends:" : c.steps?.length ? "All steps end:" : "Ends:") + (late ? "" : wide ? " between" : e.eta_kind === "least" ? " after" : e.eta_kind === "most" ? " by" : "");
+      const line = small ? el("p", "step-eta", lead + " ", el("b", "", when)) : el("div", "eta", lead, el("b", "", when));
+      line.title = (e.eta_note || "").replace(/^This (step|build) only[.,] ?/, "").replace(/^./, x => x.toUpperCase());   // where the time comes from
+      out.push(line);
     };
     // The step that runs now first, then the whole list of steps it belongs to.
     // Small, when this step ends. Large, when all the work does. For the last step that's the same time, so then only the large one.
@@ -207,7 +206,7 @@
     if (c.part) { meter(c.part, ""); if (!same && !own) finish(c.part, true); }
     meter(c.progress, c.part?.total ? " thin" : "");
     if (c.part && !same && own) finish(c.part, true);
-    finish(same ? { ...c, eta_note: (c.eta_note || "").replace(/^This step only[.,] ?/, "").replace(/^./, x => x.toUpperCase()) } : c);
+    finish(c);
     const mark = { done: "✓", now: "●", failed: "✗", stopped: "–", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad", stopped: "is-warn" };
     out.push(...list("Steps", "steps", (c.steps || []).map(s => el("li", s.state,
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),

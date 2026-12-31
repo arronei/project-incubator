@@ -156,7 +156,7 @@ speed = Speed check
 A text that ends in a time, `speed = Speed check ~45 min`, says how long the step should take, for work that hasn't run before.
 
 The card shows when the running step ends, and in large type when all the steps do. Something that nobody can tell the length of makes that
-"finish after about". A script that adds its steps one by one, or stops at a set time, says so in the plan: `# until 2026-03-10T17:30:00`
+"after" (pointing at a time shows where it comes from). A script that adds its steps one by one, or stops at a set time, says so in the plan: `# until 2026-03-10T17:30:00`
 (this computer's time). `overall` in `server.py` adds it all up.
 The speed checks' script names its whole queue in `night-speed.log` (`queue` in the settings). `Chain.queued` reads it, so the card lists every
 check that waits: those that fit before the script stops among the steps, the others under "For another day".
