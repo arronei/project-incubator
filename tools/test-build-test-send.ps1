@@ -97,6 +97,10 @@ try {
   Check 'gates.ps1 alone stops when it can''t find it' ($stopped -match 'Name it with -Base') $true
   $stack = Get-Content (Get-ChildItem "$d/runs/*/stack.json" | Select-Object -Last 1) -Raw | ConvertFrom-Json
   Check 'gates.ps1 is told what is built together' "$($stack.PSObject.Properties.Name -join ' ') $(Test-Path $stack.two.file)" 'one two True'
+  $was = Get-Content "$w/two/patch/patch.json" -Raw; $sent = (Sent).Count; $builds = Get-Content "$d/builds.txt" -Raw
+  @{ flag = 'Featuretwo'; regression_tests = @('old.html'); depends_on = @('one', 'pseudo') } | ConvertTo-Json | Set-Content "$w/two/patch/patch.json"; git -C $w commit -qam needs; git -C $w push -q origin HEAD:main 2>$null; Run
+  Check 'a patch it needs isn''t in the list: stops before the build' "$rc $((Sent).Count - $sent) $((Get-Content "$d/builds.txt" -Raw) -eq $builds) $($out -replace '\s+', ' ' -match "two can't be tested: it needs pseudo, which isn't in this build")" '1 0 True True'
+  Set-Content "$w/two/patch/patch.json" $was; git -C $w commit -qam back; git -C $w push -q origin HEAD:main 2>$null; $main = git -C $w rev-parse HEAD
   Check 'version is the published patch''s' $one.patch_version (& { . "$inc/daily/flaky.ps1"; Get-PatchVersion "$w/one/patch/one.patch" })
   Check 'status page can follow it' ((Get-Content "$d/runs/steps.log") -replace ' \S+Z$' -join ',') 'STEP build START,STEP build END rc=0,STEP HTML/one START,STEP HTML/one END rc=0,STEP HTML/two START,STEP HTML/two END rc=0'
   if ($script:bad) { $out }

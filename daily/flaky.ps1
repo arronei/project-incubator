@@ -43,7 +43,7 @@ function Get-FeatureArgs($meta, [ValidateSet('On', 'Off', 'Own')][string]$Side, 
 # such a test can't pass with every proposal off, or with only one of them on. Its Own rerun therefore turns on every
 # feature whose patch edits the same file. Every other test keeps its exact switches.
 # $INCUBATOR_STACK lists what's in the build: { "<proposal>": { "file": "<the patch file that was stacked>",
-# "regression_tests": [the tests that this patch's own checks run in this build], ... } }.
+# "regression_tests": [the tests that this patch's own checks run in this build], "depends_on": [the patches it needs], ... } }.
 # Save-Stack writes it. A patch that was held back isn't in it. Without the list no test is treated this way.
 $ExpectedEditors = @{}   # a path under web_tests, without "-expected.txt" -> the patches that edit it
 $StackedPatches = @()    # name, features, the names it declares, and lines: what the patch adds outside web_tests
@@ -57,6 +57,18 @@ function Save-Stack([string]$Path, $Entries) {
   foreach ($name in @($Entries.Keys)) { Copy-Item $Entries[$name].file "$dir/$name.patch"; $Entries[$name].file = "$dir/$name.patch" }
   $Entries | ConvertTo-Json -Depth 5 | Set-Content $Path
 }
+function Read-Stack([string]$Path = $env:INCUBATOR_STACK) { if ($Path -and (Test-Path $Path)) { Get-Content $Path -Raw | ConvertFrom-Json -AsHashtable } }
+# The patches that $Needs names ("depends_on" in patch.json) and that aren't in the build, also those that one of them needs.
+# Without them a patch's tests say nothing about it, so it isn't tested: that isn't a pass, a failure or an unsteady test, and its last results stay.
+function Get-MissingPatches($Needs, $Stack) {
+  $seen = @{}; $todo = [Collections.Generic.Queue[string]]::new([string[]]@($Needs | Where-Object { $_ }))
+  while ($todo.Count) {
+    $n = $todo.Dequeue(); if ($seen[$n]) { continue }; $seen[$n] = $true
+    if (-not $Stack.Contains($n)) { $n; continue }
+    foreach ($m in @($Stack[$n].depends_on | Where-Object { $_ })) { $todo.Enqueue($m) }
+  }
+}
+function Get-MissingText($Missing) { $m = @($Missing); "it needs $($m -join ' and '), which $(if ($m.Count -eq 1) { "isn't" } else { "aren't" }) in this build" }
 function Set-ExpectedEditors([string]$Chromium, [string]$Stack = $env:INCUBATOR_STACK, [string]$Base = 'origin/main') {
   $script:StackBase = $Base; $script:NewNames = @{}
   $script:ExpectedEditors = @{}; $script:StackedPatches = @(); $script:ExpectedRoot = "$Chromium/third_party/blink/web_tests"
@@ -239,9 +251,39 @@ function Get-FailureSignature([string]$type, [string]$message) {
   "$($type): $m".TrimEnd(' ', ':')
 }
 
+# Where a crash happened: the file and line of the check that stopped the browser, and what it says. Patches move lines, so the line is
+# the one in Chromium without our patches ($CrashTree, from Set-CrashTree): one check has the same text in both builds, and another
+# with the same words, further down the file, doesn't. -Plain: the build has no patches. "line ?": a patch wrote that line, or nobody knows.
+function Set-CrashTree([string]$Chromium, [string]$Base) { $script:CrashTree = @{ chromium = $Chromium; base = $Base; files = @{} } }
+function Get-BaseLine([string]$File, [int]$Line) {
+  if (-not $CrashTree.base) { return '?' }
+  if (-not $CrashTree.files.ContainsKey($File)) {
+    $diff = git -C $CrashTree.chromium -c core.quotepath=off diff -U0 --no-color --no-ext-diff $CrashTree.base -- $File 2>$null
+    $known = -not $LASTEXITCODE
+    if ($known) { git -C $CrashTree.chromium cat-file -e "$($CrashTree.base):$File" 2>$null; $known = -not $LASTEXITCODE }
+    $CrashTree.files[$File] = @{ known = $known; hunks = @($diff | Where-Object { $_ -match '^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@' } | ForEach-Object { , @([int]($Matches[1] ?? 1), [int]$Matches[2], [int]($Matches[3] ?? 1)) }) }
+  }
+  $f = $CrashTree.files[$File]; if (-not $f.known) { return '?' }
+  $moved = 0
+  foreach ($h in $f.hunks) {
+    $old, $start, $new = $h
+    if ($new -and $Line -ge $start -and $Line -lt $start + $new) { return '?' }
+    if ($Line -ge $start + [math]::Max($new, 1)) { $moved += $old - $new }   # with 0 new lines, what follows starts at the next one
+  }
+  $Line + $moved
+}
+function Get-CrashMessage([string]$Message, [switch]$Plain) {
+  if ($Message -notmatch '^(?<file>(?:[A-Za-z]:)?[-\w./\\]+\.\w+)(?:\((?<line>\d+)\)|:(?<line>\d+)): *(?<text>\S.*)') { return $null }
+  $file = $Matches.file.Replace('\', '/') -creplace '^(?:[A-Za-z]:)?/(?:.*/)?src/' -replace '^(?:\.\./)+'; $text = $Matches.text; $line = [int]$Matches.line
+  @{ file = $file; line = "$(if ($Plain) { $line } else { Get-BaseLine $file $line })"; text = $text }
+}
+# Whether a crash's signature says enough to know the same crash again. Code that's called from everywhere (headers, base/, wtf/, V8) stops
+# the browser at one line for any caller's mistake, so there the line says nothing about whose mistake it is.
+function Test-CrashPlace([string]$Signature) { $Signature -match '^CRASH: (\S+\.(?:cc|cpp|mm)), line \d+: \S' -and $Matches[1] -notmatch '(^|/)(base|wtf|v8|partition_allocator)/' }
+
 # run_web_tests --write-run-histories-to: every attempt of every test, as test -> list of attempts in order.
-# -Prefix keeps one virtual suite's tests and takes "virtual/<prefix>/" off their names.
-function Read-Attempts([string]$Path, [string]$Prefix) {
+# -Plain: from a build without patches. -Prefix keeps one virtual suite's tests and takes "virtual/<prefix>/" off their names.
+function Read-Attempts([string]$Path, [string]$Prefix, [switch]$Plain) {
   $tests = @{}
   if (-not (Test-Path $Path)) { return $tests }
   $json = Get-Content $Path -Raw
@@ -253,6 +295,7 @@ function Read-Attempts([string]$Path, [string]$Prefix) {
     $messages = @(@($r.failures.message) | Where-Object { $_ })
     $leak = [bool]@($messages | Where-Object { $_ -like 'leak detected*' }).Count
     $message = if ($leak) { 'leak detected' } elseif ($r.type -eq 'CRASH') { "$($r.crash_site)" } elseif ($r.failure_reason.primary_error_message) { $r.failure_reason.primary_error_message } else { $messages -join '; ' }
+    $crash = if ($r.type -eq 'CRASH' -and -not $leak) { Get-CrashMessage "$($r.failure_reason.primary_error_message)" -Plain:$Plain }
     if (-not $tests.ContainsKey($name)) { $tests[$name] = [Collections.Generic.List[object]]::new() }
     $tests[$name].Add([pscustomobject]@{
       # What stayed alive, such as numberOfLiveDocuments: two leaks are the same kind when the same things do.
@@ -261,7 +304,7 @@ function Read-Attempts([string]$Path, [string]$Prefix) {
       runner = $r.runner   # webdriver, or nothing for content_shell
       type = $r.type; leak = $leak; expected = @($r.expected_results)
       seconds = [math]::Round([double]($r.total_run_time ?? 0), 2); worker = $r.worker_number
-      signature = $(if ($r.type -ne 'PASS') { Get-FailureSignature $(if ($leak) { 'LEAK' } else { $r.type }) $message }) })
+      signature = $(if ($crash) { "CRASH: $($crash.file), line $($crash.line): $((Get-FailureSignature '' $crash.text).Substring(2))" } elseif ($r.type -ne 'PASS') { Get-FailureSignature $(if ($leak) { 'LEAK' } else { $r.type }) $message }) })
   }
   $tests
 }
@@ -282,7 +325,7 @@ function Test-OnlyScreenCrashes([string]$Output, $Attempts) {
   $noScreen = @($starts | Where-Object { ($_ -split '\n\[?\d\d:\d\d:\d\d')[0] -match 'Missing X server or \$DISPLAY' })
   $crashes = @($Attempts | Where-Object type -eq 'CRASH')
   $starts.Count -gt 0 -and $noScreen.Count -eq $starts.Count -and $crashes.Count -eq $starts.Count -and
-    -not @($crashes | Where-Object { $_.signature -ne 'CRASH' }).Count -and -not @($Attempts | Where-Object leak).Count
+    -not @($crashes | Where-Object { $_.signature -notmatch '^CRASH(: content/web_test/browser/web_test_browser_main_runner\.cc, .*)?$' }).Count -and -not @($Attempts | Where-Object leak).Count
 }
 
 # What the items of the feature-off and own-feature reruns say about the tests that didn't pass with the feature on.
@@ -302,12 +345,30 @@ function Get-SharedLeak($a, $b) {
   if ($a -and $b) { foreach ($what in $a.Keys) { if ($b.Contains($what)) { $both[$what] = [math]::Min($a[$what], $b[$what]) } } }
   if ($both.Count) { $both }
 }
+# The larger amount of each kind, from two comparisons that both allow what they hold.
+function Get-LargerLeak($a, $b) {
+  $most = [ordered]@{}
+  foreach ($side in $a, $b | Where-Object { $_ }) { foreach ($what in $side.Keys) { $most[$what] = [math]::Max($side[$what], ($most[$what] ?? 0)) } }
+  if ($most.Count) { $most }
+}
+# The tests around one in its folder, by name, that ran in the same check: what the browser may have loaded before it. The runner shuffles them
+# anew at each start, in both builds, so over many starts each of them comes before the test in some. When the one that matters isn't
+# among them, plain Chromium doesn't show the amount either, and the leak keeps counting.
+function Get-Neighbours($Items, [string]$Test, [int]$Before = 10, [int]$After = 5) {
+  $folder = { ($args[0] -replace '\?.*$') -replace '/[^/]*$' }; $mine = & $folder $Test
+  $all = @($Items | Where-Object { $_.status -ne 'skipped' -and (& $folder $_.test) -eq $mine } | ForEach-Object test | Sort-Object -Unique)
+  $at = [Array]::IndexOf($all, $Test); if ($at -lt 0) { return $Test }
+  $all[([math]::Max(0, $at - $Before))..([math]::Min($all.Count - 1, $at + $After))]
+}
 # Whether what an item leaked stays within $Allowed, from Get-LargestLeak: no other kind and no larger amount. An item with no
 # leak passes. Results from before 2026-12-30 have no amounts, but their log is the whole report of one attempt.
+function Get-ItemLeak($Item) {
+  if ($Item.leaked) { $Item.leaked | ConvertTo-Json | ConvertFrom-Json -AsHashtable }
+  elseif ("$($Item.log)" -match '(?s)^Leak log:\s*\(\{(.+)\}\)\s*$') { Get-Grown $Matches[1] }
+}
 function Test-LeakWithin($Item, $Allowed) {
   if (-not @($Item.signatures | Where-Object { $_ -match '^LEAK\b' }).Count) { return $true }
-  $leaked = if ($Item.leaked) { $Item.leaked | ConvertTo-Json | ConvertFrom-Json -AsHashtable }
-    elseif ("$($Item.log)" -match '(?s)^Leak log:\s*\(\{(.+)\}\)\s*$') { Get-Grown $Matches[1] }
+  $leaked = Get-ItemLeak $Item
   if (-not $Allowed -or -not $leaked.Count) { return $false }
   $Allowed = $Allowed | ConvertTo-Json | ConvertFrom-Json -AsHashtable
   -not @($leaked.Keys | Where-Object { -not $Allowed.Contains($_) -or $leaked[$_] -gt $Allowed[$_] }).Count
@@ -326,6 +387,13 @@ function Test-CanRepeat($Item, [string]$Proposal) {
   $s = @($Item.signatures | Where-Object { $_ })
   $Item.status -eq 'failed' -and $s.Count -and -not (Test-Crash $s) -and -not $Item.crashed_once -and -not $Item.features -and
     -not $Item.caused_by -and -not $Item.listed -and -not $Item.repeated -and $Item.test -notlike "wpt_internal/$Proposal/*"
+}
+# Whether a crash can be compared with a build without patches: every crash says at which line of code, no leak, and not the
+# proposal's own test. The items of the regressions gate only: in the ASan build a crash can be a memory error, so there it always counts.
+function Test-CanCompareCrash($Item, [string]$Proposal) {
+  $s = @($Item.signatures | Where-Object { $_ -match '^(CRASH|LEAK)\b' })
+  $Item.status -eq 'failed' -and $s.Count -and -not @($s | Where-Object { -not (Test-CrashPlace $_) }).Count -and
+    -not $Item.features -and -not $Item.repeated -and $Item.test -notlike "wpt_internal/$Proposal/*"
 }
 # $OnDir and $OwnDir (test -> folder): the layout-test-results of the first run and of the Own reruns, and $OffDir of the Off rerun, to name the patches whose names are missing from an expected file,
 # or whose code runs with its feature off. $Proposal is the patch whose items these are.
@@ -512,6 +580,8 @@ function Compare-Leaks($On, $Plain) {
 # The verdict on a repeated test, from Measure-Attempts of each side ($Plain is $null when there's no plain Chromium
 # build to compare with). Only "flaky" excuses a test.
 #   crash        crashed or leaked with the feature on: never excused as flaky
+#   crashes in Chromium  plain Chromium crashes at the same line of code, with the same words, and the patch makes no failure of this test
+#                more common, compared with the feature off and with plain Chromium
 #   leaks in Chromium  the one leak that isn't held against a patch (Arron, 2026-12-29): it's about as common with every
 #                proposal off, the same things leak, and Chromium's own leak tests show it. $LeakRecord, a script block,
 #                reads their record (Get-LeakRecord) and only runs when the rest is shown. Without it, every leak counts.
@@ -527,10 +597,21 @@ function Compare-Leaks($On, $Plain) {
 function Get-FlakyVerdict($On, $Off, $Plain, [scriptblock]$LeakRecord, $PlainLeaks) {
   if (-not $On.runs -or -not $Off.runs) { return 'undecided' }
   if ($On.crashed) {
-    # The one crash that isn't held against a patch: plain Chromium crashes in the same place, and no less often.
-    # A crash with no place recorded can't be shown to be the same one.
-    if ($Plain -and $Plain.failed -ge $FlakyMinFailures -and -not @($On.signatures | Where-Object { $_ -notmatch '^CRASH: .' }).Count -and -not @($On.signatures | Where-Object { $_ -notin $Plain.signatures }).Count -and
-        (Get-RateDifference $On.failed $On.runs $Plain.failed $Plain.runs).high -lt $FlakyMargin) { return 'crashes in Chromium' }
+    # The one crash that isn't held against a patch: plain Chromium stops at the same line of code, with the same words, and no
+    # less often. A crash with no such line recorded can't be shown to be the same one (Test-CrashPlace).
+    $places = @($On.signatures | Where-Object { $_ -match '^CRASH\b' })
+    if ($places -and -not $On.leaks -and $Plain.runs -and -not @($places | Where-Object { -not (Test-CrashPlace $_) -or -not $Plain.times[$_] }).Count) {
+      # Its other failures, such as a timeout, have to be there with the feature off, like those of a test that never crashes.
+      # And with the feature on, nothing may be more common: no failure of any kind than with it off, and no crash than in plain Chromium.
+      $other = @($On.signatures | Where-Object { $_ -notin $places })
+      $limits = @(Get-RateDifference $On.failed $On.runs $Plain.failed $Plain.runs; Get-RateDifference $On.failed $On.runs $Off.failed $Off.runs
+        foreach ($s in $places) { Get-RateDifference $On.times[$s] $On.runs $Plain.times[$s] $Plain.runs }
+        foreach ($s in $On.signatures) { Get-RateDifference $On.times[$s] $On.runs ($Off.times[$s] ?? 0) $Off.runs })
+      if (@($limits | Where-Object { $_.low -gt 0 }).Count) { return 'crash' }
+      if (-not @($limits | Where-Object { $_.high -ge $FlakyMargin }).Count -and -not @($places | Where-Object { $Plain.times[$_] -lt $FlakyMinFailures }).Count -and
+          -not @($other | Where-Object { -not $Off.times[$_] }).Count) { return 'crashes in Chromium' }
+      return $(if ($On.runs -lt $FlakyRepeatsLong) { 'undecided' } else { 'crash' })
+    }
     if (-not $LeakRecord -or $On.leaks -ne $On.failed -or -not $On.leaked -or @($On.leaked | Where-Object { $_ -notin $Off.leaked -and $Off.leaks }).Count) { return 'crash' }
     $d = Get-RateDifference $On.leaks $On.runs $Off.leaks $Off.runs
     if ($d.low -gt 0) { return 'crash' }

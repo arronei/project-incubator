@@ -11,9 +11,13 @@ logs/
 *.log
 *.local.*
 /ideas/
+/dashboard/latest.json*
+/dashboard/history.jsonl*
+/dashboard/report-state.json*
 
 # Editor and OS
 .vscode/
 .idea/
 Thumbs.db
 .DS_Store
+__pycache__/

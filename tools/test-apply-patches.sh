@@ -58,6 +58,19 @@ git checkout -q -b family main; python3 "$script" pparent/*.patch pbetween/*.pat
 [ "$(tr '\n' '|' < code.cc)" = "// WPI: one|1|2 child|3|4|5 between|6|" ]
 if python3 "$script" missing.patch > missing.log; then exit 1; fi; grep -q '^missing.patch: conflict needs a person' missing.log
 
+# A hash that stands for two files in this repository, after another patch changed the same file: git alone stops there.
+git checkout -qb short main; printf '1\n2\n3\n4\n5\n6\n7\n8\n9\n' > s.txt; git add s.txt; git commit -qm short; h=$(git rev-parse short:s.txt | cut -c1-4)
+python3 - "$h" <<'PY'
+import hashlib, subprocess, sys
+i = 0
+while not hashlib.sha1(b"blob %d\0%d" % (len(str(i)), i)).hexdigest().startswith(sys.argv[1]): i += 1
+subprocess.run(["git", "hash-object", "-w", "--stdin"], input=b"%d" % i, check=True, stdout=subprocess.DEVNULL)
+PY
+for x in "first 2 two" "second 4 four"; do set -- $x; git checkout -qb $1 short; sed "s/^$2\$/$3/" s.txt > t; mv t s.txt; git commit -qam $1; git format-patch -1 -q --full-index -o p$1; done
+sed "s/^index $h[0-9a-f]*/index $h/" psecond/*.patch > second.patch; grep -q "^index $h\\.\\." second.patch
+git checkout -qB git1 first; if git am -3 second.patch > am.log 2>&1; then echo "FAIL: git took the short hash, so this tests nothing"; exit 1; fi; git am --abort
+git checkout -qB ours short; python3 "$script" pfirst/*.patch second.patch; [ "$(tr -d '\n' < s.txt)" = 1two3four56789 ]
+
 git checkout -qb clash main; echo different > flags.cc; git commit -qam clash
 if python3 "$script" pa/*.patch; then echo "FAIL: real conflict was not stopped"; exit 1; fi
 git am --abort

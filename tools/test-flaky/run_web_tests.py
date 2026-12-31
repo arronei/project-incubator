@@ -6,6 +6,11 @@ attempts give, in turn, and the last one repeats; "10%" fails one run in ten, ev
 "message" the failure's message (or one per side). Like the real one, it retries unexpected failures 3 times when
 given folders, virtual suites or a --test-list, and not at all when every test is named on the command line.
 
+A crash says "says" at "line" (each per side) of the file "site", or nothing with "site": null.
+
+"leaked" is what stays in memory on each side, and "after" the same when another test ran before it in the same browser: not with
+--fully-parallel, not as the first in its folder, and not after a leak, which restarts the browser.
+
 A test with "names" lists the build's features, as Chromium's webexposed tests do: names maps a feature to what the test
 prints while it's on, and "file" is the features whose names its expected file has. It fails unless they match, and then
 gives the results of its side, "some" when only some proposals are on. Only such a test may be run with only some on.
@@ -23,7 +28,7 @@ p.add_argument('--iterations', type=int, default=1); p.add_argument('--num-retri
 p.add_argument('--fully-parallel', action='store_true'); p.add_argument('--exit-after-n-failures', type=int); p.add_argument('--exit-after-n-crashes-or-timeouts', type=int)
 p.add_argument('--zero-tests-executed-ok', action='store_true')
 p.add_argument('--test-launcher-filter-file', action='append', default=[]); p.add_argument('--inverted-test-launcher-filter-file', action='append', default=[])
-p.add_argument('--test-list'); p.add_argument('paths', nargs='*')
+p.add_argument('--timeout-multiplier' if os.path.basename(sys.argv[0]) == 'run_wpt_tests.py' else '--timeout-ms', type=int); p.add_argument('--test-list'); p.add_argument('paths', nargs='*')
 a = p.parse_args()   # an unknown switch, or an empty path, stops here
 if a.test_list: a.paths += [x.split('#')[0].strip() for x in open(a.test_list).read().splitlines()]
 if not a.paths or any(not x.strip() for x in a.paths): sys.exit('empty path')
@@ -31,6 +36,7 @@ scenario = json.load(open(os.environ['FAKE_SCENARIO']))
 suites = {s['prefix']: s for s in json.load(open('third_party/blink/web_tests/VirtualTestSuites')) if isinstance(s, dict)}
 with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sys.argv[1:] + (a.paths if a.test_list else [])) + '\n')
 
+pattern = eval(re.search(r"FATAL_MESSAGE_RE = re.compile\(\s*(r'.*'),", open('third_party/blink/tools/blinkpy/web_tests/models/test_failures.py').read())[1])
 experimental = re.findall(r'name: "(\w+)"', open('third_party/blink/renderer/platform/runtime_enabled_features.json5').read())
 def on_now(flags):
     off = ([f.split('=', 1)[1].split(',') for f in flags if f.startswith('--disable-blink-features=')] or [[]])[-1]
@@ -67,6 +73,7 @@ retries = a.num_retries if a.num_retries is not None else (3 if a.test_list or l
 counts_file = os.environ['FAKE_SCENARIO'] + '.counts'
 counts = json.load(open(counts_file)) if os.path.exists(counts_file) else {}
 
+last = {}   # folder -> the browser there has run a test before
 def attempt(name, base, sd, now, retry):
     if sd not in ('on', 'off', 'own', 'plain') + (('some',) if 'names' in scenario[base] else ()): sys.exit(f'{base}: wrong switches: {sd}')
     t = scenario[base]; spec = t.get(sd, t.get('off' if sd == 'plain' else 'on', 'PASS'))
@@ -87,10 +94,16 @@ def attempt(name, base, sd, now, retry):
         kind = 'CRASH'; t = dict(t, site=None)
         print('12:00:00.000 1 The content_shell process crashed while starting (exit code -6): \n"b\'[1:1:ERROR:ozone_platform_x11.cc:259] Missing X server or $DISPLAY\\n[1:1:FATAL:web_test_browser_main_runner.cc:328] DCHECK failed\'"', file=sys.stderr)
     message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
-    failures = [] if kind == 'PASS' else [{'message': 'leak detected: ' + json.dumps(t.get('leaked', {}).get(sd, {'numberOfLiveNodes': [4, 9]}), separators=(',', ':'))}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
+    folder = os.path.dirname(name); before = last.get(folder) and not a.fully_parallel and not retry; last[folder] = kind == 'PASS'
+    if kind == 'LEAK' and before and sd in t.get('after', {}): t = dict(t, leaked=t['after'])
+    failures = [] if kind == 'PASS' else [{'message': 'leak detected: ' + json.dumps(t.get('leaked', {}).get(sd, {'numberOfLiveNodes': [4, 9]}), separators=(',', ':'))}] if kind == 'LEAK' else [{'message': 'test timed out' if kind == 'TIMEOUT' else 'asserts failed'}]
     r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,
-         'crash_site': t.get('site', 'Foo::Bar') if kind == 'CRASH' else None, 'retry_attempt': retry, 'expected_results': t.get('expected', 'PASS').split()}
+         'crash_site': None, 'retry_attempt': retry, 'expected_results': t.get('expected', 'PASS').split()}
     if failures: r['failures'] = failures
+    if kind == 'CRASH' and t.get('site', 1):   # what the browser printed, read with Chromium's own pattern as it is in the tree now
+        line = t.get('line', {}).get(sd, 12 if sd == 'plain' else 15)   # patch one adds three lines above the check
+        m = re.search(pattern, f"[1:2:1230/1.5:FATAL:{t.get('site', 'content/foo.cc')}:{line}] {t.get('says', {}).get(sd, 'DCHECK failed: a == b (1 vs. 2).')}", re.M)
+        if m: r['failure_reason'] = {'primary_error_message': f'{m[1]}: {m[2].strip()}'}
     if kind == 'FAIL': r['failure_reason'] = {'primary_error_message': f'{message} at 0x{n:012x} after {n} ms'}
     return r
 

@@ -27,6 +27,14 @@ function Get-StackedRegressions([string]$Main, [string]$File, [string]$Draft) {
   if (-not $same) { $tests += (Facts "$(Split-Path $File)/patch.json").regression_tests }
   @($tests | Where-Object { $_ } | Select-Object -Unique)
 }
+# The patches that the built version needs: what its draft or its own patch.json says, or else main's.
+function Get-StackedDependencies([string]$Main, [string]$File, [string]$Draft) {
+  foreach ($path in $Draft, "$(Split-Path $File)/patch.json", $(if ($Main) { "$(Split-Path $Main)/patch.json" })) {
+    if (-not $path -or -not (Test-Path $path)) { continue }
+    $facts = Get-Content $path -Raw | ConvertFrom-Json -AsHashtable
+    if ($facts.Contains('depends_on')) { return @($facts.depends_on | Where-Object { $_ }) }
+  }
+}
 function Merge-Draft($Meta, $Draft, [bool]$SamePatch) {
   $keep = $SamePatch -and (Get-WrittenTime $Draft) -le (Get-WrittenTime $Meta)
   foreach ($k in $DraftKeys) { if ($Draft.Contains($k) -and -not ($keep -and $Meta.Contains($k))) { $Meta[$k] = $Draft[$k] } }

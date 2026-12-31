@@ -87,7 +87,7 @@ $patches = @(foreach ($p in $list) {
   foreach ($ref in 'origin/main', $from | Select-Object -Unique) {
     if ($facts = Read-Git '-C', $r, 'show', "${ref}:$n/patch/patch.json") {
       $new = $facts -join "`n" | ConvertFrom-Json -AsHashtable
-      foreach ($k in 'flag', 'driver_flags', 'regression_tests', 'perf_benchmarks', 'security_review') { if ($new.Contains($k)) { $meta[$k] = $new[$k] } }
+      foreach ($k in 'flag', 'driver_flags', 'regression_tests', 'perf_benchmarks', 'security_review', 'depends_on') { if ($new.Contains($k)) { $meta[$k] = $new[$k] } }
     }
   }
   $meta | ConvertTo-Json -Depth 8 | Set-Content "$run/$n.meta.json"
@@ -99,7 +99,8 @@ $revision = git -C $Chromium rev-parse --verify --quiet "$Base^{commit}"; if ($L
 $record = [ordered]@{ started = $started.ToString('s') + 'Z'; chromium_revision = $revision; patches = $patches; tested = $tested; memory = [bool]$Memory }
 $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json"
 # For gates.ps1: what's built together.
-$stacked = [ordered]@{}; foreach ($p in $patches) { $stacked[$p.proposal] = @{ built = $p.patch_version; file = "$run/$($p.file)"; regression_tests = @($p.regression_tests) } }
+$stacked = [ordered]@{}; foreach ($p in $patches) { $stacked[$p.proposal] = @{ built = $p.patch_version; file = "$run/$($p.file)"; regression_tests = @($p.regression_tests); depends_on = @((Get-Content "$run/$($p.proposal).meta.json" -Raw | ConvertFrom-Json).depends_on | Where-Object { $_ }) } }
+foreach ($p in $patches) { if ($missing = @(Get-MissingPatches $stacked[$p.proposal].depends_on $stacked)) { throw "$($p.proposal) can't be tested: $(Get-MissingText $missing). Name it in -Proposals too" } }
 $env:INCUBATOR_STACK = "$run/stack.json"; Save-Stack $env:INCUBATOR_STACK $stacked
 
 # What run_web_tests.py needs, content_shell included. blink_tests is this and the unit tests, which gates.ps1 doesn't run.

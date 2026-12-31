@@ -105,8 +105,8 @@
   .group h3 { display: inline; margin: 0 8px 0 0; font-size: 18px; line-height: 1.3; color: var(--text); }
   .group th { cursor: pointer; }
   .fold { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-  .fold::before { content: ""; display: inline-block; width: 9px; height: 10px; margin-inline-end: 8px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-  .fold[aria-expanded=true]::before { transform: rotate(90deg); }
+  .fold::before, #archived h2::before { content: ""; display: inline-block; width: 9px; height: 10px; margin-inline-end: 8px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .fold[aria-expanded=true]::before, #archived [open] h2::before { transform: rotate(90deg); }
   .closed > :not(.group) { display: none !important; }
   .row:hover { background: var(--mark); }
   .row.open > * { border-bottom-color: transparent; }
@@ -153,7 +153,12 @@
   .prose ul { margin: 6px 0 10px; } .prose li + li { margin-top: 6px; } .prose li ul { margin-bottom: 0; } .prose > ul:first-child { margin-top: 0; }
   #empty { padding: 28px 0; }
 
-  #archived summary { width: fit-content; cursor: pointer; } #archived summary h2 { display: inline; }
+  /* Its heading looks like a group's under the tabs. */
+  #archived { margin-top: 0; padding-top: 0; }
+  #archived summary { padding: 28px 0 10px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 15px; line-height: 1.45; list-style: none; cursor: pointer; }
+  #archived summary::-webkit-details-marker { display: none; }
+  #archived h2 { display: inline; margin: 0 8px 0 0; font-size: 18px; line-height: 1.3; color: var(--text); }
+  #archived .lead { margin-top: 12px; }
   #archived table { margin-top: 20px; }
 
   footer { padding-block: 32px; background: #141414; color: #ffffff; --link: #7ad9d2; font-size: 15px; line-height: 1.55; }
@@ -266,8 +271,8 @@
 
   <section id="archived" aria-labelledby="archive" hidden>
     <details>
-      <summary><h2 id="archive"></h2></summary>
-      <p class="lead">These proposals are archived: they are no longer built, tested or maintained. Each row shows the last state recorded when the proposal was archived. The archive pages for <a href="https://arronei.github.io/HTML-Additions/archive/">HTML</a>, <a href="https://arronei.github.io/CSS-Additions/archive/">CSS</a> and <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript</a> have more about each one.</p>
+      <summary><h2 id="archive"></h2> No longer built, tested or maintained.</summary>
+      <p class="lead">Each row shows the last state recorded when the proposal was archived. <span id="archive-pages"><span data-family="All">The archive pages for <a href="https://arronei.github.io/HTML-Additions/archive/">HTML</a>, <a href="https://arronei.github.io/CSS-Additions/archive/">CSS</a> and <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript</a> have more about each one.</span><span data-family="HTML" hidden>The <a href="https://arronei.github.io/HTML-Additions/archive/">HTML archive page</a> has more about each one.</span><span data-family="CSS" hidden>The <a href="https://arronei.github.io/CSS-Additions/archive/">CSS archive page</a> has more about each one.</span><span data-family="JavaScript" hidden>The <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript archive page</a> has more about each one.</span></span></p>
       <div id="archive-rows"></div>
     </details>
   </section>
@@ -292,6 +297,7 @@ addEventListener('pointerdown', (e) => { if (!menu.contains(e.target) && !opener
 menu.addEventListener('focusout', (e) => { if (e.relatedTarget && e.relatedTarget !== opener && !menu.contains(e.relatedTarget)) showMenu(false); });
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const many = x => [x ?? []].flat(); // A list of one can arrive as just its entry.
 const day = iso => new Date(iso).toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(new Date(iso).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 const when = iso => new Date(iso).toLocaleString(undefined, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // Notes written by the scripts hold UTC times such as 2026-12-24 20:42:42Z: show them in the reader's time.
@@ -336,6 +342,7 @@ const prose = text => {
 };
 const commit = r => `<a href="https://chromium.googlesource.com/chromium/src/+/${esc(r)}"><code>${esc(r.slice(0, 10))}</code></a>`;
 const state = s => ({ ok: '<span class="ok">✓ OK</span>', failed: '<span class="bad">✗ Failed</span>', conflicts: '<span class="bad">✗ Conflicts</span>',
+  paused: '<span class="soft">Paused for the day</span>',
   running: '<span class="warn">● Running</span>', 'not-run': '<span class="soft">Not run yet</span>', skipped: '<span class="soft">Skipped: nothing changed</span>' }[s] || `<span class="soft">${esc(s)}</span>`);
 
 // The seven steps, in the order they run. value: true, false, or null when there is no result.
@@ -375,7 +382,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   const all = s.proposals, names = new Set(all.map(p => p.name));
   // An entry such as "toasts: ..." is about one proposal and shows in its row; only the rest needs a place of its own.
   const about = {}, general = [];
-  for (const a of s.attention) {
+  for (const a of many(s.attention)) {
     const name = a.split(': ')[0];
     if (names.has(name)) (about[name] ??= []).push(a.slice(name.length + 2));
     else if (!/^\d+ proposals need a patch$/.test(a)) general.push(a);
@@ -383,15 +390,19 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   if ((Date.now() - new Date(s.updated)) / 36e5 > 26) general.unshift("This page is out of date: the job that refreshes it may have stopped.");
   // What the last build couldn't do, and a build that stopped without saying so. A weekly run takes about 13 hours.
   const hours = t => (Date.now() - new Date(t)) / 36e5;
-  general.push(...(s.build.problems ?? []));
-  if (s.build.state === 'running' && s.build.started && hours(s.build.started) > 36) general.unshift('The build that started ' + when(s.build.started) + ' may have stopped: it should have finished by now.');
+  general.push(...many(s.build.problems));
+  if (['running', 'paused'].includes(s.build.state) && s.build.started && hours(s.build.started) > 36) general.unshift('The build that started ' + when(s.build.started) + ' may have stopped: it should have finished by now.');
   else if (s.build.last && hours(s.build.last) > 60) general.unshift('No build has finished since ' + when(s.build.last) + '.');
-  $('attention').hidden = !general.length;
-  $('alerts').innerHTML = general.map(a => `<li><span class="warn" aria-hidden="true">●</span> ${local(a)}</li>`).join('');
+  // Nobody needs to act on an archived proposal, so its entries are left out, and its name is taken off a list of several.
+  const shelved = new Set(many(s.archived).map(p => p.name).filter(n => !names.has(n))), unfinished = "The checks didn't finish for ";
+  const needed = general.filter(a => !shelved.has(a.split(': ')[0])).flatMap(a => { if (!a.startsWith(unfinished)) return [a];
+    const left = a.slice(unfinished.length).split(', ').filter(n => !shelved.has(n)); return left.length ? [unfinished + left.join(', ')] : []; });
+  $('attention').hidden = !needed.length;
+  $('alerts').innerHTML = needed.map(a => `<li><span class="warn" aria-hidden="true">●</span> ${local(a)}</li>`).join('');
 
   $('updated').textContent = `Updated ${when(s.updated)}.`;
   $('build').innerHTML = `${state(s.build.state)}<small>${local(s.build.note) || (s.build.finished ? when(s.build.finished) : '')}${s.build.minutes != null ? `, took ${esc(s.build.minutes)} min` : ''}${s.build.full ? `<br>Last full run: ${day(s.build.full)}` : ''}</small>`;
-  $('stack').innerHTML = `${state(s.stack.state)}<small>${local(s.stack.conflicts.length ? s.stack.conflicts.join(', ') : s.stack.note)}</small>`;
+  $('stack').innerHTML = `${state(s.stack.state)}<small>${local(many(s.stack.conflicts).length ? many(s.stack.conflicts).join(', ') : s.stack.note)}</small>`;
   const chromium = typeof s.chromium === 'string' ? { revision: s.chromium } : s.chromium ?? {}; // Some scripts write only the revision.
   $('chromium').innerHTML = `${chromium.revision ? commit(chromium.revision) : 'Not recorded'}${chromium.date ? `<small>${when(chromium.date)}</small>` : ''}`;
   const withPatch = all.filter(p => p.patch).length;
@@ -429,7 +440,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
       return m ? `<li><a href="${esc(`${folder}${p.name}${id && `-${id}`}.patch`)}" download aria-describedby="kind-${id}-status"><span>${label}<small>${text}</small></span>${mark(m, id)}</a></li>` : ''; }).join('')}${soon(patch)}</ul>`;
   };
   const opened = b => {
-    const p = [...all, ...(s.archived ?? [])].find(p => p.name === b.dataset.proposal), menu = menuOf(p);
+    const p = [...all, ...many(s.archived)].find(p => p.name === b.dataset.proposal), menu = menuOf(p);
     for (const o of document.querySelectorAll('.get.on')) o.classList.remove('on');
     b.classList.add('on');
     $('kinds').innerHTML = menu(p);   // today's patch at once, then every kind there is
@@ -487,12 +498,15 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   $('find').value = q.get('find') || '';
 
   const table = bodies => `<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Proposal</th>${steps.map(([, label]) => `<th role="columnheader" scope="col">${label}</th>`).join('')}<th role="columnheader" scope="col">Full check</th><th role="columnheader" scope="col"><span class="sr">Details</span></th></tr></thead>${bodies}</table>`;
-  const archived = [...(s.archived ?? [])].sort((a, b) => b.archived.date.localeCompare(a.archived.date) || a.name.localeCompare(b.name));
-  if (archived.length) {
-    $('archived').hidden = false;
-    $('archive').textContent = `Archived (${archived.length})`;
-    $('archive-rows').innerHTML = table(`<tbody role="rowgroup">${archived.map((p, i) => row(p, `a${i}`)).join('')}</tbody>`);
-  }
+  const archived = many(s.archived).sort((a, b) => b.archived.date.localeCompare(a.archived.date) || a.name.localeCompare(b.name));
+  // Each tab shows its own family's archived proposals. They're drawn again only when the tab changes, so open details stay open.
+  let shelf;
+  const shelve = () => { if (shelf === family) return; shelf = family;
+    const mine = archived.filter(p => family === 'All' || p.family === family);
+    $('archived').hidden = !mine.length;
+    $('archive').textContent = `Archived (${mine.length})`;
+    for (const page of document.querySelectorAll('#archive-pages > span')) page.hidden = page.dataset.family !== family;
+    $('archive-rows').innerHTML = mine.length ? table(`<tbody role="rowgroup">${mine.map(p => row(p, `a${archived.indexOf(p)}`)).join('')}</tbody>`) : ''; };
 
   // The groups that are closed: remembered in this browser, except in a search or a filter, which starts with every group open.
   let remembered, narrowed = new Set(), view = '';
@@ -533,6 +547,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     $('families').innerHTML = rows.length ? table(bodies)
       : '<p id="empty">No proposals match. Clear the search or choose Everything.</p>';
     measure();
+    shelve();
   };
   // The tab, filter, sort and search are kept in the address so a view can be bookmarked.
   const save = () => { const u = new URLSearchParams();
