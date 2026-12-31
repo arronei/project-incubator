@@ -162,6 +162,9 @@ The card shows when the running step ends, and in large type when all the steps 
 The speed checks' script names its whole queue in `night-speed.log` (`queue` in the settings). `Chain.queued` reads it, so the card lists every
 check that waits: those that fit before the script stops among the steps, the others under "Steps for another day".
 
+A line `# new run` in the plan says that the steps below it are other work. Once the first of them begins, the card leaves out the steps
+above the line, however little time is between them.
+
 A step whose text ends in a count, like the first one, gets a bar of its own: the script adds a line that starts with
 `RESULT <patch>` or `WT <patch>` to the log as each one is done. `watch` can list more files that change while the script
 works. Write the finish line when a step fails too (`rc=1`), and `rc=0 stopped` when it was stopped on purpose. The exit code only

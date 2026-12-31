@@ -731,6 +731,16 @@ check("plan: a step that waits for a time", [(x["label"], x.get("from"), x["abou
 server["overall"](r, NOW[0])
 check("plan: the wait counts in the end", r["eta"], R.when("2026-03-11T05:10:00"))
 
+# ---- unrelated work a few minutes later
+mem = "STEP memory START 2026-03-10T16:00:00Z\nSTEP memory END rc=0 2026-03-10T16:30:00Z\n"
+def other(more, plan="memory = Memory checks\n# new run: Firefox\nfetch = Get Firefox\nbuild = Build Firefox\n"):
+    r = look(D + "09:40:00", {"steps.log": (mem + more, D + "09:39:00"), "steps-plan.txt": (plan, D + "08:00:00")})
+    return [(x["name"], x["state"]) for x in r["steps"]] if r.get("steps") else r["state"], r.get("progress")
+check("new run: its own list", other("STEP fetch START 2026-03-10T16:35:00Z\n"), ([("fetch", "now"), ("build", "todo")], {"done": 0, "total": 2, "unit": "steps"}))
+check("new run: also with a step that isn't planned", other("STEP fetch START 2026-03-10T16:32:00Z\nSTEP fetch END rc=0 2026-03-10T16:35:00Z\nSTEP odd START 2026-03-10T16:35:05Z\n")[0], [("fetch", "done"), ("odd", "now"), ("build", "todo")])
+check("new run: not begun yet", other("STEP memory START 2026-03-10T16:35:00Z\n", "first = First\nmemory = Memory checks\n# New run\nfetch = Get Firefox\n")[0], [("memory", "done"), ("memory", "now"), ("fetch", "todo")])
+check("new run: without the line, one list", other("STEP fetch START 2026-03-10T16:35:00Z\n", "memory = Memory checks\nfetch = Get Firefox\n")[0], [("memory", "done"), ("fetch", "now")])
+
 # ---- a rented computer that comes back with more CPUs
 cpus, R.os.cpu_count = R.os.cpu_count, lambda: 90
 real_start, R.started_up = R.started_up, lambda: R.when(D + "09:00:00")

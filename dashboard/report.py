@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.5"
+VERSION = "2026-12-31.6"
 
 WINDOWS = os.name == "nt"
 
@@ -626,7 +626,14 @@ class Chain:
         """Every planned step, and any others that ran, each with its start and end. A log can go on for days, with new
         steps added at its end, so work that began more than an hour after everything before it had ended is a new run,
         and what came before isn't shown."""
-        plan = [[x.strip() for x in line.split("=", 1)] for line in read_text(self.plan).splitlines() if "=" in line and not line.startswith("#")]
+        plan, runs = [], []   # runs: for each planned step, how many "# new run" lines are above it
+        for line in read_text(self.plan).splitlines():
+            if re.match(r"#\s*new run\b", line, re.I):
+                runs.append(None)
+            elif "=" in line and not line.startswith("#"):
+                plan.append([x.strip() for x in line.split("=", 1)])
+                runs.append(runs.count(None))
+        runs = [n for n in runs if n is not None]
         said = [re.search(r"\s*~\s*(?=\d)(?:(\d+(?:\.\d+)?) ?h(?:ours?)?)? ?(?:(\d+) ?min(?:utes?)?)?$", label) for _, label in plan]
         fits = size_at(mtime(self.plan)) == size_at()   # a time from before the computer changed size says nothing
         plan = [[name, label[:m.start()] if m else label] for (name, label), m in zip(plan, said)]
@@ -673,7 +680,7 @@ class Chain:
         # Each start is the next step of that name in the plan. One that isn't planned, or not so often, comes after the
         # step before it. The steps come one after the other, so a start also ends a step that didn't write its end, unless
         # the script runs two at a time: then it started both within a minute, or the step's end comes later.
-        steps = [{"name": name, "label": label, "state": "todo", **({"said": round(float(m[1] or 0) * 3600) + int(m[2] or 0) * 60} if m and fits else {})} for (name, label), m in zip(plan, said)]
+        steps = [{"name": name, "label": label, "state": "todo", **({"said": round(float(m[1] or 0) * 3600) + int(m[2] or 0) * 60} if m and fits else {}), "run": n} for (name, label), m, n in zip(plan, said, runs)]
         labels, place, going = dict(plan), -1, []
         for k, (name, kind, rest, at) in enumerate(found):
             if kind == "START":
@@ -688,7 +695,7 @@ class Chain:
                 i = next((i for i in range(place + 1, len(steps)) if steps[i]["name"] == name and steps[i]["state"] == "todo"), None)
                 if i is None:
                     i = place + 1
-                    steps.insert(i, {"name": name, "label": labels.get(name, name)})
+                    steps.insert(i, {"name": name, "label": labels.get(name, name), "run": steps[place]["run"] if place >= 0 else 0})
                 place = i
                 steps[i].update(state="now", start=at, end=None)
                 going.append(steps[i])
@@ -702,6 +709,11 @@ class Chain:
         place = min([place] + [steps.index(x) for x in going])
         # What the plan has before the last step that began, and didn't run, was left out or is from an earlier run.
         steps = [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
+        # Unrelated work that the plan calls a new run has a list of its own, as soon as its first step begins.
+        current = max([x["run"] for x in steps if x.get("start")], default=0)
+        steps = [x for x in steps if x["run"] >= current or x["state"] == "now"]
+        for x in steps:
+            del x["run"]
         # One that was cut off and then began again, as when a rented computer is taken away, is still one step.
         for x, y in zip(steps[:], steps[1:]):
             if x["state"] == "stopped" and x["name"] == y["name"] and y.get("start"):
