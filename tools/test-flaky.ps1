@@ -417,6 +417,17 @@ Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-Chi
   Check 'crash compared: why' (@($after.regressions.items | Where-Object { $_.test -like '*/same.html' }).reason -match '^Crashes at the same line of Chromium''s code, with the same message, without our patches: 100 of 100 runs') True
   Check 'crash compared: once for each run of the checks' ((& $repeat 'PlainAsanOwn') -match 'Nothing to check') True
   Check 'crash compared: Chromium''s runner has its own text back' ((Get-Content $runnerFile -Raw) -ceq $runnerText) True
+  # Killed halfway: the changed line stays, the next run has it too and then puts Chromium's own back, and so does the next build.
+  $isOurs = { ((Get-Content $runnerFile -Raw) -cne $runnerText) }; Push-Location $src
+  $kill = { Write-Text "$root/killed.ps1" ". '$inc/daily/web-tests.ps1'; Set-Location '$src'; Use-CrashMessages { Set-Content '$root/started' x; Start-Sleep 100 }"; Remove-Item "$root/started" -ErrorAction Ignore
+    $p = Start-Process pwsh -PassThru -ArgumentList '-NoProfile', '-File', "$root/killed.ps1"; while (-not (Test-Path "$root/started")) { Start-Sleep -Milliseconds 200 }; $p.Kill(); $p.WaitForExit() }
+  . "$inc/daily/web-tests.ps1"; & $kill; $left = & $isOurs; $during = Use-CrashMessages { & $isOurs }
+  Check 'killed run: the next one still reads crashes, and puts it back' "$left $during $(& $isOurs)" 'True True False'
+  & $kill; $left = & $isOurs; python3 "$inc/tools/stack-tree.py" switch HEAD | Out-Null
+  Check 'killed run: the next build isn''t stopped' "$left $LASTEXITCODE $(& $isOurs)" 'True 0 False'
+  & $kill; Add-Content $runnerFile 'mine'; $out = python3 "$inc/tools/stack-tree.py" switch HEAD 2>&1 | Out-String
+  Check 'killed run: someone''s own change still stops it' "$LASTEXITCODE $($out -match 'uncommitted changes') $((Get-Content $runnerFile -Raw) -match 'mine')" '1 True True'
+  git checkout -q -- $runnerFile; Pop-Location
   $list = Read-Confirmed "$root/crash-list.json"
   foreach ($c in @('the same again', @($time, $here), 'known failure'), @('at another line', @($here.Replace('12', '13')), 'failed'), @('and another one', @($here, 'CRASH'), 'failed'), @('and a leak', @($here, 'LEAK: leak detected'), 'failed')) {
     $i = [ordered]@{ test = "$x/same.html"; status = 'failed'; signatures = $c[1]; actual = 'CRASH' }

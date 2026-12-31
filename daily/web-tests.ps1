@@ -94,10 +94,12 @@ function Get-TimeLimit([string]$target) {
 function Use-CrashMessages([scriptblock]$Run) {
   $file = "$PWD/third_party/blink/tools/blinkpy/web_tests/models/test_failures.py"; $bytes = $null
   if (Test-Path $file) {
-    $text = [IO.File]::ReadAllText($file)
+    $ours = '|:[0-9]+))\]? (.*)$'; $text = [IO.File]::ReadAllText($file)
+    # A run that was killed left it changed: Chromium's own text first, so that this run puts that back. stack-tree.py switch does the same.
+    if ($text.Contains($ours)) { git checkout -q -- $file; $text = [IO.File]::ReadAllText($file) }
     $new = $text.Replace('([a-zA-Z0-9_.]+\.[a-zA-Z0-9_]+\([0-9]+\))\]? (.*)$', '((?:[a-zA-Z]:)?[-a-zA-Z0-9_./\\]+\.[a-zA-Z0-9_]+(?:\([0-9]+\)|:[0-9]+))\]? (.*)$')
     if ($new -cne $text) { $bytes = [IO.File]::ReadAllBytes($file); [IO.File]::WriteAllText($file, $new, [Text.UTF8Encoding]::new($false)) }
-    elseif ($text -cnotmatch [regex]::Escape('|:[0-9]+))\]? (.*)$')) { Write-Host "=== run_web_tests won't say where a crash happened: test_failures.py has changed, see Use-CrashMessages" }
+    elseif (-not $text.Contains($ours)) { Write-Host "=== run_web_tests won't say where a crash happened: test_failures.py has changed, see Use-CrashMessages" }
   }
   try { & $Run } finally { if ($bytes) { [IO.File]::WriteAllBytes($file, $bytes) } }
 }
