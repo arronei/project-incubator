@@ -154,7 +154,7 @@ speed = Speed check
 ```
 
 A text that ends in a time, `speed = Speed check ~45 min`, says how long the step should take, for work that hasn't run before. `~1 h 30 min` works too. A step that waits for a
-time of day says so before that, in Pacific time: `speed = Speed check from 10 PM ~45 min`. While steps are left, "Up next" names the next one, unless a newer note does.
+time of day says so before that, in Pacific time: `speed = Speed check from 10 PM ~45 min`.
 
 The card shows when the running step ends, and in large type when all the steps do. Something that nobody can tell the length of makes that
 "after" (pointing at a time shows where it comes from). A script that adds its steps one by one, or stops at a set time, says so in the plan: `# until 2026-03-10T17:30:00`
@@ -162,8 +162,11 @@ The card shows when the running step ends, and in large type when all the steps 
 The speed checks' script names its whole queue in `night-speed.log` (`queue` in the settings). `Chain.queued` reads it, so the card lists every
 check that waits: those that fit before the script stops among the steps, the others under "Steps for another day".
 
-A line `# new run` in the plan says that the steps below it are other work. Once the first of them begins, the card leaves out the steps
-above the line, however little time is between them.
+A line `# new run` in the plan says that the steps below it are other work. Until the first of them begins, they are under "Up next", and the end
+time and the cost leave them out. Then they become the list of steps, and the ones above the line go, however little time is between them.
+
+"Up next" is what comes after all the listed steps: the steps of the next runs, and any lines such as `# after: Turns off` in the plan. While a list
+of steps is shown, the note's `next:` lines don't count.
 
 A step whose text ends in a count, like the first one, gets a bar of its own: the script adds a line that starts with
 `RESULT <patch>` or `WT <patch>` to the log as each one is done. `watch` can list more files that change while the script

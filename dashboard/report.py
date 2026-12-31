@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.8"
+VERSION = "2026-12-31.9"
 
 WINDOWS = os.name == "nt"
 
@@ -712,8 +712,9 @@ class Chain:
         steps = [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
         # Unrelated work that the plan calls a new run has a list of its own, as soon as its first step begins.
         current = max([x["run"] for x in steps if x.get("start")], default=0)
-        steps = [x for x in steps if x["run"] >= current or x["state"] == "now"]
-        for x in steps:
+        later = [x for x in steps if x["run"] > current]
+        steps = [x for x in steps if x["run"] == current or x["state"] == "now"]
+        for x in steps + later:
             del x["run"]
         self.began = min((x["start"] for x in steps if x.get("start")), default=None)
         # One that was cut off and then began again, as when a rented computer is taken away, is still one step.
@@ -729,12 +730,15 @@ class Chain:
         # Earlier times say nothing when one name stands for different work, nor for a build, which takes from seconds to hours.
         reused = {name for name, label in plan if label != labels[name]}
         reused |= {x["name"] for x in steps if re.search(r"build|compil", x["name"] + " " + x["label"].split(" ")[0], re.I)}
-        for x in steps:
+        for x in steps + later:
             planned = x.pop("said", None)
             if x["state"] == "todo" and x["name"] in begins:
                 x["from"] = coming(*begins[x["name"]])
             if x["state"] in ("todo", "now"):
                 x["about"], x["why"] = ([planned] * 2, "As planned for this step") if planned else (None, "") if x["name"] in reused else self.usual(x["name"])
+        # What comes after this run: the steps of the next ones, and lines such as  # after: Turns off
+        self.after = [{k: x[k] for k in ("label", "about", "from") if x.get(k)} for x in later]
+        self.after += [{"label": m.strip()} for m in re.findall(r"^#\s*after\s*:\s*(\S.*)$", read_text(self.plan), re.M | re.I)]
         return steps
 
     def usual(self, name):
@@ -844,7 +848,7 @@ class Chain:
         if not begun:
             return r
         now = next((x for x in reversed(begun) if x["state"] == "now"), None)
-        left = [x for x in steps if x["state"] == "todo"] or self.queued(steps)[1]
+        left = [x for x in steps if x["state"] == "todo"] or self.queued(steps)[1] or any(x.get("about") for x in self.after)
         last = max(x["end"] or x["start"] for x in begun)
         # A job's own log can't tell that the job was stopped, but the script said so, or went on with its next step.
         # A build that answers for itself is going on, and a whole full build isn't a script's step.
@@ -862,6 +866,8 @@ class Chain:
                 for key in ("turn", "steps", "since"):   # those of the work before it
                     r.pop(key, None)
                 r["ran"] = [self.began, last]
+                if time.time() - last < 12 * 3600:   # an old plan says nothing about today
+                    r["after"] = self.after
             return r
         # Something that a step started, and that still runs, proves it.
         proven = now and self.programs and self.programs.any(since=now["start"], by=(r["whole_run"] - 300) if (r.get("whole_run") or 0) > now["start"] else None, others=True)
@@ -893,7 +899,7 @@ class Chain:
             detail = inner["headline"]
         self.only_this_run(r, begun)
         r["steps"], r["log"] = steps, os.path.basename(self.log)
-        r["ran"] = [self.began, None]
+        r["ran"], r["after"] = [self.began, None], self.after
         r["since"] = now["start"] if now else None   # the headline names the step
         r["active"] = max([r.get("active") or 0, mtime(self.log)] + [mtime(f) for w in self.watch + self.runs for f in glob(w)])
         for key in ("eta", "eta_from", "eta_note", "ended", "whole_run", "main", "job"):   # the card is the step's now
@@ -1892,7 +1898,7 @@ def settle(r, programs):
 
 
 # What only a card with work going on has.
-WORKING = ("since", "ran", "later", "rest", "eta_kind", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven", "main")
+WORKING = ("since", "ran", "after", "later", "rest", "eta_kind", "progress", "part", "steps", "eta", "eta_from", "eta_note", "job", "turn", "trouble", "live", "whole_run", "touched", "proof", "proven", "main")
 
 
 class Sources:

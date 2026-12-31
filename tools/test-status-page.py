@@ -743,7 +743,16 @@ def other(more, plan="memory = Memory checks\n# new run: Firefox\nfetch = Get Fi
     return [(x["name"], x["state"]) for x in r["steps"]] if r.get("steps") else r["state"], r.get("progress")
 check("new run: its own list", other("STEP fetch START 2026-03-10T16:35:00Z\n"), ([("fetch", "now"), ("build", "todo")], {"done": 0, "total": 2, "unit": "steps"}))
 check("new run: also with a step that isn't planned", other("STEP fetch START 2026-03-10T16:32:00Z\nSTEP fetch END rc=0 2026-03-10T16:35:00Z\nSTEP odd START 2026-03-10T16:35:05Z\n")[0], [("fetch", "done"), ("odd", "now"), ("build", "todo")])
-check("new run: not begun yet", other("STEP memory START 2026-03-10T16:35:00Z\n", "first = First\nmemory = Memory checks\n# New run\nfetch = Get Firefox\n")[0], [("memory", "done"), ("memory", "now"), ("fetch", "todo")])
+check("new run: not begun yet", other("STEP memory START 2026-03-10T16:35:00Z\n", "first = First\nmemory = Memory checks\n# New run\nfetch = Get Firefox\n")[0], [("memory", "done"), ("memory", "now")])
+def after(more, at="09:40:00", plan="memory = Memory checks\n# new run\nfetch = Get Firefox from 10 PM ~20 min\nbuild = Build Firefox\n# after: Turns off\n"):
+    r = look(D + at, {"steps.log": (mem + more, D + at), "steps-plan.txt": (plan, D + "08:00:00")})
+    return r["state"], [(x["label"], x.get("about", [0])[0]) for x in r.get("after") or []]
+todo = [("Get Firefox", 1200), ("Build Firefox", 0), ("Turns off", 0)]
+check("after: the next run, and then off", after("STEP memory START 2026-03-10T16:35:00Z\n"), ("working", todo))
+check("after: its last run", after("STEP fetch START 2026-03-10T16:35:00Z\n"), ("working", todo[2:]))
+check("after: waiting for the next run", after(""), ("idle", todo))
+check("after: just between two runs", after("", "09:31:00"), ("working", todo))
+check("after: an old plan says nothing", after("", "23:40:00"), ("idle", []))
 check("new run: without the line, one list", other("STEP fetch START 2026-03-10T16:35:00Z\n", "memory = Memory checks\nfetch = Get Firefox\n")[0], [("memory", "done"), ("fetch", "now")])
 
 r = hours("get = Get the code\nbuild = Full build\n")

@@ -234,11 +234,13 @@
     const fails = (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)));
     if (fails.length > 4) out.push(fold("fails", `${fails.length} things to look at`, el("ul", "fails", ...fails)));
     else out.push(...list("To look at", "fails", fails));
-    const hand = fresh(c) && c.hand.next || [], night = /nightly run/i;   // a note about the nightly run and the page's own line are one
-    // Without a note that still counts, the next step says it.
-    const step = !hand.length && c.state === "working" && (c.steps || []).find(s => s.state === "todo");
-    const first = step ? [step.label + (step.from > now ? `, ${at(step.from)}` : "") + (step.about ? `, ${about(step.about)}` : "")] : hand;
-    const next = [...first, ...(c.next || []).filter(n => !(night.test(n) && hand.some(h => night.test(h))))];
+    // What comes after all the steps above, never one of them. A note doesn't know which steps the plan has, so the plan goes first.
+    const planned = (c.after || []).map(s => s.label + (s.from > now ? `, ${at(s.from)}` : "") + (s.about ? `, ${about(s.about)}` : ""));
+    const listed = c.state === "working" && c.steps?.length, night = /nightly run/i;   // a note about the nightly run and the page's own line are one
+    const hand = !listed && !planned.length && fresh(c) && c.hand.next || [];
+    const next = [...planned, ...hand, ...(c.next || []).filter(n => !(night.test(n) && [...planned, ...hand].some(h => night.test(h))))];
+    if (later.length) next.push(later.length === 1 ? "The step for another day" : `The ${later.length} steps for another day`);
+    if (listed && !next.length) next.push("Nothing planned");
     out.push(...list("Up next", "", next.map(n => el("li", "", n))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;
