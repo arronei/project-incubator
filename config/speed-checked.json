@@ -1,0 +1,8 @@
+{
+  "about": "Speed results that looked wrong and were looked into. index.html shows a yellow ? when one story is over 20% slower in a check that passed, unless it's listed here with the same percentage: a new check of the patch needs its own entry. The reason is shown on the page.",
+  "checked": [
+    { "proposal": "json-enctype", "suite": "blink_perf.dom", "story": "deep_tree_clonenode_html_1", "percent": 24.9, "reason": "12 more rounds each way showed that it was chance." },
+    { "proposal": "outline-radius", "suite": "blink_perf.paint", "story": "gap_decorations_grid_lanes_spanning_items_html_1", "percent": 42.9, "reason": "It came from one odd reading, most likely chance." },
+    { "proposal": "visibility-visually-hidden", "suite": "blink_perf.css", "story": "MixinUnrelatedStyleChange_html_1", "percent": 871.5, "reason": "It came from two stray readings of a part that takes 0 ms nearly every time. The test itself didn't get slower." }
+  ]
+}

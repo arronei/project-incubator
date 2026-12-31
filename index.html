@@ -140,6 +140,11 @@
   .touch #kinds li a { flex-wrap: wrap; } .touch #kinds li a > :first-child { flex: 1; }
   .touch #kinds li a .tip:not(:empty) { position: static; display: block; width: 100%; max-width: none; margin: 4px 0 0; padding: 0 16px 0 0; border: 0; background: none; color: var(--text); box-shadow: none; }
   .touch .tip span + span { margin-top: 2px; } .touch .tip .since { color: var(--warn); }
+  /* The speed result, with a tooltip on hover, on focus, or on a tap. */
+  .speed { padding: 0; border: 0; background: none; font-weight: 600; text-align: start; white-space: nowrap; cursor: help; anchor-name: --speed; anchor-scope: --speed; position: relative; }
+  .speed .tip { width: max-content; max-width: min(310px, calc(100vw - 24px)); text-align: start; white-space: normal; overflow-wrap: anywhere; }
+  @supports (position-area: block-start) { .speed .tip { position-anchor: --speed; position-area: block-start; position-try-fallbacks: flip-block, block-start span-inline-start, block-start span-inline-end; } }
+  .speed:is(:hover, :focus) .tip { display: block; }
   .tag { display: block; color: var(--soft); }
   .check { white-space: nowrap; }
   .when { min-width: 118px; }
@@ -352,7 +357,7 @@ const steps = [
   ['works', 'Its tests', "The proposal's own tests, plus tests in the patch for edge cases, pass with the feature on. The numbers count the proposal's tests."],
   ['memory', 'Memory', 'Memory safety: no crash, memory error or leak under AddressSanitizer.'],
   ['regressions', 'Existing tests', "No regressions: Chromium's own tests for the code it touches still pass."],
-  ['performance', 'Speed', 'Performance: no more than 10% slower with the feature on.'],
+  ['performance', 'Speed', 'Performance: no more than 10% slower with the feature on. The percentage is for the slowest group of speed tests, or for the fastest one if none got slower. A ✓ alone means no change, or less than 1% faster. A yellow ? means that one test came out so much slower than the rest that the number is likely wrong.'],
   ['review', 'Security', 'A security review of the change found no issue. Doubt counts as a fail.']
 ];
 const result = (p, key) => key === 'Applies' ? p.applies : key === 'Builds' ? p.builds : p.gates?.[key]?.ok ?? null;
@@ -378,7 +383,14 @@ const changed = p => p.needs === 'update';                                    //
 const changes = p => ({ spec: 'Spec', tests: 'Tests' })[p.changed] ?? (p.changed ? 'Spec and tests' : 'Spec or tests');
 const isChange = /^spec (or|and) tests changed|^(spec|tests) changed/i;       // the scripts' note about it, which the tag already says
 
-fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(`the server answered ${r.status}`); return r.json(); }).then(s => {
+// The speed check's groups of tests (suites): how much slower each one got, in percent (below 0 is faster), and its slowest test
+// (story). gates.performance.suites has the numbers. Results without it have them only in their text.
+const suites = g => many(g?.suites).length ? many(g.suites) : [...(g?.detail ?? '').matchAll(/(blink_perf\.[\w.]*\w)[^%;]*? (-?[\d.]+)% overall(?: \(slowest story (\S+) (-?[\d.]+)%\))?/g)]
+  .map(([, suite, percent, story, slowest]) => ({ suite, percent: +percent, story, story_percent: slowest == null ? null : +slowest }));
+const limit = 10, odd = 2 * limit;   // one story this much slower, in a check that passed, is likely a wrong number
+const checkedSpeed = fetch('config/speed-checked.json', { cache: 'no-store' }).then(r => r.json()).then(c => c.checked).catch(() => []);   // the ones somebody looked into
+
+Promise.all([fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(`the server answered ${r.status}`); return r.json(); }), checkedSpeed]).then(([s, lookedInto]) => {
   const all = s.proposals, names = new Set(all.map(p => p.name));
   // An entry such as "toasts: ..." is about one proposal and shows in its row; only the rest needs a place of its own.
   const about = {}, general = [];
@@ -410,11 +422,25 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')
     + '<dt>Built separately</dt><dd>The patch isn\'t in the build that holds all the others. It has a build with only its own changes, tested on its own days.</dd><dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Full check</dt><dd>The last day its own tests, Memory and Existing tests had all run. If one of them has no result yet (–), the date is when the patch was last tested. The Chromium version shows only when it differs from the one at the top. Details has the day of each check.</dd>';
 
+  // One story far slower than its suite: what it is, and the reason once somebody has looked into it.
+  const oddStories = p => suites(p.gates?.performance).filter(x => p.gates.performance.ok && x.story_percent > odd).map(x => ({ ...x,
+    reason: lookedInto.find(c => c.proposal === p.name && c.suite === x.suite && c.story === x.story && c.percent === x.story_percent)?.reason }));
+  const speed = p => {
+    const g = p.gates.performance, all = suites(g); if (!all.length) return '';
+    const slowest = Math.max(...all.map(x => x.percent)), fastest = Math.min(...all.map(x => x.percent)), strange = oddStories(p), doubt = strange.some(x => !x.reason);
+    // Slower counts from the first tenth of a percent, and says at least 1%. Faster counts from 1%.
+    const text = slowest > 0 ? `${Math.max(1, Math.round(slowest))}% slower` : fastest <= -1 ? `${Math.round(-fastest)}% faster` : '';
+    const [color, sign, words] = !g.ok ? ['bad', '✗', 'failed'] : doubt ? ['warn', '?', 'passed, but a number is likely wrong'] : ['ok', '✓', 'passed'];
+    const lines = all.map(x => `<span>${esc(x.suite.replace('blink_perf.', ''))}: ${x.percent > 0 ? `${x.percent}% slower` : x.percent < 0 ? `${-x.percent}% faster` : 'no change'}</span>`)
+      .concat(strange.map(x => `<span${x.reason ? '' : ' class="since"'}>One test, ${esc(x.story.replace(/_html_\d+$/, ''))}, came out ${Math.round(x.story_percent)}% slower. ${x.reason ? esc(x.reason) : 'That number is likely wrong and needs investigation.'}</span>`));
+    const id = `speed-${esc(p.name.replace(/\W/g, '-'))}`;
+    return `<button class="speed ${color}" type="button" aria-describedby="${id}"><span aria-hidden="true">${sign}</span><span class="sr">${words}</span>${text && (g.ok || slowest > limit) ? ` ${text}` : ''}<span class="tip" id="${id}" aria-hidden="true">${lines.join('')}</span></button>`;
+  };
   const cell = (p, [key, label]) => {
     const v = result(p, key), n = key === 'works' && counts(p);
     const words = v === true ? 'passed' : v === false ? 'failed' : 'not run yet';
-    const body = v == null ? `<span class="soft"><span aria-hidden="true">–</span><span class="sr">${words}</span></span>`
-      : `<span class="${v ? 'ok' : 'bad'}"><span aria-hidden="true">${v ? '✓' : '✗'}</span><span class="sr">${words}</span>${n && (v || n.passed < n.total) ? ` ${n.passed}/${n.total}` : ''}</span>`;
+    const body = key === 'performance' && v != null && speed(p) || (v == null ? `<span class="soft"><span aria-hidden="true">–</span><span class="sr">${words}</span></span>`
+      : `<span class="${v ? 'ok' : 'bad'}"><span aria-hidden="true">${v ? '✓' : '✗'}</span><span class="sr">${words}</span>${n && (v || n.passed < n.total) ? ` ${n.passed}/${n.total}` : ''}</span>`);
     return `<td role="cell" class="check" data-label="${label}">${body}</td>`;
   };
   // The download menu. The kinds are those in _data/patches.yml in each proposal repo, which its home page's menus use.
@@ -457,7 +483,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
       const g = p.gates[k], review = k === 'review', [text, failures] = review ? [g.detail] : g.detail.split(/\s*New failures: /);
       const at = ran(p, k);
       return `<dt>${label}: ${g.ok ? '<span class="ok">✓ passed</span>' : g.ok === false ? '<span class="bad">✗ failed</span>' : '<span class="soft">not run yet</span>'}</dt>
-        <dd${review ? ' class="prose"' : ''}>${review ? prose(text) : local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${at ? ` <span class="soft">${day(at)}${version(p) ? `, Chromium ${commit(g.chromium_revision || version(p))}` : ''}.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
+        <dd${review ? ' class="prose"' : ''}>${review ? prose(text) : local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${at ? ` <span class="soft">${day(at)}${version(p) ? `, Chromium ${commit(g.chromium_revision || version(p))}` : ''}.</span>` : ''}${k === 'performance' ? oddStories(p).map(x => ` <span class="${x.reason ? 'soft' : 'warn'}">${x.story_percent}%: ${esc(x.reason ?? 'likely wrong, needs investigation.')}</span>`).join('') : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
     for (const a of about[p.name] ?? []) if (!isChange.test(a)) items.push(`<dt>Note</dt><dd>${local(a)}</dd>`);
     if (p.revision && !tested(p)) items.push(`<dt>Written for Chromium</dt><dd>${commit(p.revision)}</dd>`);
     if (p.flag) items.push(`<dt>Flag</dt><dd><code>${esc(p.flag)}</code></dd>`);
