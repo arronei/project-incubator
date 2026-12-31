@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.7"
+VERSION = "2026-12-31.8"
 
 WINDOWS = os.name == "nt"
 
@@ -682,6 +682,7 @@ class Chain:
         # the script runs two at a time: then it started both within a minute, or the step's end comes later.
         steps = [{"name": name, "label": label, "state": "todo", **({"said": round(float(m[1] or 0) * 3600) + int(m[2] or 0) * 60} if m and fits else {}), "run": n} for (name, label), m, n in zip(plan, said, runs)]
         labels, place, going = dict(plan), -1, []
+        times = {x["name"]: x["said"] for x in steps if "said" in x}   # a step that runs out of the plan's order keeps its time
         for k, (name, kind, rest, at) in enumerate(found):
             if kind == "START":
                 for x in going[:]:
@@ -695,7 +696,7 @@ class Chain:
                 i = next((i for i in range(place + 1, len(steps)) if steps[i]["name"] == name and steps[i]["state"] == "todo"), None)
                 if i is None:
                     i = place + 1
-                    steps.insert(i, {"name": name, "label": labels.get(name, name), "run": steps[place]["run"] if place >= 0 else 0})
+                    steps.insert(i, {"name": name, "label": labels.get(name, name), "run": steps[place]["run"] if place >= 0 else 0, **({"said": times[name]} if name in times else {})})
                 place = i
                 steps[i].update(state="now", start=at, end=None)
                 going.append(steps[i])
