@@ -183,7 +183,7 @@
     if (!byHand && noted(c)) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
     if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
     if (c.state !== "working" && c.ended) out.push(el("p", "soft", `${hands ? "That ended" : "Ended"} ${at(c.ended)}`));
-    // With a list for another day below, the count and the first list say that they're only about this run.
+    // With a list for another day below, the first list says that it's only about this run.
     const later = c.state === "working" ? c.later || [] : [], until = later.length ? c.rest?.until ? ` until ${at(c.rest.until)}` : " in this run" : "";
     const meter = (p, cls) => {
       if (!p?.total || c.state !== "working") return;
@@ -191,7 +191,7 @@
       fill.style.width = share + "%";
       const bar = el("div", "bar" + cls, fill);
       bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuenow", Math.round(share)); bar.setAttribute("aria-label", p.unit);
-      out.push(bar, el("div", "count", el("span", "", `${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")} ${p.unit}${p.unit === "steps" ? until : ""}`), el("b", "", Math.floor(share) + "%")));
+      out.push(bar, el("div", "count", el("span", "", `${p.done.toLocaleString("en-US")} of ${p.total.toLocaleString("en-US")} ${p.unit}`), el("b", "", Math.floor(share) + "%")));
     };
     const finish = (e, small) => {
       if (!e?.eta || c.state !== "working") return;
