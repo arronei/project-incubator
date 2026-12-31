@@ -294,6 +294,8 @@ def family(pid):
                 parent, start = int(x[1]), boot + int(x[19]) / os.sysconf("SC_CLK_TCK")
         except (OSError, KeyError, IndexError, ValueError):
             break
+        if re.match(r"claude", re.split(r"[\\/]", argv[0])[-1], re.I):
+            break   # what's outside of it started everything that is done by hand
         out.append((pid, argv, start))
         pid = parent
     return out
@@ -311,12 +313,12 @@ def describe(lines):
     names = [(known(argv) or "", argv) for _, argv, _ in lines]
     for pattern, what in CALLED:
         if found := [argv for name, argv in names if re.search(pattern, name)]:
-            found = max(found, key=lambda argv: bool(re.search(r"^(-C|-t|--target)", "\n".join(argv), re.M)))   # the one that says where
+            found = max(found, key=lambda argv: bool(re.search(r"^-C" if what == "Building" else r"^(-t|--target)", "\n".join(argv), re.M)))   # the one that says where
             break
     else:
         return next((name for name, _ in names if name), "A build or test")
     text = " ".join(found)
-    if m := re.search(r"(?:^|\s)(?:-C|-t|--target)[ =]?(?:\S*[\\/])?([\w.-]+)", text):
+    if m := re.search(r"(?:^|\s)" + ("-C" if what == "Building" else "(?:-t|--target)") + r"[ =]?(?:\S*[\\/])?([\w.-]+)", text):
         what += f" in out/{m[1]}" if what == "Building" else f", {m[1]} build"
     if what.startswith("Web tests"):
         tests = [x for x in found[1:] if re.match(r"(\./)?(third_party|external|wpt_internal|virtual|fast|http|css\d*|editing|accessibility|animations|webexposed|shadow-dom|inspector-protocol)[\\/]", x)
@@ -378,6 +380,22 @@ class Programs:
 
     def line_up(self, pid):
         return family(pid)
+
+    def older(self, begun, later):
+        """Does work go on that began at the first time, now that something else began later? Either one of its programs is from
+        before that, or the script that started it. The nightly run isn't a script's step."""
+        for pid, (name, start, _) in (self.now or {}).items():
+            if start < begun - 5 or not self.counts(name, start):
+                continue
+            try:
+                lines = self.line_up(pid)
+            except (OSError, AttributeError, ValueError, TypeError, ctypes.ArgumentError):
+                lines = []
+            if re.search(r"run-full|nightly", " ".join([name] + [started_by([x]) for x in lines])):
+                continue
+            if start < later - 2 or any(x[2] < later - 2 and started_by([x]) for x in lines):
+                return True
+        return False
 
     def unlogged(self, ended):
         """The work that runs while no log shows any: [{what, since, by}], the newest first. A program from before the last
@@ -614,6 +632,7 @@ class Chain:
                 for x in going[:]:
                     beside = any(f[:2] == (x["name"], "END") for f in found[k:]) or name != x["name"] and (
                         at - x["start"] <= 60 or any(y is not x and y.get("start") and abs(y["start"] - x["start"]) <= 60 and (y["end"] or at) > x["start"] for y in steps))
+                    beside = beside or name != x["name"] and self.programs and self.programs.older(x["start"], at)
                     again = next((f[1] for f in found[k:] if f[0] == x["name"]), "END") == "START"   # it began again without an end
                     if again or not beside:
                         x.update(state="stopped", end=at, note="never wrote its end")
@@ -630,6 +649,9 @@ class Chain:
                 state = "stopped" if "stopped" in rest else "failed" if re.search(r"rc=[1-9]", rest) else "done"
                 now.update(state=state, end=at, note={"stopped": "stopped before its end", "failed": "stopped with an error"}.get(state, ""))
                 going.remove(now)
+                if going:   # a short check beside a longer step: go on from there
+                    place = steps.index(going[-1])
+        place = min([place] + [steps.index(x) for x in going])
         # What the plan has before the last step that began, and didn't run, was left out or is from an earlier run.
         steps = [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
         # Earlier times say nothing when one name stands for different work, nor for a build, which takes from seconds to hours.

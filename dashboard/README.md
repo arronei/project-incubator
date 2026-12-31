@@ -127,6 +127,9 @@ Work that runs while no log shows any gets a name from its command line and from
 `report.py`), such as "Web tests, Asan build: ...", with its start. It has no steps or times, so log every step, also a short check by hand.
 Programs from before the last job's end get two minutes to end too, so nothing shows for them between two jobs.
 
+A short check by hand can log its own step beside a longer one: afterwards the card goes back to the longer step, as long as a program
+or script from before the check still runs. The times in `history.jsonl` are the server's own.
+
 The server adds a line to `history.jsonl`, beside `latest.json`, whenever what a card says changes. Look there when a card was wrong for a moment.
 
 A build's own speed says nothing in its first tenth. Until then, a full build shows a time from how long earlier ones took, and any other

@@ -371,6 +371,7 @@ for argvs, want in {
     ("clang++ -c a.cc", "siso ninja -C out/Asan content_shell", "python3 /d/autoninja.py -C out/Asan content_shell", "bash"): ("Building in out/Asan", ""),
     (r"siso.exe ninja -C D:\\c\\src\\out\\Default chrome", r"pwsh.exe -File D:\\x\\some.ps1"): ("Building in out/Default", "some.ps1"),
     ("python3 tools/perf/run_benchmark run blink_perf.dom --browser=exact",): ("Speed check: blink_perf.dom", ""),
+    ("clang++ --target=x86_64-unknown-linux-gnu -c a.cc", "siso ninja -C out/Default chrome", "bash publish.sh"): ("Building in out/Default", "publish.sh"),
     ("content_shell a.html", "bash"): ("A test browser", ""),
     ("python3 ./mach build",): ("Firefox build or test", ""),
 }.items():
@@ -409,6 +410,16 @@ if not R.WINDOWS:   # a real program, found through its parents
             p.wait()
 
 AT = D + "11:00:00"
+# A short check by hand that logs its own step beside a longer one, which goes on.
+lines = "STEP long START 2026-03-10T17:00:00Z\nSTEP hand START 2026-03-10T17:10:00Z\n"
+plan = "long = Long build\nnext = Its tests\nhand = A check by hand\n"
+for name, more, at, running, want in (("during it", "", "10:10:20", {"siso": "10:00:01"}, "A check by hand"),
+                                      ("after it", "STEP hand END rc=0 2026-03-10T17:11:00Z\n", "10:30:00", {"siso": "10:00:01"}, "Long build"),
+                                      ("the first one is gone", "STEP hand END rc=0 2026-03-10T17:11:00Z\n", "10:30:00", {}, "Nothing running"),
+                                      ("only the nightly run goes on", "STEP hand END rc=0 2026-03-10T17:11:00Z\n", "10:30:00", {"run-full3.ps1": "10:05:00"}, "Nothing running"),
+                                      ("then its tests", "STEP hand END rc=0 2026-03-10T17:11:00Z\nSTEP long END rc=0 2026-03-10T17:20:00Z\nSTEP next START 2026-03-10T17:20:01Z\n", "10:20:30", {"run_web_tests.py": "10:20:02"}, "Its tests")):
+    r = full_card(D + at, {"steps.log": (lines + more, D + at), "steps-plan.txt": (plan, D + "09:00:00")}, running)
+    check(f"a check by hand beside a step: {name}", (r["headline"], [x["label"] for x in r.get("steps", []) if x["state"] in ("now", "todo")][:2] if name == "after it" else None), (want, ["Long build", "Its tests"] if name == "after it" else None))
 before = {"full-20260309-180003.log": ("=== full build 2026-03-09T18:00:04\n=== done 2026-03-09T18:03:05\n", "2026-03-09T18:03:05")}
 testing = f"=== full build {D}08:00:00\n=== stack 12 patches on 0123456789 (attempt 1) {D}08:00:10\n=== build Default {D}08:05:00\n"
 # name: (its logs, its headline, a program that proves it, one that doesn't)
@@ -458,7 +469,7 @@ for kind, (logs, headline, proof, other) in KINDS.items():
     check(f"{kind}: it broke, and a left-over program still runs", (state_of(r), r.get("note")), (OVER, "Last job: First thing. It stopped with an error."))
     r = stepped(first + "STEP one END rc=0 2026-03-10T18:00:20Z\nSTEP two START 2026-03-10T18:00:21Z\n", D + "11:00:21", D + "11:01:00", {"siso"})
     check(f"{kind}: the next step begins right after it", (state_of(r), r.get("part"), (r.get("progress") or {}).get("done")), (("working", "Second thing"), None, 1))
-    r = stepped(first + "STEP two START 2026-03-10T18:00:41Z\n", D + "11:00:41", D + "11:04:00", {"siso"})
+    r = stepped(first + "STEP two START 2026-03-10T18:00:41Z\n", D + "11:00:41", D + "11:04:00", {"siso": "11:00:42"})
     check(f"{kind}: cut off, and the next step began", (state_of(r), r.get("part"), (r.get("steps") or [{}])[0].get("state")), (("working", "Second thing"), None, "stopped"))
     r = stepped(first, D + "10:30:00", D + "11:30:00", plan=one)
     check(f"{kind}: its step has no proof", (r["state"], r["alive"]), ("working", False))   # the page then says that it has probably stopped
