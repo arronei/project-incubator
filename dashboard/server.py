@@ -108,7 +108,7 @@ def overall(r, now):
             r.update(eta=low, eta_kind="least", eta_note=f"Nothing says yet how long {' and '.join(why)} will take.")
     elif rest["steps"] or part.get("eta"):
         wide = high - low > max(900, 0.15 * (high - now))
-        r.update(eta=high, eta_from=low if wide else None, eta_note="All the steps, from how long steps like them took" if rest["steps"] else part.get("eta_note"))
+        r.update(eta=high, eta_from=low if wide else None, eta_note="All the steps, from the times in the plan and how long steps like them took" if rest["steps"] else part.get("eta_note"))
 
 
 class Handler(BaseHTTPRequestHandler):
