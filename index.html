@@ -357,7 +357,7 @@ const steps = [
   ['works', 'Its tests', "The proposal's own tests, plus tests in the patch for edge cases, pass with the feature on. The numbers count the proposal's tests."],
   ['memory', 'Memory', 'Memory safety: no crash, memory error or leak under AddressSanitizer.'],
   ['regressions', 'Existing tests', "No regressions: Chromium's own tests for the code it touches still pass."],
-  ['performance', 'Speed', 'Performance: no more than 10% slower with the feature on. The percentage is for the slowest group of speed tests, or for the fastest one if none got slower. A ✓ alone means no change, or less than 1% faster. A yellow ? means that one test came out so much slower than the rest that the number is likely wrong.'],
+  ['performance', 'Speed', 'Performance: no more than 10% slower with the feature on. The percentage is for the slowest group of speed tests, or for the fastest one if none got slower. A ✓ alone means a change of less than NOISE%, which can be chance. A yellow ? means that one test came out so much slower than the rest that the number is likely wrong.'],
   ['review', 'Security', 'A security review of the change found no issue. Doubt counts as a fail.']
 ];
 const result = (p, key) => key === 'Applies' ? p.applies : key === 'Builds' ? p.builds : p.gates?.[key]?.ok ?? null;
@@ -387,6 +387,7 @@ const isChange = /^spec (or|and) tests changed|^(spec|tests) changed/i;       //
 // (story). gates.performance.suites has the numbers. Results without it have them only in their text.
 const suites = g => many(g?.suites).length ? many(g.suites) : [...(g?.detail ?? '').matchAll(/(blink_perf\.[\w.]*\w)[^%;]*? (-?[\d.]+)% overall(?: \(slowest story (\S+) (-?[\d.]+)%\))?/g)]
   .map(([, suite, percent, story, slowest]) => ({ suite, percent: +percent, story, story_percent: slowest == null ? null : +slowest }));
+const noise = 1;    // a change smaller than this many percent, either way, can be chance, and shows as just a ✓
 const limit = 10, odd = 2 * limit;   // one story this much slower, in a check that passed, is likely a wrong number
 const checkedSpeed = fetch('config/speed-checked.json', { cache: 'no-store' }).then(r => r.json()).then(c => c.checked).catch(() => []);   // the ones somebody looked into
 
@@ -419,7 +420,7 @@ Promise.all([fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) 
   $('chromium').innerHTML = `${chromium.revision ? commit(chromium.revision) : 'Not recorded'}${chromium.date ? `<small>${when(chromium.date)}</small>` : ''}`;
   const withPatch = all.filter(p => p.patch).length;
   $('patches').innerHTML = `<strong>${withPatch}</strong> of ${all.length} proposals<small>${all.length === withPatch ? 'Every proposal has one' : `${all.length - withPatch} without one`}</small>`;
-  $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')
+  $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text.replace('NOISE', noise))}</dd>`).join('')
     + '<dt>Built separately</dt><dd>The patch isn\'t in the build that holds all the others. It has a build with only its own changes, tested on its own days.</dd><dt>✓ ✗ –</dt><dd>Passed, failed, and not run yet.</dd><dt>Full check</dt><dd>The last day its own tests, Memory and Existing tests had all run. If one of them has no result yet (–), the date is when the patch was last tested. The Chromium version shows only when it differs from the one at the top. Details has the day of each check.</dd>';
 
   // One story far slower than its suite: what it is, and the reason once somebody has looked into it.
@@ -428,8 +429,7 @@ Promise.all([fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) 
   const speed = p => {
     const g = p.gates.performance, all = suites(g); if (!all.length) return '';
     const slowest = Math.max(...all.map(x => x.percent)), fastest = Math.min(...all.map(x => x.percent)), strange = oddStories(p), doubt = strange.some(x => !x.reason);
-    // Slower counts from the first tenth of a percent, and says at least 1%. Faster counts from 1%.
-    const text = slowest > 0 ? `${Math.max(1, Math.round(slowest))}% slower` : fastest <= -1 ? `${Math.round(-fastest)}% faster` : '';
+    const text = slowest >= noise ? `${Math.round(slowest)}% slower` : fastest <= -noise ? `${Math.round(-fastest)}% faster` : '';
     const [color, sign, words] = !g.ok ? ['bad', '✗', 'failed'] : doubt ? ['warn', '?', 'passed, but a number is likely wrong'] : ['ok', '✓', 'passed'];
     const lines = all.map(x => `<span>${esc(x.suite.replace('blink_perf.', ''))}: ${x.percent > 0 ? `${x.percent}% slower` : x.percent < 0 ? `${-x.percent}% faster` : 'no change'}</span>`)
       .concat(strange.map(x => `<span${x.reason ? '' : ' class="since"'}>One test, ${esc(x.story.replace(/_html_\d+$/, ''))}, came out ${Math.round(x.story_percent)}% slower. ${x.reason ? esc(x.reason) : 'That number is likely wrong and needs investigation.'}</span>`));
