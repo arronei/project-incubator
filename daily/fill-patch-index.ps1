@@ -14,7 +14,7 @@ $root = (Resolve-Path $Repo).Path
 # the Details cell.
 $cell = "\[Info\]\([^)]*\) $dot \[Diff\]\([^)]*\)(?: $dot \[Demo\]\([^)]*\))?(?:(?: $dot |<br>)\[Results\]\([^)]*\))? $dot <a href=""[^""]*"" download>Download</a>"
 $oldLinks = " $dot \[Patch\]\([^)]*/patch/\) $dot \[View diff\]\([^)]*\) $dot <a href=""[^""]*"" download>Download patch</a>"
-$oldVerified = '(?: |<br><br>)Chromium patch (?:last verified|written) [^|]*?\.(?= \|)'
+$oldVerified = '(?:(?: |<br><br>)Chromium patch|<br><br>Patch) (?:last verified|written) [^|]*?\.(?= \|)'
 
 # Every published patch, by proposal path (nested ones too, such as system-media-queries/network).
 $patches = @{}
@@ -68,7 +68,7 @@ Get-ChildItem $root -Filter README.md -Recurse -Depth 2 | ForEach-Object {
       $here = $link.Groups[1].Value
       if (-not $p.meta.verified -and $p.meta.written) {
         # Published as soon as it was written: say so until it has been built and tested.
-        $what += "<br><br>Chromium patch written $(([datetime]$p.meta.written).ToString('yyyy-MM-dd')), not built or tested yet."
+        $what += "<br><br>Patch written $(([datetime]$p.meta.written).ToString('yyyy-MM-dd')), not built or tested yet."
       }
       if ($p.meta.verified) {
         $tests = if ($p.meta.tests) { ": $($p.meta.tests.passed) of $($p.meta.tests.total) tests pass" } else { '' }
@@ -76,7 +76,7 @@ Get-ChildItem $root -Filter README.md -Recurse -Depth 2 | ForEach-Object {
         # patches can sit on different commits when a day's run takes long.
         $rev = $p.meta.chromium_revision
         $on = if ($rev) { " on Chromium [``$($rev.Substring(0, 10))``](https://chromium.googlesource.com/chromium/src/+/$rev)" } else { '' }
-        $what += "<br><br>Chromium patch last verified $(([datetime]$p.meta.verified).ToString('yyyy-MM-dd'))$on$tests."
+        $what += "<br><br>Patch last verified $(([datetime]$p.meta.verified).ToString('yyyy-MM-dd'))$on$tests."
       }
       # Two lines: Info · Diff · Demo (the native-only demo, when the proposal has one), then Results · Download.
       $demo = if (Test-Path (Join-Path $root "$proposal/demo/index.html")) { " $dot [Demo]($here/demo/)" } else { '' }

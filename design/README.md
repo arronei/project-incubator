@@ -2,7 +2,7 @@
 
 <img src="logo/logo.svg" alt="Web Platform Incubator logo" width="160" height="160">
 
-Web Platform Incubator (WPI) turns early ideas for HTML, CSS and JavaScript into Chromium patches, then builds and tests them. Its look is calm and warm: a teal frame, one amber light, plain words and clear results.
+Web Platform Incubator (WPI) turns early ideas for HTML, CSS and JavaScript into patches, then builds and tests them. Its look is calm and warm: a teal frame, one amber light, plain words and clear results.
 
 ## Logo
 
