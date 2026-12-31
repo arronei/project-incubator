@@ -272,7 +272,7 @@
   <section id="archived" aria-labelledby="archive" hidden>
     <details>
       <summary><h2 id="archive"></h2> No longer built, tested or maintained.</summary>
-      <p class="lead">Each row shows the last state recorded when the proposal was archived. The archive pages for <a href="https://arronei.github.io/HTML-Additions/archive/">HTML</a>, <a href="https://arronei.github.io/CSS-Additions/archive/">CSS</a> and <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript</a> have more about each one.</p>
+      <p class="lead">Each row shows the last state recorded when the proposal was archived. <span id="archive-pages"><span data-family="All">The archive pages for <a href="https://arronei.github.io/HTML-Additions/archive/">HTML</a>, <a href="https://arronei.github.io/CSS-Additions/archive/">CSS</a> and <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript</a> have more about each one.</span><span data-family="HTML" hidden>The <a href="https://arronei.github.io/HTML-Additions/archive/">HTML archive page</a> has more about each one.</span><span data-family="CSS" hidden>The <a href="https://arronei.github.io/CSS-Additions/archive/">CSS archive page</a> has more about each one.</span><span data-family="JavaScript" hidden>The <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript archive page</a> has more about each one.</span></span></p>
       <div id="archive-rows"></div>
     </details>
   </section>
@@ -498,11 +498,14 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
 
   const table = bodies => `<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Proposal</th>${steps.map(([, label]) => `<th role="columnheader" scope="col">${label}</th>`).join('')}<th role="columnheader" scope="col">Full check</th><th role="columnheader" scope="col"><span class="sr">Details</span></th></tr></thead>${bodies}</table>`;
   const archived = many(s.archived).sort((a, b) => b.archived.date.localeCompare(a.archived.date) || a.name.localeCompare(b.name));
-  if (archived.length) {
-    $('archived').hidden = false;
-    $('archive').textContent = `Archived (${archived.length})`;
-    $('archive-rows').innerHTML = table(`<tbody role="rowgroup">${archived.map((p, i) => row(p, `a${i}`)).join('')}</tbody>`);
-  }
+  // Each tab shows its own family's archived proposals. They're drawn again only when the tab changes, so open details stay open.
+  let shelf;
+  const shelve = () => { if (shelf === family) return; shelf = family;
+    const mine = archived.filter(p => family === 'All' || p.family === family);
+    $('archived').hidden = !mine.length;
+    $('archive').textContent = `Archived (${mine.length})`;
+    for (const page of document.querySelectorAll('#archive-pages > span')) page.hidden = page.dataset.family !== family;
+    $('archive-rows').innerHTML = mine.length ? table(`<tbody role="rowgroup">${mine.map(p => row(p, `a${archived.indexOf(p)}`)).join('')}</tbody>`) : ''; };
 
   // The groups that are closed: remembered in this browser, except in a search or a filter, which starts with every group open.
   let remembered, narrowed = new Set(), view = '';
@@ -543,6 +546,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
     $('families').innerHTML = rows.length ? table(bodies)
       : '<p id="empty">No proposals match. Clear the search or choose Everything.</p>';
     measure();
+    shelve();
   };
   // The tab, filter, sort and search are kept in the address so a view can be bookmarked.
   const save = () => { const u = new URLSearchParams();
