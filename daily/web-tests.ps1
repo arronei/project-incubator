@@ -1,4 +1,4 @@
-# Invoke-TestRunner: one finished run of Chromium's run_web_tests.py, for gates.ps1, fast-pass.ps1 and repeat-flaky.ps1.
+# Invoke-TestRunner: one finished run of Chromium's web tests, for gates.ps1, fast-pass.ps1 and repeat-flaky.ps1.
 # Run it in Chromium's src folder.
 
 # Waits for run_web_tests itself, with its output in a file, not for its output pipe: a test browser that hangs on exit
@@ -6,7 +6,7 @@
 # The arguments are joined with spaces, unquoted, and on Windows vpython3 is a .bat, so cmd.exe reads them too. None may
 # contain what either would change (a results folder with a space is refused). Test names can (?pointerType=mouse&preventDefault=),
 # and there can be more of them than a command line holds, so $tests go in a file.
-function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests, [switch]$ownDesktop) {
+function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests, [switch]$ownDesktop, [string]$script = 'run_web_tests') {
   if ($arguments -match '[\s"&|<>^%]') { throw "A run_web_tests argument has a space or another character that a command line changes: $($arguments -match '[\s"&|<>^%]')" }
   # In the file, # starts a comment, and spaces are trimmed or joined.
   if ($tests -match '[\s#]') { throw "A test name has a space or #, so it can't be listed for run_web_tests: $($tests -match '[\s#]')" }
@@ -17,16 +17,16 @@ function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests, 
   }
   $t0 = Get-Date
   # A browser left from an earlier run in this folder may still hold that run's log, so then use another name.
-  $log = "$dir/run_web_tests.log"; Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
-  if ((Test-Path $log) -or (Test-Path "$log.err")) { $log = "$dir/run_web_tests-$($t0.ToString('yyyyMMdd-HHmmss')).log" }
-  $p = if ($ownDesktop) { Start-OnOwnDesktop "vpython3 third_party/blink/tools/run_web_tests.py $($arguments -join ' ') > $log 2> $log.err" }
+  $log = "$dir/$script.log"; Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
+  if ((Test-Path $log) -or (Test-Path "$log.err")) { $log = "$dir/$script-$($t0.ToString('yyyyMMdd-HHmmss')).log" }
+  $p = if ($ownDesktop) { Start-OnOwnDesktop "vpython3 third_party/blink/tools/$script.py $($arguments -join ' ') > $log 2> $log.err" }
   else {
-    Start-Process vpython3 -ArgumentList (@('third_party/blink/tools/run_web_tests.py') + $arguments) -NoNewWindow -PassThru -ErrorAction Stop `
+    Start-Process vpython3 -ArgumentList (@("third_party/blink/tools/$script.py") + $arguments) -NoNewWindow -PassThru -ErrorAction Stop `
       -RedirectStandardOutput $log -RedirectStandardError "$log.err"
   }
   # While it runs, note each test browser's flags: a browser that hangs on exit may no longer show them.
   $seen = @{}; $crashpad = @{}   # which browsers had a crash handler of their own
-  $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe'" -ErrorAction Stop | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
+  $browsers = { if ($IsWindows) { @(Get-CimInstance Win32_Process -Filter "Name='content_shell.exe' OR Name='headless_shell.exe' OR Name='chromedriver.exe'" -ErrorAction Stop | Where-Object { $_.CreationDate -ge $t0 -and $_.CommandLine -notmatch '--type=' }) } }
   while (-not $p.WaitForExit(15000)) {
     if (-not $IsWindows) { continue }
     try { foreach ($c in & $browsers) { if ($c.CommandLine) { $seen[$c.ProcessId] = $c.CommandLine } } ; foreach ($h in @(Get-CimInstance Win32_Process -Filter "Name='crashpad_handler.exe'" -ErrorAction Stop)) { $crashpad[$h.ParentProcessId] = $true } }
@@ -41,10 +41,10 @@ function Start-TestRunner([string[]]$arguments, [string]$dir, [string[]]$tests, 
       $line = $c.CommandLine ?? $seen[$c.ProcessId]
       $suite = if ($line) { ([regex]::Matches($line, '--(enable|disable)-blink-features=\S+').Value -join ' ') } else { 'its flags are unknown' }
       $handler = if ($crashpad[$c.ProcessId]) { 'had a crashpad_handler' } else { 'no crashpad_handler seen' }
-      $note = "=== test browser hung on exit: content_shell $($c.ProcessId), started $($c.CreationDate.ToString('s')), $suite, $handler. Run: $dir"
+      $note = "=== test browser hung on exit: $($c.Name -replace '\.exe$') $($c.ProcessId), started $($c.CreationDate.ToString('s')), $suite, $handler. Run: $dir"
       Write-Host $note; Add-Content "$dir/hung-browsers.txt" $note
       $resumed = try { Resume-Browser $c } catch { "couldn't resume it: $_" }
-      $note = "=== content_shell $($c.ProcessId): $resumed"; Write-Host $note; Add-Content "$dir/hung-browsers.txt" $note
+      $note = "=== $($c.Name -replace '\.exe$') $($c.ProcessId): $resumed"; Write-Host $note; Add-Content "$dir/hung-browsers.txt" $note
     }
   } catch { Write-Host "=== couldn't check for test browsers left running: $_" }
   $out
@@ -78,9 +78,19 @@ namespace Incubator { public static class Desktop {
   [Incubator.Desktop]::Start($command, $PWD.ProviderPath)
 }
 
-# Runs the tests, after any other web test run has finished (they share server ports), and returns the runner's output.
-# Results are in $dir/layout-test-results, with every attempt in run_histories.json. Missing, old or incomplete results
-# throw: they count as not run, never as passed.
+# Whether a build's external/wpt tests run through WebDriver, as on Chromium's own bots: only with INCUBATOR_WEBDRIVER=1, and
+# when that build has the two programs it takes (blink_tests builds them).
+function Test-WebDriver([string]$target) {
+  if ($env:INCUBATOR_WEBDRIVER -ne '1') { return $false }
+  $end = if ($IsWindows) { '.exe' } else { '' }
+  -not @('headless_shell', 'chromedriver' | Where-Object { -not (Test-Path "out/$target/$_$end") }).Count
+}
+function Read-WebDriverResults([string]$what, [string]$web, [string]$to) {
+  $said = & $(if ($IsWindows) { 'python' } else { 'python3' }) "$PSScriptRoot/webdriver-results.py" $what $web $to 2>&1 | Out-String
+  if ($LASTEXITCODE) { throw "The WebDriver results couldn't be read ($what): $said" }
+  $said.Trim()
+}
+
 # With ASan, a test gets as long as on Chromium's own ASan and leak computers (infra/config, linux-blink-asan-rel: --timeout-ms 48000).
 # The runner's own limit, 12 s with debug checks, cuts off tests that are only slow there, before they could show a memory error.
 # A test that hangs still times out, and out\Default keeps the runner's limit.
@@ -103,12 +113,39 @@ function Use-CrashMessages([scriptblock]$Run) {
   }
   try { & $Run } finally { if ($bytes) { [IO.File]::WriteAllBytes($file, $bytes) } }
 }
+
+# Runs the tests, after any other web test run has finished (they share server ports), and returns the runner's output.
+# Results are in $dir/layout-test-results, with every attempt in run_histories.json. Missing, old or incomplete results
+# throw: they count as not run, never as passed.
+# With Test-WebDriver, run_wpt_tests.py runs external/wpt in headless_shell first, except what Chromium's own lists keep in
+# content_shell or Chrome. Then run_web_tests.py runs every test that didn't run there, so none is left out or run twice, and the
+# results are joined. A test that ran there has runner = webdriver in both files.
 function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, [string[]]$tests) {
   $res = "$dir/layout-test-results"
   # Without the two limits, the runner stops early after many failures, and its results are incomplete.
   $all = @('-t', $target, '--no-show-results', '--enable-leak-detection', '--exit-after-n-failures=1000000', '--exit-after-n-crashes-or-timeouts=1000000',
-    "--results-directory=$dir", "--write-run-histories-to=$([IO.Path]::GetFullPath("$res/run_histories.json", $PWD.Path))") + @(Get-TimeLimit $target) + $arguments
-  Remove-Item -Recurse -Force $res -ErrorAction SilentlyContinue
+    "--results-directory=$dir", "--write-run-histories-to=$([IO.Path]::GetFullPath("$res/run_histories.json", $PWD.Path))") + $arguments
+  Remove-Item -Recurse -Force $res, "$dir/webdriver" -ErrorAction SilentlyContinue
+  $web = $null; $limit = @(Get-TimeLimit $target)
+  if (Test-WebDriver $target) {
+    # The runner's default depends on how many tests it's given, which is now less than all. Callers that name each test say so themselves.
+    if (-not ($arguments -match '^--num-retries=')) { $arguments += '--num-retries=3'; $all += '--num-retries=3' }
+    $webDir = [IO.Path]::GetFullPath("$dir/webdriver", $PWD.Path)
+    $lists = 'content_shell', 'chrome' | ForEach-Object { "third_party/blink/web_tests/TestLists/$_.filter" }
+    foreach ($l in $lists) { if (-not (Test-Path $l)) { throw "Chromium's list of the tests that don't run in headless_shell is gone: $l" } }
+    $first = Start-TestRunner (@($all | Where-Object { $_ -notmatch '^--(results-directory|write-run-histories-to)=' }) + "--results-directory=$webDir" +
+      @($lists | ForEach-Object { "--inverted-test-launcher-filter-file=$_" }) + @(if ($limit) { '--timeout-multiplier=5' })) $webDir $tests -script run_wpt_tests -ownDesktop:($IsWindows -and $target -notin 'Default', 'Asan')
+    $web = "$webDir/layout-test-results"
+    if (-not (Test-Path "$web/full_results.json")) {
+      if ($first -notmatch 'No tests to run') { throw "run_wpt_tests didn't run to the end (no full_results.json): $((@($first -split "`n" | Where-Object { $_.Trim() }) | Select-Object -Last 3) -join ' ')" }
+      $web = $null   # none of these tests is for it
+    } elseif ($first -match 'test\(s\) never completed|Exiting early') { throw "run_wpt_tests didn't run to the end: $($Matches[0])" }
+    else {
+      [void](Read-WebDriverResults ran $web "$webDir/ran.filter")
+      $all += "--test-launcher-filter-file=$webDir/ran.filter", '--zero-tests-executed-ok'
+    }
+  }
+  $all += $limit
   do {
     $start = Get-Date
     $out = Use-CrashMessages { Start-TestRunner $all $dir $tests -ownDesktop:($IsWindows -and $target -notin 'Default', 'Asan') }
@@ -121,7 +158,7 @@ function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, 
   }
   $r = (Get-Content "$res/full_results.json" -Raw) -replace '^ADD_RESULTS\(|\);\s*$' | ConvertFrom-Json
   if (-not $r -or $r.interrupted) { throw "run_web_tests didn't run to the end: $last" }
-  $out
+  if ($web) { "$first`n$out`n$(Read-WebDriverResults merge $web $res)" } else { $out }
 }
 
 # A test browser that hung on exit was frozen (suspended), not stuck: resuming it lets Windows finish ending it (seen on

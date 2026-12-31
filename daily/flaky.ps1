@@ -301,6 +301,7 @@ function Read-Attempts([string]$Path, [string]$Prefix, [switch]$Plain) {
       # What stayed alive, such as numberOfLiveDocuments: two leaks are the same kind when the same things do.
       leaked = @(if ($leak) { [regex]::Matches($messages -join ' ', '"(numberOf\w+)"') | ForEach-Object { $_.Groups[1].Value } })
       grown = $(if ($leak) { Get-Grown ($messages -join ' ') })
+      runner = $r.runner   # webdriver, or nothing for content_shell
       type = $r.type; leak = $leak; expected = @($r.expected_results)
       seconds = [math]::Round([double]($r.total_run_time ?? 0), 2); worker = $r.worker_number
       signature = $(if ($crash) { "CRASH: $($crash.file), line $($crash.line): $((Get-FailureSignature '' $crash.text).Substring(2))" } elseif ($r.type -ne 'PASS') { Get-FailureSignature $(if ($leak) { 'LEAK' } else { $r.type }) $message }) })
@@ -693,6 +694,8 @@ function Get-GateResult($Items, [string]$Summary) {
   @{ ok = (-not $counted); detail = $detail.Trim(); summary = $Summary.Trim(); items = @($Items) }
 }
 
+# The browser that attempts ran in, for their record: nothing for content_shell. Results from two browsers are never compared.
+function Get-Runner($Attempts) { $r = @($Attempts | Select-Object -First 1)[0].runner; if ($r) { [ordered]@{ runner = $r } } else { [ordered]@{} } }
 # Saves every attempt that wasn't a plain first-try pass as JSON lines, one file per run, for working out flakiness later:
 # data/attempts/<day>/<time>-<label>.jsonl. The first line describes the run and counts the plain passes.
 function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = ($env:INCUBATOR_ATTEMPTS ?? (Join-Path (Split-Path $PSScriptRoot) 'data/attempts'))) {
@@ -704,10 +707,10 @@ function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = ($env:INCUBAT
     if ($list.Count -eq 1 -and $list[0].type -eq 'PASS') { $plain++; continue }
     if ($Run.repeats) {   # a repeat run: counts, not a line for each of hundreds of runs
       $m = Measure-Attempts $list
-      $lines.Add(([ordered]@{ test = $test; runs = $m.runs; failed = $m.failed; seconds = [math]::Round(($list | Measure-Object seconds -Average).Average, 2); failures = $m.signatures; times = $m.times } | ConvertTo-Json -Compress)); continue
+      $lines.Add(([ordered]@{ test = $test; runs = $m.runs; failed = $m.failed; seconds = [math]::Round(($list | Measure-Object seconds -Average).Average, 2); failures = $m.signatures; times = $m.times } + (Get-Runner $list) | ConvertTo-Json -Compress)); continue
     }
     $n = 0
-    foreach ($a in $list) { $n++; $lines.Add(([ordered]@{ test = $test; attempt = $n; result = $a.type; seconds = $a.seconds; failure = $a.signature } | ConvertTo-Json -Compress)) }
+    foreach ($a in $list) { $n++; $lines.Add(([ordered]@{ test = $test; attempt = $n; result = $a.type; seconds = $a.seconds; failure = $a.signature } + (Get-Runner $a) | ConvertTo-Json -Compress)) }
   }
   $head = [ordered]@{ time = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); platform = Get-TestPlatform; at_once = $workers.Count; first_try_passes = $plain }
   foreach ($k in $Run.Keys | Sort-Object) { if ($k -ne 'features' -or $Run[$k]) { $head[$k] = $Run[$k] } }   # features: which ones an Own run had on besides
