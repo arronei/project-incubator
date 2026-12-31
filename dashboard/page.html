@@ -68,6 +68,7 @@
   .steps .now { font-weight: 600; } .steps .todo { color: var(--soft); }
   .steps small { grid-column: 2 / -1; font-size: 14px; font-weight: 400; color: var(--soft); }
   time { color: var(--soft); white-space: nowrap; }
+  time svg { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
   .fails b { display: block; font-weight: 600; }
   details { margin-top: 24px; } summary { min-height: 44px; display: flex; align-items: center; gap: 6px; color: var(--link); font-weight: 600; font-size: 15px; cursor: pointer; }
   summary::before { content: "▸"; } details[open] > summary::before { content: "▾"; }
@@ -111,6 +112,7 @@
 <main>
   <p id="lost" role="alert" hidden></p>
   <div id="computers"></div>
+  <template id="clock-icon"><svg viewBox="0 0 16 16" role="img" aria-label="So far"><title>So far</title><circle cx="8" cy="8" r="6.75"/><path d="M8 4.25V8l2.5 1.75"/></svg></template>
 </main>
 <script>
 {
@@ -210,7 +212,7 @@
     const mark = { done: "✓", now: "●", failed: "✗", stopped: "–", todo: "○" }, tone = { done: "is-ok", now: "is-ok", failed: "is-bad", stopped: "is-warn" };
     out.push(...list("Steps", "steps", (c.steps || []).map(s => el("li", s.state,
       el("span", tone[s.state] || "", mark[s.state]), el("span", "", s.label),
-      el("time", "", s.state === "now" && s.start ? span(now - s.start) + " so far" : s.start && s.end ? span(s.end - s.start) : s.state === "todo" && s.about ? about(s.about) : ""),
+      el("time", "", ...s.state === "now" && s.start ? [document.getElementById("clock-icon").content.cloneNode(true), span(now - s.start)] : [s.start && s.end ? span(s.end - s.start) : s.state === "todo" && s.about ? about(s.about) : ""]),
       s.note ? el("small", "", s.note) : null))));
     // What waits for another day, because the script stops at a set time.
     const later = c.state === "working" ? c.later || [] : [], hours = Math.round(later.reduce((sum, s) => sum + (s.about?.[1] || 0), 0) / 3600);
