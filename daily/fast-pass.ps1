@@ -81,7 +81,8 @@ function Suite($prefix, $bases, $flags) {
 function Run-WebTests($target, $dir, [string[]]$prefixes, [string[]]$options = @()) {
   # --fully-parallel changes only the retries: tests in virtual suites still go folder by folder the first time. A retry has a browser of its own
   # either way, but without this the failures of one folder wait for each other: 66 of them took over 10 minutes, with 60 allowed at once (2026-12-31).
-  $out = Invoke-TestRunner $target $dir (@('--fully-parallel'; if ($target -eq 'Asan') { if ($IsWindows) { '--additional-driver-flag=--no-sandbox' }; "--child-processes=$AsanJobs" }) +
+  # Not on Windows, where 4 slow ones side by side could time out again.
+  $out = Invoke-TestRunner $target $dir (@(if ($IsLinux) { '--fully-parallel' }; if ($target -eq 'Asan') { if ($IsWindows) { '--additional-driver-flag=--no-sandbox' }; "--child-processes=$AsanJobs" }) +
     @($options | Where-Object { $_ }) + @($prefixes | Where-Object { $_ } | ForEach-Object { "virtual/$_" }))
   ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
 }
