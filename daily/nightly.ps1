@@ -29,6 +29,13 @@
       "repeat_unsteady": false,  true: repeat the unsteady tests after a run that finished
       "repeat_until": "08:00",   and be done by then, the morning after the run's night
       "repeat_grace_minutes": 60,
+      "repeat_minutes": 0,       60: repeat them for an hour at most
+      "asan_jobs": 0,            memory checks at once. Otherwise 4 on Windows and 8 on Linux
+      "chromium": "newest",      "published": no Chromium of its own choice, but the one that the health page names, as soon as it names another
+      "send": "off",             "results": this computer can't push to the proposal repos, so everything goes to the results repo (send.ps1), and
+                                 GitHub publishes it. "trial": the same, into a folder that nothing publishes from
+      "built_on": "linux-2",     with "send": this computer's neutral label
+      "results": "~/incubator-results",   and the results repo's checkout
       "paused": false }          true: start nothing
 .EXAMPLE
   pwsh daily/nightly.ps1 -Plan    # says what it would do now
@@ -48,6 +55,16 @@ $begin = [timespan]::Parse(($set.start ?? '18:00'), [cultureinfo]::InvariantCult
 $pauseAt = if ("$($set.pause_at ?? 'off')" -notin 'off', 'false', '') { [timespan]::Parse($set.pause_at, [cultureinfo]::InvariantCulture) }
 $env:INCUBATOR_BUSY = $set.busy_hours ?? $env:INCUBATOR_BUSY ?? '08:00-18:00'   # for run-full3.ps1
 $stateFile = "$tmp/nightly.json"
+if ($set.asan_jobs) { $env:INCUBATOR_ASAN_JOBS = $set.asan_jobs }
+$env:INCUBATOR_SEND = $env:INCUBATOR_ATTEMPTS = $env:INCUBATOR_CONFIRMED = $null
+if ("$($set.send ?? 'off')" -ne 'off') {
+  if ($set.send -cnotin 'results', 'trial' -or $set.built_on -cnotin 'linux-1', 'linux-2') { throw 'nightly.local.json: "send" is off, results or trial, and "built_on" is linux-1 or linux-2' }
+  $env:INCUBATOR_SEND = $set.send; $env:INCUBATOR_BUILT_ON = $set.built_on; $env:INCUBATOR_RESULTS = "$($set.results ?? '~/incubator-results')" -replace '^~', $HOME
+  . "$PSScriptRoot/flaky.ps1"; . "$PSScriptRoot/send.ps1"
+  if (-not (Test-Path "$(Get-SendRepo)/.git")) { throw "There's no checkout of the results repo in $(Get-SendRepo)" }
+  $env:INCUBATOR_ATTEMPTS = Join-Path (Get-SendRepo) (Get-SendPath "attempts/$($set.built_on)")
+  $env:INCUBATOR_CONFIRMED = $ConfirmedFile = Join-Path (Get-SendRepo) (Get-SendPath "confirmed/$($set.built_on).json")
+}
 
 function Say($text) { "$(Get-Date -Format s) $text" }
 # The night a moment belongs to: from one start to the next.
@@ -92,6 +109,7 @@ function Repeat-Unsteady {
   }
   $until = $first + [timespan]::Parse(($set.repeat_until ?? '08:00'), [cultureinfo]::InvariantCulture); if ($until -le $first + $begin) { $until = $until.AddDays(1) }
   # Whatever hangs ends some time later, and always before the next start.
+  if ($set.repeat_minutes) { $until = @($until, ($At + $clock.Elapsed).AddMinutes($set.repeat_minutes)) | Sort-Object | Select-Object -First 1 }
   $end = @($until.AddMinutes($set.repeat_grace_minutes ?? 60), ($first.AddDays(1) + $begin).AddMinutes(-15)) | Sort-Object | Select-Object -First 1
   $left = { ($end - $At - $clock.Elapsed).TotalMinutes }
   if ($At + $clock.Elapsed -ge $until) { Say "No time left to repeat the unsteady tests: that ends at $($until.ToString('yyyy-MM-dd HH:mm'))."; return }
@@ -99,6 +117,12 @@ function Repeat-Unsteady {
   $env:INCUBATOR_STACK = Join-Path $tmp 'stack-versions.json'   # what's in the build
   $log = Join-Path $tmp "repeat-$(Get-Date -Format yyyyMMdd-HHmmss).log"
   $options = @('-NoProfile', '-File', "$inc/daily/repeat-flaky.ps1", '-Chromium', $src, '-Base', $base, '-Until', $until.ToString('s'))
+  if ($env:INCUBATOR_SEND) {
+    # On copies of the results that were sent. What the repeats change is sent again.
+    New-Item -ItemType Directory -Force (Split-Path $env:INCUBATOR_CONFIRMED) | Out-Null
+    $env:INCUBATOR_REPOS = @('HTML', 'CSS', 'JavaScript' | ForEach-Object { Join-Path $tmp "sent/$_-Additions" }) -join ';'
+    $options += '-ResultsOnly', '-ConfirmedList', $env:INCUBATOR_CONFIRMED
+  }
   # For the memory check, the weekly run's own build of plain Chromium (run-full3.ps1) has the same settings as ours; Google's is for when that's missing.
   # Without either, or the other one, their tests are still repeated in our builds, and keep counting until it's there.
   foreach ($plain in @('-PlainTarget', 'Plain'), @('-PlainAsanTarget', 'PlainAsanOwn', '--own'), @('-PlainAsanTarget', 'PlainAsan', '--asan')) {
@@ -115,6 +139,7 @@ function Repeat-Unsteady {
   $runner = 'third_party/blink/tools/blinkpy/web_tests/models/test_failures.py'
   $code = Invoke-Limited 'pwsh' $options $log (& $left)
   if ($code -eq 'stopped') { [IO.File]::WriteAllBytes($suites, $was); if (Test-Path "$src/$runner") { git -C $src checkout -q -- $runner } }
+  if ($env:INCUBATOR_SEND) { foreach ($line in Send-Repeated) { Say $line }; Send-Status @{} @{} 'Repeats' }
   Say $(if ($code -eq 'stopped') { "The repeats were still going at $($end.ToString('HH:mm')), so they were stopped." } elseif ($code) { "The repeats stopped with an error: see $log.err" } else { 'The repeats ended.' })
 }
 $repoName = 'web-platform-incubator'; $heldFile = "$tmp/nightly-held.json"
@@ -173,6 +198,12 @@ try {
     }
     $daily = $full -and ($night - (Get-Night (Get-UtcTime $full.started).ToLocalTime())).TotalDays -lt ($set.new_chromium_days ?? 7)
   }
+  if (-not $resume -and $set.chromium -eq 'published') {
+    git -C $inc fetch -q origin main 2>&1 | Out-Null
+    $chromium = "$(try { (((git -C $inc show origin/main:status.json 2>$null) -join "`n") | ConvertFrom-Json -AsHashtable).chromium.revision } catch { })"
+    if ($chromium -cnotmatch '^[0-9a-f]{40}$') { Say 'Not started: the health page''s data has no Chromium commit.'; return }
+    $daily = "$(git -C ($env:INCUBATOR_CHROMIUM ?? (Join-Path $root 'chromium' 'src')) rev-parse main)" -eq $chromium
+  }
   $what = if ($resume) { 'Going on with the run that didn''t finish' } elseif ($daily) { 'Starting the nightly run' } else { 'Starting the weekly run, on a new Chromium' }
   git -C $inc fetch -q origin main 2>&1 | Out-Null
   $why = Get-Obstacle
@@ -186,13 +217,15 @@ try {
 
   if ($resume) { $state.starts = 1 + $state.starts }
   else { $state = @{ night = $tonight; started = ($At + $clock.Elapsed).ToUniversalTime().ToString('o'); daily = $daily; starts = 1; failures = 0 } }
+  $env:INCUBATOR_NIGHT = $state.night
   $before = $state.outcome
   $state.outcome = 'running'; Save-State $stateFile $state
   # A new process, so that it's the scripts just pulled that run. If GitHub can't be reached, run-full3.ps1 says so.
   git -C $inc pull -q --rebase --autostash 2>&1 | Out-Null; if ($LASTEXITCODE) { git -C $inc rebase --abort 2>&1 | Out-Null }
   $log = Join-Path $tmp "full-$(Get-Date -Format yyyyMMdd-HHmmss).log"   # the status page reads full*.log
   Say "$what. Its log: $log"
-  $options = @('-Nightly'; if ($daily) { '-Daily' }; if ($resume) { '-Resume' })
+  if ($resume) { $chromium = $state.chromium } else { $state.chromium = $chromium; Save-State $stateFile $state }
+  $options = @('-Nightly'; if ($chromium -and -not $daily) { '-Revision', $chromium }; if ($daily) { '-Daily' }; if ($resume) { '-Resume' })
   # Times on the real clock: $At can be another one.
   if ($pause = Get-Pause (Get-UtcTime $state.started).ToLocalTime()) { $options += '-PauseAt', ((Get-Date) + ($pause.stop - $At - $clock.Elapsed)).ToString('s'), '-GoesOn', $pause.on.ToString('s') }
   pwsh -NoProfile -File "$inc/daily/run-full3.ps1" @options *> $log
@@ -207,9 +240,10 @@ try {
   Save-State $stateFile $state
   if ($code -and $state.failures -ge 2) {
     # run-full3.ps1 writes the reasons it knows. This is for a stop it didn't expect.
-    $status = Read-State "$inc/status.json"
+    $status = Read-State $(if ($env:INCUBATOR_SEND) { "$(Get-SendRepo)/$(Get-SendPath "status/$($env:INCUBATOR_BUILT_ON).json")" } else { "$inc/status.json" })
     if ($status.build.state -ne 'failed') { Set-BuildStatus $inc @{ state = 'failed'; finished = $null; minutes = $null; note = 'The nightly run stopped twice before it finished' } -Message 'Nightly run stopped' }
   }
+  if ($env:INCUBATOR_SEND) { Send-Status @{} @{} "Night $($state.night)" @{ outcome = $(if ($code -and $state.failures -lt 2) { 'running' } else { $state.outcome }) } }   # failed once: it's tried again
   Say "Ended: $($state.outcome)."
   # The night's results are published by now, so nothing that goes wrong here can spoil them.
   if (-not $code -and $set.repeat_unsteady) { try { Repeat-Unsteady } catch { Say "The unsteady tests couldn't be repeated: $_" } }

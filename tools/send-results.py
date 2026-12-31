@@ -21,16 +21,23 @@ https://api.github.com/meta in ~/.ssh/known_hosts.github (the ssh command goes o
     -o UserKnownHostsFile=~/.ssh/known_hosts.github -o StrictHostKeyChecking=yes" \
     git@github.com:arronei/incubator-results.git ~/incubator-results
 
-The results repo is public. tools/send-results.local.json, which git ignores, lists what must never get there:
+The results repo is private, but what's published comes from it. tools/send-results.local.json, which git ignores, lists what must never get there:
 {"private": ["the computer's name", "its network name and addresses", "its folders"]}. Nothing is sent without that file, or
 if a result or a commit has one of them, the computer's name or the home folder in it. Home folder paths are first cut to ~.
 
-A result that can't be pushed now stays committed here and goes out with the next one, or with: send-results.py --push
+A result that can't be pushed now stays committed here (exit code 3) and goes out with the next one, or with: send-results.py --push
+
+  send-results.py --add <path> ... --message <text>
+
+sends files that daily/send.ps1 wrote in the checkout: the run's status, the records of the attempts and so on. The same rules
+hold: home folder paths are cut to ~, and a file with a private name in it is left out. With $INCUBATOR_SEND=trial, results go
+into the trial folder, which nothing publishes from.
 """
 import argparse, datetime, hashlib, json, os, re, socket, subprocess, sys, time
 
 CHECKS = ('works', 'memory', 'regressions', 'performance')
 NAME = {'NAME': 'Arron Eicholz', 'EMAIL': '4141737+arronei@users.noreply.github.com'}
+KINDS = ('status', 'attempts', 'confirmed', 'regressions')
 ITEM = ('test', 'status', 'expected', 'actual', 'reason', 'log', 'features')
 
 
@@ -61,10 +68,14 @@ def private():
     return [x.strip().lower() for x in [*listed, os.path.expanduser('~'), *([host] if len(host) > 5 else [])]]
 
 
-def refuse_private(text, what):
+def find_private(text):
     text = text.lower()
     plain = re.sub(r'\\(u[0-9a-f]{4}|.)', ' ', text)  # JSON's \n and such
-    found = [x for x in private() if x in text or x in plain]
+    return [x for x in private() if x in text or x in plain]
+
+
+def refuse_private(text, what):
+    found = find_private(text)
     if found:
         sys.exit(f'Nothing sent: {what} has {", ".join(found)} in it, which must stay private')
 
@@ -88,7 +99,38 @@ def push(repo):
         if not git(repo, 'push', '-q', 'origin', 'HEAD:main', check=False).returncode:
             print('sent')
             return
-    sys.exit("Couldn't push. The result is kept here and goes out with the next one.")
+    print("Couldn't push. It's kept here and goes out with the next one.")
+    sys.exit(3)
+
+
+def add(repo, paths, message):
+    good = []
+    for p in paths:
+        kind = p.removeprefix('trial/').split('/')[0]
+        if kind not in KINDS or '..' in p.split('/'):
+            sys.exit(f"Nothing sent: {p} isn't one of the folders {', '.join(KINDS)}")
+        if not os.path.exists(os.path.join(repo, p)) and not git(repo, 'ls-files', '--', p).stdout:
+            continue
+        for line in git(repo, '-c', 'core.quotePath=false', 'status', '--porcelain', '-uall', '--', p).stdout.splitlines():
+            name = line[3:].strip('"')
+            full = os.path.join(repo, name)
+            if os.path.isfile(full):
+                text = open(full, encoding='utf-8').read()
+                cut = text.replace(os.path.expanduser('~'), '~')
+                found = find_private(name + '\n' + cut)
+                if found:
+                    print(f'left out: {name} has {", ".join(found)} in it, which must stay private')
+                    continue
+                if cut != text:
+                    with open(full, 'w', encoding='utf-8', newline='\n') as f:
+                        f.write(cut)
+            good.append(name)
+    refuse_private(message, 'the message')
+    if good:
+        subprocess.run(['git', '-C', repo, 'add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'],
+                       input='\0'.join(good), text=True, check=True)
+        git(repo, 'commit', '-q', '-m', message)
+    push(repo)
 
 
 def main():
@@ -99,11 +141,15 @@ def main():
     a.add_argument('--built-on', choices=('linux-1', 'linux-2'), default=os.environ.get('INCUBATOR_BUILT_ON'))
     a.add_argument('--corrects', metavar='WHY', help="this result is a correction of the one with exactly this --ran time, which was wrong because of WHY (one sentence, shown on the page)")
     a.add_argument('--dry-run', action='store_true', help='write the file, but commit and push nothing')
+    a.add_argument('--add', nargs='+', metavar='PATH', help='send these files of the checkout, written by daily/send.ps1')
+    a.add_argument('--message', default='Status', help='the commit message for --add')
     a.add_argument('--push', action='store_true', help='only push what waits here')
     o = a.parse_args()
     repo = os.path.expanduser(os.environ.get('INCUBATOR_RESULTS', '~/incubator-results'))
     if o.push:
         return push(repo)
+    if o.add:
+        return add(repo, o.add, o.message)
     missing = [x for x in ('family', 'proposal', 'gates', 'patch', 'tested', 'chromium', 'built_on') if not getattr(o, x)]
     if missing:
         a.error('missing: ' + ', '.join(missing))
@@ -138,7 +184,7 @@ def main():
         result['corrects'] = o.corrects.strip()
     text = json.dumps(result, indent=1, ensure_ascii=False) + '\n'
     text = text.replace(os.path.expanduser('~'), '~')
-    path = f'results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}{"-corrected" if o.corrects else ""}.json'
+    path = f'{"trial/" if os.environ.get("INCUBATOR_SEND") == "trial" else ""}results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}{"-corrected" if o.corrects else ""}.json'
     refuse_private(path + '\n' + text, 'the result')
     full = os.path.join(repo, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)

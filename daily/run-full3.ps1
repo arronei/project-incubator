@@ -10,8 +10,10 @@
 # -Daily      no new Chromium; every check for a patch that hasn't had them all on this Chromium, its own tests for the rest
 # -Resume     go on with the run in <root>/.tmp/run-state.json: with the tests that are left, or with the build
 # Exit code: 0 finished, 75 GitHub or Chromium's server couldn't be reached and nothing was started, 1 anything else.
+# -Revision   take this Chromium commit instead of the newest one ("chromium": "published" in nightly.local.json)
+# With $INCUBATOR_SEND set, nothing is pushed to the proposal repos or to this one: daily/send.ps1.
 # -PauseAt    from then on it starts no other batch of tests: it ends with exit code 76, and -Resume does the rest. -GoesOn is when that will be.
-param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild, [switch]$Nightly, [switch]$Daily, [switch]$Resume, [datetime]$PauseAt = [datetime]::MaxValue, [datetime]$GoesOn)
+param([int]$Batch = 10, [switch]$NoSync, [switch]$NextBuild, [switch]$Nightly, [switch]$Daily, [switch]$Resume, [string]$Revision, [datetime]$PauseAt = [datetime]::MaxValue, [datetime]$GoesOn)
 $ErrorActionPreference = 'Stop'
 $root = $env:INCUBATOR_ROOT ?? 'D:\src'
 $tmp = Join-Path $root '.tmp'; $pub = Join-Path $root 'pub'; $src = Join-Path $root 'chromium/src'
@@ -19,6 +21,7 @@ $tmp = Join-Path $root '.tmp'; $pub = Join-Path $root 'pub'; $src = Join-Path $r
 $inc = $env:INCUBATOR_HOME ?? (Split-Path $PSScriptRoot); $env:INCUBATOR_HOME = $inc
 $families = 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions'
 $python = $IsWindows ? 'python' : 'python3'
+$asanJobs = @(if ($IsWindows) { '-j', '16' })   # that computer hasn't the memory for more
 $env:TEMP = $tmp; $env:TMP = $tmp; $env:VPYTHON_VIRTUALENV_ROOT = Join-Path $root '.vpython-root'
 $env:INCUBATOR_REPOS = @($families | ForEach-Object { Join-Path $pub $_ }) -join ';'
 $env:INCUBATOR_NIGHTLY = $Nightly ? '1' : $null
@@ -30,6 +33,7 @@ $stateFile = "$tmp/run-state.json"; $lastFile = "$tmp/last-runs.json"
 . "$inc/daily/chromium-date.ps1"   # Test-Checked
 
 $last = Read-State $lastFile   # full, latest: when they ended and on what. broken: patches that didn't build. built: the last stack that did.
+$last.checked ??= @{}   # with INCUBATOR_SEND: patches that had every check here -> Chromium and patch version. The published results may come later, or be another computer's
 $last.again ??= @{}   # patches that get every check again: name -> Chromium and patch version
 $run = if ($Resume) { Read-State $stateFile } else { @{} }
 $again = $run.phase -in 'build', 'test'
@@ -75,7 +79,12 @@ try {
       "=== sync $(Get-Date -Format s)"
       # Only main moves: the checkout stays on the last stack, so the switch below rewrites only files that differ.
       # gclient sync runs after the switch, for the new main's dependencies.
-      git fetch -q origin main:main; if ($LASTEXITCODE) { "=== Chromium can't be fetched; nothing was started"; exit 75 }
+      if ($Revision) {
+        # A checkout without history stays one.
+        git fetch -q origin $Revision @(if ("$(git rev-parse --is-shallow-repository)" -eq 'true') { '--depth=1' })
+        if (-not $LASTEXITCODE) { git branch -q -f main $Revision }
+      } else { git fetch -q origin main:main }
+      if ($LASTEXITCODE) { "=== Chromium can't be fetched; nothing was started"; exit 75 }
     }
     $rev = git rev-parse main; $short = $rev.Substring(0, 10)
     $run.revision = $rev; Save-Run
@@ -164,7 +173,7 @@ try {
         & $python "$inc/tools/stack-tree.py" switch; if ($LASTEXITCODE) { throw 'the checkout has uncommitted changes' }
         Sync-Dependencies
         & "$inc/daily/move-locked.ps1" -Out out/Asan
-        $code = Invoke-Limited ($IsWindows ? 'autoninja.bat' : 'autoninja') @('-C', 'out/Asan', 'content_shell', '-j', '16') "$tmp/plain-build.log" ([double]($env:INCUBATOR_PLAIN_MINUTES ?? 360))
+        $code = Invoke-Limited ($IsWindows ? 'autoninja.bat' : 'autoninja') (@('-C', 'out/Asan', 'content_shell') + $asanJobs) "$tmp/plain-build.log" ([double]($env:INCUBATOR_PLAIN_MINUTES ?? 360))
         if ($code) { Get-Content "$tmp/plain-build.log" -Tail 5; throw "the build $(if ($code -eq 'stopped') { 'took too long' } else { 'failed' })" }
         & $python "$inc/tools/get-plain-shell.py" --chromium $src --base $rev --name PlainAsanOwn --keep-built; if ($LASTEXITCODE) { throw "it couldn't be copied" }
         $plain.done = $true; Save-State $lastFile $last
@@ -194,7 +203,8 @@ try {
         $repo = Split-Path (Split-Path (Split-Path ($p.main ?? $p.file)))
         "$($p.name) $($versions[$p.name].built) $(git -C $repo rev-parse -q --verify "HEAD:$($p.name)/tests" 2>$null)" })) -join '|'
       if ($Daily) {
-        $unchecked = @($list | Where-Object { $_.name -notin $waiting.Keys -and -not (Test-Checked (Split-Path ($_.main ?? $_.file)) $versions[$_.name].built $rev $src) }).name
+        $unchecked = @($list | Where-Object { $_.name -notin $waiting.Keys -and 
+          -not $(if ($env:INCUBATOR_SEND) { $last.checked[$_.name] -eq "$rev $($versions[$_.name].built) $env:INCUBATOR_SEND" } else { Test-Checked (Split-Path ($_.main ?? $_.file)) $versions[$_.name].built $rev $src }) }).name
         # And what failed in the daytime, perhaps only because the computer was busy: every check again, once, at night.
         $unchecked = @($unchecked) + @($list.name | Where-Object { $_ -notin $waiting.Keys -and $last.again[$_] -eq "$rev $($versions[$_].built)" }) | Where-Object { $_ } | Select-Object -Unique
         if ($last.latest.key -eq $key -and -not $unchecked) {
@@ -264,7 +274,7 @@ try {
     "=== build Asan $(Get-Date -Format s)"
     & "$inc/daily/move-locked.ps1" -Out out/Asan
     # Never test on an Asan build of an earlier stack: without this one, the memory checks wait.
-    foreach ($try in 1, 2) { autoninja -C out/Asan blink_tests -j 16 2>&1 | Select-Object -Last 5; $asan = -not $LASTEXITCODE; if ($asan) { break } }
+    foreach ($try in 1, 2) { autoninja -C out/Asan blink_tests @asanJobs 2>&1 | Select-Object -Last 5; $asan = -not $LASTEXITCODE; if ($asan) { break } }
     if (-not $asan) { 'ASan build failed'; Add-Problem 'The build for the memory checks failed, so they weren''t run' }
 
     # What to test: every check first, then the patches that only need their own tests.
@@ -308,6 +318,10 @@ foreach ($round in 1, 2) {
     if ($part.done) {
       $busy = Test-Busy $began (Get-Date) $env:INCUBATOR_BUSY; $stacked = Get-Content $run.versions -Raw | ConvertFrom-Json -AsHashtable
       foreach ($n in $part.names) {
+        if ($env:INCUBATOR_SEND -and -not $part.own -and (Test-Path "$folder/$n.json") -and (Get-Item "$folder/$n.json").LastWriteTime -ge $began) {
+          $g = Read-State "$folder/$n.json"
+          if (@('works', 'memory', 'regressions' | Where-Object { $null -ne $g.$_.ok }).Count -eq 3) { $last.checked[$n] = "$rev $($stacked[$n].built) $env:INCUBATOR_SEND" }
+        }
         if (-not $busy) { if (-not $part.own) { $last.again.Remove($n) }; continue }
         $file = Get-Item "$folder/$n.json" -ErrorAction Ignore
         if (-not $file -or $file.LastWriteTime -lt $began -or -not (Test-MaybeBusy (Get-Content $file -Raw | ConvertFrom-Json -AsHashtable))) { continue }
@@ -328,7 +342,7 @@ if (-not $run.daily) { $last.full = @{ started = $run.started; finished = $now.T
 Save-State $lastFile $last
 $build = @{ state = 'ok'; finished = $now.ToString('o'); last = $now.ToString('o'); started = $null; revision = $rev; minutes = $mins; note = ''; problems = @($run.problems) }
 if (-not $run.daily) { $build.full = $now.ToString('o') }
-try { Remove-OldAttempts "$inc/data/attempts" } catch { "=== old attempts couldn't be deleted: $_" }
+try { Remove-OldAttempts ($env:INCUBATOR_ATTEMPTS ?? "$inc/data/attempts") } catch { "=== old attempts couldn't be deleted: $_" }
 Set-BuildStatus $inc $build @{ chromium = [ordered]@{ revision = $rev; date = git -C $src log -1 --format=%cI $rev } } 'Full build finished' -Also 'data/attempts'
 $run.phase = 'done'; Save-Run
 "=== done $(Get-Date -Format s)"

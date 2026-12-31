@@ -137,17 +137,22 @@ function Get-RegressionTests([string]$Proposal, $meta) {
 function Test-Listed([string[]]$Tests, [string]$Test) { [bool]@($Tests | Where-Object { $Test -eq $_ -or $Test.StartsWith("$($_.TrimEnd('/'))/", [StringComparison]::Ordinal) }).Count }
 # A patch whose code breaks a test with every feature off should run that test itself, so that the failure counts on its own
 # page. This adds the test to its patch.json, for the next run, when the failure still counts where it was found.
-# Returns the patch.json files it changed.
-function Add-RegressionTests($Items, [string[]]$Repos) {
+# Get-NewRegressionTests only says what's missing where; Add-RegressionTests writes it, and returns the patch.json files it changed.
+function Get-NewRegressionTests($Items, [string[]]$Repos) {
   foreach ($cause in @($Items.caused_by | Where-Object { $_ } | Select-Object -Unique)) {
     $file = @($Repos | ForEach-Object { "$_/$cause/patch/patch.json" } | Where-Object { Test-Path $_ }) | Select-Object -First 1
     if (-not $file) { continue }
     $meta = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable; $old = @($meta.regression_tests | Where-Object { $_ })
-    $new = @($Items | Where-Object { $cause -in $_.caused_by -and $_.status -eq 'failed' -and -not (Test-Listed $old $_.test) } | ForEach-Object test | Select-Object -Unique)
-    if (-not $new) { continue }
-    $meta.regression_tests = $old + $new
-    [IO.File]::WriteAllText($file, (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
-    $file
+    $missing = @($Items | Where-Object { $cause -in $_.caused_by -and $_.status -eq 'failed' -and -not (Test-Listed $old $_.test) } | ForEach-Object test | Select-Object -Unique)
+    if ($missing) { [pscustomobject]@{ proposal = $cause; file = $file; tests = $missing } }
+  }
+}
+function Add-RegressionTests($Items, [string[]]$Repos) {
+  foreach ($n in @(Get-NewRegressionTests $Items $Repos)) {
+    $meta = Get-Content $n.file -Raw | ConvertFrom-Json -AsHashtable
+    $meta.regression_tests = @($meta.regression_tests | Where-Object { $_ }) + $n.tests
+    [IO.File]::WriteAllText($n.file, (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+    $n.file
   }
 }
 
@@ -491,7 +496,7 @@ function Get-PatchTextVersion([string[]]$Text) {
 # Which kind of computer ran the tests. Never its name: these files are public.
 function Get-TestPlatform { $env:INCUBATOR_PLATFORM ?? $(if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }) }
 
-$ConfirmedFile = Join-Path (Split-Path $PSScriptRoot) 'config/flaky-confirmed.json'
+$ConfirmedFile = $env:INCUBATOR_CONFIRMED ?? (Join-Path (Split-Path $PSScriptRoot) 'config/flaky-confirmed.json')   # its own on a computer that sends its results (nightly.ps1)
 function Read-Confirmed([string]$File = $ConfirmedFile) {
   if (Test-Path $File) { @((Get-Content $File -Raw | ConvertFrom-Json).entries | Where-Object { $_ }) } else { @() }
 }

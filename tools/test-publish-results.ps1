@@ -181,6 +181,45 @@ try {
   Check 'an unknown Chromium commit is not published' "$(Head) $($out -match 'two.*not published')" "$h True"
   Remove-Item function:global:Invoke-RestMethod
 
+  # The page says on which system the tests ran.
+  Check 'the system is on the page' "$((Json two results.json).gates.works.platform) $((Json two patch.json).gates.works.platform) $((git -C $r show origin/main:two/patch/RESULTS.md) -join '' -match ', on Linux\.')" 'linux linux True'
+
+  # Files that daily/send.ps1 writes: tests to add to a patch, and the run's status.
+  $env:INCUBATOR_RESULTS = "$d/pcA"
+  function Write-Sent($path, $value) { New-Item -ItemType Directory -Force (Split-Path "$d/pcA/$path") | Out-Null; [IO.File]::WriteAllText("$d/pcA/$path", $(if ($value -is [string]) { $value } else { $value | ConvertTo-Json -Depth 9 })) }
+  function Add-Sent([string[]]$paths) { python3 "$inc/tools/send-results.py" --add @paths --message sent 2>&1 | Out-String }
+  $tests = { param($t, $n = 'two') @{ format = 1; built_on = 'linux-2'; ran = (At 100); tests = @{ $n = @($t) } } }
+  Write-Sent 'regressions/HTML/1.json' (& $tests 'fast/x.html', 'external/wpt/y'); Write-Sent 'regressions/HTML/2.json' (& $tests '--driver=/bin/x'); Write-Sent 'regressions/HTML/3.json' (& $tests '../../x')
+  Write-Sent 'regressions/HTML/4.json' (& $tests 'a' '../one'); Write-Sent 'regressions/HTML/5.json' (& $tests 'fast/x.html' 'gone')
+  Add-Sent 'regressions/HTML' | Out-Null; $out = Publish
+  Check 'regression tests: added, and bad ones refused' "$((Json two patch.json).regression_tests) $(([regex]::Matches($out, '\d\.json can''t be used')).Count)" 'fast/x.html external/wpt/y 3'
+  $h = Head; Publish | Out-Null; Check 'regression tests: once' (Head) $h
+  $env:INCUBATOR_SEND = 'trial'; Send pcA linux-2 two (Patch 'third – “é”') $new (At 101) @{ works = (Works 3 3) } | Out-Null; $env:INCUBATOR_SEND = $null
+  Publish | Out-Null; Check 'a trial''s results are sent, and never published' "$(@(git -C "$d/results.git" ls-tree -r --name-only main trial/results).Count) $(Head)" "1 $h"
+
+  $env:INCUBATOR_RESULTS = "$d/pcA"
+  Write-Sent 'attempts/linux-2/2026-01-01/a.jsonl' "{ `"at`": `"$HOME/x`" }`n"; Write-Sent 'attempts/linux-2/2026-01-01/b.jsonl' 'on test-box'; Write-Sent 'other/x.json' 'x'
+  $said1 = Add-Sent 'attempts/linux-2', 'confirmed/linux-2.json'; $files = { @(git -C "$d/results.git" ls-tree -r --name-only main attempts other) -join ' ' }
+  Check 'other files: home folder cut, private ones left out, the rest sent' "$((git -C "$d/results.git" show main:attempts/linux-2/2026-01-01/a.jsonl)) $($said1 -match 'left out: \S+b\.jsonl') $(& $files)" '{ "at": "~/x" } True attempts/linux-2/2026-01-01/a.jsonl'
+  Remove-Item -Recurse "$d/pcA/attempts/linux-2/2026-01-01"; Add-Sent 'attempts/linux-2' | Out-Null
+  Check 'other files: deleted ones go' (& $files) ''
+  Check 'other files: only in their folders' "$((Add-Sent 'results/HTML') -match 'Nothing sent') $((Add-Sent 'status/../results') -match 'Nothing sent')" 'True True'
+  Move-Item "$d/results.git" "$d/away.git"; Write-Sent 'status/linux-2.json' '{}'
+  $slow = "$d/no-wait.py"; Set-Content $slow "import sys, time, runpy`ntime.sleep = lambda s: None`nsys.argv = sys.argv[1:]`nrunpy.run_path(sys.argv[0], run_name='__main__')"
+  python3 $slow "$inc/tools/send-results.py" --add status --message x *> $null; $code = $LASTEXITCODE; Move-Item "$d/away.git" "$d/results.git"
+  Check 'other files: without GitHub, kept for the next time' "$code $((Add-Sent 'status') -match 'sent') $(git -C "$d/results.git" show main:status/linux-2.json)" '3 True {}'
+
+  . "$inc/daily/chromium-date.ps1"; . "$inc/daily/received.ps1"; $ChromiumDates[$new] = $dates[$new]
+  $status = { @{ format = 1; built_on = 'linux-2'; time = (At 110); night = '2026-01-01'; build = @{ state = 'ok'; finished = (At 109); minutes = 61; revision = $new; note = '<b>[x](javascript:1)'; problems = @('one'); extra = 'x' }
+    chromium = @{ revision = $new; date = '1999-01-01' }; stack = @{ state = 'conflicts'; conflicts = @('two'); note = 'n' } } }
+  $page = { param($sent, $there) Write-Sent 'status/linux-2.json' $sent; Add-Sent 'status' | Out-Null; git -C "$d/inbox" pull -q; $s = @{ build = $there; proposals = 'kept' }; $did = Set-ReceivedStatus $s "$d/inbox" 3>$null 6>$null; "$did $($s.build.state) $($s.chromium.date) $($s.stack.conflicts) $($s.proposals) $($s.build.extra)" }
+  Check 'status: a newer one is taken, with Chromium''s own date' (& $page (& $status) @{ state = 'running'; time = (At 100) }) 'True ok 2026-02-01T00:00:00Z two kept '
+  Check 'status: not over a newer one' (& $page (& $status) @{ state = 'running'; time = (At 111) }) 'False running   kept '
+  Check 'status: nor over one from before they said when' (& $page (& $status) @{ state = 'running'; last = (At 111) }) 'False running   kept '
+  foreach ($bad1 in @{ state = '<b>' }, @{ state = 'ok'; revision = 'x' }, @{ state = 'ok'; minutes = 'x' }, @{ state = 'ok'; finished = '2999-01-01' }, 'x') {
+    $s = & $status; $s.build = $bad1; Check "status: refused, $($bad1 | ConvertTo-Json -Compress)" (& $page $s @{ state = 'running'; time = (At 100) }) 'False running   kept '
+  }
+
   # Someone else pushes to main in the middle: the first push is refused, and nothing of theirs is lost.
   $hook = "$d/origin.git/hooks/pre-receive"
   Set-Content $hook "#!/bin/sh`n[ -e $d/raced ] && exit 0`ntouch $d/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $w && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"; chmod +x $hook

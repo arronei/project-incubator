@@ -457,7 +457,7 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
       const g = p.gates[k], review = k === 'review', [text, failures] = review ? [g.detail] : g.detail.split(/\s*New failures: /);
       const at = ran(p, k);
       return `<dt>${label}: ${g.ok ? '<span class="ok">✓ passed</span>' : g.ok === false ? '<span class="bad">✗ failed</span>' : '<span class="soft">not run yet</span>'}</dt>
-        <dd${review ? ' class="prose"' : ''}>${review ? prose(text) : local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${at ? ` <span class="soft">${day(at)}${version(p) ? `, Chromium ${commit(g.chromium_revision || version(p))}` : ''}.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
+        <dd${review ? ' class="prose"' : ''}>${review ? prose(text) : local(text)}${g.minutes != null ? ` <span class="soft">Took ${esc(g.minutes)} min.</span>` : ''}${at ? ` <span class="soft">${day(at)}${version(p) ? `, Chromium ${commit(g.chromium_revision || version(p))}` : ''}${{ windows: ', on Windows', linux: ', on Linux' }[g.platform] ?? ''}.</span>` : ''}${failures ? `<ul>${failures.split(', ').map(f => `<li><code>${esc(f)}</code></li>`).join('')}</ul>` : ''}</dd>`; });
     for (const a of about[p.name] ?? []) if (!isChange.test(a)) items.push(`<dt>Note</dt><dd>${local(a)}</dd>`);
     if (p.revision && !tested(p)) items.push(`<dt>Written for Chromium</dt><dd>${commit(p.revision)}</dd>`);
     if (p.flag) items.push(`<dt>Flag</dt><dd><code>${esc(p.flag)}</code></dd>`);

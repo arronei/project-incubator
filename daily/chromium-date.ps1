@@ -35,12 +35,14 @@ function Remove-Older($Gates, [string]$PatchDir, [string]$Version, [string]$Revi
   }
   [bool]@('works', 'memory', 'regressions' | Where-Object { $Gates.Contains($_) }).Count
 }
-# Have all three checks run on this version of a patch, on this Chromium or a newer one? A failed run counts: it ran.
+# Have all three checks run on this version of a patch, on this Chromium or a newer one, on this system? A failed run counts: it ran.
+# Results from before 2026-12-31 don't say on which system, and count.
 function Test-Checked([string]$PatchDir, [string]$Version, [string]$Revision, [string]$Src) {
   $r = if (Test-Path "$PatchDir/results.json") { Get-Content "$PatchDir/results.json" -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+  $here = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
   foreach ($run in $r.gates, $r.attempt.gates) {
     $ran = @('works', 'memory', 'regressions' | Where-Object {
-      $g = $run.$_; $g -and $null -ne $g.ok -and $g.patch_version -eq $Version -and ($g.chromium_revision -eq $Revision -or (Test-FromNewer $g $Revision $Src)) })
+      $g = $run.$_; $g -and $null -ne $g.ok -and $g.patch_version -eq $Version -and ($g.platform ?? $here) -eq $here -and ($g.chromium_revision -eq $Revision -or (Test-FromNewer $g $Revision $Src)) })
     if ($ran.Count -eq 3) { return $true }
   }
   $false

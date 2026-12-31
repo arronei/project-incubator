@@ -11,11 +11,12 @@ function Save($path, $value) {
 }
 $file = "$PatchDir/results.json"
 $results = if (Test-Path $file) { Get-Content $file -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{ gates = [ordered]@{} } }
-$run = [ordered]@{}
+$run = [ordered]@{}; $here = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
 foreach ($g in $Gates.Keys) {
   $run[$g] = [ordered]@{ ok = $Gates[$g].ok; detail = $Gates[$g].detail; minutes = $Gates[$g].minutes
                          summary = $Gates[$g].summary   # what the test runner said, for rewriting detail (repeat-flaky.ps1)
                          patch_version = $Gates[$g].patch_version   # which patch it was (Get-PatchVersion in flaky.ps1)
+                         platform = $Gates[$g].platform ?? $here   # where the tests ran
                          ran = $Ran; chromium_revision = $Revision; items = @($Gates[$g].items | Where-Object { $_ }) }
   if ($Gates[$g].corrected) { $run[$g].corrected = $Gates[$g].corrected }   # why it took the place of a wrong result of the same run (publish-results.ps1)
 }
@@ -43,9 +44,10 @@ if ($Attempt) {
   if (-not $meta.gates) { $meta.gates = [ordered]@{} }
   foreach ($g in $Gates.Keys) {
     $meta.gates[$g] = [ordered]@{ ok = $Gates[$g].ok; detail = $Gates[$g].detail; minutes = $Gates[$g].minutes }
+    if ($g -ne 'review') { $meta.gates[$g].platform = $run[$g].platform }
     foreach ($k in 'passed', 'total') { if ($null -ne $Gates[$g].$k) { $meta.gates[$g][$k] = $Gates[$g].$k } }
   }
-  foreach ($g in $moved.Keys) { $meta.gates[$g] = [ordered]@{ ok = $moved[$g].ok; detail = $moved[$g].detail; minutes = $moved[$g].minutes } }
+  foreach ($g in $moved.Keys) { $meta.gates[$g] = [ordered]@{ ok = $moved[$g].ok; detail = $moved[$g].detail; minutes = $moved[$g].minutes; platform = $moved[$g].platform } }
   Save "$PatchDir/patch.json" $meta
 }
 Save $file $results

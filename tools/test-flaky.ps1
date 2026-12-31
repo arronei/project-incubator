@@ -599,10 +599,10 @@ foreach ($c in @(1, 'flaky in Chromium', 13), @(9, 'failed', 13)) {
   Check "no screen, $($c[0]) times" "$($i.status), $([regex]::Matches($out, 'so this turn runs again').Count) again, $($i.reason -match 'of 100 runs with the feature on'), $(@(Get-ChildItem "$root/repeat/turns/*.log").Count)" "$($c[1]), $([math]::Min($c[0], 3)) again, True, $(8 + [math]::Min($c[0], 3))"
 }
 
-# 5. fast-pass.ps1: the same results as gates.ps1 for several patches in one run, then published. Its paths are Local's, so
-#    test a copy with them pointed here. run.ps1 only makes the health page's data, so it's replaced with one that does nothing.
+# 5. fast-pass.ps1: the same results as gates.ps1 for several patches in one run, then published. INCUBATOR_ROOT points it
+#    here. run.ps1 only makes the health page's data, so it's replaced with one that does nothing.
 $d = "$root/d"
-$fast = (Get-Content "$inc/daily/fast-pass.ps1" -Raw) -replace '(?<=[\w}])\\(?=[\w$]|\.tmp)', '/' -replace 'D:\\(?=\w)', 'D:/' -replace 'D:/src', $d
+$fast = Get-Content "$inc/daily/fast-pass.ps1" -Raw; $env:INCUBATOR_ROOT = $d
 # Get-NetTCPConnection is only on Windows: FAKE_PORT_HELD says whether another Chrome holds the port.
 $fast = $fast -replace '(?m)^\$ErrorActionPreference = ''Stop''', "function Get-NetTCPConnection { if (`$env:FAKE_PORT_HELD) { [pscustomobject]@{ OwningProcess = 1 } } }`n`$0"
 Write-Text "$copy/daily/fast-pass.ps1" $fast
@@ -705,7 +705,7 @@ Check 'fast: own test' (Status $r.works 'own-flaky') 'unsteady proposal test'
 Check 'fast: gates' "$($r.works.ok) $($r.memory.ok) $($r.regressions.ok)" 'False False False'
 $log = @(Get-Content "$env:FAKE_SCENARIO.log")
 Check 'fast: runs' $log.Count 6
-Check 'fast: Asan runs limited to 4 at a time' (@($log | Where-Object { $_ -match '"Asan"' -and $_ -notmatch '--child-processes=4' }).Count) 0
+Check 'fast: Asan runs limited to a few at a time' (@($log | Where-Object { $_ -match '"Asan"' -and $_ -notmatch "--child-processes=$(if ($IsWindows) { 4 } else { 8 })`"" }).Count) 0
 Check 'fast: next-build patch published' ((Get-Content "$css/four/patch/four.patch" -Raw) -match '\+newer') $true
 Check 'fast: suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
 Check 'fast: results pushed' (git -C $css rev-list --count origin/main..main) 0
@@ -746,6 +746,34 @@ $g = Get-Content "$root/fast/one.json" -Raw | ConvertFrom-Json
 Check 'fast, next run: confirmed test' (Status $g.regressions 'flaky-both') 'flaky in Chromium'
 Check 'fast, next run: confirmed crash' "$(Status $g.regressions 'crash-chromium') $(Status $g.memory 'crash-chromium') $(Status $g.regressions 'crash-both')" 'known failure failed failed'
 Check 'fast, next run: not in Asan' (Status $g.memory 'flaky-both') 'unsteady'
+
+# A computer that can't push: the same results go to the results repo, and what the repeats change is sent again.
+$results = "$root/results"; Q init -q --bare -b main "$results.git"; Q clone -q "$results.git" $results; Q -C $results commit -q --allow-empty -m start; Q -C $results push -q origin HEAD:main
+Write-Text "$root/private.json" '{ "private": ["a-private-name"] }'
+$heads = { "$(git -C "$css.git" rev-parse main) $(git -C "$d/pub/HTML-Additions.git" rev-parse main) $(git -C "$d/project-incubator.git" rev-parse main) $(git -C $css status --porcelain) $(git -C "$d/project-incubator" status --porcelain)" }; $before = & $heads
+$sendEnv = @{ INCUBATOR_SEND = 'results'; INCUBATOR_BUILT_ON = 'linux-2'; INCUBATOR_RESULTS = $results; INCUBATOR_PRIVATE = "$root/private.json"; INCUBATOR_ATTEMPTS = "$results/attempts/linux-2"; INCUBATOR_CONFIRMED = "$results/confirmed/linux-2.json"; INCUBATOR_NIGHT = '2026-01-01' }
+foreach ($k in $sendEnv.Keys) { Set-Item "env:$k" $sendEnv[$k] }
+Run-Fast one, three
+$sent = { @(git -C "$results.git" ls-tree -r --name-only main $args[0]) }; $read = { (git -C "$results.git" show "main:$($args[0])") -join "`n" | ConvertFrom-Json }
+Check 'send: one file for each patch, nothing pushed anywhere else' "$((& $sent results | ForEach-Object { $_ -replace '\d{8}T\d{6}Z', 'T' }) -join ' ') $((& $heads) -eq $before)" 'results/CSS/one/T-linux-2-works-memory-regressions.json results/HTML/three/T-linux-2-works-memory-regressions.json True'
+$first = & $read (& $sent results/CSS/one)
+Check 'send: with the version that was tested' "$($first.patch_version -eq (Get-PatchVersion "$css/one/patch/one.patch")) $($first.tested -eq (git -C $css rev-parse HEAD)) $($first.chromium_revision -eq $base) $(Status $first.gates.regressions 'flaky-both') $($first.gates.works.ok)" 'True True True unsteady False'
+$st = & $read status/linux-2.json
+Check 'send: the status and the records of the attempts' "$($st.night) $($st.build.state) $($st.build.note -match 'checks done for 2 of 2') $(@(& $sent attempts/linux-2 | Where-Object { $_ -like '*one-Asan-off*' }).Count)" '2026-01-01 running True 1'
+. "$inc/daily/run-state.ps1"; . "$inc/daily/send.ps1"
+Check 'send: nothing to send again before the repeats' "$(Send-Repeated)" ''
+New-Item -ItemType Directory -Force "$results/confirmed" | Out-Null; Start-Sleep 1
+& "$d/project-incubator/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos "$d/.tmp/sent/HTML-Additions", "$d/.tmp/sent/CSS-Additions" -PlainTarget Plain -OutRoot "$root/repeat" -ResultsOnly -ConfirmedList $env:INCUBATOR_CONFIRMED | Out-Host
+$said = "$(Send-Repeated)"; Send-Status @{} @{} 'Repeats'
+$second = & $read (& $sent results/CSS/one | Select-Object -Last 1)
+Check 'send: what the repeats changed goes out again, once' "$said|$(Send-Repeated)|$(Status $second.gates.regressions 'flaky-both')|$([datetime]$second.ran -gt [datetime]$first.ran)|$(@(& $sent results/HTML).Count)" 'one: sent again after the repeats: works, memory, regressions||flaky in Chromium|True|1'
+Check 'send: its own list of unsteady tests' "$(@((& $read confirmed/linux-2.json).entries.platform | Select-Object -Unique)) $(((& $read confirmed/linux-2.json).entries.test) -contains "$w/flaky-both.html") $((& $heads) -eq $before)" "$(Get-TestPlatform) True True"
+Run-Fast one; $third = & $read (& $sent results/CSS/one | Select-Object -Last 1)
+Check 'send: the next run reads that list' (Status $third.gates.regressions 'flaky-both') 'flaky in Chromium'
+$items = @([pscustomobject]@{ test = 'fast/new.html'; status = 'failed'; caused_by = @('two', 'three') }, [pscustomobject]@{ test = 'fast/ok.html'; status = 'known failure'; caused_by = @('two') })
+Send-RegressionTests $items @($css, "$d/pub/HTML-Additions") | Out-Null
+Check 'send: tests to add to a patch' "$((& $read (& $sent regressions/CSS)).tests | ConvertTo-Json -Compress) $((& $read (& $sent regressions/HTML)).tests | ConvertTo-Json -Compress) $((& $heads) -eq $before)" '{"two":["fast/new.html"]} {"three":["fast/new.html"]} True'
+foreach ($k in $sendEnv.Keys) { Remove-Item "env:$k" }
 
 # 6. A draft patch.json left on this computer: it changes nothing when main has the same patch and a newer patch.json.
 $draft = "$d/.tmp/four.patch.json"; $file = "$css/four/patch/patch.json"; $env:INCUBATOR_NEXT = 'four'

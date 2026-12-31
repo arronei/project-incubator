@@ -158,7 +158,7 @@ function Short($rev) { if ($rev) { "[``$($rev.Substring(0, 10))``](https://chrom
 function Section($g, $level) {
   $items = @($g.items)
   $out = @()
-  if ($g.ran) { $out += "Ran $(([datetime]$g.ran).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC on Chromium $(Short $g.chromium_revision)$(if ($g.minutes) { ", in $($g.minutes) minutes" })." }
+  if ($g.ran) { $out += "Ran $(([datetime]$g.ran).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC on Chromium $(Short $g.chromium_revision)$(if ($g.platform -in 'windows', 'linux') { ", on $($g.platform.Substring(0, 1).ToUpper() + $g.platform.Substring(1))" })$(if ($g.minutes) { ", in $($g.minutes) minutes" })." }
   if ($g.corrected) { $out += "`nCorrected afterwards: $(SafeText $g.corrected)" }
   if ($items) {
     $counts = $items | Group-Object status | Sort-Object { $order.IndexOf($_.Name) } -Descending |

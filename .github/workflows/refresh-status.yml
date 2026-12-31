@@ -17,14 +17,26 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      HAS_KEY: ${{ secrets.RESULTS_READ_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           path: wpi
+      # What the computer that can't push here sent about its build. Without the key, that part is left as it is.
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: arronei/incubator-results
+          ref: main
+          ssh-key: ${{ secrets.RESULTS_READ_KEY }}
+          path: incubator-results
+          persist-credentials: false
       - shell: pwsh
         run: |
           git config --global user.name "Arron Eicholz"
           git config --global user.email "4141737+arronei@users.noreply.github.com"
           foreach ($r in 'HTML', 'CSS', 'JavaScript') { git clone -q "https://github.com/arronei/$r-Additions"; if ($LASTEXITCODE) { exit 1 } }
-          ./wpi/daily/refresh-status.ps1 -ProposalRepos HTML-Additions, CSS-Additions, JavaScript-Additions -Push
+          $sent = if (Test-Path incubator-results) { @{ Inbox = 'incubator-results' } } else { @{} }
+          ./wpi/daily/refresh-status.ps1 -ProposalRepos HTML-Additions, CSS-Additions, JavaScript-Additions -Push @sent

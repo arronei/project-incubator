@@ -38,10 +38,24 @@ function Test-MaybeBusy($gates) {
 # ConvertFrom-Json has already made a date of most of them.
 function Get-UtcTime($Text) { if ($Text -is [datetime]) { return $Text.ToUniversalTime() }; [datetime]::Parse($Text, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal') }
 
+# A build part with some keys set and the others kept; $null removes one.
+function Merge-Build($Old, [hashtable]$Build) {
+  $Old ??= @{}; $new = [ordered]@{}
+  foreach ($k in @(@('state', 'finished', 'note') + @($Old.Keys) + @($Build.Keys) | Select-Object -Unique)) {
+    # Not $value = if (...) { ... }: that turns a list of one into its entry, and the page then showed a warning letter by letter.
+    if ($Build.ContainsKey($k)) { $value = $Build[$k] } else { $value = $Old[$k] }
+    if ($k -eq 'problems' -and $null -ne $value) { $value = @($value) }   # one that was written so before 2026-12-31
+    if ($null -ne $value -or $k -eq 'finished') { $new[$k] = $value }
+  }
+  $new
+}
 # Changes parts of status.json and pushes it. -Build sets keys of its build part and keeps the others; $null removes one.
 # The 20-minute job writes the same file, so a refused push or a conflict starts again from the new version.
 # A run never stops because this fails: it says so, and the next write has the same facts.
+# "time" says when, so that a status sent by another computer (daily/refresh-status.ps1) never goes over a newer one.
 function Set-BuildStatus([string]$Inc, [hashtable]$Build, [hashtable]$Other = @{}, [string]$Message, [string[]]$Also = @()) {
+  if ($env:INCUBATOR_SEND) { . "$PSScriptRoot/send.ps1"; Send-Status $Build $Other $Message; return }
+  $Build.time = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
   Push-Location $Inc
   try {
     for ($try = 1; $try -le 4; $try++) {
@@ -49,14 +63,7 @@ function Set-BuildStatus([string]$Inc, [hashtable]$Build, [hashtable]$Other = @{
       if ($LASTEXITCODE) { git rebase --abort 2>$null }
       & "$Inc/daily/run.ps1" -DetectOnly -NoClaude *> $null
       $f = "$Inc/status.json"; $s = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
-      $old = $s.build ?? @{}; $new = [ordered]@{}
-      foreach ($k in @(@('state', 'finished', 'note') + @($old.Keys) + @($Build.Keys) | Select-Object -Unique)) {
-        # Not $value = if (...) { ... }: that turns a list of one into its entry, and the page then showed a warning letter by letter.
-        if ($Build.ContainsKey($k)) { $value = $Build[$k] } else { $value = $old[$k] }
-        if ($k -eq 'problems' -and $null -ne $value) { $value = @($value) }   # one that was written so before 2026-12-31
-        if ($null -ne $value -or $k -eq 'finished') { $new[$k] = $value }
-      }
-      $s.build = $new
+      $s.build = Merge-Build $s.build $Build
       foreach ($k in $Other.Keys) { $s[$k] = $Other[$k] }
       [IO.File]::WriteAllText($f, (($s | ConvertTo-Json -Depth 12) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
       git add status.json; foreach ($a in $Also) { if (Test-Path $a) { git add $a } }
