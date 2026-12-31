@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T06:31:38Z",
+  "updated": "2026-12-31T06:46:39Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -20,10 +20,12 @@
   },
   "attention": [
     "format-attribute: spec changed since its patch was made",
+    "highlight-attribute: tests changed since its patch was made",
     "note-element: spec changed since its patch was made",
     "reveal-attribute: spec changed since its patch was made",
     "switch-element: spec changed since its patch was made",
-    "tabs-element: spec and tests changed since its patch was made"
+    "tabs-element: spec and tests changed since its patch was made",
+    "expiring-storage: tests changed since its patch was made"
   ],
   "proposals": [
     {
@@ -693,9 +695,9 @@
       },
       "verified": "2026-12-31T03:08:05.403031Z",
       "flag": "HighlightAttribute",
-      "needs": null,
-      "changed": null,
-      "note": "",
+      "needs": "update",
+      "changed": "tests",
+      "note": "Tests changed since the patch was made",
       "separate": false,
       "spec": "highlight-attribute/spec/",
       "demo": "highlight-attribute/demo/",
@@ -19025,9 +19027,9 @@
       },
       "verified": "2026-12-30T07:30:41.4357216Z",
       "flag": "ExpiringStorage",
-      "needs": null,
-      "changed": null,
-      "note": "Failed works on the latest run",
+      "needs": "update",
+      "changed": "tests",
+      "note": "Tests changed since the patch was made",
       "separate": false,
       "spec": "expiring-storage/spec/",
       "demo": "expiring-storage/demo/",
