@@ -93,6 +93,7 @@ try {
       if (-not $Nightly) { $next = @(Get-Content "$tmp/next-build.txt" | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' }) }
     }
     $sep = @(Get-Content "$inc/config/separate-builds.txt" | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' })
+    $unclear = [Collections.Generic.List[string]]::new()   # said after the list is made: whatever is written inside it becomes an entry
     $all = @(foreach ($n in Get-Content "$inc/config/order.txt" | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' -and $_ -notin $sep }) {
       foreach ($r in $families) {
         if (Test-Archived "$pub/$r" $n) { continue }
@@ -101,12 +102,13 @@ try {
         if (-not (Test-Path $new)) { $new = $null }
         if (-not $main -and -not $new) { continue }
         $take = if ($Nightly) { $new ? (Select-Version "$pub/$r" $n) : 'main' } else { $new -and $n -in $next ? 'next' : 'main' }
-        if ($take -eq 'unclear') { Add-Problem "${n}: next-build and the published patch each have changes that the other doesn't, so the published one was built"; $take = 'main' }
+        if ($take -eq 'unclear') { [void]$unclear.Add($n); $take = 'main' }
         if ($take -eq 'main' -and -not $main) { continue }
         [pscustomobject]@{ name = $n; main = $main; next = $take -eq 'next'; file = $(if ($take -eq 'next') { $new } else { $main }) }
         break
       }
     })
+    foreach ($n in $unclear) { Add-Problem "${n}: next-build and the published patch each have changes that the other doesn't, so the published one was built" }
     # A patch that didn't build on this Chromium isn't tried again until it changes: taking it out again would recompile
     # everything its files touch, every night.
     function Skip-Patch($p, [string]$why) {
@@ -210,10 +212,12 @@ try {
       $out = & $python "$inc/tools/stack-tree.py" make --base $rev --local "$inc/config/local-tree/no-cursor-warp.diff" @absent @($all.file) 2>&1 | Out-String
       if ($LASTEXITCODE) {
         $bad = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
+        # All that git said about it, and nothing about the patches before it. Stacking stops at the first one that fails.
+        $why = if ($bad) { $out.Substring($out.IndexOf($Matches[0]) + $Matches[1].Length + 8).Trim() -replace "\r?\nThe patches don't apply together\..*" -replace '\r?\n', "`n    " }
         if (-not $bad) { $out; Set-Health 'failed' "The patches don't stack on Chromium $short"; throw 'stacking failed, no patch to drop' }
         # Already absent, and even its names don't apply: leave it out entirely (the shared headers then compile again).
         if ($bad -in $dropped.Keys) { "patch $bad left out entirely: its names don't apply either"; $all = @($all | Where-Object name -ne $bad); continue }
-        "patch $bad doesn't apply: $(($out -split "`n" | Where-Object { $_ -match 'conflict|error' } | Select-Object -Last 2) -join ' ')"
+        "patch $bad doesn't apply: $why"
         Add-Broken $bad "doesn't apply"
         continue
       }

@@ -302,6 +302,13 @@ try {
   Check 'busy: the hours' "$(& $busy '2026-03-01 06:00' '2026-03-01 07:59') $(& $busy '2026-03-01 07:00' '2026-03-01 08:30') $(& $busy '2026-03-01 18:00' '2026-03-02 07:00') $(& $busy '2026-03-01 17:00' '2026-03-01 19:00') $(& $busy '2026-03-01 19:00' '2026-03-02 09:00') $(Test-Busy '2026-03-01 09:00' '2026-03-01 10:00' 'off')" 'False True False True True False'
   $one = { Test-MaybeBusy @{ works = @{ items = @(@{ status = 'passed'; actual = 'PASS' }) }; memory = @{ items = @(@{ status = $args[0]; actual = $args[1]; signatures = @($args[2]) }) } } }
   Check 'busy: which failures' "$(& $one unsteady 'FAIL PASS') $(& $one failed 'TIMEOUT TIMEOUT') $(& $one failed '3/4 subtests') $(& $one failed 'FAIL FAIL') $(& $one failed 'CRASH TIMEOUT') $(& $one unsteady 'FAIL PASS' 'LEAK x') $(& $one 'known failure' 'TIMEOUT')" 'True True True False False False False'
+  # A patch that doesn't apply: git's whole message is in the log.
+  Push-Patch one (Code one v21) next-build; Set-Full 16; Night 22 '19:00' '-Now'
+  Check 'changes on both sides: main''s is built, and the page says so' "$said|$($b.problems)" "Ended: finished.|one: next-build and the published patch each have changes that the other doesn't, so the published one was built"
+  Push-Patch one (Get-Content "$d/pub/HTML-Additions/one/patch/one.patch" -Raw) next-build
+  Push-Patch one ((Code one v22) -replace '(?m)^-.*$', '-other' -replace '(?m)^index \w+', 'index 1234567') next-build; Set-Full 17; Night 23
+  Check 'doesn''t apply: main''s is built, and the log says why' "$said|$($b.problems)|$($log -match "patch one doesn't apply: .*\n    error: (.*\n    )+Applying: one")" "Ended: finished.|one: its new version doesn't apply, so the published one was built|True"
+  Push-Patch one (Get-Content "$d/pub/HTML-Additions/one/patch/one.patch" -Raw) next-build
   Set-Full 14; Remove-Item "$inc/daily/nightly.local.json", "$d/.tmp/nightly.json"
 
   # Another build or a nightly run is going.
