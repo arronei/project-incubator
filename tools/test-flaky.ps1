@@ -42,10 +42,25 @@ Check 'records: the least on the other sides' "$($m.runs) $($m.failed) $($m.time
 $m = Measure-Records @([pscustomobject]@{ runs = 25; failed = 12; failures = 'a', 'b'; times = [pscustomobject]@{ a = 11; b = 1 } }) -On
 Check 'records: how often each way, when known' "$($m.times.a) $($m.times.b)" '11 1'
 Check 'records: none, and a crash' "$((Measure-Records $null).runs) $((Measure-Records @([pscustomobject]@{ runs = 25; failed = 1; failures = @('CRASH: x') })).crashed)" '0 True'
-Check 'crash without the patch too' (Get-FlakyVerdict (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true)) 'crashes in Chromium'
-Check 'crash, no plain build' (Get-FlakyVerdict (M 100 100 'CRASH: x' $true) (M 100 100 'CRASH: x' $true) $null) 'crash'
-Check 'crash, not in plain Chromium' (Get-FlakyVerdict (M 100 100 'CRASH: x' $true) (M 100 100 'CRASH: x' $true) (M 0 100)) 'crash'
-Check 'crash, somewhere else in plain Chromium' (Get-FlakyVerdict (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true) (M 5 100 'CRASH: y' $true)) 'crash'
+$cx = 'CRASH: content/a.cc, line 12: DCHECK failed: x.'; $cy = 'CRASH: content/a.cc, line 40: DCHECK failed: x.'; $time = 'TIMEOUT: test timed out'
+Check 'crash without the patch too' (Get-FlakyVerdict (M 5 100 $cx $true) (M 5 100 $cx $true) (M 5 100 $cx $true)) 'crashes in Chromium'
+Check 'crash, no plain build' (Get-FlakyVerdict (M 100 100 $cx $true) (M 100 100 $cx $true) $null) 'crash'
+Check 'crash, not in plain Chromium' (Get-FlakyVerdict (M 100 100 $cx $true) (M 100 100 $cx $true) (M 0 100)) 'crash'
+Check 'crash, somewhere else in plain Chromium' (Get-FlakyVerdict (M 5 100 $cx $true) (M 5 100 $cx $true) (M 5 100 $cy $true)) 'crash'
+function C($runs, [hashtable]$times) { $t = T $runs $times; $t.crashed = [bool]@($times.Keys -match '^CRASH').Count; $t }
+foreach ($vague in 'CRASH', 'CRASH: x', 'CRASH: content/a.cc, line ?: DCHECK failed: x.', 'CRASH: content/a.h, line 12: DCHECK failed: x.', 'CRASH: base/a.cc, line 12: Check failed: x.', 'CRASH: third_party/blink/renderer/platform/wtf/a.cc, line 1: x', 'CRASH: content/a.cc, line 12:') {
+  Check "crash that doesn't say enough: $vague" (Get-FlakyVerdict (M 100 100 $vague $true) (M 100 100 $vague $true) (M 100 100 $vague $true)) 'crash' }
+Check 'crash or timeout, the same everywhere' (Get-FlakyVerdict (C 300 @{ $cx = 240; $time = 60 }) (C 300 @{ $cx = 240; $time = 60 }) (C 300 @{ $cx = 240; $time = 60 })) 'crashes in Chromium'
+Check 'crash or timeout, no timeouts in plain Chromium' (Get-FlakyVerdict (C 300 @{ $cx = 285; $time = 15 }) (C 300 @{ $cx = 285; $time = 15 }) (C 300 @{ $cx = 300 })) 'crashes in Chromium'
+Check 'crash or timeout, a timeout only with the feature on' (Get-FlakyVerdict (C 1000 @{ $cx = 998; $time = 2 }) (C 1000 @{ $cx = 1000 }) (C 1000 @{ $cx = 1000 })) 'crash'
+Check 'crash or timeout, more timeouts with the feature on' (Get-FlakyVerdict (C 300 @{ $cx = 240; $time = 60 }) (C 300 @{ $cx = 285; $time = 15 }) (C 300 @{ $cx = 300 })) 'crash'
+Check 'crash or timeout, more crashes with the feature on' (Get-FlakyVerdict (C 300 @{ $cx = 285; $time = 15 }) (C 300 @{ $cx = 240; $time = 60 }) (C 300 @{ $cx = 300 })) 'crash'
+Check 'crash, more often than in plain Chromium, also with the feature off' (Get-FlakyVerdict (C 300 @{ $cx = 300 }) (C 300 @{ $cx = 300 }) (C 300 @{ $cx = 200; $time = 100 })) 'crash'
+Check 'crash, and a second one with the feature on' (Get-FlakyVerdict (C 300 @{ $cx = 299; $cy = 1 }) (C 300 @{ $cx = 300 }) (C 300 @{ $cx = 300 })) 'crash'
+Check 'crash, and one without a place' (Get-FlakyVerdict (C 300 @{ $cx = 299; CRASH = 1 }) (C 300 @{ $cx = 300; }) (C 300 @{ $cx = 300 })) 'crash'
+Check 'crash, too close to say' (Get-FlakyVerdict (C 100 @{ $cx = 50 }) (C 100 @{ $cx = 50 }) (C 100 @{ $cx = 45 })) 'undecided'
+Check 'crash, still too close' (Get-FlakyVerdict (C 1000 @{ $cx = 500 }) (C 1000 @{ $cx = 500 }) (C 1000 @{ $cx = 440 })) 'crash'
+Check 'crash, seen too rarely in plain Chromium' (Get-FlakyVerdict (C 1000 @{ $cx = 4 }) (C 1000 @{ $cx = 4 }) (C 1000 @{ $cx = 2 })) 'crash'
 Check 'crash, place unknown' (Get-FlakyVerdict (M 5 100 'CRASH' $true) (M 5 100 'CRASH' $true) (M 5 100 'CRASH' $true)) 'crash'
 Check 'leak without the patch too' (Get-FlakyVerdict (M 5 100 'LEAK: leak detected' $true) (M 5 100 'LEAK: leak detected' $true) (M 5 100 'LEAK: leak detected' $true)) 'crash'
 # With Chromium's record at hand, a leak may be excused. Each case changes one thing.
@@ -92,7 +107,7 @@ Check 'plain leak: a crash too' (Get-FlakyVerdict (P 100 (, $doc * 99) 100) $all
 $vary = { param($k) P 1000 (1..1000 | ForEach-Object { @{ numberOfLiveNodes = 5 + ($_ * $k) % 7 } }) }
 Check 'plain leak: amounts that vary' (Get-FlakyVerdict (& $vary 1) (& $vary 1) $null $never (& $vary 3)) 'leaks in plain Chromium'
 Check 'leaks only' "$(Test-LeakOnly @('LEAK: leak detected')) $(Test-LeakOnly @('LEAK: leak detected', 'FAIL: a')) $(Test-LeakOnly @())" 'True False False'
-Check 'crash, more often' (Get-FlakyVerdict (M 50 100 'CRASH: x' $true) (M 50 100 'CRASH: x' $true) (M 5 100 'CRASH: x' $true)) 'crash'
+Check 'crash, more often' (Get-FlakyVerdict (M 50 100 $cx $true) (M 50 100 $cx $true) (M 5 100 $cx $true)) 'crash'
 Check 'not seen again' (Get-FlakyVerdict (M 0 300) (M 0 300) (M 0 300)) 'not seen'
 Check 'no runs' (Get-FlakyVerdict (M 0 0) (M 0 0) $null) 'undecided'
 Check 'signature' (Get-FailureSignature 'FAIL' "expected 12 but got 3.5 at 0x00ab D:\src\x\foo.cc(12)`nmore") 'FAIL: expected # but got # at # foo.cc(#) more'
@@ -123,7 +138,7 @@ Check 'history: can''t be read' ($null -eq (Get-LeakRecord 'fast/x/leak-unread.h
 $one = "12:00:00 The content_shell process crashed while starting (exit code -6): `n`"b'ERROR Missing X server or `$DISPLAY\nFATAL DCHECK'`"`n12:00:01 "
 $other = $one.Replace('Missing X server or $DISPLAY', 'something else'); $died = [pscustomobject]@{ type = 'CRASH'; signature = 'CRASH'; leak = $false }; $fine = [pscustomobject]@{ type = 'PASS' }
 foreach ($c in @('one', $one, @($died, $fine), $true), @('two', "$one$one", @($died, $died), $true), @('none', '', @($fine), $false), @('a crash not explained', $one, @($died, $died), $false), @('another reason', $other, @($died), $false),
-         @('one of two for another reason', "$other$one", @($died, $died), $false), @('a crash with a place', $one, @([pscustomobject]@{ type = 'CRASH'; signature = 'CRASH: Foo::Bar' }), $false),
+         @('one of two for another reason', "$other$one", @($died, $died), $false), @('a crash with a place', $one, @([pscustomobject]@{ type = 'CRASH'; signature = 'CRASH: Foo::Bar' }), $false), @('its own check', $one, @([pscustomobject]@{ type = 'CRASH'; signature = 'CRASH: content/web_test/browser/web_test_browser_main_runner.cc, line 3: DCHECK failed' }), $true),
          @('a leak too', $one, @($died, [pscustomobject]@{ type = 'FAIL'; leak = $true }), $false), @('no crash', $one, @($fine), $false)) { Check "no screen: $($c[0])" (Test-OnlyScreenCrashes $c[1] $c[2]) $c[3] }
 
 # 2. gates.ps1 and repeat-flaky.ps1 on a small Chromium and two proposals.
@@ -152,6 +167,9 @@ Write-Text "$src/third_party/blink/renderer/platform/runtime_enabled_features.js
     },
 ] }
 "@
+# Chromium's own pattern on 2026-12-30, which reads file.cc(12) only, and a source file that patch one adds lines to.
+$runnerText = "FATAL_MESSAGE_RE = re.compile(`n    r'^.*FATAL.*?([a-zA-Z0-9_.]+\.[a-zA-Z0-9_]+\([0-9]+\))\]? (.*)$',`n    re.MULTILINE,`n)`n"; $runnerFile = "$src/third_party/blink/tools/blinkpy/web_tests/models/test_failures.py"
+Write-Text $runnerFile $runnerText; Write-Text "$src/content/foo.cc" ((1..40 | ForEach-Object { "line $_`n" }) -join '')
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
 foreach ($t in 'Default', 'Asan', 'Plain', 'PlainAsan') { New-Item -ItemType Directory -Force "$src/out/$t" | Out-Null }
 Write-Text "$src/out/Default/args.gn" "# is_asan = true is in args-asan.gn`nis_debug = false`n"; foreach ($t in 'Asan', 'PlainAsan') { Write-Text "$src/out/$t/args.gn" "is_debug = false`nis_asan = true`n" }
@@ -159,7 +177,13 @@ Write-Text "$src/.gitignore" "out/`n"
 Q -C $src init -q -b main; Q -C $src config user.email t@example.com; Q -C $src config user.name t; Q -C $src add -A; Q -C $src commit -q -m base
 Q -C $src update-ref refs/remotes/origin/main HEAD
 $base = git -C $src rev-parse HEAD
-Q -C $src commit -q --allow-empty -m 'patch one'; Q -C $src commit -q --allow-empty -m 'patch two'
+Write-Text "$src/content/foo.cc" ((@(1..4) + 'a', 'b', 'c' + @(5..20) + @(22..30) + 'new' + @(32..40) | ForEach-Object { "line $_`n" }) -join '')
+Q -C $src commit -q -a -m 'patch one'; Q -C $src commit -q --allow-empty -m 'patch two'
+# Lines of a crash, in Chromium without the patches: three lines added after 4, line 21 removed, line 31 rewritten.
+Set-CrashTree $src $base
+foreach ($c in @(4, '4'), @(5, '?'), @(7, '?'), @(8, '5'), @(23, '20'), @(24, '22'), @(32, '30'), @(33, '?'), @(34, '32')) { Check "crash line $($c[0])" (Get-BaseLine 'content/foo.cc' $c[0]) $c[1] }
+Check 'crash line: a file that a patch adds, or nobody has' (Get-BaseLine 'content/none.cc' 3) '?'
+Check 'crash: what it says' "$((Get-CrashMessage 'D:\x\src\content\foo.cc(15): DCHECK failed: a.').Values | Sort-Object)|$((Get-CrashMessage 'content\foo.cc:15: a.' -Plain).line)|$(Get-CrashMessage 'test timed out')" '12 content/foo.cc DCHECK failed: a.|15|'
 Write-Text "$root/bin/vpython3" "#!/bin/sh`nexec python3 `"`$@`"`n"
 if ($IsWindows) { Write-Text "$root/bin/vpython3.cmd" "@python %*`r`n" } else { chmod +x "$root/bin/vpython3" }
 $env:PATH = "$root/bin$([IO.Path]::PathSeparator)$env:PATH"
@@ -358,6 +382,47 @@ Check 'plain ASan: as many at a time as out\Asan, and no leaked, own or Default 
 $ran = Get-Content "$env:FAKE_SCENARIO.log" | Group-Object { "$([regex]::Match($_, '"-t", "(\w+)"').Groups[1].Value) $($_ -match '"--timeout-ms=48000"')" } | ForEach-Object Name | Sort-Object
 Check 'time limit: longer in ASan builds only' ($ran -join ', ') 'Asan True, Default False, Plain False, PlainAsan True'
 Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-ChildItem $env:INCUBATOR_ATTEMPTS -Recurse -Filter '*-PlainAsan-repeat-plain*' | Where-Object { (Get-Content $_ -TotalCount 1) -match '"build":"plain-asan"' }).Count) True
+
+# A crash in out/Default compared with our own build without patches, which has the same debug checks: the same line of Chromium's code, not only the same words.
+& {
+  $scene = Get-Content $env:FAKE_SCENARIO -Raw; $repo = "$root/crash-repo"; $x = 'external/wpt/crash'; $here = 'CRASH: content/foo.cc, line 12: DCHECK failed: a == b (# vs. #).'
+  $cases = [ordered]@{   # results on each side, what the checks saw, and what's expected
+    same = @{ on = 'TIMEOUT CRASH'; off = 'TIMEOUT CRASH'; plain = 'CRASH' }, @($time, $here), 'known failure'
+    'timeout-off' = @{ on = 'CRASH'; off = 'TIMEOUT CRASH'; plain = 'CRASH' }, @($time, $here), 'known failure'
+    'timeout-never' = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH' }, @($time, $here), 'failed'
+    'timeout-on' = @{ on = 'TIMEOUT CRASH'; off = 'CRASH'; plain = 'CRASH' }, @($time, $here), 'failed'
+    'other-line' = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH'; line = @{ on = 30; off = 30 } }, @($here), 'failed'
+    'patch-line' = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH'; line = @{ on = 6; off = 6; plain = 6 } }, @($here), 'failed'
+    'other-words' = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH'; says = @{ on = 'DCHECK failed: c.' } }, @($here), 'failed'
+    'one-other' = @{ on = 'CRASH FAIL CRASH'; off = 'CRASH'; plain = 'CRASH' }, @($here), 'failed'
+    'only-ours' = @{ on = 'CRASH'; off = 'CRASH'; plain = 'PASS' }, @($here), 'failed'
+    'no-words' = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH'; site = $null }, @($here), 'failed'
+    header = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH'; site = 'content/foo.h' }, @($here), 'failed'
+    gone = @{ on = 'PASS'; off = 'PASS'; plain = 'CRASH' }, @($here), 'failed'
+    'seen-bare' = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH' }, @('CRASH'), 'failed'
+  }
+  $scenario = @{}; foreach ($n in $cases.Keys) { $scenario["$x/$n.html"] = $cases[$n][0] }
+  Write-Text $env:FAKE_SCENARIO ($scenario | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.counts"
+  Copy-Item -Recurse "$root/asan-repo" $repo; New-Item -ItemType Directory -Force "$src/out/PlainAsanOwn" | Out-Null
+  Write-Text "$src/out/PlainAsanOwn/plain.json" '{ "own": true }'; Copy-Item "$src/out/PlainAsan/args.gn" "$src/out/PlainAsanOwn"
+  $file = "$repo/one/patch/results.json"; $version = Get-PatchVersion "$repo/one/patch/one.patch"
+  $items = @(foreach ($n in $cases.Keys) { @{ test = "$x/$n.html"; status = 'failed'; expected = 'CRASH FAIL'; actual = 'TIMEOUT CRASH'; signatures = $cases[$n][1]; crashed_once = $true; recheck = $false } })
+  $write = { Write-Text $file (@{ gates = @{ regressions = @{ ok = $false; chromium_revision = $base; patch_version = $version; items = $items }; memory = @{ ok = $false; chromium_revision = $base; patch_version = $version; items = $items } } } | ConvertTo-Json -Depth 8) }
+  $repeat = { & "$copy/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos $repo -PlainTarget Plain -PlainAsanTarget $args[0] -ConfirmedList "$root/crash-list.json" -OutRoot "$root/repeat-crash" -NoPush | Out-String }
+  & $write; $was = Get-Content $file -Raw; $out = & $repeat 'PlainAsan'
+  Check 'crash compared: not with Google''s build, which has no debug checks' "$($out -match 'Nothing to check') $((Get-Content $file -Raw) -ceq $was)" 'True True'
+  & $repeat 'PlainAsanOwn' | Out-Host; $after = (Get-Content $file -Raw | ConvertFrom-Json).gates
+  foreach ($n in $cases.Keys) { Check "crash compared: $n" (Status $after.regressions $n) $cases[$n][2] }
+  Check 'crash compared: never in the memory check' (@($after.memory.items.status | Select-Object -Unique) -join ',') 'failed'
+  Check 'crash compared: why' (@($after.regressions.items | Where-Object { $_.test -like '*/same.html' }).reason -match '^Crashes at the same line of Chromium''s code, with the same message, without our patches: 100 of 100 runs') True
+  Check 'crash compared: once for each run of the checks' ((& $repeat 'PlainAsanOwn') -match 'Nothing to check') True
+  Check 'crash compared: Chromium''s runner has its own text back' ((Get-Content $runnerFile -Raw) -ceq $runnerText) True
+  $list = Read-Confirmed "$root/crash-list.json"
+  foreach ($c in @('the same again', @($time, $here), 'known failure'), @('at another line', @($here.Replace('12', '13')), 'failed'), @('and another one', @($here, 'CRASH'), 'failed'), @('and a leak', @($here, 'LEAK: leak detected'), 'failed')) {
+    $i = [ordered]@{ test = "$x/same.html"; status = 'failed'; signatures = $c[1]; actual = 'CRASH' }
+    Set-ConfirmedVerdicts @($i) 'one' $version 'Default' $base $list; Check "crash in the next run: $($c[0])" $i.status $c[2] }
+  Write-Text $env:FAKE_SCENARIO $scene
+}
 [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null
 
 # What a page shows of a failed listing: the lines that differ, not the start of a long output.

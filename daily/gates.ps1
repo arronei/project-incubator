@@ -40,6 +40,7 @@ $patchVersion = if ($PatchFile) { Get-PatchVersion $PatchFile } elseif ($LASTEXI
 $revision = if ($Base) { git -C $Chromium rev-parse --verify --quiet "$Base^{commit}" } else { git -C $Chromium merge-base HEAD origin/main }   # the Chromium commit under the patches
 # In a shallow checkout, origin/main may share no fetched history with it.
 if (-not $revision) { throw "Couldn't find the Chromium commit under the patches in $Chromium$(if ($Base) { ": $Base isn't there" } else { '. Name it with -Base' })" }
+Set-CrashTree $Chromium $revision
 $OutputSince = (Get-Date).AddSeconds(-2)   # some file systems keep whole or even seconds
 Set-ExpectedEditors $Chromium -Base $revision   # what else is in a combined build: $INCUBATOR_STACK
 $regressionTests = @(Get-RegressionTests $Proposal $meta)

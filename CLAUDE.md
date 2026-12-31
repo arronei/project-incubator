@@ -221,6 +221,11 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   build has no DCHECKs and ours does, so it's faster and shows no more failures than ours.
   With `-PlainTarget` it also takes Chromium tests that failed on every try in `out\Default`, which can be chance: they stay
   **failed** unless the same comparison shows all of the above.
+- A crash in `out\Default` stops counting only after a comparison with our own build without patches (`--own`, which has the same debug checks). Needed: every crash
+  is at the same line of Chromium's code (the line before our patches moved it) with the same message; it's no more common than in that build; and no failure is
+  more common than with every feature off. A line that a patch wrote, a header or other shared code (`base/`, `wtf/`, V8), or a crash without a
+  message never matches. A timeout beside the crash has to show up with the features off too. In `out\Asan` a crash always counts, unless Chromium lists it.
+  Chromium's runner can't read its own crash messages at present, so `web-tests.ps1` corrects one line of it while our tests run (`Use-CrashMessages`).
 - On Linux, a test browser sometimes can't reach the screen as it starts ("Missing X server"), before it loads a page. `repeat-flaky.ps1` runs such a turn
   again, at most 3 times, if that explains every crash in it and nothing leaked. It keeps every turn's log and results in `turns/` in its output folder.
 - `repeat-flaky.ps1 -Recorded` judges **less steady** tests again from the runs in `data/attempts`, after a change to these rules. It runs no tests.

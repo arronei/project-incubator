@@ -88,6 +88,19 @@ $AsanTimeLimit = 48000
 function Get-TimeLimit([string]$target) {
   if ((Test-Path "out/$target/args.gn") -and (Get-Content "out/$target/args.gn" -Raw) -match '(?m)^\s*is_asan\s*=\s*true') { "--timeout-ms=$AsanTimeLimit" }
 }
+# The runner looks for "file.cc(12)] message" in what a crashed browser printed, to put it in run_histories.json. Chromium has written
+# "file.cc:12] message" for a while, so it found nothing, and every crash looked alike. So it reads both while our tests run, with the
+# folder too, and gets its own text back afterwards. If Chromium changes that line, nothing is replaced: crashes have no place then, and all count.
+function Use-CrashMessages([scriptblock]$Run) {
+  $file = "$PWD/third_party/blink/tools/blinkpy/web_tests/models/test_failures.py"; $bytes = $null
+  if (Test-Path $file) {
+    $text = [IO.File]::ReadAllText($file)
+    $new = $text.Replace('([a-zA-Z0-9_.]+\.[a-zA-Z0-9_]+\([0-9]+\))\]? (.*)$', '((?:[a-zA-Z]:)?[-a-zA-Z0-9_./\\]+\.[a-zA-Z0-9_]+(?:\([0-9]+\)|:[0-9]+))\]? (.*)$')
+    if ($new -cne $text) { $bytes = [IO.File]::ReadAllBytes($file); [IO.File]::WriteAllText($file, $new, [Text.UTF8Encoding]::new($false)) }
+    elseif ($text -cnotmatch [regex]::Escape('|:[0-9]+))\]? (.*)$')) { Write-Host "=== run_web_tests won't say where a crash happened: test_failures.py has changed, see Use-CrashMessages" }
+  }
+  try { & $Run } finally { if ($bytes) { [IO.File]::WriteAllBytes($file, $bytes) } }
+}
 function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, [string[]]$tests) {
   $res = "$dir/layout-test-results"
   # Without the two limits, the runner stops early after many failures, and its results are incomplete.
@@ -96,7 +109,7 @@ function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, 
   Remove-Item -Recurse -Force $res -ErrorAction SilentlyContinue
   do {
     $start = Get-Date
-    $out = Start-TestRunner $all $dir $tests -ownDesktop:($IsWindows -and $target -notin 'Default', 'Asan')
+    $out = Use-CrashMessages { Start-TestRunner $all $dir $tests -ownDesktop:($IsWindows -and $target -notin 'Default', 'Asan') }
     $busy = $out -match 'holding the OS lock'
     if ($busy) { Start-Sleep 60 }
   } while ($busy)

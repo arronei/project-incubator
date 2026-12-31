@@ -6,6 +6,8 @@ attempts give, in turn, and the last one repeats; "10%" fails one run in ten, ev
 "message" the failure's message (or one per side). Like the real one, it retries unexpected failures 3 times when
 given folders, virtual suites or a --test-list, and not at all when every test is named on the command line.
 
+A crash says "says" at "line" (each per side) of the file "site", or nothing with "site": null.
+
 "leaked" is what stays in memory on each side, and "after" the same when another test ran before it in the same browser: not with
 --fully-parallel, not as the first in its folder, and not after a leak, which restarts the browser.
 
@@ -29,6 +31,7 @@ scenario = json.load(open(os.environ['FAKE_SCENARIO']))
 suites = {s['prefix']: s for s in json.load(open('third_party/blink/web_tests/VirtualTestSuites')) if isinstance(s, dict)}
 with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sys.argv[1:] + (a.paths if a.test_list else [])) + '\n')
 
+pattern = eval(re.search(r"FATAL_MESSAGE_RE = re.compile\(\s*(r'.*'),", open('third_party/blink/tools/blinkpy/web_tests/models/test_failures.py').read())[1])
 experimental = re.findall(r'name: "(\w+)"', open('third_party/blink/renderer/platform/runtime_enabled_features.json5').read())
 def on_now(flags):
     off = ([f.split('=', 1)[1].split(',') for f in flags if f.startswith('--disable-blink-features=')] or [[]])[-1]
@@ -80,10 +83,14 @@ def attempt(name, base, sd, now, retry):
     message = t.get('message', '[FAIL] it works'); message = message.get(sd, '') if isinstance(message, dict) else message
     folder = os.path.dirname(name); before = last.get(folder) and not a.fully_parallel and not retry; last[folder] = kind == 'PASS'
     if kind == 'LEAK' and before and sd in t.get('after', {}): t = dict(t, leaked=t['after'])
-    failures = [] if kind == 'PASS' else [{'message': 'leak detected: ' + json.dumps(t.get('leaked', {}).get(sd, {'numberOfLiveNodes': [4, 9]}), separators=(',', ':'))}] if kind == 'LEAK' else [{'message': 'asserts failed'}]
+    failures = [] if kind == 'PASS' else [{'message': 'leak detected: ' + json.dumps(t.get('leaked', {}).get(sd, {'numberOfLiveNodes': [4, 9]}), separators=(',', ':'))}] if kind == 'LEAK' else [{'message': 'test timed out' if kind == 'TIMEOUT' else 'asserts failed'}]
     r = {'test_name': name, 'type': 'FAIL' if kind == 'LEAK' else kind, 'worker_number': len(counts) % a.child_processes, 'total_run_time': 0.25,
-         'crash_site': t.get('site', 'Foo::Bar') if kind == 'CRASH' else None, 'retry_attempt': retry, 'expected_results': t.get('expected', 'PASS').split()}
+         'crash_site': None, 'retry_attempt': retry, 'expected_results': t.get('expected', 'PASS').split()}
     if failures: r['failures'] = failures
+    if kind == 'CRASH' and t.get('site', 1):   # what the browser printed, read with Chromium's own pattern as it is in the tree now
+        line = t.get('line', {}).get(sd, 12 if sd == 'plain' else 15)   # patch one adds three lines above the check
+        m = re.search(pattern, f"[1:2:1230/1.5:FATAL:{t.get('site', 'content/foo.cc')}:{line}] {t.get('says', {}).get(sd, 'DCHECK failed: a == b (1 vs. 2).')}", re.M)
+        if m: r['failure_reason'] = {'primary_error_message': f'{m[1]}: {m[2].strip()}'}
     if kind == 'FAIL': r['failure_reason'] = {'primary_error_message': f'{message} at 0x{n:012x} after {n} ms'}
     return r
 
