@@ -307,7 +307,7 @@ try {
   Check 'changes on both sides: main''s is built, and the page says so' "$said|$($b.problems)" "Ended: finished.|one: next-build and the published patch each have changes that the other doesn't, so the published one was built"
   Push-Patch one (Get-Content "$d/pub/HTML-Additions/one/patch/one.patch" -Raw) next-build
   Push-Patch one ((Code one v22) -replace '(?m)^-.*$', '-other' -replace '(?m)^index \w+', 'index 1234567') next-build; Set-Full 17; Night 23
-  Check 'doesn''t apply: main''s is built, and the log says why' "$said|$($b.problems)|$($log -match "patch one doesn't apply: .*\n    error: (.*\n    )+Applying: one")" "Ended: finished.|one: its new version doesn't apply, so the published one was built|True"
+  Check 'doesn''t apply: main''s is built, and the log says why' "$said|$($b.problems)|$($log -match "patch one doesn't apply: .*\n    error: (.*\n    )+Applying: one")" "Ended: finished.|one: its new version doesn't fit this Chromium together with the other patches, so the published one was built|True"
   Push-Patch one (Get-Content "$d/pub/HTML-Additions/one/patch/one.patch" -Raw) next-build
   Set-Full 14; Remove-Item "$inc/daily/nightly.local.json", "$d/.tmp/nightly.json"
 
@@ -357,6 +357,11 @@ try {
 
   # The page's part: other keys stay, and a push that's refused starts again.
   $other = "$d/other"; git clone -q "$d/inc.git" $other; Text "$other/x.txt" x; git -C $other add -A; git -C $other commit -q -m x; git -C $other push -q
+  $kinds = { $j = [Text.Json.JsonDocument]::Parse((git -C "$d/inc.git" show main:status.json | Out-String)).RootElement.GetProperty('build').GetProperty('problems'); "$($j.ValueKind) $($j.ToString() -replace '\s')" }
+  Set-BuildStatus $inc @{ problems = @('one') } -Message m; $kind = & $kinds; Set-BuildStatus $inc @{ note = 'x' } -Message m; $kind += ', ' + (& $kinds)
+  $t = Get-Content "$inc/status.json" -Raw | ConvertFrom-Json -AsHashtable; $t.build.problems = 'old'; Text "$inc/status.json" ($t | ConvertTo-Json -Depth 9); git -C $inc commit -qam old; git -C $inc push -q
+  Set-BuildStatus $inc @{ note = 'y' } -Message m; $kind += ', ' + (& $kinds); Set-BuildStatus $inc @{ problems = @() } -Message m; $kind += ', ' + (& $kinds)
+  Check 'one problem is still a list' $kind 'Array ["one"], Array ["one"], Array ["old"], Array []'
   Set-BuildStatus $inc @{ note = 'n'; revision = $null } -Message m
   $s = git -C "$d/inc.git" show main:status.json | Out-String | ConvertFrom-Json
   Check 'keeps the rest of the build''s facts' "$($s.build.note) $($null -ne $s.build.last) $($s.build.PSObject.Properties.Name -contains 'revision')" 'n True False'

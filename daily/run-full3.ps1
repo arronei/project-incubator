@@ -112,14 +112,15 @@ try {
     # A patch that didn't build on this Chromium isn't tried again until it changes: taking it out again would recompile
     # everything its files touch, every night.
     function Skip-Patch($p, [string]$why) {
+      $said = $why -replace "doesn't apply", "doesn't fit this Chromium together with the other patches"   # for the page's readers
       if ($p.next -and $p.main) {
-        Add-Problem "$($p.name): its new version $why, so the published one was built"
+        Add-Problem "$($p.name): its new version $said, so the published one was built"
         $p.next = $false; $p.file = $p.main
         $old = $broken.patches["$($p.name) $(Get-PatchVersion $p.file)"]
         if (-not $old) { return }
-        $why = $old
+        $why = $old; $said = $why -replace "doesn't apply", "doesn't fit this Chromium together with the other patches"
       }
-      Add-Problem "$($p.name): left out, because it $why"
+      Add-Problem "$($p.name): left out, because it $said"
       $dropped[$p.name] = "$why on Chromium $short"
     }
     function Add-Broken([string]$name, [string]$why) {

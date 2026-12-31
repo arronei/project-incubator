@@ -51,7 +51,9 @@ function Set-BuildStatus([string]$Inc, [hashtable]$Build, [hashtable]$Other = @{
       $f = "$Inc/status.json"; $s = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
       $old = $s.build ?? @{}; $new = [ordered]@{}
       foreach ($k in @(@('state', 'finished', 'note') + @($old.Keys) + @($Build.Keys) | Select-Object -Unique)) {
-        $value = if ($Build.ContainsKey($k)) { $Build[$k] } else { $old[$k] }
+        # Not $value = if (...) { ... }: that turns a list of one into its entry, and the page then showed a warning letter by letter.
+        if ($Build.ContainsKey($k)) { $value = $Build[$k] } else { $value = $old[$k] }
+        if ($k -eq 'problems' -and $null -ne $value) { $value = @($value) }   # one that was written so before 2026-12-31
         if ($null -ne $value -or $k -eq 'finished') { $new[$k] = $value }
       }
       $s.build = $new
