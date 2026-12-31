@@ -166,7 +166,7 @@ A line `# new run` in the plan says that the steps below it are other work. Unti
 time and the cost leave them out. Then they become the list of steps, and the ones above the line go, however little time is between them.
 
 The list holds every step of the present piece of work, with other work below `# new run: Firefox memory check`. A run with a name is one line under "Up next",
-with its start and its length: work that could move to another computer as a whole. If it can't, say why at the end of the name:
+with its start and its length: work that could move to another computer as a whole. If it can't, say why at the end of the name, and a pin shows the reason:
 `# new run: Speed trial (only here: needs a quiet PC)`.
 
 ```

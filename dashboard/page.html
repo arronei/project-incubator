@@ -67,7 +67,9 @@
   .recent li { grid-template-columns: minmax(0, 1fr) auto; }
   .steps .now { font-weight: 600; } .steps .todo { color: var(--soft); }
   .steps small { grid-column: 2 / -1; font-size: 14px; font-weight: 400; color: var(--soft); }
-  li > small.soft { display: block; font-size: 14px; }
+  .pins li { position: relative; padding-left: 24px; } .pins details { margin: 0; } .pins small { display: block; font-size: 14px; }
+  .pins summary { position: absolute; top: 0; left: -8px; width: 32px; min-height: 34px; justify-content: center; color: var(--soft); list-style: none; } .pins summary::before, .pins summary::after, .pins summary::-webkit-details-marker { content: none; display: none; }
+  .pins svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .eta { display: flow-root; } .run-cost { float: right; font-size: 15px; line-height: 1.6; } .eta:empty { display: none; }
   time { color: var(--soft); white-space: nowrap; }
   .now time { color: inherit; text-align: right; } .now time span { display: block; font-weight: 400; color: var(--soft); }   /* so far, and below it what was expected */
@@ -115,6 +117,7 @@
 <main>
   <p id="lost" role="alert" hidden></p>
   <div id="computers"></div>
+  <template id="pin-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4-1-7zM12 14v7"/></svg></template>
   <template id="clock-icon"><svg viewBox="0 0 16 16" role="img" aria-label="So far"><title>So far</title><circle cx="8" cy="8" r="6.75"/><path d="M8 4.25V8l2.5 1.75"/></svg></template>
 </main>
 <script>
@@ -244,7 +247,16 @@
     const next = [...planned, ...hand, ...(c.next || []).filter(n => !(night.test(n) && [...planned, ...hand].some(h => night.test(h))))];
     if (later.length) next.push(later.length === 1 ? "The step for another day" : `The ${later.length} steps for another day`);
     if (listed && !next.length) next.push("Nothing planned");
-    out.push(...list("Up next", "", next.map((n, i) => el("li", "", n, only.test(c.after?.[i]?.label) ? el("small", "soft", c.after[i].label.match(only)[1].replace(/^o/, "O")) : null))));
+    // The reason is behind a pin: pointing at it or a tap shows it.
+    const pin = (why, key) => {
+      const d = fold(key, "", el("small", "soft", why)), top = d.firstChild;
+      top.append(document.getElementById("pin-icon").content.cloneNode(true));
+      top.title = why;
+      top.setAttribute("aria-label", why);
+      return d;
+    };
+    const reason = i => c.after?.[i]?.label.match(only)?.[1].replace(/^o/, "O");
+    out.push(...list("Up next", next.some((_, i) => reason(i)) ? "pins" : "", next.map((n, i) => el("li", "", n, reason(i) ? pin(reason(i), "pin " + c.after[i].label) : null))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;
   }
