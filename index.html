@@ -392,8 +392,12 @@ fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Err
   general.push(...many(s.build.problems));
   if (s.build.state === 'running' && s.build.started && hours(s.build.started) > 36) general.unshift('The build that started ' + when(s.build.started) + ' may have stopped: it should have finished by now.');
   else if (s.build.last && hours(s.build.last) > 60) general.unshift('No build has finished since ' + when(s.build.last) + '.');
-  $('attention').hidden = !general.length;
-  $('alerts').innerHTML = general.map(a => `<li><span class="warn" aria-hidden="true">●</span> ${local(a)}</li>`).join('');
+  // Nobody needs to act on an archived proposal, so its entries are left out, and its name is taken off a list of several.
+  const shelved = new Set(many(s.archived).map(p => p.name).filter(n => !names.has(n))), unfinished = "The checks didn't finish for ";
+  const needed = general.filter(a => !shelved.has(a.split(': ')[0])).flatMap(a => { if (!a.startsWith(unfinished)) return [a];
+    const left = a.slice(unfinished.length).split(', ').filter(n => !shelved.has(n)); return left.length ? [unfinished + left.join(', ')] : []; });
+  $('attention').hidden = !needed.length;
+  $('alerts').innerHTML = needed.map(a => `<li><span class="warn" aria-hidden="true">●</span> ${local(a)}</li>`).join('');
 
   $('updated').textContent = `Updated ${when(s.updated)}.`;
   $('build').innerHTML = `${state(s.build.state)}<small>${local(s.build.note) || (s.build.finished ? when(s.build.finished) : '')}${s.build.minutes != null ? `, took ${esc(s.build.minutes)} min` : ''}${s.build.full ? `<br>Last full run: ${day(s.build.full)}` : ''}</small>`;
