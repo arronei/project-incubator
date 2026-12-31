@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T15:39:52Z",
+  "updated": "2026-12-31T16:40:27Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -726,9 +726,9 @@
           "total": 213
         },
         "memory": {
-          "ok": false,
-          "detail": "520 tests ran as expected, 46 didn't: 45 of them also fail without the feature. Unsteady: wpt_internal/iframe-poster/edge-cases.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "521 tests ran as expected (512 passed, 9 didn't), 45 didn't: 45 of them also fail without the feature.",
+          "minutes": 26.0
         },
         "review": {
           "ok": true,
