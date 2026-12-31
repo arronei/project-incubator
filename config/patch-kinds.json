@@ -192,16 +192,6 @@
         "file": "html_input_element.h",
         "old": "with a multiple attribute while the RangeMultiple\n  // feature is on.\n",
         "new": "with a multiple attribute.\n"
-      },
-      {
-        "file": "html_input_element.idl",
-        "old": "it is a\n    // DOMString here so that it changes nothing while RangeMultiple is off,\n    // and HTMLInputElement converts it.",
-        "new": "it is a\n    // DOMString here, and HTMLInputElement converts it."
-      },
-      {
-        "file": "html_input_element.cc",
-        "old": "The IDL\n  // takes a DOMString so that the argument changes nothing while the feature\n  // is off, and the enum conversion is done here.\n",
-        "new": "The IDL\n  // takes a DOMString, and the enum conversion is done here.\n"
       }
     ],
     "rating-input": [
