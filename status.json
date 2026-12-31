@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-31T03:22:39Z",
+  "updated": "2026-12-31T05:40:42Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
     "state": "ok",
@@ -19115,6 +19115,11 @@
           "ok": true,
           "detail": "246 tests ran as expected, 5 didn't: 4 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null
+        },
+        "performance": {
+          "ok": true,
+          "detail": "blink_perf.dom -0% overall (slowest story range_get_client_rects_deep_tree_html_1 1.4%); blink_perf.css 0.1% overall (slowest story LoadBootstrapBlog_html_1 10%). Medians of 3 rounds on a shared PC; fails above 10%.",
+          "minutes": 122.6
         }
       },
       "verified": "2026-12-31T03:22:14.6414208Z",
