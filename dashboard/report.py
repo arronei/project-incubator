@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.14"
+VERSION = "2026-12-31.1"
 
 WINDOWS = os.name == "nt"
 
@@ -284,6 +284,8 @@ def family(pid):
             if WINDOWS:
                 parent, name = PARENTS[pid]
                 argv, start = [name] + words(windows_ask(k, pid, True))[1:], windows_ask(k, pid, False)[0]
+                if not start:
+                    break   # it ended meanwhile
                 if out and start > out[-1][2]:
                     break   # the one that started it is gone, and another program has its number now
             else:
@@ -349,7 +351,7 @@ class Programs:
     """Which build and test programs run now. now is None when that can't be told."""
 
     def __init__(self):
-        self.now, self.at, self.cores, self.last = None, 0, 0, {}
+        self.now, self.at, self.cores, self.last, self.shown = None, 0, 0, {}, {}
 
     def look(self):
         before, at = self.now or {}, time.time()
@@ -397,25 +399,33 @@ class Programs:
                 return True
         return False
 
-    def unlogged(self, ended):
+    def unlogged(self, ended, busy=True):
         """The work that runs while no log shows any: [{what, since, by}], the newest first. A program from before the last
         job's end belongs to that job, and gets two minutes to end too."""
         jobs, now = {}, time.time()
-        for pid, (name, start, _) in (self.now or {}).items():
+        for pid, (name, start, _) in (self.now or {}).items() if busy else ():
             if name.startswith("other: ") or not self.counts(name, start) or ended and now - ended < 120 and start <= ended:
                 continue
             try:
                 lines = self.line_up(pid)
             except (OSError, AttributeError, ValueError, TypeError, ctypes.ArgumentError):
-                lines = []
-            lines = lines or [(pid, [name], start)]
+                lines = [(pid, [name], start)]
+            if not lines:   # it ended meanwhile
+                continue
             top = max(i for i, x in enumerate(lines) if i == 0 or known(x[1]))   # the outermost one that is a build or test
             job = jobs.setdefault(lines[top][0], {"what": "", "depth": -1})
             if len(lines) > job["depth"] and (what := describe(lines)):
                 own = own_part(lines)
                 job.update(what=what, since=lines[own - 1][2], by=started_by(lines[own:]), depth=len(lines))
+                if m := next((x for x in (started_by([y]) for y in lines) if re.match(r"test-[\w-]+\.(ps1|sh|py)$", x)), None):
+                    job.update(what=f"Our scripts' own tests: {m}", by="")
         found = {(j["what"], j["by"]): j for j in sorted(jobs.values(), key=lambda j: -j["since"])}   # the oldest of the same ones
-        return [{k: j[k] for k in ("what", "since", "by")} for j in found.values()][:3]
+        # Tests start and end many short programs, so what ran a moment ago still counts: the card would come and go otherwise.
+        self.shown = {key: x for key, x in self.shown.items() if now - x[1] <= 60 and (not ended or x[0]["since"] > ended or now - ended >= 120)}
+        for key, j in found.items():
+            old = self.shown.get(key)
+            self.shown[key] = ({"what": j["what"], "since": min(j["since"], old[0]["since"]) if old else j["since"], "by": j["by"]}, now)
+        return sorted((dict(x[0]) for x in self.shown.values()), key=lambda j: -j["since"])[:3]
 
     def last_seen(self, kind="", by=None):
         return max((at for name, start, at in self.last.values() if self.fits(name, start, kind, by, None, False)), default=0)
@@ -608,8 +618,8 @@ class Chain:
         else:   # the first planned step was left out, or a new plan's work hasn't begun yet
             last = next((f for f in everything if f[1] == "START"), None)
             over = everything and everything[0][1] == "END"
-            if not last or not starts and over and (last[0] not in [name for name, _ in plan] or last[3] < mtime(self.plan)):
-                found = []
+            if not last or not starts and over and last[3] < mtime(self.plan):
+                found = found[:found.index(last) + 1] if last else []   # the plan's work comes after this last step
         self.before, open_at = [], {}
         for name, kind, rest, at in reversed(everything):
             if kind == "START":
@@ -745,7 +755,7 @@ class Chain:
             r = {k: v for k, v in r.items() if k not in WORKING} | {"state": "idle", "note": "", "ended": None}
         final = max(begun, key=lambda x: x["end"] or x["start"])
         if not now and not (left and time.time() - last < 120 and last >= started_up() and final["state"] != "stopped"):   # finished, or it stopped between two steps
-            if (r["state"] == "idle" or r["state"] == "failed" and final["state"] == "done") and last > (r.get("ended") or 0):
+            if (r["state"] == "idle" or r["state"] == "failed" and final["state"] == "done") and last > (r.get("ended") or 0) - 10:   # a job can still write a line as its script notes the end
                 end = max(begun, key=lambda x: x["end"] or 0)
                 self.only_this_run(r, begun)
                 r.update(state="idle", headline="Nothing running", ended=last,
@@ -1895,7 +1905,7 @@ def beside(r, tools):
         if busy:   # some steps write nothing to their log for a long time
             r["active"] = time.time()
         return
-    r["unlogged"] = tools.unlogged(r.get("ended")) if busy else []
+    r["unlogged"] = tools.unlogged(r.get("ended"), busy)
     r["busy"] = bool(r["unlogged"])
 
 

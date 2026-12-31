@@ -365,6 +365,9 @@ class Tools(R.Programs):
     def untold(self):
         raise OSError
 
+    def line_up(self, pid):   # these programs aren't real
+        raise OSError
+
 
 def full_card(at, files, names=(), hand=None, up="06:00:00", cores=0):
     """The whole card, with the programs that run, as {name} or {name: when it started}, and the time when the computer started."""
@@ -416,6 +419,19 @@ check("no log: a job's own programs that still end aren't other work", (r["state
 r = full_card(D + "11:02:00", done, {"run_web_tests.py": "11:01:00"}, cores=3)
 check("no log: what starts after a job does show, by name", (r["busy"], r["unlogged"]), (True, [{"what": "Web tests", "since": R.when(D + "11:01:00"), "by": ""}]))
 check("no log: and is busy when it goes on", full_card(D + "11:20:00", done, {"run_web_tests.py": "10:20:00"}, cores=3)["busy"], True)
+tools, shown = Tools({"run_web_tests.py": "11:00:00"}, 1), []
+for second in range(0, 150, 15):   # it ended after the first look, and another one came for a moment
+    NOW[0] = R.when(D + "11:10:00") + second
+    tools.names = {0: {"run_web_tests.py": "11:00:00"}, 30: {"gclient": "11:10:20"}}.get(second, {})
+    tools.look()
+    shown.append([x["what"] for x in tools.unlogged(None, bool(tools.names))])
+check("no log: the list doesn't come and go", [len(x) for x in shown], [1, 1, 2, 2, 2, 1, 1, 0, 0, 0])
+r = full_card(D + "11:20:00", {**done, "logs/shell-build4.log": ("[200/500] 30m1.00s S CXX x\n", D + "10:59:31")})
+check("a job's log that changed a second after its step's end", r["note"], "Last job: First thing. It ran to its end.")
+r = full_card(D + "11:20:00", {**done, "steps-plan.txt": ("one = First thing\nmore = Added later\n", D + "11:15:00")})
+check("a line added to the plan doesn't hide how the last step ended", r["note"], "Last job: First thing. It ran to its end.")
+r = full_card(D + "11:00:00", {**done, "steps-plan.txt": ("more = A new plan\n", D + "10:59:35")})
+check("nor does a new plan", (r["state"], r["headline"], [x["label"] for x in r["steps"] if x["state"] == "todo"]), ("working", "Between steps", ["A new plan"]))
 if not R.WINDOWS:   # a real program, found through its parents
     import signal, subprocess
     with tempfile.TemporaryDirectory() as folder:
@@ -428,11 +444,13 @@ if not R.WINDOWS:   # a real program, found through its parents
             R.time.time = time.time
             for _ in range(50):
                 tools.look()
-                mine = [x for x in tools.unlogged(None) if x["by"] == "some-round.sh"]
+                mine = [
+                    lines for lines in map(tools.line_up, tools.now or {}) if lines and R.started_by(lines[R.own_part(lines):]) == "some-round.sh"]
                 if mine:
                     break
                 R.time.sleep(0.1)
-            check("no log: a real program", [(x["what"], abs(x["since"] - time.time()) < 10) for x in mine], [("Web tests, Asan build: wpt/dom", True)])
+            check("no log: a real program", [(R.describe(x), abs(x[0][2] - time.time()) < 10) for x in mine], [("Web tests, Asan build: wpt/dom", True)])
+            check("no log: a script's own tests", [x["what"] for x in tools.unlogged(None) if "own tests" in x["what"]], ["Our scripts' own tests: test-status-page.py"])
         finally:
             R.time.time = clock
             os.killpg(p.pid, signal.SIGKILL)
