@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Checks tools/patch-kinds.py on small pieces of code. Needs the same packages, and no Chromium."""
+import difflib
 import importlib.util
 import os
 import sys
@@ -71,5 +72,24 @@ same('features', k.features_of(FILE), ['Foo'])
 same('experimental', k.convert_features(FILE, ['Foo'], 'experimental'),
      '  data: [\n' + ENTRY % ('Foo', '') + ENTRY % ('Theirs', '      implied_by: ["Foo"],\n') + '  ],\n')
 same('no flag', k.convert_features(FILE, ['Foo'], 'no-flag'), '  data: [\n' + (ENTRY % ('Theirs', '')).replace('experimental', 'stable') + '  ],\n')
+
+# A patch that applies alone is converted alone, also when it needs another one to be used. Both add the same family switch.
+class Files:
+    def files(self, revision, paths):
+        return {k.FEATURES: ('  data: [\n' + ENTRY % ('Theirs', '') + '  ],\n').encode()}
+
+
+def patch(name):
+    before = Files().files('', [])[k.FEATURES].decode()
+    after = before.replace('  ],\n', ENTRY % ('HTMLAdditions', '') + ENTRY % (name, '      implied_by: ["HTMLAdditions"],\n') + '  ],\n')
+    diff = ''.join(difflib.unified_diff(before.splitlines(True), after.splitlines(True), f'a/{k.FEATURES}', f'b/{k.FEATURES}'))
+    return (f'From 0 Mon Sep 17 00:00:00 2001\nFrom: A <a@a>\nDate: Thu, 24 Dec 2026 03:58:59 -0800\nSubject: [PATCH] [WPI] {name}\n\n---\n\n'
+            f'diff --git a/{k.FEATURES} b/{k.FEATURES}\nindex 1..2 100644\n{diff}'
+            f'diff --git a/{name}.css b/{name}.css\nnew file mode 100644\nindex 0..1\n--- /dev/null\n+++ b/{name}.css\n@@ -0,0 +1 @@\n+a {{}}\n-- \n2.0\n')
+
+
+one, two = patch('One'), patch('Two')
+alone = k.make(Files(), [('two', two)], 'r' * 40, [], print)
+same('needs another patch, applies alone', k.make(Files(), [('one', one), ('two', two)], 'r' * 40, [], print), alone)
 print('FAILED' if bad else 'All passed')
 sys.exit(1 if bad else 0)

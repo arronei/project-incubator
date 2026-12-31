@@ -117,6 +117,24 @@ asks a running build for its live step count, as `siso ps` does, so the page sho
 nothing or writes to a log that isn't listed here. In that last case the page leaves out the steps and failures of the
 older log.
 
+"Working" needs proof, because a log can't say that its work was killed. The proof is a log that still grows, or a running program that belongs
+to that kind of work and started before the log's last line (`PROGRAMS`, `SCRIPTS` and the lists below them in `report.py`; add new scripts there).
+Without either for 5 minutes, or after a restart, the job is over. A script's step can run anything, so it only turns to "Gone quiet" then,
+and is over after an hour. A stuck program or test browser that uses no processor time doesn't count as busy. After a line about a
+step's end in the steps' `log`, what the job's own log says no longer counts.
+
+Work that runs while no log shows any gets a name from its command line and from the script that started it (`CALLED` and `describe` in
+`report.py`), such as "Web tests, Asan build: ...", with its start. It has no steps or times, so log every step, also a short check by hand.
+Programs from before the last job's end get two minutes to end too, so nothing shows for them between two jobs.
+
+A short check by hand can log its own step beside a longer one: afterwards the card goes back to the longer step, as long as a program
+or script from before the check still runs. The times in `history.jsonl` are the server's own.
+
+The server adds a line to `history.jsonl`, beside `latest.json`, whenever what a card says changes. Look there when a card was wrong for a moment.
+
+A build's own speed says nothing in its first tenth. Until then, a full build shows a time from how long earlier ones took, and any other
+build shows none.
+
 The parsers in `report.py` expect the lines that this project's own build scripts print. For other logs, add a class
 beside them and name it in `SOURCES`.
 
