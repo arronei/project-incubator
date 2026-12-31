@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T03:21:13Z",
+  "updated": "2026-12-31T03:22:25Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -18614,7 +18614,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T06:48:36.7373252Z",
+      "verified": "2026-12-31T03:22:14.6414208Z",
       "flag": "TouchActionLogicalAxes",
       "needs": null,
       "changed": null,
@@ -18625,7 +18625,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-30T06:48:36.7373252Z"
+      "tested": "2026-12-31T03:22:14.6414208Z"
     },
     {
       "family": "CSS",
@@ -18708,7 +18708,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T06:48:36.7373252Z",
+      "verified": "2026-12-31T03:22:14.6414208Z",
       "flag": "VisibilityHiddenUntilFound",
       "needs": null,
       "changed": null,
@@ -18719,7 +18719,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-30T06:48:36.7373252Z"
+      "tested": "2026-12-31T03:22:14.6414208Z"
     },
     {
       "family": "CSS",
@@ -19117,7 +19117,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-30T07:32:10.1130074Z",
+      "verified": "2026-12-31T03:22:14.6414208Z",
       "flag": "SelectorObserver",
       "needs": null,
       "changed": null,
@@ -19128,7 +19128,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T00:26:10Z",
-      "tested": "2026-12-30T07:32:10.1130074Z"
+      "tested": "2026-12-31T03:22:14.6414208Z"
     },
     {
       "family": "JavaScript",
