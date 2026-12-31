@@ -717,6 +717,38 @@ check("queue: one from another run says nothing", names(waits("", text=queue.rep
 r = waits("", last="STEP perf-two END rc=0 stopped 2026-03-10T17:50:00Z\nSTEP hand START 2026-03-10T17:50:10Z\n")
 check("queue: something else runs now", (r["headline"], names(r["later"])), ("hand", ["three", "four", "five"]))
 
+# ---- a rented computer that comes back with more CPUs
+cpus, R.os.cpu_count = R.os.cpu_count, lambda: 90
+real_start, R.started_up = R.started_up, lambda: R.when(D + "09:00:00")
+NOW[0], state = R.when(D + "10:00:00"), {}
+R.note_size(state, 8)
+R.note_size(state, 8)
+check("size: noted once, from the start", (state["sizes"], R.size_at(R.when(D + "08:00:00")), R.size_at()), ([[0, 8], [R.when(D + "09:00:00"), 90]], 8, 90))
+f = R.FullBuild({"log": "/nowhere/full*.log"}, {"timed": {"Default": {str(int(R.when(D + "01:00:00"))): 270}}})
+check("size: a build's time from the other size", f.minutes("Default"), 24)
+sizes = "STEP tests-a START 2026-03-10T13:00:00Z\nSTEP tests-a END rc=0 2026-03-10T14:00:00Z\nSTEP tests-a START 2026-03-10T16:10:00Z\n"
+again = "STEP tests-a END rc=0 2026-03-10T16:20:00Z\nSTEP tests-a START 2026-03-10T16:20:10Z\n"
+late = lambda text: look(D + "09:25:00", {"steps.log": (text, D + "09:21:00"), "steps-plan.txt": ("tests-a = Web tests\n", D + "05:00:00")})["steps"][-1]["about"]
+check("size: steps on fewer CPUs don't count, those since do", (late(sizes), late(sizes + again)), (None, [600, 600]))
+def price(settings):
+    c = R.Cost({"created": "2026-03-10T08:00:00Z", "per_hour_always": 0.03, **settings}, {"on": {"old": [R.when(D + "02:00:00"), R.when(D + "04:00:00")], boot: [R.when(D + "09:00:00"), R.when(D + "09:30:00")]}})
+    c.checked = NOW[0]
+    return c.report()
+NOW[0] = R.when(D + "10:00:00")
+with open("/proc/sys/kernel/random/boot_id") as f:
+    boot = f.read().strip().replace("-", "")
+r = price({"per_hour_by_cpus": {"8": 0.1, "90": 0.9}})
+check("size: each start at its own price", (round(r["on_cost"], 6), r["per_hour_on"], r["on"]), (1.1, 0.9, 10800))
+r = price({"per_hour_on": 0.1})
+check("size: one price", (round(r["on_cost"], 6), r["per_hour_on"]), (0.3, 0.1))
+R.os.cpu_count = lambda: 8   # back to the small one
+R.started_up = lambda: R.when(D + "12:00:00")
+NOW[0] = R.when(D + "12:01:00")
+R.note_size(state, 8)
+check("size: small again", (len(state["sizes"]), R.size_at(), R.size_at(R.when(D + "10:00:00"))), (3, 8, 90))
+R.SIZES.clear()
+R.os.cpu_count, R.started_up = cpus, real_start
+
 with tempfile.TemporaryDirectory() as folder:   # the history: a line only when what a card says changes
     space = {"os": os, "json": json, "time": time, "HISTORY": os.path.join(folder, "history.jsonl")}
     exec(code[code.index("def remember"):code.index("def estimate")], space)

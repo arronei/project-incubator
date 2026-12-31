@@ -235,7 +235,7 @@
     if (!k) return null;
     const usd = n => n.toLocaleString("en-US", { style: "currency", currency: "USD" }), hour = 3600;
     const always = s => Math.max(0, s) / hour * k.per_hour_always, over = now >= k.until;
-    const month = over ? always(now - k.until) : k.on / hour * k.per_hour_on + always(now - k.from);
+    const month = over ? always(now - k.until) : (k.on_cost ?? k.on / hour * k.per_hour_on) + always(now - k.from);
     const run = (k.at - k.since) / hour * k.per_hour_on + always(k.at - k.since);
     const name = new Date(now * 1000).toLocaleDateString("en-US", { ...zone, month: "long" });
     const box = el("div", "cost", el("h3", "", "Rough cost"),

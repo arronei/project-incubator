@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.2"
+VERSION = "2026-12-31.3"
 
 WINDOWS = os.name == "nt"
 
@@ -443,6 +443,23 @@ def running():
     return not WINDOWS and any(not name.startswith("other: ") for name, _, _ in programs().values())
 
 
+SIZES = []   # [from when, how many CPUs]: a rented computer can come back bigger or smaller, and then other times count
+
+
+def note_size(state, before=None):
+    """Remember how many CPUs this computer has since it started. before: how many it had until the first note."""
+    here = os.cpu_count()
+    sizes = state.setdefault("sizes", [[0, before or here]])
+    if sizes[-1][1] != here:
+        sizes.append([min(started_up() or time.time(), time.time()), here])
+    SIZES[:] = sizes
+
+
+def size_at(at=None):
+    """How many CPUs this computer had at a time, or has now. None when nothing was noted."""
+    return next((n for since, n in reversed(SIZES) if at is None or since <= at + 5), None)
+
+
 def started_up():
     """When this computer started, or 0 if that isn't known."""
     try:
@@ -580,7 +597,7 @@ class Chain:
         self.runs = [os.path.expanduser(w) for w in cfg.get("runs", [])]
         self.queue = os.path.expanduser(cfg.get("queue", ""))
         self.programs = None
-        self.before = []   # (name, how long it took) of each step that ran to its end, the latest last
+        self.before = []   # (name, how long it took) of each step that ran to its end on this many CPUs, the latest last
 
     def within(self, step):
         """How many of the things that the current step counts are done, or None if it doesn't count any."""
@@ -626,7 +643,9 @@ class Chain:
             if kind == "START":
                 open_at[name] = at
             elif name in open_at and re.search(r"rc=0\s*$", rest):
-                self.before.append((name, at - open_at.pop(name)))
+                begun = open_at.pop(name)
+                if size_at(begun) == size_at():
+                    self.before.append((name, at - begun))
         found.reverse()
         for i in range(len(found) - 1, 0, -1):
             quiet = 3600 if found[i - 1][1] == "END" else 86400   # one that never ended was cut off, or can take long
@@ -1036,9 +1055,13 @@ class FullBuild:
         self.plan_file, self.nightly = os.path.join(folder, "run-state.json"), Nightly(os.path.join(folder, "nightly.log"))
 
     def minutes(self, phase):
-        known = self.state.get("timed", {}).get(phase)
-        times = list((known or {}).values())
-        return sum(times) / len(times) if len(times) > 2 else (sum(times) + self.GUESS[phase]) / (len(times) + 1)   # one time says little
+        known, guess = (self.state.get("timed", {}).get(phase) or {}).items(), self.GUESS[phase]
+        times = [t for at, t in known if size_at(int(at)) == size_at()]
+        if len(times) > 2:
+            return sum(times) / len(times)
+        if other := [t * size_at(int(at)) / size_at() for at, t in known if size_at(int(at)) != size_at()]:
+            guess = sum(other) / len(other)   # with twice the CPUs, about half the time
+        return (sum(times) + guess) / (len(times) + 1)   # one time says little
 
     @staticmethod
     def share(phase, size):
@@ -1892,9 +1915,13 @@ class Cost:
         for key in [k for k, (_, end) in self.on.items() if end < first and k != boot]:
             del self.on[key]
         spans = {k: (start, now if k == boot else end) for k, (start, end) in self.on.items()}
+        # Each start is counted at the price of the size that the computer had then.
+        prices = {int(n): p for n, p in self.cfg.get("per_hour_by_cpus", {}).items()}
+        price = lambda at: prices[size_at(at)] if prices else self.cfg["per_hour_on"]
+        used = [(max(0, end - max(start, first)), end) for start, end in spans.values()]
         return {"at": now, "since": spans[boot][0], "from": max(first, created), "until": following.timestamp(),
-                "on": sum(max(0, end - max(start, first)) for start, end in spans.values()),
-                **{k: self.cfg.get(k) for k in ("per_hour_on", "per_hour_always", "priced", "bill")}}
+                "on": sum(t for t, _ in used), "on_cost": sum(t / 3600 * price(end) for t, end in used if t), "per_hour_on": price(now),
+                **{k: self.cfg.get(k) for k in ("per_hour_always", "priced", "bill")}}
 
 
 def note_file(path):
@@ -1968,6 +1995,7 @@ def main():
         state = {}
     for old in ("learned", "minutes"):   # these mixed a night's quick batches with the ones that had every check
         state.pop(old, None)
+    note_size(state, cfg.get("cost", {}).get("cpus_before"))
     sources, steps = cfg.get("source", []), cfg.get("steps")
     sources = sources if isinstance(sources, list) else [sources]
     if cfg.get("work"):

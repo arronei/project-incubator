@@ -175,6 +175,8 @@ your provider's price list, and check the estimate against the real bill.
 | --- | --- |
 | `created` | When the computer and its disk were made, such as `2026-01-01T17:00:00Z`. |
 | `per_hour_on` | US dollars an hour, only while it is on: the machine and its public address. |
+| `per_hour_by_cpus` | For a computer that changes size, instead of `per_hour_on`: the same price for each number of CPUs, such as `{ "8": 0.10, "90": 0.90 }`. The reporter notes the size at each start, and counts each start at its own price. Without a price for the present size, the page shows no cost. |
+| `cpus_before` | How many CPUs it had before the reporter's first note of the size. |
 | `per_hour_always` | US dollars an hour, on or off: the disk. |
 | `priced` | The date you looked up the prices, shown on the page. |
 | `bill` | A link to the provider's billing page. |
