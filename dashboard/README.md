@@ -159,7 +159,7 @@ The card shows when the running step ends, and in large type when all the steps 
 "after" (pointing at a time shows where it comes from). A script that adds its steps one by one, or stops at a set time, says so in the plan: `# until 2026-03-10T17:30:00`
 (this computer's time). `overall` in `server.py` adds it all up.
 The speed checks' script names its whole queue in `night-speed.log` (`queue` in the settings). `Chain.queued` reads it, so the card lists every
-check that waits: those that fit before the script stops among the steps, the others under "For another day".
+check that waits: those that fit before the script stops among the steps, the others under "Steps for another day".
 
 A step whose text ends in a count, like the first one, gets a bar of its own: the script adds a line that starts with
 `RESULT <patch>` or `WT <patch>` to the log as each one is done. `watch` can list more files that change while the script
