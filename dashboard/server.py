@@ -46,11 +46,11 @@ def save():
 def remember(name, r, old):
     """Add a line to the history when what a card says changes, so a wrong one can be looked into later."""
     says = lambda x: [x.get("state"), x.get("headline"), (x.get("part") or {}).get("label"), [y.get("what") for y in x.get("unlogged") or []], x.get("busy"), "off" in x and x.get("off") or None,
-                      [y.get("label") for y in x.get("steps") or [] if y.get("state") == "now"]]
+                      (x.get("note") or "").split(":")[0], [y.get("label") for y in x.get("steps") or [] if y.get("state") == "now"]]
     if says(r) == says(old):
         return
     keep = ("state", "headline", "note", "since", "ended", "active", "alive", "busy", "unlogged", "trouble", "version", "off")
-    line = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "name": name, **{k: r[k] for k in keep if r.get(k) is not None}, "now": says(r)[-1]}
+    line = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "name": name, **{k: r[k] for k in keep if r.get(k) is not None}, "now": says(r)[-1], "eta": (r.get("part") or {}).get("eta") or r.get("eta")}
     try:
         if os.path.exists(HISTORY) and os.path.getsize(HISTORY) > 5_000_000:
             os.replace(HISTORY, HISTORY + ".old")

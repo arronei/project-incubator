@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-30.12"
+VERSION = "2026-12-30.13"
 
 WINDOWS = os.name == "nt"
 
@@ -994,6 +994,12 @@ class FullBuild:
         times = list((known or {}).values())
         return sum(times) / len(times) if len(times) > 2 else (sum(times) + self.GUESS[phase]) / (len(times) + 1)   # one time says little
 
+    @staticmethod
+    def share(phase, size):
+        """How a batch's size changes the time of a phase. Only the proposals' own tests grow with the number of patches. The
+        others are folders of Chromium's tests, and five patches can need as many of those as ten."""
+        return size / 10 if phase in ("Proposal tests", "Own tests") else 1
+
     def learn(self, start, phase, minutes):
         """Remember how long a finished phase took: the six latest, by their start."""
         times = self.state.setdefault("timed", {}).setdefault(phase, {})
@@ -1015,7 +1021,7 @@ class FullBuild:
                 continue
             starts = [p for p in b["phases"] if p[1]]
             for (name, s), (_, e) in zip(starts, starts[1:] + [["", b["end"]]]):   # publishing counts with the last one
-                self.learn(s, name, (e - s) / 60 * 10 / b["size"])
+                self.learn(s, name, (e - s) / 60 / self.share(name, b["size"]))
 
     def report(self):
         # The run that started last, by the log's own first line: an older log that is touched again doesn't take over.
@@ -1439,18 +1445,22 @@ class FullBuild:
     def batch_minutes(self, part, memory):
         """How long a whole batch should take."""
         phases = ["Own tests"] if part["own"] else [x for x in self.PHASES[:-1] if memory or not x.startswith("Asan")]
-        return sum(self.minutes(x) for x in phases) * part["size"] / 10
+        return sum(self.minutes(x) * self.share(x, part["size"]) for x in phases)
 
     def batch_left(self, batch, now, own=False, phases=PHASES[:-1]):
         """Minutes until this batch is done."""
         if batch["phases"][-1][0] == "Publish":
             return 1
-        scale = batch["size"] / 10
+        usual = lambda x: self.minutes(x) * self.share(x, batch["size"])
         if own:
-            return max(self.minutes("Own tests") * scale - (now - batch["start"]) / 60, 1)
+            return max(usual("Own tests") - (now - batch["start"]) / 60, 1)
         name, start = [p for p in batch["phases"] if p[1]][-1]
-        rest = sum(self.minutes(p) for p in self.PHASES[self.PHASES.index(name) + 1:] if p in phases) * scale
-        return max(self.minutes(name) * scale - (now - start) / 60, 0.5) + rest
+        # The phases that are done tell how much this batch has to test, compared with earlier ones.
+        starts = [p for p in batch["phases"] if p[1]]
+        ran = [(p, (after - at) / 60) for (p, at), (_, after) in zip(starts, starts[1:]) if "feature" in p]
+        pace = min(max(sum(t for _, t in ran) / sum(usual(p) for p, _ in ran), 0.3), 4) if ran else 1
+        rest = sum(usual(p) for p in self.PHASES[self.PHASES.index(name) + 1:] if p in phases)
+        return max(usual(name) * pace - (now - start) / 60, 0.5) + rest * pace
 
     def recent(self, r):
         ev = [(p["at"], verdict(p)) for p in r["published"]]
