@@ -158,6 +158,15 @@ big = TWO.replace("fast pass: 2 patches", "fast pass: 10 patches")
 r = look(D + "22:00:00", {LOG: (END, D + "21:29:00"), "full9.log": (big, D + "21:26:00")}, state)
 check("night: quick batches don't change the times of full ones", (list(state["timed"]["Own tests"].values()), list(state["timed"]["Asan, feature on"].values())), ([8.3], [30.0]))
 
+# Five patches can need as many of Chromium's tests as ten, or more: minutes of a real batch, against what earlier ones took.
+usual = {"Proposal tests": 4, "Default, feature on": 9, "Default, feature off": 7, "Default, tests known to vary": 2, "Asan, feature on": 33, "Asan, feature off": 17, "Asan, tests known to vary": 5}
+real = [("Proposal tests", 0), ("Default, feature on", 4), ("Default, feature off", 17), ("Default, tests known to vary", 25), ("Asan, feature on", 29), ("Asan, feature off", 91), ("Asan, tests known to vary", 115)]
+build = R.FullBuild({"log": "/nowhere/full*.log"}, {"timed": {p: {str(i): t for i in range(3)} for p, t in usual.items()}})
+for at, low, high in ((1, 60, 80), (26, 70, 105), (92, 20, 40)):   # it ended at 125
+    phases = [[p, 6000 + t * 60] for p, t in real if t <= at]
+    left = build.batch_left({"size": 5, "start": 6000, "phases": phases}, 6000 + at * 60)
+    check(f"batch of five: minutes left after {at}, {round(left)}", low <= left <= high, True)
+
 # ---- a log line at the end of a run that didn't go well
 files = lambda text, changed, **more: {LOG: (text, D + changed), **more}
 r = look(D + "18:10:00", files(f"=== full build {D}18:00:04\n=== nothing to build {D}18:03:00\n=== done {D}18:03:05\n", "18:03:05"))
