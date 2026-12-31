@@ -770,8 +770,8 @@ Check 'send: what the repeats changed goes out again, once' "$said|$(Send-Repeat
 Check 'send: its own list of unsteady tests' "$(@((& $read confirmed/linux-2.json).entries.platform | Select-Object -Unique)) $(((& $read confirmed/linux-2.json).entries.test) -contains "$w/flaky-both.html") $((& $heads) -eq $before)" "$(Get-TestPlatform) True True"
 Run-Fast one; $third = & $read (& $sent results/CSS/one | Select-Object -Last 1)
 Check 'send: the next run reads that list' (Status $third.gates.regressions 'flaky-both') 'flaky in Chromium'
-$items = @([pscustomobject]@{ test = 'fast/new.html'; status = 'failed'; caused_by = @('two', 'three') }, [pscustomobject]@{ test = 'fast/ok.html'; status = 'known failure'; caused_by = @('two') })
-Send-RegressionTests $items @($css, "$d/pub/HTML-Additions") | Out-Null
+$added = @([pscustomobject]@{ test = 'fast/new.html'; status = 'failed'; caused_by = @('two', 'three') }, [pscustomobject]@{ test = 'fast/ok.html'; status = 'known failure'; caused_by = @('two') })
+Send-RegressionTests $added @($css, "$d/pub/HTML-Additions") | Out-Null
 Check 'send: tests to add to a patch' "$((& $read (& $sent regressions/CSS)).tests | ConvertTo-Json -Compress) $((& $read (& $sent regressions/HTML)).tests | ConvertTo-Json -Compress) $((& $heads) -eq $before)" '{"two":["fast/new.html"]} {"three":["fast/new.html"]} True'
 foreach ($k in $sendEnv.Keys) { Remove-Item "env:$k" }
 

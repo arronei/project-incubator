@@ -78,8 +78,8 @@ These patches are experiments for trying out proposals. They aren't code that's 
 | `config/flaky-confirmed.json` | Tests shown to be flaky with or without a patch. The scripts write it, and entries expire. |
 | `data/attempts/` | Every test attempt that wasn't a first-try pass, one file per run, for the last 30 days. |
 | `daily/claude-prompt.md` | The daily Claude run, started by `run.ps1` when a proposal needs a new or updated patch. It writes patches in [`config/order.txt`](config/order.txt) order, smallest first, and publishes each as soon as it's written, with no review step; the checks fill in after. Notes on an attempt that didn't pass go in `work/`. |
-| `cloud/` | Running the daily run on a Google Cloud Spot VM instead of the PC, with a switch back to the PC and a monthly spend cap. See [`cloud/README.md`](cloud/README.md). |
-| `.github/workflows/daily.yml` | Starts the daily run each morning, on the VM or the PC. |
+| `cloud/` | The nightly run on a rented machine: starting and stopping it within a monthly limit, and its setup. See [`cloud/README.md`](cloud/README.md). |
+| `.github/workflows/keeper.yml` | Looks every 30 minutes in the evening whether the rented machine should start or stop. |
 
 ## Set up
 

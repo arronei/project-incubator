@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-time setup on the build VM (Ubuntu 24.04), as your own user, not root. Safe to re-run.
 # Gets the tools, the Chromium checkout (a few hours), both build folders, and the repos the daily run uses.
-# Afterwards: sign in to git and Claude, and register the Actions runner (see cloud/README.md).
+# Afterwards: cloud/setup-keeper.sh in Cloud Shell, for the nightly run (see cloud/README.md).
 # BUILD_DIRS picks the build folders; the small one-off VM only needs Default:  BUILD_DIRS=Default cloud/setup-vm.sh
 set -euo pipefail
 BUILD_DIRS=${BUILD_DIRS:-Default Asan}
@@ -53,4 +53,4 @@ export INCUBATOR_CHROMIUM="$CHROMIUM_DIR/src"
 export INCUBATOR_REPOS="$GITHUB_DIR/HTML-Additions;$GITHUB_DIR/CSS-Additions;$GITHUB_DIR/JavaScript-Additions"
 export INCUBATOR_HOME="$INCUBATOR"
 ENV
-echo "Setup done. Next: the sign-ins and the runner in cloud/README.md."
+echo "Setup done. Next: cloud/setup-keeper.sh in Cloud Shell (cloud/README.md)."

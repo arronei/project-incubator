@@ -1,0 +1,16 @@
+# In arronei/incubator-results as .github/workflows/keeper.yml. What it does is in web-platform-incubator's cloud/keeper.py.
+name: Keeper
+on:
+  schedule:   # UTC. Every 30 minutes from before 6 PM to after 2 AM Pacific, summer and winter, and every 2 hours otherwise
+    - cron: '7,37 0-10 * * *'
+    - cron: '37 12-22/2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  id-token: write
+
+jobs:
+  look:
+    uses: arronei/web-platform-incubator/.github/workflows/keeper.yml@main
