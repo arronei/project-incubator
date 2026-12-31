@@ -86,10 +86,29 @@ def estimate(r, old, now):
         if p["unit"] == "runs each way at most":   # they stop as soon as every test is settled, and can go on to 1,000
             note = f"Rough estimate for {p['total']:,} runs. It ends sooner if every test is clear by then" + (", and can go on to 1,000." if p["total"] < 1000 else ".")
         show.update(eta=now + span / more * (p["total"] - done), eta_from=None, eta_note=note)
-        if guess and r.get("eta"):   # the end of all the steps moves along
-            r["eta"] += show["eta"] - guess
-            if r.get("eta_from"):
-                r["eta_from"] += show["eta"] - guess
+
+
+def overall(r, now):
+    """When all the steps of a script are done: the running step's time and what comes after it. eta_kind: "least" when
+    something is left that nobody can tell the length of, "most" when the script stops at a set time."""
+    rest, part = r.get("rest"), r.get("part") or {}
+    if r.get("state") != "working" or not rest:
+        return
+    for key in ("eta", "eta_from", "eta_note", "eta_kind"):
+        r.pop(key, None)
+    latest = max(part.get("eta") or 0, now)
+    soonest = max(part.get("eta_from") or latest, now)
+    low, high = soonest + rest["low"], latest + rest["high"]
+    blind = rest["running"] and not part.get("eta")   # nothing says when the running step ends
+    if rest.get("until") and (blind or rest["unknown"] or high >= rest["until"] or not rest["steps"]):
+        r.update(eta=rest["until"], eta_kind="most", eta_note="It stops then, even if something is left. More steps can be added until then.")
+    elif blind or rest["unknown"]:
+        if low - now >= 300:
+            why = (["the step that runs now"] if blind else []) + ([f"{rest['unknown']} of the {rest['steps']} steps after it" if rest["steps"] > 1 else "the step after it"] if rest["unknown"] else [])
+            r.update(eta=low, eta_kind="least", eta_note=f"Nothing says yet how long {' and '.join(why)} will take.")
+    elif rest["steps"] or part.get("eta"):
+        wide = high - low > max(900, 0.15 * (high - now))
+        r.update(eta=high, eta_from=low if wide else None, eta_note="All the steps, from how long steps like them took" if rest["steps"] else part.get("eta_note"))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -148,6 +167,7 @@ class Handler(BaseHTTPRequestHandler):
                 r["received"] = now   # this computer's clock, so ages don't depend on the others' clocks
                 try:
                     estimate(r, latest.get(name, {}), now)
+                    overall(r, now)
                 except (AttributeError, KeyError, TypeError):   # a report without the usual numbers still shows, without a time
                     pass
                 latest[name] = r
