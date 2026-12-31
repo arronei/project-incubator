@@ -59,7 +59,7 @@
   .bar i { display: block; height: 100%; background: var(--link); }
   .count { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
   .step-eta { font-size: 15px; line-height: 1.45; }
-  .eta { margin-top: 14px; } .eta b { display: block; font-size: 26px; line-height: 1.2; font-weight: 700; }
+  .eta { margin-top: 14px; } .eta b { display: block; font-size: 26px; line-height: 1.2; font-weight: 700; } .eta b span { font-size: 16px; font-weight: 400; }
   h3 { margin: 24px 0 6px; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--soft); }
   ul { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.45; }
   li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
@@ -132,7 +132,7 @@
   const day = s => new Date(s * 1000).toLocaleDateString("en-US", { ...zone, month: "short", day: "numeric" });
   let now = 0, last = 0, drawn = "", newest = "";
   const at = s => day(s) === day(now) ? time(s) : `${day(s)}, ${time(s)}`;
-  const span = s => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+  const span = s => { const m = Math.max(0, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`.replace(" 0 min", ""); };
 
   const about = ([low, high]) => {   // how long a step should take
     const round = s => s < 1500 ? Math.max(60, s) : Math.round(s / 300) * 300, a = span(round(low)), b = span(round(high));
@@ -196,8 +196,8 @@
       const five = s => at(Math.round(s / 300) * 300), wide = e.eta_from && five(e.eta_from) !== five(e.eta);   // estimates, so to the nearest five minutes
       const near = s => five(s).replace(/\d+:/, "~$&"), late = e.eta < now - 300;
       const when = late ? `${near(e.eta)}, running late` : wide ? `${five(e.eta_from)} and ${five(e.eta)}` : e.eta_kind === "most" ? five(e.eta) : near(e.eta);
-      const lead = (small ? "Step ends:" : c.steps?.length ? "All steps end:" : "Ends:") + (late ? "" : wide ? " between" : e.eta_kind === "least" ? " after" : e.eta_kind === "most" ? " by" : "");
-      const line = small ? el("p", "step-eta", lead + " ", el("b", "", when)) : el("div", "eta", lead, el("b", "", when));
+      const lead = small ? "Step ends: " : c.steps?.length ? "All steps end:" : "Ends:", word = late ? "" : wide ? "between " : e.eta_kind === "least" ? "after " : e.eta_kind === "most" ? "by " : "";
+      const line = small ? el("p", "step-eta", lead, word, el("b", "", when)) : el("div", "eta", lead, el("b", "", el("span", "", word), when));
       line.title = (e.eta_note || "").replace(/^This (step|build) only[.,] ?/, "").replace(/^./, x => x.toUpperCase());   // where the time comes from
       out.push(line);
     };
