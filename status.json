@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T12:00:04Z",
+  "updated": "2026-12-31T13:22:39Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -25,6 +25,7 @@
     "reveal-attribute: spec changed since its patch was made",
     "switch-element: spec changed since its patch was made",
     "tabs-element: spec and tests changed since its patch was made",
+    "external-queries: tests changed since its patch was made",
     "expiring-storage: tests changed since its patch was made"
   ],
   "proposals": [
@@ -1329,30 +1330,34 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 160,
+        "passed": 161,
         "total": 161
       },
       "gates": {
         "works": {
           "ok": true,
-          "detail": "160/161 proposal tests on Chromium 82d80ef58c (one-off build, 2026-12-25, built together with the richtext-attribute patch). The one failure is the known gap: an input's box isn't updated after an input is added or shown. The patch's own web tests pass except styling.html, for the same gap. Memory (ASan) and performance not run on this build.",
+          "detail": "161/161 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches, with only this feature on. web_tests: All 11 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-25T17:00:00Z"
+          "ran": "2026-12-31T13:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
+          "passed": 161,
+          "total": 161
         },
         "regressions": {
-          "ok": false,
-          "detail": "Existing Chromium tests: 87 ran as expected, 4 didn't. Two are webexposed listing tests that also fail with the features off. Two are rangegroup tests that drag across an input's box: \"Disabling a dragged range updates aggregate disabledness before dispatching change\" (rangegroup-disabled-state.tentative.html) and \"Same-owner atomic moves cancel range dragging without firing a change event\" (rangegroup-lifecycle.tentative.html). They take the input's box for the whole track; the spec now makes it the thumb only, so they fail with this patch. The tests are left unchanged. One-off build, 2026-12-25.",
+          "ok": true,
+          "detail": "90 of 91 existing Chromium tests ran as expected. The other one lists every interface, and misses those of another patch that was in the same build. It also fails with every proposal feature off.",
           "minutes": null,
-          "ran": "2026-12-25T17:00:00Z"
+          "ran": "2026-12-31T13:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e"
         },
         "review": {
           "ok": true,
-          "detail": "Second independent review, security included: ready.",
+          "detail": "Independent review of this change: ready.",
           "minutes": null,
-          "ran": "2026-12-25T17:00:00Z"
+          "ran": "2026-12-31T07:55:00Z"
         }
       },
-      "verified": "2026-12-25T17:00:00Z",
+      "verified": "2026-12-31T13:00:00Z",
       "flag": "RangeGroupV2",
       "needs": null,
       "changed": null,
@@ -1362,8 +1367,8 @@
       "demo": "range-multiple-v2/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Remote",
-      "written": "2026-12-25T16:55:00Z",
-      "tested": "2026-12-25T17:00:00Z"
+      "written": "2026-12-31T07:55:00Z",
+      "tested": "2026-12-31T13:00:00Z"
     },
     {
       "family": "HTML",
@@ -1523,35 +1528,29 @@
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "1,927/1,927 proposal tests on Chromium 82d80ef58c, in a one-off build together with the range-multiple-v2 patch, not alone. drag.html needs more than the runner's 60 seconds, so it ran with a longer limit. web_tests: 34 of the patch's 40 own test files passed; New failures: wpt_internal/richtext-attribute/drag.html, wpt_internal/richtext-attribute/editing.html, wpt_internal/richtext-attribute/keyboard.html, wpt_internal/richtext-attribute/links.html, wpt_internal/richtext-attribute/typing-markdown.html, wpt_internal/richtext-attribute/typing-beside-blocks.html. These six pass in the full browser. Performance hasn't been run.",
+          "ok": true,
+          "detail": "1,927/1,927 proposal tests on Chromium 82d80ef58c, in a one-off build with other patches, with only this feature on. drag.html ran with a longer time limit. web_tests: All 40 tests ran as expected.",
           "minutes": null,
-          "ran": "2026-12-26T16:20:00Z",
+          "ran": "2026-12-31T13:00:00Z",
           "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
           "passed": 1927,
           "total": 1927
         },
-        "memory": {
-          "ok": true,
-          "detail": "No memory errors under AddressSanitizer: all 37 proposal test files, the patch's own web test files and 3,849 of Chromium's editing and form tests. Leaks weren't covered: in this kind of build, the processes that run the patch's code end without a leak check. The check for a class defined twice was off, because Chromium itself has one here (media::VaapiDmaBufVideoFrameMapper). It ran on the patch alone, in a content_shell with Chromium's debug checks (DCHECKs) on. In that build, 1,925 of 1,927 proposal tests passed (the other 2, in clipboard.https.html, pass in the full browser), the same 6 of the patch's own files fail as under Works, and the same 21 existing tests fail as without the patch. Two debug checks failed, neither from the patch: one in four of Chromium's input-events-get-target-ranges-deleting-in-list-items tests, which fails the same way with the feature off, and Chromium's own font check (last_resort_fallback) as the browser closes.",
-          "minutes": 58,
-          "ran": "2026-12-30T04:10:00Z",
-          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e"
-        },
         "regressions": {
           "ok": true,
-          "detail": "Of 3,849 existing Chromium editing and form tests, 21 fail, with the same failing subtests as without the patch. The 2,642 C++ editing tests pass.",
+          "detail": "886 of 887 existing Chromium tests ran as expected. The other one is unsteady in Chromium itself: with none of the proposals' features on it also failed 185 of 300 times in an earlier memory-check build.",
           "minutes": null,
-          "ran": "2026-12-26T16:20:00Z"
+          "ran": "2026-12-31T13:00:00Z",
+          "chromium_revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e"
         },
         "review": {
           "ok": true,
-          "detail": "Independent reviews, security included. Two reviews of the last changes found 11 problems, one of them a crash when a script turns richtext off during a drag, and all are fixed. A third one, of those fixes, found no crash and no lost text; what it left is in the list of what is not implemented yet.",
+          "detail": "Independent review of this change: ready.",
           "minutes": null,
-          "ran": "2026-12-26T16:20:00Z"
+          "ran": "2026-12-31T07:55:00Z"
         }
       },
-      "verified": "2026-12-26T16:20:00Z",
+      "verified": "2026-12-31T13:00:00Z",
       "flag": "RichTextAttribute",
       "needs": null,
       "changed": null,
@@ -1561,8 +1560,8 @@
       "demo": "richtext-attribute/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "Remote",
-      "written": "2026-12-26T16:10:00Z",
-      "tested": "2026-12-26T16:20:00Z"
+      "written": "2026-12-31T07:55:00Z",
+      "tested": "2026-12-31T13:00:00Z"
     },
     {
       "family": "HTML",
@@ -11703,9 +11702,9 @@
       },
       "verified": null,
       "flag": "ExternalQueries",
-      "needs": null,
-      "changed": null,
-      "note": "Failed works, memory on the latest run",
+      "needs": "update",
+      "changed": "tests",
+      "note": "Tests changed since the patch was made",
       "separate": false,
       "spec": "external-queries/spec/",
       "demo": "external-queries/demo/",
