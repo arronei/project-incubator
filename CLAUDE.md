@@ -248,6 +248,10 @@ With `INCUBATOR_WEBDRIVER=1`, `external/wpt` tests run as on Chromium's own bots
 - Never pass `--enable-sanitizer` to `run_wpt_tests.py`: it turns ordinary failures into passes.
 
 After changing any of these scripts, run `pwsh tools/test-flaky.ps1`, and `pwsh tools/test-speed.ps1` after a change to daily/speed.ps1. They need no Chromium.
+### Spec changed marks
+A spec commit after a patch's `proposal_commit` gives it the "Spec changed" mark, unless the commit changes nothing in `spec/index.bs` but open
+issues (`Issue:` paragraphs, and `<p>` or `<div>` with `class=issue`): `daily/spec-changes.ps1`. A commit that also changes anything else counts.
+After changing it, run `pwsh tools/test-spec-changes.ps1`. It needs no Chromium.
 ### Results from other computers
 A computer that tests without push access to the proposal repos sends its results with `tools/send-results.py` to
 `arronei/incubator-results`, the only repo its key can write to. GitHub jobs do the rest: each proposal repo runs
