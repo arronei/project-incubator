@@ -105,8 +105,8 @@
   .group h3 { display: inline; margin: 0 8px 0 0; font-size: 18px; line-height: 1.3; color: var(--text); }
   .group th { cursor: pointer; }
   .fold { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-  .fold::before { content: ""; display: inline-block; width: 9px; height: 10px; margin-inline-end: 8px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-  .fold[aria-expanded=true]::before { transform: rotate(90deg); }
+  .fold::before, #archived h2::before { content: ""; display: inline-block; width: 9px; height: 10px; margin-inline-end: 8px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .fold[aria-expanded=true]::before, #archived [open] h2::before { transform: rotate(90deg); }
   .closed > :not(.group) { display: none !important; }
   .row:hover { background: var(--mark); }
   .row.open > * { border-bottom-color: transparent; }
@@ -153,7 +153,12 @@
   .prose ul { margin: 6px 0 10px; } .prose li + li { margin-top: 6px; } .prose li ul { margin-bottom: 0; } .prose > ul:first-child { margin-top: 0; }
   #empty { padding: 28px 0; }
 
-  #archived summary { width: fit-content; cursor: pointer; } #archived summary h2 { display: inline; }
+  /* Its heading looks like a group's under the tabs. */
+  #archived { margin-top: 0; padding-top: 0; }
+  #archived summary { padding: 28px 0 10px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 15px; line-height: 1.45; list-style: none; cursor: pointer; }
+  #archived summary::-webkit-details-marker { display: none; }
+  #archived h2 { display: inline; margin: 0 8px 0 0; font-size: 18px; line-height: 1.3; color: var(--text); }
+  #archived .lead { margin-top: 12px; }
   #archived table { margin-top: 20px; }
 
   footer { padding-block: 32px; background: #141414; color: #ffffff; --link: #7ad9d2; font-size: 15px; line-height: 1.55; }
@@ -266,8 +271,8 @@
 
   <section id="archived" aria-labelledby="archive" hidden>
     <details>
-      <summary><h2 id="archive"></h2></summary>
-      <p class="lead">These proposals are archived: they are no longer built, tested or maintained. Each row shows the last state recorded when the proposal was archived. The archive pages for <a href="https://arronei.github.io/HTML-Additions/archive/">HTML</a>, <a href="https://arronei.github.io/CSS-Additions/archive/">CSS</a> and <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript</a> have more about each one.</p>
+      <summary><h2 id="archive"></h2> No longer built, tested or maintained.</summary>
+      <p class="lead">Each row shows the last state recorded when the proposal was archived. The archive pages for <a href="https://arronei.github.io/HTML-Additions/archive/">HTML</a>, <a href="https://arronei.github.io/CSS-Additions/archive/">CSS</a> and <a href="https://arronei.github.io/JavaScript-Additions/archive/">JavaScript</a> have more about each one.</p>
       <div id="archive-rows"></div>
     </details>
   </section>
