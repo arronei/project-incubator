@@ -69,6 +69,7 @@
   .steps small { grid-column: 2 / -1; font-size: 14px; font-weight: 400; color: var(--soft); }
   .pins li { position: relative; padding-left: 24px; } .pins details { margin: 0; } .pins small { display: block; font-size: 14px; }
   .pins summary { position: absolute; top: 0; left: -8px; width: 32px; min-height: 34px; justify-content: center; color: var(--soft); list-style: none; } .pins summary::before, .pins summary::after, .pins summary::-webkit-details-marker { content: none; display: none; }
+  .pins summary:focus-visible { outline-width: 2px; outline-offset: -3px; }
   .pins svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .eta { display: flow-root; } .run-cost { float: right; font-size: 15px; line-height: 1.6; } .eta:empty { display: none; }
   time { color: var(--soft); white-space: nowrap; }
