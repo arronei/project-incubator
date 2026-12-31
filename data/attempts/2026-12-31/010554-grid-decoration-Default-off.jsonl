@@ -1,0 +1,7 @@
+{"time":"2026-12-31T01:05:54Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Default","feature":"off","label":"grid-decoration-Default-off","patch_version":"323fb49ed5509e22","proposal":"grid-decoration","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/compositing/mix-blend-mode/mix-blend-mode-filter.html","attempt":1,"result":"FAIL","seconds":2.72,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/compositing/mix-blend-mode/mix-blend-mode-filter.html","attempt":2,"result":"FAIL","seconds":2.47,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/compositing/mix-blend-mode/mix-blend-mode-filter.html","attempt":3,"result":"FAIL","seconds":3.46,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/compositing/mix-blend-mode/mix-blend-mode-filter.html","attempt":4,"result":"FAIL","seconds":3.4,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-pseudo/text-selection.html","attempt":1,"result":"FAIL","seconds":4.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/css/css-pseudo/text-selection.html","attempt":2,"result":"PASS","seconds":2.88,"failure":null}
