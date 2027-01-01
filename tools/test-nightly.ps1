@@ -4,6 +4,8 @@
 # -Send       only the part for a computer that sends its results instead of publishing them; without it, everything else.
 param([switch]$Send)
 $ErrorActionPreference = 'Stop'
+# On Windows the stand-ins wouldn't be found, and the real tools would run in their place.
+if ($IsWindows) { throw 'This test runs on Linux only' }
 $here = Split-Path $PSScriptRoot
 $d = Join-Path ([IO.Path]::GetTempPath()) "test-nightly-$([guid]::NewGuid())"; New-Item -ItemType Directory "$d/bin", "$d/.tmp", "$d/pub", "$d/chromium" | Out-Null
 $env:GIT_CONFIG_GLOBAL = "$d/gitconfig"; $env:INCUBATOR_ROOT = $d; $env:INCUBATOR_WAIT = '0'; $env:PATH = "$d/bin:$env:PATH"

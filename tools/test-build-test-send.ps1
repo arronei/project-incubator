@@ -1,6 +1,8 @@
 # Tests daily/build-test-send.ps1 with gates.ps1, on Linux, on toy repos with stand-ins for Chromium's build and test tools.
 # Needs git, python3 and node; no Chromium and no network, and it pushes nothing outside its temporary folder.
 $ErrorActionPreference = 'Stop'
+# On Windows the stand-ins wouldn't be found, and the real tools would run in their place.
+if ($IsWindows) { throw 'This test runs on Linux only' }
 $inc = Split-Path $PSScriptRoot
 $d = Join-Path ([IO.Path]::GetTempPath()) "test-build-$([guid]::NewGuid())"; New-Item -ItemType Directory "$d/bin", "$d/repos", "$d/runs" | Out-Null
 $env:GIT_CONFIG_GLOBAL = "$d/gitconfig"

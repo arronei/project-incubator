@@ -2,6 +2,8 @@
 # with its answer.
 # Needs git and python3 on Linux or macOS; no Chromium and no network.
 $ErrorActionPreference = 'Stop'
+# On Windows the stand-ins wouldn't be found, and the real tools would run in their place.
+if ($IsWindows) { throw 'This test runs on Linux only' }
 $inc = Split-Path $PSScriptRoot
 $d = Join-Path ([IO.Path]::GetTempPath()) "test-quick-$([guid]::NewGuid())"; New-Item -ItemType Directory "$d/bin", "$d/c/core/a_folder_with_a_long_name" | Out-Null
 $env:GIT_CONFIG_GLOBAL = "$d/gitconfig"
