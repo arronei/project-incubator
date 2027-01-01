@@ -60,6 +60,18 @@ git format-patch -1 -q --output="$d.old.patch" "$moved"
 [ "$(git rev-parse "$(python3 "$tool" rebase --base flags "$d.old.patch" 2>/dev/null)^{tree}")" = "$(git rev-parse "$moved^{tree}")" ]
 git checkout -q "$one"
 
+# Corrected Chromium tests go in after the patches. One that doesn't apply is left out and named; one that changes code stops it.
+cp -r "$(dirname "$tool")" "$d/tools"; mkdir -p "$d/config/test-tree"; fixed="$d/tools/stack-tree.py"; printf '/tools/\n/config/\n' >> .git/info/exclude
+git checkout -q main; mkdir -p third_party/blink/web_tests; echo old > third_party/blink/web_tests/t.html; git add third_party; git commit -qm test; git branch tests; git reset -q --hard HEAD~1
+git checkout -q tests; echo new > third_party/blink/web_tests/t.html; echo second > third_party/blink/web_tests/t2.html; git add -N third_party; git diff > config/test-tree/fix.diff; git reset -q --hard; rm -f third_party/blink/web_tests/t2.html
+with=$(python3 "$fixed" make --base tests "$a" 2>/dev/null)
+[ "$(git show "$with:third_party/blink/web_tests/t.html") $(git show "$with:third_party/blink/web_tests/t2.html")" = 'new second' ]; git show "$with:$core/element.h" | grep -q 'int a;'
+without=$(python3 "$fixed" make --base main "$a" 2>"$d.said"); grep -q 'left out, it does not apply: fix.diff' "$d.said"
+[ "$(git rev-parse "$without^{tree}")" = "$(git rev-parse "$(python3 "$tool" make --base main "$a" 2>/dev/null)^{tree}")" ]
+printf 'diff --git a/flags.cc b/flags.cc\n--- a/flags.cc\n+++ b/flags.cc\n@@ -1 +1 @@\n-base\n+x\n' > config/test-tree/fix.diff
+if python3 "$fixed" make --base main "$a" >/dev/null 2>&1; then echo "FAIL: a test correction changed code"; exit 1; fi
+git checkout -q "$one"; rm -rf "$d.said" config tools
+
 before=$(git rev-parse HEAD)
 if python3 "$tool" make --base clash "$a" "$b" >/dev/null 2>&1; then echo "FAIL: real conflict was not stopped"; exit 1; fi
 [ "$(git rev-parse HEAD)" = "$before" ]; [ -z "$(git status --porcelain)" ]

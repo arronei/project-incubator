@@ -101,7 +101,7 @@ foreach ($repo in $ProposalRepos) {
         # A crash that says where: only the build without patches can clear it. Our own has the same debug checks as out/Default.
         $crash = $gate -eq 'regressions' -and $plainAsanKind -eq 'plain-asan-own' -and (Test-CanCompareCrash $i $name)
         $was = $Recorded -and $i.status -eq 'less steady' -and -not $i.features -and $gate -eq 'regressions'
-        if ($Recorded -and -not $was) { continue }
+        if ($Recorded -and (-not $was -or (Get-TestFix $i.test))) { continue }   # the records don't say which text of a corrected test ran
         if (-not $was -and -not $i.recheck -and -not $again -and -not $steady -and -not $crash -and $i.status -ne 'unsteady proposal test') { continue }
         $found = $true; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
@@ -356,6 +356,7 @@ $entries = [Collections.Generic.List[object]]::new()
 foreach ($e in Read-Confirmed) {
   if ((Test-Live $e $revision $now) -and -not @($work | Where-Object { $_.test -eq $e.test -and $_.build -eq $e.build -and $_.proposal -eq $e.proposal -and $e.platform -eq (Get-TestPlatform) }).Count) { $entries.Add($e) }
 }
+$kept = $entries.Count
 foreach ($w in $work) {
   $on, $off, $plain = if ($Recorded) { $w.recorded.on, $w.recorded.off, $w.recorded.plain } else { (Measure-Attempts $w.on), (Measure-Attempts $w.off), (Measure-Attempts $w.plain) }
   $i = $w.item
@@ -428,6 +429,7 @@ foreach ($w in $work) {
   }
   "{0,-20} {1,-8} {2,-12} {3}: {4}" -f $w.proposal, $w.build, $w.verdict, $w.test, $rates
 }
+foreach ($e in @($entries | Select-Object -Skip $kept)) { if ($fix = Get-TestFix $e.test) { $e | Add-Member test_fix $fix } }   # which corrected text it's for (Test-Live)
 $sorted = @($entries | Sort-Object test, build, proposal)
 [IO.File]::WriteAllText($ConfirmedFile, ((ConvertTo-Json ([ordered]@{ entries = $sorted }) -Depth 6) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
 foreach ($w in $work) { $w.item.Remove('legacy') }
