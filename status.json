@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T05:33:48Z",
+  "updated": "2027-01-01T05:36:52Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -358,7 +358,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "ConfirmAttribute",
       "needs": null,
       "changed": null,
@@ -369,7 +369,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "HTML",
@@ -410,7 +410,7 @@
           "minutes": 122.8
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "EnabledbyAttribute",
       "needs": null,
       "changed": null,
@@ -421,7 +421,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-27T03:17:45Z",
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "HTML",
@@ -603,7 +603,7 @@
           "minutes": 51.3
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "FormatterAttribute",
       "needs": null,
       "changed": null,
@@ -614,7 +614,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-23T02:12:07Z",
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "HTML",
@@ -655,7 +655,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "HiddenVisually,CSSRevealedPseudoClass",
       "needs": null,
       "changed": null,
@@ -666,7 +666,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": null,
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "HTML",
@@ -1135,7 +1135,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "MatchValueAttribute",
       "needs": null,
       "changed": null,
@@ -1146,7 +1146,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": null,
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "HTML",
@@ -1476,7 +1476,7 @@
           "minutes": 81.4
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "RelationAttribute",
       "needs": null,
       "changed": null,
@@ -1487,7 +1487,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-22T22:42:05Z",
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "HTML",
@@ -18322,7 +18322,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "ImageFallback",
       "needs": null,
       "changed": null,
@@ -18333,7 +18333,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T09:34:10Z",
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "CSS",
@@ -18463,7 +18463,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "NativePickerSize",
       "needs": null,
       "changed": null,
@@ -18474,7 +18474,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T10:35:38Z",
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "CSS",
@@ -18609,7 +18609,7 @@
           "minutes": 172.9
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "OutlineRadius",
       "needs": null,
       "changed": null,
@@ -18620,7 +18620,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-22T18:10:04Z",
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "CSS",
@@ -46218,7 +46218,7 @@
           "minutes": 192.4
         }
       },
-      "verified": "2026-12-31T02:46:18.6128053Z",
+      "verified": "2027-01-01T05:36:15.6948717Z",
       "flag": "VisibilityVisuallyHidden",
       "needs": null,
       "changed": null,
@@ -46229,7 +46229,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-27T01:15:21Z",
-      "tested": "2026-12-31T02:46:18.6128053Z"
+      "tested": "2027-01-01T05:36:15.6948717Z"
     },
     {
       "family": "CSS",
