@@ -1,0 +1,14 @@
+{"time":"2027-01-01T05:05:43Z","platform":"windows","at_once":4,"first_try_passes":964,"build":"Asan","feature":"on","label":"external-queries-Asan-on","patch_version":"6ca222e42bf072dc","proposal":"external-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-conditional/at-supports-namespace-001.html","attempt":1,"result":"FAIL","seconds":0.97,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-conditional/container-queries/query-style-color.html","attempt":1,"result":"FAIL","seconds":1.52,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-base-url.html","attempt":1,"result":"FAIL","seconds":0.57,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-nonce.html","attempt":1,"result":"FAIL","seconds":0.75,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/module-in-xhtml.xhtml","attempt":1,"result":"FAIL","seconds":0.46,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":12.14,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":13.92,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":14.36,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":14.39,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":1,"result":"FAIL","seconds":1.91,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":2,"result":"FAIL","seconds":3.6,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":3,"result":"FAIL","seconds":3.77,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":4,"result":"FAIL","seconds":3.93,"failure":"FAIL: asserts failed"}

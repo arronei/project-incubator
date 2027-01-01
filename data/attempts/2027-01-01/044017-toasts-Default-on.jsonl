@@ -1,0 +1,22 @@
+{"time":"2027-01-01T04:40:17Z","platform":"windows","at_once":6,"first_try_passes":293,"build":"Default","feature":"on","label":"toasts-Default-on","patch_version":"a05db370570844b0","proposal":"toasts","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html","attempt":1,"result":"FAIL","seconds":1.66,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html","attempt":2,"result":"FAIL","seconds":2.63,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html","attempt":3,"result":"FAIL","seconds":2.69,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-closedby-corner-cases.html","attempt":4,"result":"FAIL","seconds":2.64,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-drag.html","attempt":1,"result":"FAIL","seconds":1.57,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-drag.html","attempt":2,"result":"FAIL","seconds":1.28,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-drag.html","attempt":3,"result":"FAIL","seconds":1.46,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-drag.html","attempt":4,"result":"FAIL","seconds":1.45,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html","attempt":1,"result":"FAIL","seconds":0.23,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html","attempt":2,"result":"FAIL","seconds":1.19,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html","attempt":3,"result":"FAIL","seconds":1.18,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/dialog-toggle-source.html","attempt":4,"result":"FAIL","seconds":1.34,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/interactive-elements/the-dialog-element/showmodal-iframe-removed-in-beforetoggle.tentative.html","attempt":1,"result":"CRASH","seconds":4.33,"failure":"CRASH: third_party/blink/renderer/core/html/html_dialog_element.cc, line 614: DCHECK failed: close_watcher_."}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":1,"result":"FAIL","seconds":0.26,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":2,"result":"FAIL","seconds":1.12,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":3,"result":"FAIL","seconds":1.11,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-focus-source-contenteditable.html","attempt":4,"result":"FAIL","seconds":1.24,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":1,"result":"FAIL","seconds":0.45,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":2,"result":"FAIL","seconds":1.55,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":3,"result":"FAIL","seconds":1.78,"failure":"FAIL: text diff by newlines only"}
+{"test":"external/wpt/html/semantics/popovers/popover-hide-inactive-document.html","attempt":4,"result":"FAIL","seconds":1.85,"failure":"FAIL: text diff by newlines only"}

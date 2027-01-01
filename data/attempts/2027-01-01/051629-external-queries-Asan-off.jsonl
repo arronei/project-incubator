@@ -1,0 +1,5 @@
+{"time":"2027-01-01T05:16:29Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"off","label":"external-queries-Asan-off","patch_version":"6ca222e42bf072dc","proposal":"external-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":14.48,"failure":"FAIL: Unexpected Diff (+got, -want): -interface CSSAPIRule : CSSRule - attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":14.2,"failure":"FAIL: Unexpected Diff (+got, -want): -interface CSSAPIRule : CSSRule - attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":15.22,"failure":"FAIL: Unexpected Diff (+got, -want): -interface CSSAPIRule : CSSRule - attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":14.7,"failure":"FAIL: Unexpected Diff (+got, -want): -interface CSSAPIRule : CSSRule - attribute @@toStringTag"}

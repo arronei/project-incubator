@@ -1,0 +1,16 @@
+{"time":"2027-01-01T04:40:16Z","platform":"windows","at_once":23,"first_try_passes":963,"build":"Default","feature":"on","label":"external-queries-Default-on","patch_version":"6ca222e42bf072dc","proposal":"external-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-conditional/at-supports-namespace-001.html","attempt":1,"result":"FAIL","seconds":0.36,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-conditional/container-queries/query-style-color.html","attempt":1,"result":"FAIL","seconds":0.58,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-base-url.html","attempt":1,"result":"FAIL","seconds":0.58,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-nonce.html","attempt":1,"result":"FAIL","seconds":0.51,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/module-in-xhtml.xhtml","attempt":1,"result":"FAIL","seconds":0.26,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":6.44,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":4.42,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":4.59,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":4.85,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":1,"result":"FAIL","seconds":1.68,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":2,"result":"FAIL","seconds":2.33,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":3,"result":"FAIL","seconds":2.71,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":4,"result":"FAIL","seconds":2.74,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/timeout-and-display.https.html","attempt":1,"result":"FAIL","seconds":8.63,"failure":"LEAK: leak detected"}
+{"test":"wpt_internal/external-queries/timeout-and-display.https.html","attempt":2,"result":"PASS","seconds":9.47,"failure":null}

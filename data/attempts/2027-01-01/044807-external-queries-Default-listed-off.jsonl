@@ -1,0 +1,9 @@
+{"time":"2027-01-01T04:48:07Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"external-queries-Default-listed-off","patch_version":"6ca222e42bf072dc","proposal":"external-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-base-url.html","attempt":1,"result":"FAIL","seconds":1.36,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-base-url.html","attempt":2,"result":"FAIL","seconds":1.3,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-base-url.html","attempt":3,"result":"FAIL","seconds":1.23,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-base-url.html","attempt":4,"result":"FAIL","seconds":0.94,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-nonce.html","attempt":1,"result":"FAIL","seconds":1.46,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-nonce.html","attempt":2,"result":"FAIL","seconds":1.36,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-nonce.html","attempt":3,"result":"FAIL","seconds":1.1,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-nonce.html","attempt":4,"result":"FAIL","seconds":1.07,"failure":"FAIL: text diff"}
