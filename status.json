@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T05:44:06Z",
+  "updated": "2027-01-01T05:52:41Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -108,7 +108,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "AutosaveAttribute",
       "needs": null,
       "changed": null,
@@ -119,7 +119,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-27T05:42:16Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "HTML",
@@ -264,7 +264,7 @@
           "minutes": 122.9
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "ClearableAttribute",
       "needs": null,
       "changed": null,
@@ -275,7 +275,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "HTML",
@@ -311,7 +311,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "CollectorElement",
       "needs": null,
       "changed": null,
@@ -322,7 +322,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T04:11:31Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "HTML",
@@ -504,7 +504,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "SelectFilterElement",
       "needs": null,
       "changed": null,
@@ -515,7 +515,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T16:38:48Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "HTML",
@@ -1083,7 +1083,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "LinkedFormControls",
       "needs": null,
       "changed": null,
@@ -1094,7 +1094,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T04:11:31Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "HTML",
@@ -1424,7 +1424,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "RatingInput,ClearableAttribute",
       "needs": null,
       "changed": null,
@@ -1435,7 +1435,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "HTML",
@@ -2081,7 +2081,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "AstronomyHolidayMediaQueries",
       "needs": null,
       "changed": null,
@@ -2092,7 +2092,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T23:13:17Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "CSS",
@@ -2175,7 +2175,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "DateMediaQueries",
       "needs": null,
       "changed": null,
@@ -2186,7 +2186,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T22:39:08Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "CSS",
@@ -18750,7 +18750,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T02:55:16.8482653Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "SelectionProperty",
       "needs": null,
       "changed": null,
@@ -18761,7 +18761,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T04:11:38Z",
-      "tested": "2026-12-31T02:55:16.8482653Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "CSS",
@@ -46265,7 +46265,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:01:03.0462659Z",
+      "verified": "2027-01-01T05:52:02.1177277Z",
       "flag": "RelativeZIndex",
       "needs": null,
       "changed": null,
@@ -46276,7 +46276,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T04:05:44Z",
-      "tested": "2026-12-31T03:01:03.0462659Z"
+      "tested": "2027-01-01T05:52:02.1177277Z"
     },
     {
       "family": "JavaScript",

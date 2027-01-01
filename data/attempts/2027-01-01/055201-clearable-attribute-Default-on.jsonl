@@ -1,0 +1,5 @@
+{"time":"2027-01-01T05:52:01Z","platform":"windows","at_once":3,"first_try_passes":23,"build":"Default","feature":"on","label":"clearable-attribute-Default-on","patch_version":"0253795a82d7e9a0","proposal":"clearable-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"wpt_internal/clearable-attribute/keyboard.html","attempt":1,"result":"FAIL","seconds":1.17,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/clearable-attribute/keyboard.html","attempt":2,"result":"FAIL","seconds":1.85,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/clearable-attribute/keyboard.html","attempt":3,"result":"FAIL","seconds":1.83,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/clearable-attribute/keyboard.html","attempt":4,"result":"FAIL","seconds":1.85,"failure":"FAIL: asserts failed"}
