@@ -11,7 +11,7 @@ A crash says "says" at "line" (each per side) of the file "site", or nothing wit
 "among" is what a test gives on each side, in place of the above, when another test ran before it in the same browser.
 
 "leaked" is what stays in memory on each side, and "after" the same when another test ran before it in the same browser: not in a retry,
-not with --fully-parallel and several iterations, not as the first in its folder, and not after a leak, which restarts the browser.
+not with several iterations unless --restart-shell-between-tests=never, not as the first in its folder, and not after a leak, which restarts the browser.
 
 A test with "names" lists the build's features, as Chromium's webexposed tests do: names maps a feature to what the test
 prints while it's on, and "file" is the features whose names its expected file has. It fails unless they match, and then
@@ -28,6 +28,7 @@ p.add_argument('--results-directory', default=''); p.add_argument('--write-run-h
 p.add_argument('--additional-driver-flag', action='append', default=[]); p.add_argument('--child-processes', type=int, default=4)
 p.add_argument('--iterations', type=int, default=1); p.add_argument('--num-retries', type=int)
 p.add_argument('--fully-parallel', action='store_true'); p.add_argument('--exit-after-n-failures', type=int); p.add_argument('--exit-after-n-crashes-or-timeouts', type=int)
+p.add_argument('--restart-shell-between-tests')
 p.add_argument('--zero-tests-executed-ok', action='store_true')
 p.add_argument('--test-launcher-filter-file', action='append', default=[]); p.add_argument('--inverted-test-launcher-filter-file', action='append', default=[])
 p.add_argument('--timeout-multiplier' if os.path.basename(sys.argv[0]) == 'run_wpt_tests.py' else '--timeout-ms', type=int); p.add_argument('--test-list'); p.add_argument('paths', nargs='*')
@@ -80,7 +81,7 @@ def attempt(name, base, sd, now, retry):
     if sd not in ('on', 'off', 'own', 'plain') + (('some',) if 'names' in scenario[base] else ()): sys.exit(f'{base}: wrong switches: {sd}')
     t = scenario[base]; spec = t.get(sd, t.get('off' if sd == 'plain' else 'on', 'PASS'))
     if isinstance(spec, dict): spec = spec.get(a.t, 'PASS')
-    folder = os.path.dirname(name); before = last.get(folder) and not (a.fully_parallel and a.iterations > 1) and not retry
+    folder = os.path.dirname(name); before = last.get(folder) and not (a.iterations > 1 and a.restart_shell_between_tests != 'never') and not retry
     if before and sd in t.get('among', {}): spec = t['among'][sd]
     key = f'{a.t}|{base}|{sd}'; n = counts.get(key, 0); counts[key] = n + 1
     if spec.endswith('%'):

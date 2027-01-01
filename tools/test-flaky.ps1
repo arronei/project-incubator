@@ -526,7 +526,7 @@ Check 'larger leak' (Get-LargerLeak ([ordered]@{ a = 2; b = 1 }) ([ordered]@{ a 
   Check 'near: says so' "$($h.both.reason -match 'Among other tests in the same browser, as in the checks, it leaked in 100 of 100 runs with the feature on and in 100 of 100 in plain Chromium, and about as much') $($h.patch.reason -match 'in 300 of 300 .* but not shown .* The checks found more')" 'True True'
   Check 'near: the list has the larger amount only there' ((Read-Confirmed "$root/near-list.json" | ForEach-Object { "$($_.test -replace '.*/') $($_.leaked.numberOfLiveNodes)" }) -join ', ') 'both.html 6, patch.html 5, rest.html 6'
   $log = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match 'inc-near' })
-  Check 'near: tests in one folder run in turn' "$($log.Count -gt 0) $(@($log -match 'fully-parallel').Count)" 'True 0'
+  Check 'near: tests in one folder run in turn, in one browser' "$($log.Count -gt 0) $(@($log -match 'fully-parallel').Count) $(@($log -notmatch '--restart-shell-between-tests=never').Count)" 'True 0 0'
   Check 'near: no plain Chromium, nothing excused' ((& $go @{}) | Select-Object -Last 1).both.status 'failed'
 
   # Failures that the checks saw and the repeats don't: only among other tests, on every side or with the patch alone, or never again.
