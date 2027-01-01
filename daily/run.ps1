@@ -46,6 +46,7 @@ $attention = [System.Collections.Generic.List[string]]::new()
 $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
 . "$PSScriptRoot/archived.ps1"
+. "$PSScriptRoot/spec-changes.ps1"
 function Invoke-Git { git @args; if ($LASTEXITCODE) { throw "git $args failed" } }
 function Save-Json($path, $value) {
   [IO.File]::WriteAllText($path, ($value | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
@@ -68,9 +69,10 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $notDesign = '--invert-grep', '--grep=^No-Design-Change: true$'
     # proposal_commit is the spec the patch matches, and tests_commit, if there, the tests it last passed
     # (record-spec-version.ps1), so a change to the tests is told apart from a change to the spec.
-    $since = @($meta.proposal_commit, $meta.tests_commit | Where-Object { $_ } | ForEach-Object { "^$_" })
-    $specChange = git -C $repo log -1 --format=%H @notDesign $at @($since | Select-Object -First 1) -- "$name/spec"
-    $testChange = git -C $repo log -1 --format=%H @notDesign $at @since -- "$name/tests" ":(exclude)$name/tests/README.md"
+    $since = @($meta.proposal_commit, $meta.tests_commit | Where-Object { $_ })
+    # A commit that only touches a spec's open issues doesn't count either (spec-changes.ps1).
+    $specChange = Get-SpecChange $repo $name (@($notDesign) + $at + @(if ($since) { '--not', $since[0] }))
+    $testChange = git -C $repo log -1 --format=%H @notDesign $at @(if ($since) { @('--not') + $since }) -- "$name/tests" ":(exclude)$name/tests/README.md"
     $changed = if ($specChange -and $testChange) { 'spec and tests' } elseif ($specChange) { 'spec' } elseif ($testChange) { 'tests' }
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
                      tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; changed = $null; note = ''
