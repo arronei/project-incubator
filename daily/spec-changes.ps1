@@ -51,7 +51,8 @@ function Test-OnlyIssues([string]$Repo, [string]$Commit, [string]$Proposal) {
   $files = @(git -C $Repo diff-tree -r --no-commit-id --name-status --no-renames $Commit -- "$Proposal/spec")
   if ("M`t$Proposal/spec/index.bs" -cnotin $files) { return $false }
   if (@($files | Where-Object { $_ -cnotin "M`t$Proposal/spec/index.bs", "M`t$Proposal/spec/index.html" })) { return $false }
-  $old = (git -C $Repo show "${Commit}^:$Proposal/spec/index.bs") -join "`n"; if ($LASTEXITCODE) { return $false }
+  # ~1 and --not instead of ^, here and in run.ps1: on Windows, a git.bat that comes first on PATH loses a ^ on its command line.
+  $old = (git -C $Repo show "${Commit}~1:$Proposal/spec/index.bs") -join "`n"; if ($LASTEXITCODE) { return $false }
   $new = (git -C $Repo show "${Commit}:$Proposal/spec/index.bs") -join "`n"; if ($LASTEXITCODE) { return $false }
   (Remove-Issues $old) -ceq (Remove-Issues $new)
 }

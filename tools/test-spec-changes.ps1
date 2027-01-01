@@ -14,7 +14,7 @@ $base = "# Title`n`nThe button must be blue.`n`n## Open issues`n`nIssue: Is blue
 # A change from $base (or $from) to $to: does it count?
 function Counts($what, $to, $want, $from = $base) {
   Commit $from 'from' | Out-Null; $since = git -C $d rev-parse HEAD; $c = Commit $to
-  Check $what ([bool](Get-SpecChange $d p @('HEAD', "^$since"))) $want
+  Check $what ([bool](Get-SpecChange $d p @('HEAD', '--not', $since))) $want
 }
 try {
   git init -q $d; $first = Commit $base
@@ -45,11 +45,11 @@ try {
 
   Commit $base | Out-Null; $since = git -C $d rev-parse HEAD
   $real = Commit $base.Replace('blue.', 'red.'); Commit "$($base.Replace('blue.', 'red.'))`nIssue: Hm?`n" | Out-Null
-  Check 'an issue commit doesn''t hide the real change before it' (Get-SpecChange $d p @('HEAD', "^$since")) $real
+  Check 'an issue commit doesn''t hide the real change before it' (Get-SpecChange $d p @('HEAD', '--not', $since)) $real
   $since = git -C $d rev-parse HEAD; [IO.File]::WriteAllText("$d/p/spec/x.include", 'x'); $c = Commit "$base`nIssue: Hm?`nHm.`n"
-  Check 'another file in spec counts' (Get-SpecChange $d p @('HEAD', "^$since")) $c
+  Check 'another file in spec counts' (Get-SpecChange $d p @('HEAD', '--not', $since)) $c
   $since = git -C $d rev-parse HEAD; [IO.File]::WriteAllText("$d/p/spec/index.html", 'by hand'); git -C $d commit -qam html
-  Check 'index.html alone counts' (Get-SpecChange $d p @('HEAD', "^$since")) (git -C $d rev-parse HEAD)
+  Check 'index.html alone counts' (Get-SpecChange $d p @('HEAD', '--not', $since)) (git -C $d rev-parse HEAD)
   Check 'nothing since' ([bool](Get-SpecChange $d p @('HEAD', '^HEAD'))) $false
 }
 finally { Remove-Item -Recurse -Force $d }

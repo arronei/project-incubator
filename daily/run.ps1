@@ -69,10 +69,10 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $notDesign = '--invert-grep', '--grep=^No-Design-Change: true$'
     # proposal_commit is the spec the patch matches, and tests_commit, if there, the tests it last passed
     # (record-spec-version.ps1), so a change to the tests is told apart from a change to the spec.
-    $since = @($meta.proposal_commit, $meta.tests_commit | Where-Object { $_ } | ForEach-Object { "^$_" })
+    $since = @($meta.proposal_commit, $meta.tests_commit | Where-Object { $_ })
     # A commit that only touches a spec's open issues doesn't count either (spec-changes.ps1).
-    $specChange = Get-SpecChange $repo $name (@($notDesign) + $at + @($since | Select-Object -First 1))
-    $testChange = git -C $repo log -1 --format=%H @notDesign $at @since -- "$name/tests" ":(exclude)$name/tests/README.md"
+    $specChange = Get-SpecChange $repo $name (@($notDesign) + $at + @(if ($since) { '--not', $since[0] }))
+    $testChange = git -C $repo log -1 --format=%H @notDesign $at @(if ($since) { @('--not') + $since }) -- "$name/tests" ":(exclude)$name/tests/README.md"
     $changed = if ($specChange -and $testChange) { 'spec and tests' } elseif ($specChange) { 'spec' } elseif ($testChange) { 'tests' }
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
                      tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; changed = $null; note = ''
