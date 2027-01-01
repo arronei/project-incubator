@@ -22,9 +22,20 @@ function Read-Speed([string]$Dir) {
   }
 }
 
+# The stories that ran in one run and gave no number, for example because they ran out of time (seen 2026-12-31: long-sibling-list,
+# on a slower computer). $Log is what the benchmark printed: it names every story it starts, and the ones Chromium itself leaves out.
+function Read-NoNumber([string]$Dir, [string]$Log) {
+  if (-not (Test-Path $Log)) { return }
+  $text = "$(Get-Content $Log -Raw)"; $names = { param($what) @([regex]::Matches($text, "(?m)^\[\s+$what\s+\]\s+[\w.]+/(\S+)") | ForEach-Object { "$($_.Groups[1].Value -replace '\W', '_')_1" }) }
+  $there = @((Read-Speed $Dir).story) + @(& $names SKIPPED)
+  & $names RUN | Select-Object -Unique | Where-Object { $_ -cnotin $there }
+}
+
 # $Rows: Read-Speed's rows of every round, each with a property "on". Returns nothing without measurements to compare; otherwise items for the results page, overall (what the suite adds up
 # to, 0.02 is 2% slower), byRatio (the same, counted the earlier way), worst (the slowest one) and failed.
-function Compare-Speed([string]$Suite, $Rows, [double]$Threshold) {
+# $NoNumber: Read-NoNumber's stories of every round. A story that gives a number only without the feature fails the suite: with it, it
+# hangs, crashes or became far too slow. One without a number on both sides, or only on the other, is listed as not measured.
+function Compare-Speed([string]$Suite, $Rows, [double]$Threshold, [string[]]$NoNumber = @()) {
   $stories = [ordered]@{}
   foreach ($r in $Rows) {
     if (-not $stories.Contains($r.story)) { $stories[$r.story] = [ordered]@{} }
@@ -59,14 +70,23 @@ function Compare-Speed([string]$Suite, $Rows, [double]$Threshold) {
     }
   }
   if (-not $all.Count) { return }
+  $stuck = @(); $none = @()
+  foreach ($story in @(@($stories.Keys) + $NoNumber | Where-Object { $_ } | Select-Object -Unique)) {
+    $off, $on = foreach ($side in 'off', 'on') { [bool]@($stories[$story].Values | Where-Object { $_ -and $_[$side].Count }).Count }
+    if ($off -and $on) { continue }
+    if ($off) { $stuck += $story } else { $none += $story }
+    $items.Add([ordered]@{ test = "$Suite/$story"; status = $(if ($off) { 'failed' } else { 'skipped' }); actual = $null; log = $null
+      reason = $(if ($off) { 'It gave a number with the feature off, but in no round with it on.' } elseif ($on) { 'It gave no number with the feature off, so there is nothing to compare with.' } else { 'It gave no number, with the feature off or on.' }) })
+  }
   $overall = (Get-GeoMean $all.ratio) - 1; $earlier = if ($byRatio.Count) { (Get-GeoMean $byRatio) - 1 } else { 0 }
   [pscustomobject]@{ items = $items; overall = $overall; byRatio = $earlier; worst = $all | Sort-Object ratio -Descending | Select-Object -First 1
-                     failed = $overall -gt $Threshold -or $earlier -gt $Threshold }
+                     stuck = $stuck; none = $none; failed = $overall -gt $Threshold -or $earlier -gt $Threshold -or $stuck.Count -gt 0 }
 }
 # One suite's part of the check's summary.
 function Get-SpeedText([string]$Suite, $Result, [double]$Threshold) {
   "$Suite $([math]::Round($Result.overall * 100, 1))% overall (slowest story $($Result.worst.story) $([math]::Round(($Result.worst.ratio - 1) * 100, 1))%)" +
-    $(if ($Result.failed -and $Result.overall -le $Threshold) { ", but $([math]::Round($Result.byRatio * 100, 1))% when measurements that are mostly 0 ms count by their ratio" })
+    $(if ($Result.byRatio -gt $Threshold -and $Result.overall -le $Threshold) { ", but $([math]::Round($Result.byRatio * 100, 1))% when measurements that are mostly 0 ms count by their ratio" }) +
+    $(if ($Result.stuck) { ", but no number with the feature on: $($Result.stuck -join ', ')" }) + $(if ($Result.none) { ", not measured: $($Result.none -join ', ')" })
 }
 # The same as numbers, for the health page: how much slower in percent, below 0 is faster.
 function Get-SpeedNumbers([string]$Suite, $Result) {

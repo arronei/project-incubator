@@ -174,8 +174,10 @@ Write-Text "$src/tools/perf/run_benchmark" @"
 import json, os, sys
 suite, args = sys.argv[1], dict(a.split('=', 1) for a in sys.argv[2:])
 on = '--enable-blink-features=' in args['--extra-browser-args']
-if suite != 'none':
-    d = args['--output-dir'] + '/artifacts/run_1/a_html_1'; os.makedirs(d)
+for story in {'none': [], 'stuck': ['a', 'b-b'], 'gone': ['a', 'b-b']}.get(suite, ['a']):
+    print('[ RUN      ] ' + suite + '/' + story + '.html', flush=True)
+    if story != 'a' and (suite != 'stuck' or on): continue
+    d = args['--output-dir'] + '/artifacts/run_1/' + story.replace('-', '_') + '_html_1'; os.makedirs(d)
     json.dump({'measurements': {'a': {'unit': 'ms', 'samples': [8, 9 if on and suite == 'slow' else 8]}, 'X::y': {'unit': 'ms', 'samples': [0] * 30 + ([0.1] if on else [0])}}}, open(d + '/measurements.json', 'w'))
 "@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
@@ -560,7 +562,8 @@ $clean = [ordered]@{ 'wpt_internal/two/good.html' = @{}; "$w/pass.html" = @{} }
 Write-Text $env:FAKE_SCENARIO ($clean | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"
 # The performance check: what it runs and how it reads that. The arithmetic has tests of its own, test-speed.ps1.
 $file = "$repo/two/patch/patch.json"; $kept = Get-Content $file -Raw
-foreach ($c in @(@('good'), 'True good 0% overall (slowest story a_html_1 0%) 2', 'good 0 0'), @(@('good', 'slow'), 'True good 0% overall (slowest story a_html_1 0%); slow 3.1% overall (slowest story a_html_1 6.2%) 4', 'good 0 0, slow 3.1 6.2'), @(@('good', 'none'), ' good 0% overall (slowest story a_html_1 0%); none gave no measurements 2', 'good 0 0')) {
+foreach ($c in @(@('good'), 'True good 0% overall (slowest story a_html_1 0%) 2', 'good 0 0'), @(@('good', 'slow'), 'True good 0% overall (slowest story a_html_1 0%); slow 3.1% overall (slowest story a_html_1 6.2%) 4', 'good 0 0, slow 3.1 6.2'), @(@('good', 'none'), ' good 0% overall (slowest story a_html_1 0%); none gave no measurements 2', 'good 0 0'),
+  @(@('stuck'), 'False stuck 0% overall (slowest story a_html_1 0%), but no number with the feature on: b_b_html_1 3', 'stuck 0 0'), @(@('gone'), 'True gone 0% overall (slowest story a_html_1 0%), not measured: b_b_html_1 3', 'gone 0 0')) {
   $m = $kept | ConvertFrom-Json -AsHashtable; $m.perf_benchmarks = $c[0]; Write-Text $file ($m | ConvertTo-Json -Depth 8)
   $p = (& "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip works, memory, regressions).performance
   Check "performance: $($c[0])" "$($p.ok) $($p.detail -replace '\. Medians of 3 rounds.*') $($p.items.Count)" $c[1]

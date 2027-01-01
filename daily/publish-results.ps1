@@ -76,7 +76,10 @@ function Read-Result($file) {
       if (-not (Test-Number $s.percent) -or -not (Test-Number $s.story_percent)) { throw 'a suite''s percentage isn''t a number' }
     }
     # A check can't pass with a test that counts against it.
-    if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test', 'slower' })) { throw 'a check says it passed, but one of its tests didn''t' }
+    # Except that one slower story doesn't fail the speed check: each suite as a whole has the limit (speed.ps1).
+    $speed = [object]::ReferenceEquals($g, $r.gates.performance)
+    if ($speed -and $g.ok -and @($g.suites | Where-Object { $_ -and $_.percent -gt 10 })) { throw 'the speed check says it passed, but a suite is over the limit' }
+    if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test' -or ($_.status -eq 'slower' -and -not $speed) })) { throw 'a check says it passed, but one of its tests didn''t' }
     if ($g.ok -and $null -ne $g.total -and ($g.passed -ne $g.total -or $g.total -lt 1)) { throw 'a check says it passed, but not every test did' }
   }
   if ($null -ne $r.corrects -and ($r.corrects -isnot [string] -or -not $r.corrects.Trim())) { throw 'corrects isn''t a reason' }

@@ -217,12 +217,14 @@ Stop-TestChrome $port $Chromium
       $p = Start-Process vpython3 -NoNewWindow -PassThru -RedirectStandardOutput "$dir-$PID.log" -RedirectStandardError "$dir-$PID.err" -ArgumentList `
         "tools/perf/run_benchmark $suite --browser=exact `"--browser-executable=$chrome`" `"--extra-browser-args=$browserArgs`" `"--output-dir=$dir`""
       $p.WaitForExit()
+      foreach ($story in Read-NoNumber $dir "$dir-$PID.log") { $noNumber.Add($story) }
       foreach ($row in Read-Speed $dir) { $row | Add-Member -PassThru on $on }
     }
     $perfItems = [Collections.Generic.List[object]]::new()
     $failed = @(); $empty = @(); $suites = [Collections.Generic.List[object]]::new(); $lines = foreach ($suite in $meta.perf_benchmarks) {
+      $noNumber = [Collections.Generic.List[string]]::new()
       $rows = @(for ($round = 1; $round -le $PerfRounds; $round++) { foreach ($on in $false, $true) { Bench $suite $on $round } })
-      $r = Compare-Speed $suite $rows $PerfThreshold
+      $r = Compare-Speed $suite $rows $PerfThreshold $noNumber
       if (-not $r) { $empty += $suite; "$suite gave no measurements"; continue }   # that's no pass
       $perfItems.AddRange($r.items); if ($r.failed) { $failed += $suite }; $suites.Add((Get-SpeedNumbers $suite $r))
       Get-SpeedText $suite $r $PerfThreshold
