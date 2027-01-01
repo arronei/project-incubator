@@ -255,10 +255,12 @@ try {
 
   # A week later: new Chromium, every check, the broken ones get another chance.
   New-Chromium; Push-Patch one (Code one v3); Push-Patch three (Code three v3) next-build
+  $pick = git -C "$d/chromium.git" rev-parse main; Text "$inc/config/weekly-chromium.txt" "# picked`n$pick`n"; git -C $inc add config; New-Chromium
   Copy-Item "$here/tools/get-plain-shell.py" "$inc/tools"; git -C $inc commit -qam "The real one again"; git -C $inc push -q
   Night 7 '17:00' '-Plan'; Check 'not before the time' "$said" "Tonight's run: finished."
   Night 7
   $rev = git -C $c rev-parse main
+  Check 'weekly: the picked one, not the newest' "$($rev -eq $pick) $($rev -ne (git -C "$d/chromium.git" rev-parse main))" 'True True'
   Check 'weekly: new Chromium, every check' "$($rev -ne $base)|$builds|$tests|$($b.revision -eq $rev)|[$($b.problems)]" 'True|gclient plain quick Default Asan|one,two,three,four 0/4 next=three|True|[]'
   $own = "$c/out/PlainAsanOwn"; $words = { (Get-Content $args[0] -ErrorAction Ignore) -join ' ' }
   Check 'without patches: a copy of the plain build, with the mouse fix; out/Asan has the patches' "$(& $words "$own.built/content_shell")|$(& $words "$c/out/Asan/content_shell")|$(Test-Path "$own.built/gen")" 'base a c|v3 a c|False'

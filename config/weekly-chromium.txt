@@ -1,0 +1,4 @@
+# The Chromium commit for the next weekly run, picked ahead so that another computer can build it before. The run after it takes the
+# newest Chromium again, until a newer commit is written here.
+# Position 1785261, January 1, 2027, 5:28 AM Pacific.
+9db35b6677e3782f366bd848bf5de8bfd7819d28

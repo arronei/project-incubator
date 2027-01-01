@@ -25,7 +25,7 @@
       "pause_at": "off",         "07:00": a run that's still going stops then until the next start. Off: it goes on to its end
       "busy_hours": "08:00-18:00",   when someone uses this computer: what failed then in a way that a busy computer can cause gets every check
                                  again the next night. "off": nothing does
-      "new_chromium_days": 7,    nights from one new Chromium to the next
+      "new_chromium_days": 7,    nights from one new Chromium to the next: the newest, or the one in config/weekly-chromium.txt
       "repeat_unsteady": false,  true: repeat the unsteady tests after a run that finished
       "repeat_until": "08:00",   and be done by then, the morning after the run's night
       "repeat_grace_minutes": 60,
@@ -203,6 +203,11 @@ try {
     $chromium = "$(try { (((git -C $inc show origin/main:status.json 2>$null) -join "`n") | ConvertFrom-Json -AsHashtable).chromium.revision } catch { })"
     if ($chromium -cnotmatch '^[0-9a-f]{40}$') { Say 'Not started: the health page''s data has no Chromium commit.'; return }
     $daily = "$(git -C ($env:INCUBATOR_CHROMIUM ?? (Join-Path $root 'chromium' 'src')) rev-parse main)" -eq $chromium
+  } elseif (-not $resume -and -not $daily) {
+    # A commit picked before, so that another computer could build it ahead. Once this checkout has had it, or a newer one, it's over.
+    git -C $inc fetch -q origin main 2>&1 | Out-Null
+    $pick = "$(git -C $inc show origin/main:config/weekly-chromium.txt 2>$null | Where-Object { $_ -cmatch '^[0-9a-f]{40}$' } | Select-Object -First 1)"
+    if ($pick) { git -C ($env:INCUBATOR_CHROMIUM ?? (Join-Path $root 'chromium' 'src')) merge-base --is-ancestor $pick main 2>&1 | Out-Null; if ($LASTEXITCODE) { $chromium = $pick } }
   }
   $what = if ($resume) { 'Going on with the run that didn''t finish' } elseif ($daily) { 'Starting the nightly run' } else { 'Starting the weekly run, on a new Chromium' }
   git -C $inc fetch -q origin main 2>&1 | Out-Null
