@@ -41,6 +41,8 @@ $m = Measure-Records @([pscustomobject]@{ runs = 25; failed = 12; failures = 'a'
 Check 'records: the least on the other sides' "$($m.runs) $($m.failed) $($m.times.a) $($m.times.b)" '50 21 2 1'
 $m = Measure-Records @([pscustomobject]@{ runs = 25; failed = 12; failures = 'a', 'b'; times = [pscustomobject]@{ a = 11; b = 1 } }) -On
 Check 'records: how often each way, when known' "$($m.times.a) $($m.times.b)" '11 1'
+$leak = { param($g) [pscustomobject]@{ leak = $true; grown = $g } }
+Check 'records: what leaks left' ((Get-Left @((& $leak @{ b = 1; a = 2 }), (& $leak @{ a = 2; b = 1 }), (& $leak @{}), [pscustomobject]@{ leak = $false })).left | ForEach-Object { "$($_.times) x $($_.amounts)" }) '2 x a=2 b=1 1 x not known'
 Check 'records: none, and a crash' "$((Measure-Records $null).runs) $((Measure-Records @([pscustomobject]@{ runs = 25; failed = 1; failures = @('CRASH: x') })).crashed)" '0 True'
 $cx = 'CRASH: content/a.cc, line 12: DCHECK failed: x.'; $cy = 'CRASH: content/a.cc, line 40: DCHECK failed: x.'; $time = 'TIMEOUT: test timed out'
 Check 'crash without the patch too' (Get-FlakyVerdict (M 5 100 $cx $true) (M 5 100 $cx $true) (M 5 100 $cx $true)) 'crashes in Chromium'
