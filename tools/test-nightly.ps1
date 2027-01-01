@@ -155,6 +155,16 @@ if ($Send) { try {
   Check 'send: the repeats run on the copies, for an hour at most' (Get-Content "$d/repeat.txt") "$(if ((Get-Content "$d/repeat.txt") -match '^(19:0[01])') { $Matches[1] }) True $res/confirmed/linux-2.json $(@($families | ForEach-Object { "$d/.tmp/sent/$_" }) -join ';')"
   Check 'send: once a night' "$(Night 0 '18:30'; $said)" "Tonight's run: finished."
   Set-Full 0; Night 1; Check 'send: nothing changed, though the published results are still missing' "$builds|$((& $status '').build.state)|$((& $status '').night)" "|skipped|$($day.AddDays(1).ToString('yyyy-MM-dd'))"
+  # Another Linux computer finds a failure after this one's checks: they run again, once. One on Windows, or an older one, changes nothing.
+  $fail = { param($on, $minutes)
+    $p = "$d/person-HTML-Additions"; git -C $p fetch -q; git -C $p checkout -q -B main origin/main
+    $v = & { . "$inc/daily/flaky.ps1"; Get-PatchVersion "$p/one/patch/one.patch" }
+    Text "$p/one/patch/results.json" (@{ gates = @{ memory = @{ ok = $false; platform = $on; patch_version = $v; chromium_revision = $base; ran = [datetime]::UtcNow.AddMinutes($minutes).ToString('o'); items = @() } } } | ConvertTo-Json -Depth 6)
+    git -C $p add -A; git -C $p commit -q -m failed; git -C $p push -q origin main }
+  foreach ($case in @('windows', 5, ''), @('linux', -60, ''), @('linux', 0, 'one 0/4 next=; two,three,four own 1/4 next='), @('', 0, '')) {
+    if ($case[0]) { & $fail $case[0] $case[1] }; Remove-Item "$d/.tmp/nightly.json" -ErrorAction Ignore; Night 1
+    Check "send: a failure from $($case[0] ? $case[0] : 'the same run, the next night'), $($case[1]) minutes" $tests $case[2]
+  }
   Push-Patch two (Code two v2) next-build; $before = & $heads; Night 2
   Check 'send: a new version, and the others'' own tests' "$tests|$((& $heads) -eq $before)" 'two 0/4 next=two; one,three,four own 1/4 next=two|True'
   Set-Content "$d/one.fails" 9; Set-Content "$d/two.fails" 9; Set-Content "$d/three.fails" 9; Push-Patch one (Code one v3); $before = & $heads; Night 3

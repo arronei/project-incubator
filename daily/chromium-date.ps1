@@ -50,3 +50,17 @@ function Test-Checked([string]$PatchDir, [string]$Version, [string]$Revision, [s
   }
   $false
 }
+# The checks that a system has to run again: the newest run there of this version of the patch failed, and until the check
+# passes there it counts on the page (Join-Check in merge-results.ps1), whatever another system found. check -> that run's time.
+# $Page is results.json's data. The speed check isn't one of them: it runs by itself, on a quiet computer.
+function Get-OpenFailures($Page, [string]$Version, [string]$System) {
+  $open = @{}
+  foreach ($run in $Page.gates, $Page.attempt.gates) {
+    foreach ($k in 'works', 'memory', 'regressions') {
+      $g = $run.$k; if (-not $g -or $g.ok -ne $false -or $g.patch_version -ne $Version) { continue }
+      $at = if ($g.failed_on.$System) { $g.failed_on.$System } elseif ($g.platform -eq $System -and -not $g.passed_on.$System) { $g }
+      if ($at.ran -and (-not $open[$k] -or (Get-Time $at.ran) -gt $open[$k])) { $open[$k] = Get-Time $at.ran }
+    }
+  }
+  $open
+}

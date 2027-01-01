@@ -19,6 +19,9 @@
 # When it's set, a test that was unsteady is repeated before the results are sent, with the feature on, with every feature
 # off and in that plain content_shell, and the results say what came out. Without it, an unsteady test just counts.
 # $INCUBATOR_PLAIN_ASAN_TARGET names one with AddressSanitizer (-PlainAsanTarget), for the memory check's unsteady tests.
+# -Proposals open takes the published patches with a check that failed on Linux and hasn't passed there since: only Linux can settle
+# that. Each once: not again for the same version and Chromium, unless another computer found a failure later. It ends at
+# once when there are none, so it can start after every other run. With -Memory it also takes those whose memory check failed.
 # $INCUBATOR_RUNS (default ~/incubator-runs) gets a folder for each run with record.json (what was built and tested),
 # the patches as built and each patch's results, and steps.log and steps-plan.txt for the private status page.
 param(
@@ -33,11 +36,32 @@ param(
 $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/archived.ps1"
+. "$PSScriptRoot/received.ps1"        # Get-Time
+. "$PSScriptRoot/chromium-date.ps1"   # Get-OpenFailures
 $tools = "$PSScriptRoot/../tools"
-$list = @($Proposals -split '[,\s]+' | Where-Object { $_ })
+$open = $Proposals -eq 'open'
+$list = @(if (-not $open) { $Proposals -split '[,\s]+' | Where-Object { $_ } })
 foreach ($p in $list) { if ($p -cnotmatch '^(HTML|CSS|JavaScript)/[a-z0-9][a-z0-9-]*$') { throw "$p should be a family and a proposal, such as HTML/toasts" } }
 if (-not $Chromium -or -not $Repos) { throw 'Set INCUBATOR_CHROMIUM and INCUBATOR_REPOS_DIR' }
 if ($MemoryOnly) { $Memory = $true }
+if ($open -and $NextBuild) { throw '-Proposals open is for published patches, without -NextBuild' }
+# When this computer last ran each check of a patch, and on what: "family/proposal check" -> key, at.
+$doneFile = "$Runs/checked.json"; $done = if (Test-Path $doneFile) { Get-Content $doneFile -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+if ($open) {
+  $at = git -C $Chromium rev-parse --verify --quiet "$Base^{commit}"; if ($LASTEXITCODE) { throw "$Base isn't in $Chromium" }
+  $want = @(if (-not $MemoryOnly) { 'works', 'regressions' }; if ($Memory) { 'memory' })
+  $list = @(foreach ($r in Get-ChildItem $Repos -Directory -Filter '*-Additions' | Sort-Object Name) {
+    $f = $r.Name -replace '-Additions$'; git -C $r fetch -q origin main; if ($LASTEXITCODE) { throw "Couldn't fetch $($r.Name)" }
+    foreach ($file in git -C $r ls-tree -r --name-only origin/main | Where-Object { $_ -cmatch '^[a-z0-9][a-z0-9-]*/patch/results\.json$' }) {
+      $n = ($file -split '/')[0]; $text = Read-Git @('-C', "$r", 'show', "origin/main:$n/patch/$n.patch"); if (-not $text -or (Test-Archived $r $n)) { continue }
+      $version = Get-PatchTextVersion $text
+      $failed = Get-OpenFailures ((Read-Git @('-C', "$r", 'show', "origin/main:$file")) -join "`n" | ConvertFrom-Json -AsHashtable) $version 'linux'
+      $again = @($failed.Keys | Where-Object { $_ -in $want -and -not ($done["$f/$n $_"].key -eq "$at $version" -and (Get-Time $done["$f/$n $_"].at) -ge $failed[$_]) })
+      if ($again) { Write-Host "$f/$n`: $(($again | Sort-Object) -join ', ') failed on Linux"; "$f/$n" }
+    }
+  })
+  if (-not $list) { Write-Host 'No check has to run again on Linux.'; exit 0 }
+}
 $started = [datetime]::UtcNow
 $run = "$Runs/$($started.ToString('yyyyMMdd-HHmmss'))"; New-Item -ItemType Directory $run | Out-Null
 $env:INCUBATOR_ATTEMPTS = "$Runs/attempts"   # this computer can't push them to web-platform-incubator
@@ -145,6 +169,10 @@ try {
         python3 "$tools/send-results.py" --family $p.family --proposal $p.proposal --gates "$run/$($p.proposal).json" --patch "$run/$($p.file)" `
           --tested $tested[$p.family] --chromium $revision --built-on $Label --ran $ended @(if ($DryRun) { '--dry-run' }) | Out-Host
         if ($LASTEXITCODE) { throw 'The results were not sent' }
+        if (-not $DryRun) {
+          foreach ($k in $ran.Keys) { $done["$name $k"] = @{ key = "$revision $($p.patch_version)"; at = Utc } }
+          $done | ConvertTo-Json -Depth 4 | Set-Content $doneFile
+        }
         if ($MemoryOnly) { if ($null -eq $gates.memory.ok) { throw "The memory check couldn't run: $($gates.memory.detail)" } }
         elseif ($null -eq $gates.works.ok) { throw "Its own tests couldn't run: $($gates.works.detail)" }
       }

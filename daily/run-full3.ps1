@@ -30,9 +30,11 @@ $stateFile = "$tmp/run-state.json"; $lastFile = "$tmp/last-runs.json"
 . "$inc/daily/archived.ps1"
 . "$inc/daily/patch-code.ps1"   # Get-StackedRegressions, Get-DraftFile
 . "$inc/daily/run-state.ps1"
+. "$inc/daily/received.ps1"   # Get-Time
 . "$inc/daily/chromium-date.ps1"   # Test-Checked
 
 $last = Read-State $lastFile   # full, latest: when they ended and on what. broken: patches that didn't build. built: the last stack that did.
+$last.checked_at ??= @{}   # when that was
 $last.checked ??= @{}   # with INCUBATOR_SEND: patches that had every check here -> Chromium and patch version. The published results may come later, or be another computer's
 $last.again ??= @{}   # patches that get every check again: name -> Chromium and patch version
 $run = if ($Resume) { Read-State $stateFile } else { @{} }
@@ -205,6 +207,15 @@ try {
       if ($Daily) {
         $unchecked = @($list | Where-Object { $_.name -notin $waiting.Keys -and 
           -not $(if ($env:INCUBATOR_SEND) { $last.checked[$_.name] -eq "$rev $($versions[$_.name].built) $env:INCUBATOR_SEND" } else { Test-Checked (Split-Path ($_.main ?? $_.file)) $versions[$_.name].built $rev $src }) }).name
+        # And what another computer with this system found failing since this one's last checks: only this system can settle it. Once:
+        # a failure of its own isn't run again for a better result.
+        if ($env:INCUBATOR_SEND) {
+          foreach ($p in $list | Where-Object { $_.main -and $_.name -notin $waiting.Keys -and $_.name -notin $unchecked }) {
+            $page = Read-State "$(Split-Path $p.main)/results.json"; $since = $last.checked_at[$p.name]
+            $open = Get-OpenFailures $page $versions[$p.name].built (Get-TestPlatform)
+            if (@($open.Values | Where-Object { $since -and $_ -gt (Get-Time $since) })) { "$($p.name): failed on another computer with this system, so all its checks run again"; $unchecked = @($unchecked) + $p.name }
+          }
+        }
         # And what failed in the daytime, perhaps only because the computer was busy: every check again, once, at night.
         $unchecked = @($unchecked) + @($list.name | Where-Object { $_ -notin $waiting.Keys -and $last.again[$_] -eq "$rev $($versions[$_].built)" }) | Where-Object { $_ } | Select-Object -Unique
         if ($last.latest.key -eq $key -and -not $unchecked) {
@@ -320,7 +331,7 @@ foreach ($round in 1, 2) {
       foreach ($n in $part.names) {
         if ($env:INCUBATOR_SEND -and -not $part.own -and (Test-Path "$folder/$n.json") -and (Get-Item "$folder/$n.json").LastWriteTime -ge $began) {
           $g = Read-State "$folder/$n.json"
-          if (@('works', 'memory', 'regressions' | Where-Object { $null -ne $g.$_.ok }).Count -eq 3) { $last.checked[$n] = "$rev $($stacked[$n].built) $env:INCUBATOR_SEND" }
+          if (@('works', 'memory', 'regressions' | Where-Object { $null -ne $g.$_.ok }).Count -eq 3) { $last.checked[$n] = "$rev $($stacked[$n].built) $env:INCUBATOR_SEND"; $last.checked_at[$n] = [datetime]::UtcNow.ToString('o') }
         }
         if (-not $busy) { if (-not $part.own) { $last.again.Remove($n) }; continue }
         $file = Get-Item "$folder/$n.json" -ErrorAction Ignore
