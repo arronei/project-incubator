@@ -1,0 +1,96 @@
+# The speed checks of a computer that sends its results (tools/send-results.py), at night, on the build that build-test-send.ps1 made
+# last. Written for Linux. Nothing is built, and nothing else should run on the computer meanwhile.
+#
+#   pwsh daily/speed-checks.ps1 -Label linux-1 [-Until 07:00] [-Suites css,dom] [-Proposals HTML/toasts] [-DryRun]
+#
+# It takes the patches of that build whose page has no speed result for the version that was built, and whose suites are all in
+# -Suites: a patch's check is one result, so one computer measures all of its suites. It's the same check as everywhere else (gates.ps1).
+# -Until     doesn't start a patch that wouldn't be done by then, going by how long its suites took here before.
+# -Proposals only these, also when the page has a result already.
+# -DryRun    measures, but sends nothing.
+#
+# Three things it's strict about. A result isn't sent, and the patch gets its turn again another night:
+# - when something else used the computer during the check (tools/watch-load.py);
+# - when a story gave no number on both sides, for example because it ran out of time: it would count as measured, and it wasn't;
+# - when the checkout moved.
+# Blink's slowest stories need over 600 s in a build with debug checks on a slow computer, and the benchmark gives up then. While this
+# runs, that limit is an hour, in the checkout's own copy, which is put back.
+#
+# Settings: as in build-test-send.ps1 ($INCUBATOR_CHROMIUM, $INCUBATOR_REPOS_DIR, $INCUBATOR_RUNS), with steps.log and steps-plan.txt too.
+param([Parameter(Mandatory)][string]$Label, [string]$Until = '07:00', [string]$Suites = 'css,dom', [string]$Proposals, [switch]$DryRun,
+      [string]$Chromium = $env:INCUBATOR_CHROMIUM, [string]$Repos = $env:INCUBATOR_REPOS_DIR, [string]$Runs = ($env:INCUBATOR_RUNS ?? "$HOME/incubator-runs"))
+$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $false
+. "$PSScriptRoot/flaky.ps1"
+. "$PSScriptRoot/archived.ps1"
+$tools = "$PSScriptRoot/../tools"
+if (-not $Chromium -or -not $Repos) { throw 'Set INCUBATOR_CHROMIUM and INCUBATOR_REPOS_DIR' }
+$may = @($Suites -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { "blink_perf.$_" }); $only = @($Proposals -split '[,\s]+' | Where-Object { $_ })
+$end = [datetime]::Today + [timespan]::Parse($Until); if ($end -lt (Get-Date)) { $end = $end.AddDays(1) }
+
+$built = Get-ChildItem $Runs -Directory | Sort-Object Name -Descending | Where-Object { (Test-Path "$_/record.json") -and (Get-Content "$_/record.json" -Raw | ConvertFrom-Json).built } | Select-Object -First 1
+if (-not $built) { throw "No build in $Runs" }
+$run = $built.FullName; $record = Get-Content "$run/record.json" -Raw | ConvertFrom-Json
+function Test-Build { (git -C $Chromium rev-parse HEAD) -eq $record.tree }
+if (-not (Test-Build)) { throw "$Chromium isn't on the build of $run any more" }
+$limit = "$Chromium/tools/perf/benchmarks/blink_perf.py"; $usual = "'testRunner.isDone', timeout=600)"; $longer = "'testRunner.isDone', timeout=3600)"
+$before = [IO.File]::ReadAllText($limit)
+if ($before.Contains($longer)) { $before = $before.Replace($longer, $usual); [IO.File]::WriteAllText($limit, $before) }   # left by a run that was killed
+if (-not $before.Contains($usual)) { throw "$limit has another time limit now; look at it first" }
+if (git -C $Chromium status --porcelain --untracked-files=no --ignore-submodules=all) { throw "$Chromium has uncommitted changes" }
+$env:INCUBATOR_STACK = "$run/stack.json"; $env:INCUBATOR_ATTEMPTS = "$Runs/attempts"
+
+# How long each suite took here, in minutes. Before the first time, a careful guess.
+$timesFile = "$Runs/speed-times.json"; $times = if (Test-Path $timesFile) { Get-Content $timesFile -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+$work = @(foreach ($p in $record.patches) {
+  $name = "$($p.family)/$($p.proposal)"; $repo = "$Repos/$($p.family)-Additions"
+  if ($only -and $name -cnotin $only) { continue }
+  if (-not $script:fetched) { $script:fetched = @{} }
+  if (-not $script:fetched[$repo]) { git -C $repo fetch -q origin main; if ($LASTEXITCODE) { throw "Couldn't fetch $repo" }; $script:fetched[$repo] = $true }
+  if (Test-Archived $repo $p.proposal) { continue }
+  $mine = @((Get-Content "$run/$($p.proposal).meta.json" -Raw | ConvertFrom-Json).perf_benchmarks | Where-Object { $_ })
+  if (-not $mine -or @($mine | Where-Object { $_ -notin $may })) { continue }
+  $page = (Read-Git '-C', $repo, 'show', "origin/main:$($p.proposal)/patch/results.json") -join "`n"; $page = if ($page) { $page | ConvertFrom-Json -AsHashtable } else { @{} }
+  $there = @($page.gates.performance, $page.attempt.gates.performance | Where-Object { $_ -and $_.patch_version -eq $p.patch_version -and $null -ne $_.ok })
+  if ($there -and -not $only) { continue }
+  [pscustomobject]@{ name = $name; p = $p; suites = $mine; minutes = ($mine | ForEach-Object { $times[$_] ?? 150 } | Measure-Object -Sum).Sum }
+})
+if (-not $work) { 'No speed check to run here.'; exit 0 }
+$work = @($work | Sort-Object minutes, name)   # the short ones first: more patches done by morning
+
+function Write-Step($text) { Add-Content "$Runs/steps.log" "STEP $text $([datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))" }
+$left = $end - (Get-Date); $plan = @(foreach ($w in $work) { if ($w.minutes -le $left.TotalMinutes) { $left -= [timespan]::FromMinutes($w.minutes); "speed-$($w.p.proposal) = Speed check of $($w.p.proposal) ~$([int]$w.minutes) min" } })
+Set-Content "$Runs/steps-plan.txt" $plan
+$folder = "$Runs/speed/$(Get-Date -Format yyyyMMdd-HHmmss)"; New-Item -ItemType Directory $folder | Out-Null
+$bad = @()
+Push-Location $Chromium
+try {
+  [IO.File]::WriteAllText($limit, $before.Replace($usual, $longer))
+  foreach ($w in $work) {
+    if ((Get-Date).AddMinutes($w.minutes) -gt $end) { "$($w.name): not tonight, it needs ~$([int]$w.minutes) min"; continue }
+    $n = $w.p.proposal; $rc = 1; Write-Step "speed-$n START"
+    try {
+      $load = "$folder/$n.load.jsonl"
+      $watch = Start-Process python3 -PassThru -NoNewWindow -ArgumentList "`"$tools/watch-load.py`"", '--mine', $PID, '--tree', "`"$Chromium`"", '--out', "`"$load`""
+      $clock = [Diagnostics.Stopwatch]::StartNew()
+      try {
+        $gates = & "$PSScriptRoot/gates.ps1" -Proposal $n -Repo "$Repos/$($w.p.family)-Additions" -Chromium $Chromium -PatchFile "$run/$($w.p.file)" -MetaFile "$run/$n.meta.json" `
+          -Base $record.chromium_revision -Skip 'works', 'memory', 'regressions', 'review'
+      } finally { /bin/kill -TERM $watch.Id 2>$null; if (-not $watch.WaitForExit(30000)) { Stop-Process $watch } }
+      $ended = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'); $g = $gates.performance
+      @{ performance = $g } | ConvertTo-Json -Depth 8 | Set-Content "$folder/$n.json"
+      if ($null -eq $g.ok) { throw $g.detail }
+      if (-not (Test-Build)) { throw 'the checkout moved during the check' }
+      $none = @($g.items | Where-Object { $_.status -eq 'skipped' }); if ($none) { throw "not measured: $($none.test -join ', ')" }
+      foreach ($s in $w.suites) { $times[$s] = [math]::Round($(if ($w.suites.Count -eq 1) { $clock.Elapsed.TotalMinutes } else { $clock.Elapsed.TotalMinutes * ($times[$s] ?? 150) / $w.minutes }), 1) }
+      $times | ConvertTo-Json | Set-Content $timesFile
+      $quiet = python3 "$tools/watch-load.py" --judge $load; if ($LASTEXITCODE) { throw "disturbed: $quiet" }
+      "$($w.name): $($g.ok ? 'passed' : 'FAILED'), $($g.detail)"
+      python3 "$tools/send-results.py" --family $w.p.family --proposal $n --gates "$folder/$n.json" --patch "$run/$($w.p.file)" `
+        --tested $record.tested.($w.p.family) --chromium $record.chromium_revision --built-on $Label --ran $ended @(if ($DryRun) { '--dry-run' }) | Out-Host
+      if ($LASTEXITCODE) { throw 'the result was not sent' }
+      $rc = 0
+    } catch { $bad += $w.name; "=== $($w.name): nothing sent, $_ ($folder/$n.json)" } finally { Write-Step "speed-$n END rc=$rc" }
+  }
+} finally { [IO.File]::WriteAllText($limit, $before); Pop-Location }
+if ($bad) { "Finished, but not for: $($bad -join ', ')"; exit 1 }
+'Finished.'

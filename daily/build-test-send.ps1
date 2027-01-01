@@ -8,6 +8,7 @@
 # -NextBuild  take a patch's next-build version where it has one. The tests always come from main.
 # -Memory     also build out/Asan and run the memory check. Performance is only measured on the PC that always does it.
 # -MemoryOnly only that check and its build, for a version whose other results were sent before. It needs a published version.
+# -OwnOnly    of the web tests only each patch's own, for many patches at once. Chromium's existing ones stay as they are on the page.
 # -DryRun     build and test, but only write the result files.
 #
 # Before this: depot_tools in PATH, a clean Chromium checkout in $INCUBATOR_CHROMIUM, clones of the proposal repos that
@@ -28,7 +29,7 @@ param(
   [Parameter(Mandatory)][string]$Proposals,
   [Parameter(Mandatory)][string]$Base,
   [Parameter(Mandatory)][string]$Label,
-  [switch]$NextBuild, [switch]$Memory, [switch]$MemoryOnly, [switch]$DryRun,
+  [switch]$NextBuild, [switch]$Memory, [switch]$MemoryOnly, [switch]$OwnOnly, [switch]$DryRun,
   [string]$Chromium = $env:INCUBATOR_CHROMIUM,
   [string]$Repos = $env:INCUBATOR_REPOS_DIR,
   [string]$Runs = ($env:INCUBATOR_RUNS ?? "$HOME/incubator-runs")
@@ -40,6 +41,7 @@ $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $fal
 . "$PSScriptRoot/chromium-date.ps1"   # Get-OpenFailures
 $tools = "$PSScriptRoot/../tools"
 $open = $Proposals -eq 'open'
+if ($OwnOnly -and ($open -or $Memory -or $MemoryOnly)) { throw '-OwnOnly goes with a list of patches, and with no memory check' }
 $list = @(if (-not $open) { $Proposals -split '[,\s]+' | Where-Object { $_ } })
 foreach ($p in $list) { if ($p -cnotmatch '^(HTML|CSS|JavaScript)/[a-z0-9][a-z0-9-]*$') { throw "$p should be a family and a proposal, such as HTML/toasts" } }
 if (-not $Chromium -or -not $Repos) { throw 'Set INCUBATOR_CHROMIUM and INCUBATOR_REPOS_DIR' }
@@ -146,10 +148,11 @@ try {
     python3 "$tools/stack-tree.py" switch $record.tree | Out-Host; if ($LASTEXITCODE) { throw "Couldn't move the checkout" }
     $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json"
     # Nothing is sent when it doesn't build: with several patches together, only a person or Claude can say whose fault it is.
-    if (-not $MemoryOnly) { autoninja -C out/Default chrome $webTests | Out-Host; if ($LASTEXITCODE) { throw "It doesn't build" } }
+    if (-not $MemoryOnly) { autoninja -C out/Default chrome $webTests | Out-Host; if ($LASTEXITCODE) { throw "It doesn't build" }
+      $record.built = $true; $record | ConvertTo-Json -Depth 5 | Set-Content "$run/record.json" }   # speed-checks.ps1 measures this build
   }
   if ($Memory) { Step asan { autoninja -C out/Asan $webTests | Out-Host; if ($LASTEXITCODE) { throw "The ASan build doesn't build" } } }
-  $skip = @('performance') + @(if ($MemoryOnly) { 'works', 'regressions', 'review' }) + @(if (-not $Memory) { 'memory' })
+  $skip = @('performance') + @(if ($MemoryOnly) { 'works', 'regressions', 'review' } elseif ($OwnOnly) { 'regressions' }) + @(if (-not $Memory) { 'memory' })
   foreach ($p in $patches) {
     $name = "$($p.family)/$($p.proposal)"
     try {

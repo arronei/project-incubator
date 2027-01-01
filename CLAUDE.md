@@ -273,3 +273,7 @@ When two computers published results for the same patch, `daily/sync-repo.ps1` p
 and `pwsh tools/test-publish-results.ps1` (toy repos, no Chromium). A failure counts until the check passes on the same
 system, so each system runs its own again: the nightly run of a computer that sends its results does so by itself, and
 `daily/build-test-send.ps1 -Proposals open` does it on one without a nightly run.
+
+`daily/speed-checks.ps1` runs the speed checks at night on a Linux computer that sends its results, on the build that `build-test-send.ps1` made last. It only takes
+patches whose suites are all in `-Suites`, since a patch's speed check is one result. It sends nothing when another program disturbed the check (`tools/watch-load.py`) or
+when a story gave no number. Its tests are in `tools/test-build-test-send.ps1`.

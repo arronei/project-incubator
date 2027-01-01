@@ -26,9 +26,20 @@ function Patch($n, $code) {
 }
 # The build fails when a file says so. The tests: a page fails when its patch's code says "broken".
 Tool autoninja "#!/bin/sh`necho `"`$@`" >> '$d/builds.txt'`n! grep -q nobuild *.cc`n"
+New-Item -ItemType Directory "$c/tools/perf/benchmarks" -Force | Out-Null
+Set-Content "$c/tools/perf/benchmarks/blink_perf.py" "wait('testRunner.isDone', timeout=600)"; git -C $c checkout -q --detach $base; git -C $c add tools; git -C $c commit -q --amend --no-edit; $base = git -C $c rev-parse HEAD
 Tool vpython3 @'
 #!/usr/bin/env python3
 import json, os, sys
+if sys.argv[1].endswith('run_benchmark'):   # $d/slow: the time of the feature's side; $d/stuck: a story without a number
+    out = [x.split('=', 1)[1] for x in sys.argv if x.startswith('--output-dir=')][0]; on = any('--enable-blink' in x for x in sys.argv)
+    open('../limits.txt', 'a').write(open('tools/perf/benchmarks/blink_perf.py').read()); suite = sys.argv[2]
+    for s in ('a', 'b'):
+        print(f'[ RUN      ] {suite}/{s}.html')
+        if s == 'b' and os.path.exists('../stuck'): continue
+        os.makedirs(f'{out}/artifacts/run/{s}_html_1')
+        json.dump({'measurements': {s: {'unit': 'ms', 'samples': [12 if on and os.path.exists('../slow') else 10]}}}, open(f'{out}/artifacts/run/{s}_html_1/measurements.json', 'w'))
+    sys.exit()
 a = sys.argv[2:]; opt = {x.split('=')[0]: x.split('=', 1)[1] for x in a if '=' in x}
 out = opt['--results-directory'] + '/layout-test-results'; os.makedirs(out, exist_ok=True)
 open('../flags.txt', 'a').write(' '.join(a) + '\n')
@@ -126,6 +137,46 @@ try {
   Check 'a failure is sent as it is' "$rc $($two.gates.works.ok) $(@($two.gates.works.items | Where-Object status -eq 'failed').test)" '0 False wpt_internal/two/a.html'
   Check 'the tests are main''s' ($two.tested -eq $main) $true
   if ($script:bad) { $out }
+
+  # Only each patch's own web tests, and at night the speed checks of that build.
+  @{ flag = 'Featureone'; regression_tests = @('old.html'); perf_benchmarks = @('blink_perf.css', 'blink_perf.dom') } | ConvertTo-Json | Set-Content "$w/one/patch/patch.json"
+  @{ flag = 'Featuretwo'; regression_tests = @('old.html'); perf_benchmarks = @('blink_perf.css', 'blink_perf.layout') } | ConvertTo-Json | Set-Content "$w/two/patch/patch.json"
+  git -C $w commit -qam speed; git -C $w push -q origin HEAD:main 2>$null
+  Run '-OwnOnly'
+  Check 'own tests alone' "$rc $((Last one).gates.PSObject.Properties.Name)" '0 works'
+  function Speed([string[]]$more) { Start-Sleep 1; $n = (Sent).Count; $script:out = pwsh -NoProfile -File "$inc/daily/speed-checks.ps1" -Label linux-1 @(if ('-Until' -notin $more) { '-Until', (Get-Date).AddHours(8).ToString('HH:mm') }) @more 2>&1 | Out-String; "$LASTEXITCODE $((Sent).Count - $n)" }
+  Set-Content "$c/tools/perf/benchmarks/blink_perf.py" "wait('testRunner.isDone', timeout=3600)"   # as a killed run leaves it
+  Check 'speed: a patch with a layout suite isn''t for this computer' (Speed) '0 1'
+  $g = (Last one).gates
+  Check 'speed: what it says' "$($g.PSObject.Properties.Name) $($g.performance.ok) $($g.performance.suites.suite -join ' ') $((Last one).patch_version -eq $one.patch_version)" 'performance True blink_perf.css blink_perf.dom True'
+  Check 'speed: an hour for each story, and the limit is put back' "$((Get-Content "$d/limits.txt" | Select-Object -Unique) -join '') $(git -C $c status --porcelain)" "wait('testRunner.isDone', timeout=3600) "
+  if ($script:bad) { $out }
+  Set-Content "$d/slow" x; Check 'speed: a slow one is sent as it is' "$(Speed) $((Last one).gates.performance.ok)" '0 1 False'; Remove-Item "$d/slow"
+  Set-Content "$d/stuck" x; Check 'speed: a story without a number: not sent' "$(Speed) $($out -match 'not measured: blink_perf.css/b_html_1')" '1 0 True'; Remove-Item "$d/stuck"
+  $was = Get-Content "$d/runs/speed-times.json" -Raw; Set-Content "$d/runs/speed-times.json" '{ "blink_perf.dom": 90 }'
+  Check 'speed: no time left' "$(Speed '-Until', (Get-Date).AddMinutes(2).ToString('HH:mm')) $($out -match 'not tonight')" '0 0 True'
+  Set-Content "$d/runs/speed-times.json" $was
+  Check 'speed: dry run' (Speed '-DryRun') '0 0'
+  . "$inc/daily/flaky.ps1"
+  @{ gates = @{ performance = @{ ok = $true; patch_version = (Get-PatchVersion "$w/one/patch/one.patch") } } } | ConvertTo-Json -Depth 5 | Set-Content "$w/one/patch/results.json"; git -C $w add -A; git -C $w commit -qm result; git -C $w push -q origin HEAD:main 2>$null
+  Check 'speed: once it''s on the page, not again' "$(Speed) $($out -match 'No speed check to run')" '0 0 True'
+  Check 'speed: unless it''s named' (Speed '-Proposals', 'HTML/one') '0 1'
+  git -C $c checkout -q --detach $base; Check 'speed: another checkout stops it' "$(Speed) $($out -match 'on the build of')" '1 0 True'
+  # What else was running.
+  function Load([string[]]$parts) { Set-Content "$d/load" $parts; "$(python3 "$inc/tools/watch-load.py" --judge "$d/load") $LASTEXITCODE" }
+  Check 'load: steady is fine' (Load '{"programs":{"claude":15}}', '{"programs":{"claude":22,"cron":1}}') 'quiet 0'
+  Check 'load: one part with more' (Load '{"programs":{"claude":15}}', '{"programs":{"claude":15,"nginx":30}}') 'nginx went from 0 to 30% of a core 1'
+  Check 'load: too much all the time' (Load '{"programs":{"x":70}}', '{"programs":{"x":70}}') 'other programs used 70% of a core together 1'
+  Check 'load: no record' (Load @()) 'no records of what else was running 1'
+  Tool spin "#!/bin/sh`nexec timeout 4 sh -c 'while :; do :; done'`n"; New-Item -ItemType Directory "$d/tree" | Out-Null
+  $mine = Start-Process sleep 4 -PassThru; $spin = Start-Process "$d/bin/spin" -PassThru
+  python3 "$inc/tools/watch-load.py" --mine $mine.Id --tree "$d/tree" --out "$d/seen" --every 0.5 --part 2
+  Check 'load: another program is seen' "$([bool](Get-Content "$d/seen" | ForEach-Object { ($_ | ConvertFrom-Json).programs.sh } | Where-Object { $_ -gt 30 }))" 'True'
+  $mine = Start-Process sh -ArgumentList '-c', "`"'$d/bin/spin'; true`"" -PassThru; Remove-Item "$d/seen"
+  python3 "$inc/tools/watch-load.py" --mine $mine.Id --tree "$d/tree" --out "$d/seen" --every 0.5 --part 2
+  Check 'load: what the check started isn''t' "$(@(Get-Content "$d/seen" | ForEach-Object { ($_ | ConvertFrom-Json).programs.sh } | Where-Object { $_ -gt 30 }).Count)" '0'
+  if ($script:bad) { $out }
+  git -C $w rm -q one/patch/results.json; git -C $w commit -qm gone; git -C $w push -q origin HEAD:main 2>$null
 
   Remove-Item "$d/builds.txt"; Run '-MemoryOnly'
   Check 'memory alone' "$rc $((Last one).gates.PSObject.Properties.Name) $((Last one).gates.memory.ok) $(@(Get-Content "$d/builds.txt") -join ', ')" '0 memory True -C out/Asan blink_web_tests_support_data'
