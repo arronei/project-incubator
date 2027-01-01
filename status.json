@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T00:37:54Z",
+  "updated": "2027-01-01T01:00:27Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -787,9 +787,9 @@
           "minutes": null
         },
         "memory": {
-          "ok": false,
-          "detail": "385 tests ran as expected, 4 didn't: 3 of them also fail without the feature. Unsteady: external/wpt/html/semantics/embedded-content/the-img-element/invisible-image.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "385 tests ran as expected (379 passed, 6 didn't), 4 didn't: 3 of them also fail without the feature. invisible-image.html, which kept this check red before, passed here. In 300 repeats each it failed 274 times with the feature on, 286 with it off, and 261 in plain Chromium.",
+          "minutes": 49.8
         },
         "regressions": {
           "ok": true,
@@ -980,14 +980,14 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "2274 tests ran as expected, 118 didn't: 99 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "2308 tests ran as expected (2148 passed, 160 didn't), 84 didn't: 68 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
+          "minutes": 2.4
         },
         "memory": {
           "ok": false,
-          "detail": "2322 tests ran as expected, 118 didn't: 99 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
-          "minutes": null
+          "detail": "2356 tests ran as expected (2196 passed, 160 didn't), 84 didn't: 68 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
+          "minutes": 6.5
         }
       },
       "verified": "2026-12-31T02:43:30.4366511Z",
@@ -1022,9 +1022,9 @@
           "total": 159
         },
         "memory": {
-          "ok": false,
-          "detail": "1420 tests ran as expected, 7 didn't: 6 of them also fail without the feature. Unsteady: fast/events/platform-wheelevent-paging-y-in-scrolling-div.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "1422 tests ran as expected (1398 passed, 24 didn't), 6 didn't: 4 of them also fail without the feature. platform-wheelevent-paging-y-in-scrolling-div.html, which kept this check red before, is flaky in Chromium: in 1,000 runs each it failed 993 times with the feature on, 990 with it off, and 990 in plain Chromium.",
+          "minutes": 17.0
         },
         "review": {
           "ok": true,
@@ -11840,9 +11840,9 @@
           "minutes": null
         },
         "memory": {
-          "ok": false,
-          "detail": "5418 tests ran as expected, 3 didn't: 1 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
-          "minutes": null
+          "ok": true,
+          "detail": "5418 tests ran as expected (5343 passed, 75 didn't), 3 didn't: 1 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
+          "minutes": 12.2
         }
       },
       "verified": "2026-12-31T02:43:30.4366511Z",
