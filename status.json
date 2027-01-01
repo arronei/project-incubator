@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T15:40:34Z",
+  "updated": "2027-01-01T16:00:01Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -749,9 +749,10 @@
           "minutes": null
         },
         "regressions": {
-          "ok": false,
-          "detail": "494 tests ran as expected, 46 didn't: 45 of them also fail without the feature. New failures: external/wpt/html/semantics/embedded-content/the-iframe-element/iframe-loading-lazy-reload-navigation-reload.html",
-          "minutes": null
+          "ok": true,
+          "detail": "495 tests ran as expected (486 passed, 9 didn't), 45 didn't: 45 of them also fail without the feature.",
+          "minutes": 10.4,
+          "platform": "windows"
         }
       },
       "verified": "2027-01-01T05:43:26.9858257Z",
@@ -46177,13 +46178,15 @@
         },
         "memory": {
           "ok": false,
-          "detail": "318 tests ran as expected (315 passed, 3 didn't), 6 didn't: 5 of them also fail without the feature. New failures: external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html, external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html",
-          "minutes": 4.0
+          "detail": "314 tests ran as expected (310 passed, 4 didn't), 10 didn't: 5 of them also fail without the feature. Unsteady: external/wpt/clipboard-apis/async-svg-read-write.tentative.https.html, external/wpt/clipboard-apis/async-html-script-removal.https.html, external/wpt/clipboard-apis/async-write-blobs-read-blobs.https.html, external/wpt/clipboard-apis/async-write-html-read-html.https.html. New failures: external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html, external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html",
+          "minutes": 4.8,
+          "platform": "windows"
         },
         "regressions": {
           "ok": false,
-          "detail": "305 tests ran as expected (301 passed, 4 didn't), 8 didn't: 5 of them also fail without the feature. Unsteady: external/wpt/clipboard-apis/async-svg-read-write.tentative.https.html, external/wpt/clipboard-apis/async-write-image-read-image.https.html. New failures: external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html, external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html",
-          "minutes": 2.6
+          "detail": "305 tests ran as expected (301 passed, 4 didn't), 8 didn't: 5 of them also fail without the feature. Unsteady: external/wpt/clipboard-apis/async-write-html-read-html.https.html, external/wpt/clipboard-apis/async-write-image-read-image.https.html. New failures: external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html, external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html",
+          "minutes": 2.3,
+          "platform": "windows"
         }
       },
       "verified": "2027-01-01T05:43:26.9858257Z",
