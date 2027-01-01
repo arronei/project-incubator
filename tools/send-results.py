@@ -71,7 +71,18 @@ def private():
 def find_private(text):
     text = text.lower()
     plain = re.sub(r'\\(u[0-9a-f]{4}|.)', ' ', text)  # JSON's \n and such
-    return [x for x in private() if x in text or x in plain]
+    # A Windows folder can be written with \, with / or, in JSON, with \\.
+    slashes = lambda s: re.sub(r'[\\/]+', '/', s)
+    same = slashes(text)
+    return [x for x in private() if x in text or x in plain or slashes(x) in same]
+
+
+def cut_home(text):
+    """The home folder as ~, however its slashes are written."""
+    home = os.path.expanduser('~')
+    if '\\' not in home:
+        return text.replace(home, '~')
+    return re.sub(r'[\\/]+'.join(map(re.escape, re.split(r'[\\/]+', home))), '~', text, flags=re.I)
 
 
 def refuse_private(text, what):
@@ -120,7 +131,7 @@ def add(repo, paths, message):
             full = os.path.join(repo, name)
             if os.path.isfile(full):
                 text = open(full, encoding='utf-8').read()
-                cut = text.replace(os.path.expanduser('~'), '~')
+                cut = cut_home(text)
                 found = find_private(name + '\n' + cut)
                 if found:
                     print(f'left out: {name} has {", ".join(found)} in it, which must stay private')
@@ -187,7 +198,7 @@ def main():
     if o.corrects:
         result['corrects'] = o.corrects.strip()
     text = json.dumps(result, indent=1, ensure_ascii=False) + '\n'
-    text = text.replace(os.path.expanduser('~'), '~')
+    text = cut_home(text)
     path = f'{"trial/" if os.environ.get("INCUBATOR_SEND") == "trial" else ""}results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}{"-corrected" if o.corrects else ""}.json'
     refuse_private(path + '\n' + text, 'the result')
     full = os.path.join(repo, path)

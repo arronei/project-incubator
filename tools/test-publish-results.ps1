@@ -89,7 +89,7 @@ try {
   $page = (git -C $r show origin/main:one/patch/RESULTS.md) -join "`n"
   Check 'and the page says why' "$($page -match 'Corrected afterwards: A browser') $(([regex]::Match($page, 'Corrected afterwards.*').Value))" 'True Corrected afterwards: A browser couldn''t start, which said nothing about the `<b>patch``</b>`.'
   $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
-  Check 'a correction needs the time' ((& { $script:extra = '--corrects', ''; Send pcB linux-1 one (Patch 'first') $new $at40 @{ memory = (Memory $true) }; $script:extra = @() }) -match 'needs a reason') $true
+  Check 'a correction needs the time' ((& { $script:extra = '--corrects', ' '; Send pcB linux-1 one (Patch 'first') $new $at40 @{ memory = (Memory $true) }; $script:extra = @() }) -match 'needs a reason') $true
 
   # next-build's patch.json is older than main's, and the patch is the same: main's facts stay.
   git -C $w pull -q origin main; $m = Get-Content "$w/one/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable
@@ -146,6 +146,13 @@ try {
     $out = Send pcA linux-2 one (Patch 'first') $new (At 80) @{ works = @{ ok = $true; detail = 'd'; items = @(@{ test = 'x/a.html'; status = 'passed'; log = $t }) } }
     Check "private text is refused: $($t -replace '[^ -~]', '.')" "$($out -match 'must stay private') $(git -C "$d/pcA" status --short)" 'True '
   }
+  # Folders of a Windows computer, whose backslashes JSON doubles.
+  Set-Content "$d/private.json" '{ "private": ["d:\\secret\\runs"] }'
+  foreach ($t in 'D:\secret\runs\x', 'D:/secret/runs', 'a\\d:\\secret\\runs') {
+    $out = Send pcA linux-2 one (Patch 'first') $new (At 80) @{ works = @{ ok = $true; detail = 'd'; items = @(@{ test = 'x/a.html'; status = 'passed'; log = $t }) } }
+    Check "a private Windows folder is refused: $t" "$($out -match 'must stay private') $(git -C "$d/pcA" status --short)" 'True '
+  }
+  Set-Content "$d/private.json" '{ "private": ["test-box", "100.64.0.9", "/data/builds"] }'
   $out = Send pcA linux-2 test-box (Patch 'first') $new (At 80) @{ works = (Works 3 3) }
   Check 'also in the file''s name' ($out -match 'must stay private') $true
   $env:INCUBATOR_PRIVATE = "$d/none.json"
@@ -175,6 +182,11 @@ try {
   $home1 = @{ works = @{ ok = $true; detail = "$HOME/x"; passed = 3; total = 3 } }
   Send pcA linux-2 one (Patch 'first') $old (At 81) $home1 | Out-Null
   Check 'home folder is cut, identity is fixed' "$((git -C "$d/results.git" show main) -join '' -match '"detail": "~/x"') $(git -C "$d/results.git" log -1 --format='%an %ae %cn %ce' main)" 'True Arron Eicholz 4141737+arronei@users.noreply.github.com Arron Eicholz 4141737+arronei@users.noreply.github.com'
+  if (-not $IsWindows) {   # there, the real home folder is one like this
+    $was = $env:HOME; $env:HOME = 'C:\Users\Some One'; $windows = @{ works = @{ ok = $true; detail = 'c:\users\Some One\x and C:/Users/Some One/y'; passed = 3; total = 3 } }
+    Send pcA linux-2 one (Patch 'first') $old (At 82) $windows | Out-Null; $env:HOME = $was
+    Check 'a Windows home folder is cut too' ((git -C "$d/results.git" show main) -join '' -match '"detail": "~\\\\x and ~/y"') $true
+  }
 
   # Text that tries to get something onto a page, and a link to a file outside.
   $x = '<script>alert(1)</script>'
@@ -242,7 +254,9 @@ try {
 
   # Someone else pushes to main in the middle: the first push is refused, and nothing of theirs is lost.
   $hook = "$d/origin.git/hooks/pre-receive"
-  Set-Content $hook "#!/bin/sh`n[ -e $d/raced ] && exit 0`ntouch $d/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $w && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"; chmod +x $hook
+  $dir, $clone = $d, $w -replace '\\', '/'   # for sh, also on Windows
+  Set-Content $hook "#!/bin/sh`n[ -e $dir/raced ] && exit 0`ntouch $dir/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $clone && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"
+  if (-not $IsWindows) { chmod +x $hook }
   Send pcA linux-2 one (Patch 'second – “é”') $new (At 90) @{ memory = (Memory $true) } | Out-Null
   $out = Publish
   git -C $w pull -q origin main; New-Item -ItemType Directory "$w/_data" | Out-Null; Set-Content "$w/_data/archived.json" '[{ "folder": "one", "archived": "2026-01-02" }]'
