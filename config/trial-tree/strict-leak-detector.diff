@@ -1,0 +1,381 @@
+diff --git a/content/web_test/browser/leak_detector.cc b/content/web_test/browser/leak_detector.cc
+index 071abd1..55ed092 100644
+--- a/content/web_test/browser/leak_detector.cc
++++ b/content/web_test/browser/leak_detector.cc
+@@ -4,11 +4,13 @@
+ 
+ #include "content/web_test/browser/leak_detector.h"
+ 
++#include <algorithm>
+ #include <utility>
+ 
+ #include "base/functional/bind.h"
+ #include "base/functional/callback_helpers.h"
+ #include "base/json/json_writer.h"
++#include "base/process/process.h"
+ #include "base/values.h"
+ #include "content/public/browser/render_process_host.h"
+ 
+@@ -40,154 +42,159 @@ const int kInitialNumberOfLiveContextLifecycleStateObservers = 2;
+ // objects.
+ const int kInitialNumberOfV8PerContextData = 2;
+ 
+-LeakDetector::LeakDetector() {
+-  previous_result_ = blink::mojom::LeakDetectionResult::New();
+-  previous_result_->number_of_live_audio_nodes = kInitialNumberOfLiveAudioNodes;
+-  previous_result_->number_of_live_documents = kInitialNumberOfLiveDocuments;
+-  previous_result_->number_of_live_nodes = kInitialNumberOfLiveNodes;
+-  previous_result_->number_of_live_layout_objects =
+-      kInitialNumberOfLiveLayoutObjects;
+-  previous_result_->number_of_live_resources = kInitialNumberOfLiveResources;
+-  previous_result_->number_of_live_context_lifecycle_state_observers =
+-      kInitialNumberOfLiveContextLifecycleStateObservers;
+-  previous_result_->number_of_live_frames = kInitialNumberOfLiveFrames;
+-  previous_result_->number_of_live_web_frames = kInitialNumberOfLiveWebFrames;
+-  previous_result_->number_of_live_v8_per_context_data =
+-      kInitialNumberOfV8PerContextData;
+-  previous_result_->number_of_worker_global_scopes =
+-      kInitialNumberOfWorkerGlobalScopes;
+-  previous_result_->number_of_live_resource_fetchers =
+-      kInitialNumberOfLiveResourceFetchers;
++namespace {
++
++// In the order of ToCounts().
++constexpr std::array<const char*, LeakDetector::kCountSize> kNames = {
++    "numberOfLiveAudioNodes",
++    "numberOfLiveDocuments",
++    "numberOfLiveNodes",
++    "numberOfLiveLayoutObjects",
++    "numberOfLiveResources",
++    "numberOfLiveContextLifecycleStateObservers",
++    "numberOfLiveFrames",
++    "numberOfLiveWebFrames",
++    "numberOfLiveV8PerContextData",
++    "numberOfWorkerGlobalScopes",
++    "numberOfLiveResourceFetchers",
++};
++
++LeakDetector::Counts ToCounts(const blink::mojom::LeakDetectionResult& result) {
++  return {
++      static_cast<int>(result.number_of_live_audio_nodes),
++      static_cast<int>(result.number_of_live_documents),
++      static_cast<int>(result.number_of_live_nodes),
++      static_cast<int>(result.number_of_live_layout_objects),
++      // Resources associated with User Agent CSS should be excluded from leak
++      // detection as they are persisted through page navigation.
++      std::max(0, static_cast<int>(result.number_of_live_resources) -
++                      static_cast<int>(result.number_of_live_ua_css_resources)),
++      static_cast<int>(result.number_of_live_context_lifecycle_state_observers),
++      static_cast<int>(result.number_of_live_frames),
++      static_cast<int>(result.number_of_live_web_frames),
++      static_cast<int>(result.number_of_live_v8_per_context_data),
++      static_cast<int>(result.number_of_worker_global_scopes),
++      static_cast<int>(result.number_of_live_resource_fetchers),
++  };
+ }
+ 
+-LeakDetector::~LeakDetector() {}
++}  // namespace
++
++LeakDetector::Process::Process() = default;
++LeakDetector::Process::~Process() = default;
++
++LeakDetector::LeakDetector()
++    : blank_page_{kInitialNumberOfLiveAudioNodes,
++                  kInitialNumberOfLiveDocuments,
++                  kInitialNumberOfLiveNodes,
++                  kInitialNumberOfLiveLayoutObjects,
++                  kInitialNumberOfLiveResources,
++                  kInitialNumberOfLiveContextLifecycleStateObservers,
++                  kInitialNumberOfLiveFrames,
++                  kInitialNumberOfLiveWebFrames,
++                  kInitialNumberOfV8PerContextData,
++                  kInitialNumberOfWorkerGlobalScopes,
++                  kInitialNumberOfLiveResourceFetchers} {}
++
++LeakDetector::~LeakDetector() = default;
+ 
+ void LeakDetector::TryLeakDetection(RenderProcessHost* process,
+                                     ReportCallback callback) {
+   callback_ = std::move(callback);
++  grown_.clear();
++
++  const ChildProcessId id = process->GetID();
++  const base::ProcessId pid = process->GetProcess().Pid();
++  auto it = processes_.find(id);
++  // A host can have started a new process since the last round.
++  if (it != processes_.end() && it->second.pid != pid) {
++    processes_.erase(it);
++    it = processes_.end();
++  }
++  if (it == processes_.end()) {
++    Process& added = processes_[id];
++    added.pid = pid;
++    added.with_page = blank_page_;
++    added.without_page.fill(0);
++    process->BindReceiver(added.remote.BindNewPipeAndPassReceiver());
++    added.remote.set_disconnect_handler(base::BindOnce(
++        &LeakDetector::OnLeakDetectorIsGone, base::Unretained(this), id));
++  }
+ 
+-  if (!leak_detector_) {
+-    process->BindReceiver(leak_detector_.BindNewPipeAndPassReceiver());
+-    leak_detector_.set_disconnect_handler(base::BindOnce(
+-        &LeakDetector::OnLeakDetectorIsGone, base::Unretained(this)));
++  // Mark all of them first, so that no answer can end the round early.
++  for (auto& [known_id, known] : processes_) {
++    known.holds_page = known_id == id;
++    known.waiting = true;
++  }
++  for (auto& [known_id, known] : processes_) {
++    known.remote->PerformLeakDetection(
++        base::BindOnce(&LeakDetector::OnLeakDetectionComplete,
++                       weak_factory_.GetWeakPtr(), known_id));
+   }
+-  leak_detector_->PerformLeakDetection(base::BindOnce(
+-      &LeakDetector::OnLeakDetectionComplete, weak_factory_.GetWeakPtr()));
+ }
+ 
+ void LeakDetector::OnLeakDetectionComplete(
++    ChildProcessId id,
+     blink::mojom::LeakDetectionResultPtr result) {
+-  LeakDetectionReport report;
+-  report.leaked = false;
+-  base::DictValue detail;
+-
+-  if (previous_result_ && !result.is_null()) {
+-    if (previous_result_->number_of_live_audio_nodes <
+-        result->number_of_live_audio_nodes) {
+-      base::ListValue list;
+-      list.Append(
+-          static_cast<int>(previous_result_->number_of_live_audio_nodes));
+-      list.Append(static_cast<int>(result->number_of_live_audio_nodes));
+-      detail.Set("numberOfLiveAudioNodes", std::move(list));
+-    }
+-    if (previous_result_->number_of_live_documents <
+-        result->number_of_live_documents) {
+-      base::ListValue list;
+-      list.Append(static_cast<int>(previous_result_->number_of_live_documents));
+-      list.Append(static_cast<int>(result->number_of_live_documents));
+-      detail.Set("numberOfLiveDocuments", std::move(list));
+-    }
+-    if (previous_result_->number_of_live_nodes < result->number_of_live_nodes) {
+-      base::ListValue list;
+-      list.Append(static_cast<int>(previous_result_->number_of_live_nodes));
+-      list.Append(static_cast<int>(result->number_of_live_nodes));
+-      detail.Set("numberOfLiveNodes", std::move(list));
+-    }
+-    if (previous_result_->number_of_live_layout_objects <
+-        result->number_of_live_layout_objects) {
+-      base::ListValue list;
+-      list.Append(
+-          static_cast<int>(previous_result_->number_of_live_layout_objects));
+-      list.Append(static_cast<int>(result->number_of_live_layout_objects));
+-      detail.Set("numberOfLiveLayoutObjects", std::move(list));
+-    }
+-    // Resources associated with User Agent CSS should be excluded from leak
+-    // detection as they are persisted through page navigation.
+-    if (previous_result_->number_of_live_resources <
+-        (result->number_of_live_resources -
+-         result->number_of_live_ua_css_resources)) {
+-      base::ListValue list;
+-      list.Append(static_cast<int>(previous_result_->number_of_live_resources));
+-      list.Append(static_cast<int>(result->number_of_live_resources));
+-      detail.Set("numberOfLiveResources", std::move(list));
+-    }
+-    if (previous_result_->number_of_live_context_lifecycle_state_observers <
+-        result->number_of_live_context_lifecycle_state_observers) {
+-      base::ListValue list;
+-      list.Append(static_cast<int>(
+-          previous_result_->number_of_live_context_lifecycle_state_observers));
+-      list.Append(static_cast<int>(
+-          result->number_of_live_context_lifecycle_state_observers));
+-      detail.Set("numberOfLiveContextLifecycleStateObservers", std::move(list));
+-    }
+-    if (previous_result_->number_of_live_frames <
+-        result->number_of_live_frames) {
+-      base::ListValue list;
+-      list.Append(static_cast<int>(previous_result_->number_of_live_frames));
+-      list.Append(static_cast<int>(result->number_of_live_frames));
+-      detail.Set("numberOfLiveFrames", std::move(list));
+-    }
+-    if (previous_result_->number_of_live_web_frames <
+-        result->number_of_live_web_frames) {
+-      base::ListValue list;
+-      list.Append(
+-          static_cast<int>(previous_result_->number_of_live_web_frames));
+-      list.Append(static_cast<int>(result->number_of_live_web_frames));
+-      detail.Set("numberOfLiveWebFrames", std::move(list));
+-    }
+-    if (previous_result_->number_of_live_v8_per_context_data <
+-        result->number_of_live_v8_per_context_data) {
+-      base::ListValue list;
+-      list.Append(static_cast<int>(
+-          previous_result_->number_of_live_v8_per_context_data));
+-      list.Append(static_cast<int>(result->number_of_live_v8_per_context_data));
+-      detail.Set("numberOfLiveV8PerContextData", std::move(list));
+-    }
+-    if (previous_result_->number_of_worker_global_scopes <
+-        result->number_of_worker_global_scopes) {
+-      base::ListValue list;
+-      list.Append(
+-          static_cast<int>(previous_result_->number_of_worker_global_scopes));
+-      list.Append(static_cast<int>(result->number_of_worker_global_scopes));
+-      detail.Set("numberOfWorkerGlobalScopes", std::move(list));
+-    }
+-    if (previous_result_->number_of_live_resource_fetchers <
+-        result->number_of_live_resource_fetchers) {
+-      base::ListValue list;
+-      list.Append(
+-          static_cast<int>(previous_result_->number_of_live_resource_fetchers));
+-      list.Append(static_cast<int>(result->number_of_live_resource_fetchers));
+-      detail.Set("numberOfLiveResourceFetchers", std::move(list));
+-    }
++  auto it = processes_.find(id);
++  if (it == processes_.end()) {
++    return;
+   }
+-
+-  if (!detail.empty()) {
+-    report.detail = base::WriteJson(detail).value_or("");
+-    report.leaked = true;
++  Process& process = it->second;
++  process.waiting = false;
++
++  if (result) {
++    const Counts counts = ToCounts(*result);
++    Counts& previous =
++        process.holds_page ? process.with_page : process.without_page;
++    Counts& other =
++        process.holds_page ? process.without_page : process.with_page;
++    for (size_t i = 0; i < kCountSize; ++i) {
++      const int growth = counts[i] - previous[i];
++      if (growth > 0) {
++        // Two processes can grow in one round: report the larger growth.
++        auto [entry, added] = grown_.try_emplace(
++            kNames[i], std::array<int, 2>{previous[i], counts[i]});
++        if (!added && growth > entry->second[1] - entry->second[0]) {
++          entry->second = {previous[i], counts[i]};
++        }
++        // It stays in this process when the page moves in or out, and must not
++        // be reported again for the test that moves it.
++        other[i] += growth;
++      }
++      previous[i] = counts[i];
++      if (process.holds_page) {
++        blank_page_[i] = std::min(blank_page_[i], counts[i]);
++      }
++    }
+   }
++  ReportIfDone();
++}
+ 
+-  if (!result.is_null()) {
+-    previous_result_ = std::move(result);
+-  }
+-  std::move(callback_).Run(report);
++void LeakDetector::OnLeakDetectorIsGone(ChildProcessId id) {
++  processes_.erase(id);
++  ReportIfDone();
+ }
+ 
+-void LeakDetector::OnLeakDetectorIsGone() {
+-  leak_detector_.reset();
+-  if (!callback_)
++void LeakDetector::ReportIfDone() {
++  if (!callback_ || std::ranges::any_of(processes_, [](const auto& entry) {
++        return entry.second.waiting;
++      })) {
+     return;
++  }
++
+   LeakDetectionReport report;
+-  report.leaked = false;
++  report.leaked = !grown_.empty();
++  if (report.leaked) {
++    base::DictValue detail;
++    for (const auto& [name, counts] : grown_) {
++      base::ListValue list;
++      list.Append(counts[0]);
++      list.Append(counts[1]);
++      detail.Set(name, std::move(list));
++    }
++    report.detail = base::WriteJson(detail).value_or("");
++  }
+   std::move(callback_).Run(report);
+ }
+ 
+diff --git a/content/web_test/browser/leak_detector.h b/content/web_test/browser/leak_detector.h
+index 4b5f190..2f5db3d 100644
+--- a/content/web_test/browser/leak_detector.h
++++ b/content/web_test/browser/leak_detector.h
+@@ -5,9 +5,14 @@
+ #ifndef CONTENT_WEB_TEST_BROWSER_LEAK_DETECTOR_H_
+ #define CONTENT_WEB_TEST_BROWSER_LEAK_DETECTOR_H_
+ 
+-#include <memory>
++#include <array>
++#include <map>
++#include <string>
+ 
++#include "base/functional/callback.h"
+ #include "base/memory/weak_ptr.h"
++#include "base/process/process_handle.h"
++#include "content/public/common/child_process_id.h"
+ #include "mojo/public/cpp/bindings/remote.h"
+ #include "third_party/blink/public/mojom/leak_detector/leak_detector.mojom.h"
+ 
+@@ -31,19 +36,44 @@ class LeakDetector {
+   };
+   using ReportCallback = base::OnceCallback<void(const LeakDetectionReport&)>;
+ 
+-  // Counts DOM objects, compare the previous status and returns the result of
+-  // leak detection. It is assumed that this method is always called when a
+-  // specific page, like about:blank is loaded to compare the previous
+-  // circumstance of DOM objects. If the number of objects increases, there
+-  // should be a leak.
++  // Counts DOM objects, compares them with the previous counts of the same
++  // process and returns the result of leak detection. It is assumed that this
++  // method is always called when a specific page, like about:blank is loaded in
++  // the main window, and that `host` is the process that holds it. Processes
++  // that held the main window after an earlier test and still live are measured
++  // too, because a test can have left something behind in them.
+   void TryLeakDetection(RenderProcessHost* host, ReportCallback callback);
+ 
++  // The number of different objects that are counted.
++  static constexpr size_t kCountSize = 11;
++  using Counts = std::array<int, kCountSize>;
++
+  private:
+-  void OnLeakDetectionComplete(blink::mojom::LeakDetectionResultPtr result);
+-  void OnLeakDetectorIsGone();
++  struct Process {
++    Process();
++    ~Process();
++
++    mojo::Remote<blink::mojom::LeakDetector> remote;
++    base::ProcessId pid = base::kNullProcessId;
++    // The last counts while the process held the main window's blank page, and
++    // while it didn't. The two differ by the page itself.
++    Counts with_page;
++    Counts without_page;
++    bool holds_page = false;
++    bool waiting = false;
++  };
++
++  void OnLeakDetectionComplete(ChildProcessId id,
++                               blink::mojom::LeakDetectionResultPtr result);
++  void OnLeakDetectorIsGone(ChildProcessId id);
++  void ReportIfDone();
+ 
+-  mojo::Remote<blink::mojom::LeakDetector> leak_detector_;
+-  blink::mojom::LeakDetectionResultPtr previous_result_;
++  std::map<ChildProcessId, Process> processes_;
++  // The lowest counts seen so far for a process with the blank page: what a
++  // process that is new here is compared with.
++  Counts blank_page_;
++  // What grew in the present round, as [before, after].
++  std::map<std::string, std::array<int, 2>> grown_;
+   ReportCallback callback_;
+   base::WeakPtrFactory<LeakDetector> weak_factory_{this};
+ };
