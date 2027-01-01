@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T06:03:53Z",
+  "updated": "2027-01-01T06:10:12Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -1036,7 +1036,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:20:39.3097109Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "LinkDelegation",
       "needs": null,
       "changed": null,
@@ -1047,7 +1047,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-31T03:20:39.3097109Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "HTML",
@@ -1229,7 +1229,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:20:39.3097109Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "OpenableAttribute",
       "needs": null,
       "changed": null,
@@ -1240,7 +1240,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2026-12-31T03:20:39.3097109Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "HTML",
@@ -1676,7 +1676,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:20:39.3097109Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "SelectMultiple",
       "needs": null,
       "changed": null,
@@ -1687,7 +1687,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-27T01:15:21Z",
-      "tested": "2026-12-31T03:20:39.3097109Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "HTML",
@@ -1723,7 +1723,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:20:39.3097109Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "SwitchElement",
       "needs": null,
       "changed": null,
@@ -1734,7 +1734,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T19:55:16Z",
-      "tested": "2026-12-31T03:20:39.3097109Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "HTML",
@@ -1970,7 +1970,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T02:43:30.4366511Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "ToolbarElement",
       "needs": null,
       "changed": null,
@@ -1981,7 +1981,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-30T14:42:57Z",
-      "tested": "2026-12-31T02:43:30.4366511Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "HTML",
@@ -2128,7 +2128,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:20:39.3097109Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "CSSConnectors",
       "needs": null,
       "changed": null,
@@ -2139,7 +2139,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T13:03:00Z",
-      "tested": "2026-12-31T03:20:39.3097109Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "CSS",
@@ -46319,7 +46319,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:20:39.3097109Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "CalmerEvents",
       "needs": null,
       "changed": null,
@@ -46330,7 +46330,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T22:32:17Z",
-      "tested": "2026-12-31T03:20:39.3097109Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "JavaScript",
@@ -46423,7 +46423,7 @@
           "minutes": 44.0
         }
       },
-      "verified": "2026-12-31T03:20:39.3097109Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "FormObjects",
       "needs": null,
       "changed": null,
@@ -46434,7 +46434,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-25T15:16:19Z",
-      "tested": "2026-12-31T03:20:39.3097109Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "JavaScript",
@@ -46475,7 +46475,7 @@
           "minutes": 122.6
         }
       },
-      "verified": "2026-12-31T03:22:14.6414208Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "SelectorObserver",
       "needs": null,
       "changed": null,
@@ -46486,7 +46486,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T00:26:10Z",
-      "tested": "2026-12-31T03:22:14.6414208Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     },
     {
       "family": "JavaScript",
@@ -46522,7 +46522,7 @@
           "minutes": null
         }
       },
-      "verified": "2026-12-31T03:20:39.3097109Z",
+      "verified": "2027-01-01T06:09:33.1690325Z",
       "flag": "WatchSelector",
       "needs": null,
       "changed": null,
@@ -46533,7 +46533,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-26T03:09:21Z",
-      "tested": "2026-12-31T03:20:39.3097109Z"
+      "tested": "2027-01-01T06:09:33.1690325Z"
     }
   ],
   "archived": [
