@@ -156,7 +156,20 @@ try {
     Check "a waiting commit with a private name is refused: $($c[-1])" ($out -match 'must stay private') $true
     git -C "$d/pcA" fetch -q; git -C "$d/pcA" reset -q --hard origin/main
   }
+  # A computer named like the public address in every commit: only the author lines with exactly that identity don't count.
+  Set-Content "$d/private.json" '{ "private": ["arronei"] }'
+  $us = 'Arron Eicholz', '4141737+arronei@users.noreply.github.com'
+  foreach ($c in @(@('-m', "see $($us[1])"), @('-m', 'x', '--author', "Someone <$($us[1])>"), @('-m', 'x', '--author', "$($us[0]) <arronei@box>"))) {
+    git -C "$d/pcA" -c "user.name=$($us[0])" -c "user.email=$($us[1])" commit -q --allow-empty @c
+    $out = python3 "$inc/tools/send-results.py" --push 2>&1 | Out-String
+    Check "named like the public address, still refused: $($c[-1])" ($out -match 'must stay private') $true
+    git -C "$d/pcA" fetch -q; git -C "$d/pcA" reset -q --hard origin/main
+  }
   Check 'none of it was pushed' (git -C "$d/results.git" rev-parse main) $sent
+  git -C "$d/pcA" -c "user.name=$($us[0])" -c "user.email=$($us[1])" commit -q --allow-empty -m 'x'
+  $out = python3 "$inc/tools/send-results.py" --push 2>&1 | Out-String
+  Check 'named like the public address: our own commits go out' "$($out.Trim()) $((git -C "$d/results.git" rev-parse main) -eq (git -C "$d/pcA" rev-parse HEAD))" 'sent True'
+  Set-Content "$d/private.json" '{ "private": ["test-box", "100.64.0.9", "/data/builds"] }'
   $home1 = @{ works = @{ ok = $true; detail = "$HOME/x"; passed = 3; total = 3 } }
   Send pcA linux-2 one (Patch 'first') $old (At 81) $home1 | Out-Null
   Check 'home folder is cut, identity is fixed' "$((git -C "$d/results.git" show main) -join '' -match '"detail": "~/x"') $(git -C "$d/results.git" log -1 --format='%an %ae %cn %ce' main)" 'True Arron Eicholz 4141737+arronei@users.noreply.github.com Arron Eicholz 4141737+arronei@users.noreply.github.com'

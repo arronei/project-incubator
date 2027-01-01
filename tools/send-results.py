@@ -95,7 +95,11 @@ def push(repo):
         if git(repo, 'pull', '-q', '--rebase', 'origin', 'main', check=False).returncode:
             git(repo, 'rebase', '--abort', check=False)
             continue
-        refuse_private(git(repo, 'log', '-p', '--format=fuller', 'origin/main..HEAD').stdout, 'a commit that waits here')
+        # Git's own author lines, without the identity that every commit here has: a computer can have the same name as
+        # that public address. In messages and files, the address isn't left out.
+        who = git(repo, 'log', '--format=%an <%ae>%n%cn <%ce>', 'origin/main..HEAD').stdout.splitlines()
+        who = [x for x in who if x != f"{NAME['NAME']} <{NAME['EMAIL']}>"]
+        refuse_private('\n'.join(who) + '\n' + git(repo, 'log', '-p', '--format=%H%n%B', 'origin/main..HEAD').stdout, 'a commit that waits here')
         if not git(repo, 'push', '-q', 'origin', 'HEAD:main', check=False).returncode:
             print('sent')
             return
