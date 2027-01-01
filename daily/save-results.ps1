@@ -69,7 +69,7 @@ if ($Attempt) {
       elseif ($last.chromium_revision -eq $Revision) { $results.gates[$g] = $moved[$g] = $was }
     }
   }
-  $results.Remove('attempt')
+  if ($Gates.works) { $results.Remove('attempt') }   # only a run of the patch's own tests takes a failed one's place
   $meta = Get-Content "$PatchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
   if (-not $meta.gates) { $meta.gates = [ordered]@{} }
   foreach ($g in $Gates.Keys) {

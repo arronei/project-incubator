@@ -709,6 +709,12 @@ foreach ($c in @('a', 'r1', 'False 1 False'), @('b', 'r1', 'none'), @('a', 'r2',
   $r = Get-Content "$pd/results.json" -Raw | ConvertFrom-Json; $m = (Get-Content "$pd/patch.json" -Raw | ConvertFrom-Json).gates
   Check "a pass after a failed run, version $($c[0]) on $($c[1])" "$($r.gates.works.ok) $($null -eq $r.attempt) $(if ($r.gates.memory) { "$($r.gates.memory.ok) $($r.gates.memory.ran.Day) $($m.memory.ok)" } else { 'none' })" "True True $($c[2])"
 }
+# A run without the patch's own tests leaves a failed run of them where it is.
+Remove-Item "$pd/*"; Write-Text "$pd/patch.json" '{ "flag": "F" }'
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a } -Revision r2 -Ran 2026-01-01T00:00:00Z -Attempt
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ memory = & $g a } -Revision r1 -Ran 2026-01-02T00:00:00Z
+$r = Get-Content "$pd/results.json" -Raw | ConvertFrom-Json
+Check 'a memory check alone keeps the failed run of the own tests' "$($r.attempt.gates.works.ok) $($r.gates.memory.ok) $($null -eq $r.gates.works)" 'False False True'
 # Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
 $env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
 $g = Get-Content "$root/fast/three.json" -Raw | ConvertFrom-Json
