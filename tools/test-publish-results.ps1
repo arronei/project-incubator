@@ -134,6 +134,15 @@ try {
   Send pcA linux-2 one (Patch 'second – “é”') $old (At 50) @{ works = (Works 4 5) } | Out-Null
   Publish | Out-Null
   Check 'a candidate that fails leaves the patch alone, and shows' "$((git -C $r show origin/main:one/patch/one.patch) -contains '+first') $((Json one results.json).attempt.gates.works.passed)$((Json one results.json).attempt.gates.works.detail) $((Json one patch.json).tests.passed)" 'True 4/5 3'
+  # The same version failed on Windows: a pass on Linux, also on a newer Chromium, doesn't settle that.
+  $onLinux = git -C $r show origin/main:one/patch/results.json
+  git -C $w pull -q --no-rebase origin main; $x = Get-Content "$w/one/patch/results.json" -Raw | ConvertFrom-Json -AsHashtable; $x.attempt.gates.works.platform = 'windows'
+  $x | ConvertTo-Json -Depth 8 | Set-Content "$w/one/patch/results.json"; git -C $w commit -qam 'failed on Windows'; git -C $w push -q origin HEAD:main
+  Send pcA linux-2 one (Patch 'second – “é”') $new (At 55) @{ works = (Works 5 5) } | Out-Null
+  $out = Publish; $x = Json one results.json
+  Check 'a candidate that failed on Windows waits for a pass there' "$((git -C $r show origin/main:one/patch/one.patch) -contains '+first') $($x.attempt.gates.works.ok) $($x.attempt.gates.works.platform) $($null -ne $x.attempt.gates.works.passed_on.linux) $((Json one patch.json).tests.passed) $($out -match 'another system')" 'True False windows True 3 True'
+  $h = Head; Publish | Out-Null; Check 'and once is enough' (Head) $h
+  git -C $w pull -q --no-rebase origin main; $onLinux | Set-Content "$w/one/patch/results.json"; git -C $w commit -qam 'only on Linux'; git -C $w push -q origin HEAD:main
   Send pcA linux-2 one (Patch 'second – “é”') $new (At 60) @{ works = (Works 5 5) } | Out-Null
   Publish | Out-Null
   $m = Json one patch.json; $res = Json one results.json

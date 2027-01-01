@@ -191,7 +191,10 @@ function Publish-Result($r) {
     if (-not $gates.Count) { return 'left out: nothing in it is newer than the page' }
   }
 
-  if ($candidate -and $works.ok) {
+  # This version's own tests failed on another system and didn't pass there since: it isn't published for passing on Linux.
+  $held = $candidate -and $works.ok -and $attempt.gates.works -and $attempt.gates.works.patch_version -eq $r.patch_version -and
+    (Join-Check $attempt.gates.works @{ ok = $true; platform = 'linux'; ran = $r.ran; chromium_revision = $r.chromium_revision }).gate.ok -eq $false
+  if ($candidate -and $works.ok -and -not $held) {
     $temp = Join-Path ([IO.Path]::GetTempPath()) "next-$([guid]::NewGuid())"
     Invoke-Git worktree add -q --detach $temp origin/next-build
     try {
@@ -215,11 +218,11 @@ function Publish-Result($r) {
     } finally { git -C $Repo worktree remove --force $temp }
     $review = $meta.security_review
     $gates.review = @{ ok = [bool]$review.ok; detail = ($review.notes ?? 'No security review recorded') }
-  } elseif ($gates.works.ok -and $r.tested) {
+  } elseif ($gates.works.ok -and $r.tested -and -not $held) {
     & "$PSScriptRoot/record-spec-version.ps1" -Repo $Repo -Proposal $name -Meta $meta -Tested $r.tested
   }
   # The page's own facts are about the last run of the patch's own tests, so a memory check alone doesn't change them.
-  $failed = $candidate -and -not $works.ok   # a failed candidate leaves main's patch and its results as they were
+  $failed = $candidate -and ($held -or -not $works.ok)   # a failed candidate leaves main's patch and its results as they were
   if ($gates.works -and $null -ne $works.ok) {
     if ($works.total) { $meta.tests = [ordered]@{ passed = $works.passed; total = $works.total } }
     $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $r.chromium_revision; $meta.built_on = $r.built_on
@@ -233,7 +236,7 @@ function Publish-Result($r) {
     $now = Read-Json "$dir/results.json"; $now.attempt = $attempt; Save-Json "$dir/results.json" $now
   }
   & "$PSScriptRoot/fill-readme.ps1" -PatchDir $dir -Proposal $name -Family $family | Out-Null
-  "published: $(($gates.Keys | Where-Object { $_ -ne 'review' } | ForEach-Object { "$_ $(if ($null -eq $gates[$_].ok) { 'pending' } elseif ($gates[$_].ok) { 'passed' } else { 'NOT PASSED' })" }) -join ', ')$(if ($failed) { ' (new version, not published)' } elseif ($candidate) { ', with a new version of the patch' })"
+  "published: $(($gates.Keys | Where-Object { $_ -ne 'review' } | ForEach-Object { "$_ $(if ($null -eq $gates[$_].ok) { 'pending' } elseif ($gates[$_].ok) { 'passed' } else { 'NOT PASSED' })" }) -join ', ')$(if ($held) { ' (new version, not published: its own tests still fail on another system)' } elseif ($failed) { ' (new version, not published)' } elseif ($candidate) { ', with a new version of the patch' })"
 }
 
 # -Push starts from GitHub's main each time, and a result that can't be used is cleaned up: whatever is only here would be lost.
