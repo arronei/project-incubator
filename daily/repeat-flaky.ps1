@@ -26,7 +26,7 @@
   show it too (Get-LeakRecord in flaky.ps1, which asks Chromium's public test history), or, with -PlainTarget, plain Chromium
   leaks the same things here as often and as many of them (Compare-Leaks). That goes for leaks in out\Asan too. Naming a proposal with -Proposal
   also repeats the leaks in its results that were checked before.
-  In these runs a test follows only itself, in a browser that every leak restarts. In the checks other tests ran before it, and then more can
+  In these runs each test gets a new browser each time. In the checks other tests ran before it, and then more can
   stay in memory. So where the checks found more than these runs, the test also runs among its neighbours, here and in plain Chromium, with the
   same limits: only an amount that plain Chromium leaves there about as often is allowed, and only for a leak that the runs above already explain.
   A test that failed in the checks and never in these runs is taken among its neighbors too: with the feature on, with it off and in plain Chromium,
@@ -163,7 +163,7 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs, [switch]
   $dir = Join-Path $OutRoot $target; $file = "$dir/layout-test-results/run_histories.json"
   while ($true) {
     $script:turns++
-    $out = Invoke-TestRunner $target $dir (@("--iterations=$times", '--num-retries=0') + @(if (-not $together) { '--fully-parallel' }) +   # without the last, tests in one folder run one at a time
+    $out = Invoke-TestRunner $target $dir (@("--iterations=$times", '--num-retries=0') + $(if ($together) { '--restart-shell-between-tests=never' } else { '--fully-parallel' }) +   # with --iterations the runner otherwise starts a new browser for each test
       @(if ($jobs) { "--child-processes=$jobs" } elseif ($target -in 'Asan', $PlainAsanTarget) { "--child-processes=$AsanJobs" }) +
       @(if ($target -ne 'Default' -and $IsWindows) { '--additional-driver-flag=--no-sandbox' }) + @($suites | ForEach-Object { "virtual/$($_.prefix)" }))
     # The next turn writes over these, so keep a copy.
