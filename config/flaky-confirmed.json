@@ -159,6 +159,58 @@
       "reason": "Fails now and then with or without this patch: 14 of 1000 runs with the feature on, 15 of 1000 with it off, 43 of 1000 in plain Chromium. Checked December 30, 2026."
     },
     {
+      "test": "external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "line-numbers",
+      "patch_version": "ea97dd2581a48524",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: reference mismatch"
+      ],
+      "on": {
+        "failed": 3,
+        "runs": 100
+      },
+      "off": {
+        "failed": 5,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 4,
+        "runs": 100
+      },
+      "confirmed": "2027-01-01T01:05:23Z",
+      "expires": "2027-01-15T01:05:23Z",
+      "reason": "Fails now and then with or without this patch: 3 of 100 runs with the feature on, 5 of 100 with it off, 4 of 100 in plain Chromium. Checked December 31, 2026."
+    },
+    {
+      "test": "external/wpt/css/css-pseudo/text-selection.html",
+      "build": "Default",
+      "platform": "windows",
+      "proposal": "grid-decoration",
+      "patch_version": "323fb49ed5509e22",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: asserts failed"
+      ],
+      "on": {
+        "failed": 52,
+        "runs": 100
+      },
+      "off": {
+        "failed": 60,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 71,
+        "runs": 100
+      },
+      "confirmed": "2027-01-01T01:05:23Z",
+      "expires": "2027-01-15T01:05:23Z",
+      "reason": "Fails now and then with or without this patch: 52 of 100 runs with the feature on, 60 of 100 with it off, 71 of 100 in plain Chromium. Checked December 31, 2026."
+    },
+    {
       "test": "external/wpt/html/dom/render-blocking/tentative/module-stylesheet-link-error-blocks-until-response.html",
       "build": "Default",
       "platform": "windows",
