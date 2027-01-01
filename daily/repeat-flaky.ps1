@@ -186,6 +186,11 @@ function Get-AllowedLeak($w) {
   if ($w.near.verdict -eq 'same') { $shared = Get-LargerLeak $shared (Get-SharedLeak (Measure-Attempts $w.near.on).largest (Measure-Attempts $w.near.plain).largest) }
   $shared
 }
+# What the checks found and what both sides of these runs allow, so that the results page shows where they differ.
+function Get-MoreText($i, $allowed) {
+  $text = { param($h) if ($h.Count) { (@($h.Keys | Sort-Object) | ForEach-Object { "$($h[$_]) $(($_ -creplace '^numberOf(Live)?', '' -creplace '(?<=[a-z])(?=[A-Z])', ' ').ToLower())" }) -join ', ' } else { 'an unknown amount' } }
+  " The checks found more left in memory than these runs did, or didn't record how much, so it counts: $(& $text (Get-ItemLeak $i)) in the checks, and here, on both sides, $(& $text $allowed)."
+}
 function Get-NearText($w) {
   if (-not $w.near) { return '' }
   if ($w.near.verdict -eq 'no time') { return ' It still has to run among other tests, as in the checks.' }
@@ -385,7 +390,7 @@ foreach ($w in $work) {
     'leaks in Chromium' {
       $r = $w.record; $shared = Get-AllowedLeak $w
       $i.reason = "Leaks memory with or without this patch: $rates. Chromium's own leak tests show it too: it failed in $($r.leak.failed) of $($r.leak.runs) runs there in the last $($r.days) days, and in $($r.other.failed) of $($r.other.runs) without the leak check.$(Get-NearText $w) $checked"
-      if (-not (Test-LeakWithin $i $shared)) { $i.status = 'failed'; $i.reason += " The checks found more left in memory than these runs did, or didn't record how much, so it counts." }
+      if (-not (Test-LeakWithin $i $shared)) { $i.status = 'failed'; $i.reason += Get-MoreText $i $shared }
       elseif (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
         signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; chromium_leak_tests = $r.leak; chromium_without_leak_check = $r.other; leaked = $shared
@@ -394,7 +399,7 @@ foreach ($w in $work) {
     'leaks in plain Chromium' {
       $shared = Get-AllowedLeak $w
       $i.reason = "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: $rates.$(Get-NearText $w) $checked"
-      if (-not (Test-LeakWithin $i $shared)) { $i.status = 'failed'; $i.reason += " The checks found more left in memory than these runs did, or didn't record how much, so it counts." }
+      if (-not (Test-LeakWithin $i $shared)) { $i.status = 'failed'; $i.reason += Get-MoreText $i $shared }
       elseif (-not @($i.signatures | Where-Object { $_ -and $_ -notin $on.signatures }).Count) { $i.status = 'known failure' }
       $entries.Add([pscustomobject][ordered]@{ test = $w.test; build = $w.build; platform = Get-TestPlatform; proposal = $w.proposal; patch_version = $patches[$w.proposal].version; revision = $revision; crash = $true
         signatures = @($on.signatures); on = [ordered]@{ failed = $on.failed; runs = $on.runs }; off = [ordered]@{ failed = $off.failed; runs = $off.runs }; plain = [ordered]@{ failed = $plain.failed; runs = $plain.runs }; leaked = $shared
