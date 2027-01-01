@@ -28,9 +28,13 @@ function Test-FromNewer($Gate, [string]$Revision, [string]$Src) {
 # test result is left to publish.
 function Remove-Older($Gates, [string]$PatchDir, [string]$Version, [string]$Revision, [string]$Src) {
   $saved = if (Test-Path "$PatchDir/results.json") { Get-Content "$PatchDir/results.json" -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+  $here = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
   foreach ($k in 'works', 'memory', 'regressions') {
     foreach ($run in $saved.attempt.gates, $saved.gates) {
-      if ($Gates.Contains($k) -and $run.$k -and $run.$k.patch_version -eq $Version -and (Test-FromNewer $run.$k $Revision $Src)) { $Gates.Remove($k) }
+      $there = $run.$k; if (-not $Gates.Contains($k) -or -not $there -or $there.patch_version -ne $Version) { continue }
+      # A failure stays out only when this system itself ran the check on a newer one: a newer pass on another system doesn't settle it (Join-Check).
+      $runs = if ($Gates[$k].ok -eq $false) { $(if (($there.platform ?? $here) -eq $here) { $there }), $there.passed_on.$here, $there.failed_on.$here } else { , $there }
+      if (@($runs | Where-Object { $_ -and (Test-FromNewer $_ $Revision $Src) })) { $Gates.Remove($k) }
     }
   }
   [bool]@('works', 'memory', 'regressions' | Where-Object { $Gates.Contains($_) }).Count

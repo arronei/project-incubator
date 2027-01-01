@@ -685,6 +685,13 @@ Write-Text "$pd/results.json" (@{ gates = @{ works = @{ ok = $true; patch_versio
 $g = [ordered]@{ works = @{ ok = $true }; memory = @{ ok = $true }; review = @{ ok = $true } }
 Check 'newer Chromium: only that check is left out, and only for the same version' "$(Remove-Older $g $pd v ('3' * 40) $src) $($g.Keys)" 'True memory review'
 $g.Remove('memory'); Check 'newer Chromium: nothing left to publish' (Remove-Older $g $pd v ('3' * 40) $src) False
+# A failure here counts beside a newer pass of another system, and not when the check ran here on the newer Chromium too.
+$here = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
+foreach ($c in @('another system passed', @{ platform = 'other' }, $false, 'True False'), @('it passed here since', @{ platform = 'other'; passed_on = @{ $here = @{ chromium_revision = $newer } } }, $false, 'False False'),
+         @('it ran here since', @{ platform = $here }, $false, 'False False'), @('a pass here', @{ platform = 'other' }, $true, 'False True')) {
+  $was = @{ ok = $true; patch_version = 'v'; chromium_revision = $newer } + $c[1]; Write-Text "$root/older2/results.json" (@{ gates = @{ works = $was } } | ConvertTo-Json -Depth 5)
+  $g = [ordered]@{ works = @{ ok = $c[2] } }; Check "older Chromium, newer result: $($c[0])" "$(Remove-Older $g "$root/older2" v ('3' * 40) $src) $($c[2])" $c[3]
+}
 Check 'three checks needed' (Test-Checked $pd v ('3' * 40) $src) False
 # After a failed run, its other checks stay in the attempt while the patch and Chromium are the same.
 $pd = "$root/attempt"; New-Item -ItemType Directory $pd | Out-Null; $g = { param($v) @{ ok = $false; patch_version = $v } }
