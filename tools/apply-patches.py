@@ -17,6 +17,8 @@ import tempfile
 INSERT_CONFLICT = re.compile(
     r"^<<<<<<< [^\n]*\n(.*?)^\|\|\|\|\|\|\| [^\n]*\n^=======\n(.*?)^>>>>>>> [^\n]*\n", re.M | re.S)
 LIST_ENTRY = re.compile(r"^(?=(?:interface|namespace|html element|svg element) )", re.M)   # each has indented lines under it
+# css_selector.cc's lists of pseudo-classes and pseudo-elements, which don't compile unless they're sorted: {"name", CSSSelector::kPseudoName},
+PSEUDO_ENTRY = re.compile(r'[ \t]*\{"([^"\n]+)",\s*CSSSelector::\w+\},[ \t]*\r?\n')
 # The old name with a line end in it, in a wrapped comment or a split string: both lines are added, removed or kept.
 WRAPPED = re.compile(r'^([+ -]?)([^\n]*)\bProject([ \t]*"?\r?\n)(\1[ \t]*(?://+|#|\*|")?[ \t]*)Incubator', re.M)
 MARKER = re.compile(r"^(<<<<<<<|\|\|\|\|\|\|\||=======|>>>>>>>)( |$)", re.M)
@@ -90,6 +92,17 @@ def merge_blocks(text):
     return INSERT_CONFLICT.sub(lambda m: m.group(1) if is_shared(m.group(2), m.group(1)) else m.group(1) + m.group(2), text)
 
 
+def merge_pseudos(ours, theirs):
+    """Both sides' entries by name, or as anywhere else when a side has something other than whole entries."""
+    if PSEUDO_ENTRY.sub("", ours + theirs):
+        return ours if is_shared(theirs, ours) else ours + theirs
+    entries = {}
+    for m in PSEUDO_ENTRY.finditer(ours + theirs):
+        if entries.setdefault(m[1], m[0]) != m[0]:
+            return None  # the same name for two things
+    return "".join(entries[name] for name in sorted(entries))
+
+
 def merge_list(ours, theirs):
     # Chromium's lists of exposed names (web_tests/webexposed/) are sorted, and the tests compare them line by line.
     if not LIST_ENTRY.search(ours + theirs):
@@ -108,8 +121,9 @@ def merge_list(ours, theirs):
 def resolve_insertions(path):
     with open(path, encoding="utf-8", newline="") as f:
         text = f.read()
-    if re.search(r"/webexposed/.*-expected\.txt$", path):
-        merged = INSERT_CONFLICT.sub(lambda m: m.group(0) if (b := merge_list(*m.groups())) is None else b, text)
+    in_order = merge_list if re.search(r"/webexposed/.*-expected\.txt$", path) else merge_pseudos if path.endswith("/css_selector.cc") else None
+    if in_order:
+        merged = INSERT_CONFLICT.sub(lambda m: m.group(0) if (b := in_order(*m.groups())) is None else b, text)
     else:
         merged = merge_blocks(text)
     if MARKER.search(merged):

@@ -39,6 +39,19 @@ git checkout -q entries; python3 "$script" peM/*.patch peK/*.patch
 if python3 "$script" peother/*.patch; then echo "FAIL: two versions of an entry were not stopped"; exit 1; fi
 git am --abort
 
+# The sorted lists in css_selector.cc too, but nothing else there: code keeps the order of the patches.
+c=css/css_selector.cc; git checkout -qb pseudos main; mkdir -p css; printf '    {"link", CSSSelector::kPseudoLink},\n    {"muted", CSSSelector::kPseudoMuted},\n};\nstart\nend\n' > $c; git add css; git commit -qm pseudos
+pseudo() { git checkout -qb "s$1" pseudos; printf '    {"link", CSSSelector::kPseudoLink},\n    {"%s",%b CSSSelector::%s},\n    {"muted", CSSSelector::kPseudoMuted},\n};\nstart\n%s();\nend\n' "$2" "$3" "$4" "$5" > $c; git commit -qam "add $1"; git format-patch -1 -q -o "ps$1"; }
+pseudo marked marked-line '\n    ' kPseudoMarkedLine zzz; pseudo loading loading '' kPseudoLoading aaa; pseudo other marked-line '' kPseudoOther bbb
+for order in "marked loading" "loading marked"; do
+  git checkout -qB s pseudos; for n in $order; do python3 "$script" ps$n/*.patch; done
+  [ "$(grep -o '{"[a-z-]*' $c | tr -d '\n')" = '{"link{"loading{"marked-line{"muted' ]
+  [ "$(sed -n '/start/,$p' $c | tr '\n' ' ')" = "start $([ "$order" = "marked loading" ] && echo 'zzz(); aaa();' || echo 'aaa(); zzz();') end " ]
+done
+git checkout -qB s pseudos; python3 "$script" psmarked/*.patch
+if python3 "$script" psother/*.patch; then echo "FAIL: one pseudo-class for two things was not stopped"; exit 1; fi
+git am --abort
+
 # A patch with the project's old name stacks with one that has the new name, and shared lines are kept once.
 for n in old new; do
   [ $n = old ] && x='Project Incubator' y='Project' || { x='WPI'; y='Web Platform'; }
