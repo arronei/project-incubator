@@ -142,13 +142,15 @@ try {
   $out = Publish; $x = Json one results.json
   Check 'a candidate that failed on Windows waits for a pass there' "$((git -C $r show origin/main:one/patch/one.patch) -contains '+first') $($x.attempt.gates.works.ok) $($x.attempt.gates.works.platform) $($null -ne $x.attempt.gates.works.passed_on.linux) $((Json one patch.json).tests.passed) $($out -match 'another system')" 'True False windows True 3 True'
   $h = Head; Publish | Out-Null; Check 'and once is enough' (Head) $h
-  git -C $w pull -q --no-rebase origin main; $onLinux | Set-Content "$w/one/patch/results.json"; git -C $w commit -qam 'only on Linux'; git -C $w push -q origin HEAD:main
+  git -C $w pull -q --no-rebase origin main; $x = $onLinux | ConvertFrom-Json -AsHashtable; $x.gates.works.ok = $false; $x.gates.works.platform = 'windows'; $x.gates.works.Remove('patch_version')   # the old version failed, before results named their version
+  $x | ConvertTo-Json -Depth 8 | Set-Content "$w/one/patch/results.json"; git -C $w commit -qam 'only on Linux'; git -C $w push -q origin HEAD:main
   Send pcA linux-2 one (Patch 'second – “é”') $new (At 60) @{ works = (Works 5 5) } | Out-Null
   Publish | Out-Null
   $m = Json one patch.json; $res = Json one results.json
   Check 'and counts as verified' ($null -ne $m.verified) $true
   Check 'and matches the spec it was updated after' $m.proposal_commit $spec2
   Check 'a candidate that passes is published with its patch' "$([bool]((git -C $r show origin/main:one/patch/one.patch) -match '^\+second')) $($m.tests.total) $($null -eq $res.attempt)" 'True 5 True'
+  Check 'a failure of the old code says nothing about it' "$($m.gates.works.ok) $($res.gates.works.ok) $($res.gates.works.platform) $($null -eq $res.gates.works.failed_on)" 'True True linux True'
   Check 'checks of the old code are pending again' "$($null -eq $m.gates.memory) $($null -eq $res.gates.memory) $($m.gates.review.ok)" 'True True True'
   $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
 

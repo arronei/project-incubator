@@ -210,6 +210,8 @@ function Publish-Result($r) {
         if (-not $meta.proposal_commit) { $meta.proposal_commit = $new.proposal_commit }
       }
       if ($newCode) {
+        # A result from before results named their version is for the code that's replaced here, so save-results.ps1 mustn't join it with this one.
+        foreach ($k in $checks) { if ($saved.gates.$k -and -not $saved.gates.$k.patch_version) { $saved.gates[$k].patch_version = $mainVersion } }
         # The other checks ran on the older code: they're pending again until they run on this one.
         foreach ($k in $checks) { if (-not $gates[$k]) { if ($meta.gates) { $meta.gates.Remove($k) }; if ($saved.gates) { $saved.gates.Remove($k) } } }
         if (Test-Path "$dir/results.json") { Save-Json "$dir/results.json" $saved }
