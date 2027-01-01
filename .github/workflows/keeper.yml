@@ -1,0 +1,44 @@
+# Starts and stops the build machine for the nightly run, within the month's limit: cloud/keeper.py says how. The private results
+# repo calls this every 30 minutes (cloud/keeper-caller.yml), so its log and its settings are private. Google gives access only to
+# this file on main, called from that repo: a key that can write to the results repo can't change what is done with it.
+name: Keeper
+on:
+  workflow_call:
+
+permissions:
+  contents: write    # the results repo: runs/<label>.json
+  issues: write      # asks there how to go on at the limit
+  id-token: write    # signs in to Google without a key
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+jobs:
+  look:
+    if: github.repository == 'arronei/incubator-results' && vars.CLOUD_SETTINGS != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: arronei/web-platform-incubator
+          ref: main
+          sparse-checkout: cloud
+          persist-credentials: false
+      - id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.CLOUD_PROVIDER }}
+          service_account: ${{ vars.CLOUD_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 1500s
+          create_credentials_file: false
+      - run: python3 cloud/keeper.py
+        env:
+          GOOGLE_TOKEN: ${{ steps.google.outputs.access_token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUD_PROJECT: ${{ vars.CLOUD_PROJECT }}
+          CLOUD_ZONE: ${{ vars.CLOUD_ZONE }}
+          CLOUD_VM: ${{ vars.CLOUD_VM }}
+          CLOUD_SETTINGS: ${{ vars.CLOUD_SETTINGS }}

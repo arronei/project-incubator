@@ -1,0 +1,42 @@
+# The last of three stops, inside Google, for when our own count is wrong or GitHub is down. Google's budget sends what the month has
+# cost several times a day. At the budget's amount this stops the machine. A limit that was raised for the month counts instead: keeper.py
+# writes it on the machine as a label. Google's figures can be a day late.
+main:
+  params: [event]
+  steps:
+    - read:
+        assign:
+          - bill: ${json.decode(base64.decode(event.data.message.data))}
+          - project: ${sys.get_env("GOOGLE_CLOUD_PROJECT_ID")}
+          - limit: ${double(bill.budgetAmount)}
+          - month: ${text.substring(time.format(sys.now(), "America/Los_Angeles"), 0, 7)}
+    - machine:
+        call: googleapis.compute.v1.instances.get
+        args:
+          project: ${project}
+          zone: ${sys.get_env("ZONE")}
+          instance: ${sys.get_env("VM")}
+        result: vm
+    - ours:
+        assign:
+          - raised: '${double(default(map.get(vm, ["labels", "limit"]), "0"))}'
+          - for_month: '${default(map.get(vm, ["labels", "limit-month"]), "")}'
+    - higher:
+        switch:
+          - condition: '${for_month == month and raised > limit and raised <= 3 * limit}'
+            assign:
+              - limit: '${raised}'
+    - check:
+        switch:
+          - condition: ${double(bill.costAmount) < limit}
+            return: "below the limit"
+          - condition: ${vm.status == "TERMINATED"}
+            return: "at the limit, and off already"
+    - stop:
+        call: googleapis.compute.v1.instances.stop
+        args:
+          project: ${project}
+          zone: ${sys.get_env("ZONE")}
+          instance: ${sys.get_env("VM")}
+    - done:
+        return: "stopped"

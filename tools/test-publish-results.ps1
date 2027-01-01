@@ -49,11 +49,14 @@ function Head { git -C "$d/origin.git" rev-parse main }
 
 try {
   # Two computers, one after the other without pulling: the second's push needs the first's commit.
-  Send pcA linux-2 one (Patch 'first') $new (At 0) @{ works = (Works 3 3); memory = (Memory $true) } | Out-Null
+  Send pcA linux-2 one (Patch 'first') $new (At 0) @{ works = (Works 3 3); memory = (Memory $true); performance = @{ ok = $true; detail = 'fine'
+    suites = @([ordered]@{ suite = 'blink_perf.dom'; percent = -0.2; story = 'a_html_1'; story_percent = 23.0; extra = '<b>' })
+    items = @(@{ test = 'blink_perf.dom/a_html_1 (a)'; status = 'slower'; actual = '23%' }) } } | Out-Null   # one slower story doesn't fail the check
   $out = Send pcB linux-1 two (Patch 'first') $new (At 1) @{ works = (Works 2 3) }
   Check 'second computer''s push goes through' ($out -match 'sent') $true
   $out = Publish
   Check 'passing result published' "$((Json one patch.json).tests.passed) $((Json one patch.json).built_on) $((Json one results.json).gates.memory.ok)" '3 linux-2 True'
+  Check 'the speed check''s numbers stay, always as a list' "$((Json one patch.json).gates.performance.suites | ConvertTo-Json -Compress -AsArray) $((Json one results.json).gates.performance.suites -is [array])" '[{"suite":"blink_perf.dom","percent":-0.2,"story":"a_html_1","story_percent":23.0}] True'
   # Without verified, or a failed works gate and builds, the health page says "Not built or tested yet" (run.ps1).
   Check 'a pass is marked verified when its tests ended' "$(([datetime](Json one patch.json).verified).ToUniversalTime().ToString('s'))" ([datetime](Json one results.json).gates.works.ran).ToUniversalTime().ToString('s')
   Check 'its page is written' ((git -C $r show origin/main:one/patch/README.md) -join "`n" -match 'passed 3 of 3 tests') $true
@@ -86,7 +89,31 @@ try {
   $page = (git -C $r show origin/main:one/patch/RESULTS.md) -join "`n"
   Check 'and the page says why' "$($page -match 'Corrected afterwards: A browser') $(([regex]::Match($page, 'Corrected afterwards.*').Value))" 'True Corrected afterwards: A browser couldn''t start, which said nothing about the `<b>patch``</b>`.'
   $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
-  Check 'a correction needs the time' ((& { $script:extra = '--corrects', ''; Send pcB linux-1 one (Patch 'first') $new $at40 @{ memory = (Memory $true) }; $script:extra = @() }) -match 'needs a reason') $true
+  Check 'a correction needs the time' ((& { $script:extra = '--corrects', ' '; Send pcB linux-1 one (Patch 'first') $new $at40 @{ memory = (Memory $true) }; $script:extra = @() }) -match 'needs a reason') $true
+
+  # Repeating a run's unsteady tests is no new run, and a failure on Windows isn't settled by a pass on Linux, whichever is sent first.
+  $state = { $g = (Json one results.json).gates.regressions; "$($g.ok) $($g.platform) $($g.items.status) $($g.failed_on.PSObject.Properties.Name)/$($g.passed_on.PSObject.Properties.Name) $((Json one patch.json).gates.regressions.ok)" }
+  $regs = { param($status) @{ regressions = @{ ok = ($status -in 'passed', 'flaky in Chromium'); detail = $status; summary = 'All ran.'; items = @(@{ test = 'x/u.html'; status = $status }) } } }
+  $at41 = At 41; Send pcB linux-1 one (Patch 'first') $new $at41 (& $regs unsteady) | Out-Null; Publish | Out-Null
+  $extra = '--repeated', (At 44); Send pcB linux-1 one (Patch 'first') $new $at41 (& $regs 'flaky in Chromium') | Out-Null; $extra = @(); Publish | Out-Null
+  Check 'the repeats of a run take its place, with its time' "$(& $state) $(([datetime](Json one results.json).gates.regressions.ran).ToUniversalTime().ToString('s'))Z" "True linux flaky in Chromium / True $at41"
+  $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
+  Send pcA linux-2 one (Patch 'first') $new (At 42) (& $regs failed) | Out-Null
+  $extra = '--repeated', (At 46); Send pcB linux-1 one (Patch 'first') $new $at41 (& $regs 'flaky in Chromium') | Out-Null; $extra = @(); Publish | Out-Null
+  Check 'the repeats of an older run don''t hide a newer failure' (& $state) 'False linux failed / False'
+  function Windows($ok, $at) {
+    git -C $w pull -q origin main
+    & "$inc/daily/save-results.ps1" -PatchDir "$w/one/patch" -Revision $new -Ran (At $at) -Gates @{ regressions = @{ ok = $ok; detail = 'w'; platform = 'windows'; patch_version = (Json one results.json).gates.works.patch_version; items = @(@{ test = 'x/u.html'; status = $(if ($ok) { 'passed' } else { 'failed' }) }) } }
+    git -C $w commit -qam windows; git -C $w push -q origin HEAD:main
+  }
+  Windows $true 43; Check 'a pass on Windows doesn''t settle Linux''s failure' (& $state) 'False linux failed /windows False'
+  Send pcA linux-2 one (Patch 'first') $new (At 44) (& $regs passed) | Out-Null; Publish | Out-Null
+  Check 'Linux''s own pass does' (& $state) 'True linux passed /windows True'
+  Windows $false 45; Send pcA linux-2 one (Patch 'first') $new (At 47) (& $regs passed) | Out-Null; $out = Publish
+  Check 'a pass on Linux doesn''t settle Windows'' failure' (& $state) 'False windows failed /linux False'
+  $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
+  Windows $true 49; Send pcB linux-1 one (Patch 'first') $new (At 48) (& $regs failed) | Out-Null; Publish | Out-Null
+  Check 'a failure on Linux that''s sent after a later pass on Windows counts' (& $state) 'False linux failed /windows False'
 
   # next-build's patch.json is older than main's, and the patch is the same: main's facts stay.
   git -C $w pull -q origin main; $m = Get-Content "$w/one/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable
@@ -128,10 +155,14 @@ try {
   $good = Get-ChildItem $x -Filter *Z-linux-2-works.json | Select-Object -Last 1 | Get-Content -Raw | ConvertFrom-Json -AsHashtable
   $evil = $good.Clone(); $evil.proposal = '../../one'; $evil | ConvertTo-Json -Depth 8 | Set-Content "$d/pcA/results/HTML/evil/a.json"
   $lie = $good.Clone(); $lie.gates = @{ works = @{ ok = $true; passed = 1; total = 3; items = @() } }; $lie | ConvertTo-Json -Depth 8 | Set-Content "$x/lie.json"
+  $n = 0; foreach ($s in @{ suite = 'blink_perf.dom<b>'; percent = 1; story = 'a'; story_percent = 1 }, @{ suite = 'blink_perf.dom'; percent = '1<b>'; story = 'a'; story_percent = 1 }, @{ suite = 'blink_perf.dom'; percent = 1; story = 'a b'; story_percent = 1 }, @{ suite = 'blink_perf.dom'; percent = 11; story = 'a'; story_percent = 11 }) {
+    $bad1 = $good.Clone(); $bad1.gates = @{ performance = @{ ok = $true; suites = @($s) } }; $bad1 | ConvertTo-Json -Depth 8 | Set-Content "$x/suite-$([char](97 + $n++)).json"
+  }
+  $slow = $good.Clone(); $slow.gates = @{ memory = @{ ok = $true; items = @(@{ test = 'x/m.html'; status = 'slower' }) } }; $slow | ConvertTo-Json -Depth 8 | Set-Content "$x/slow.json"
   git -C "$d/pcA" add -A; git -C "$d/pcA" commit -q -m bad
   Send pcA linux-2 two (Patch 'third – “é”') $new (At 80) @{ works = (Works 3 3) } | Out-Null
   $out = Publish
-  Check 'bad files are named and the good one is published' "$(([regex]::Matches($out, 'can''t be used')).Count) $((Json two patch.json).tests.passed) $($null -eq (Json two results.json).attempt)" '3 3 True'
+  Check 'bad files are named and the good one is published' "$(([regex]::Matches($out, 'can''t be used')).Count) $((Json two patch.json).tests.passed) $($null -eq (Json two results.json).attempt)" '8 3 True'
 
   # Private names never reach the results repo.
   $sent = git -C "$d/results.git" rev-parse main
@@ -139,6 +170,13 @@ try {
     $out = Send pcA linux-2 one (Patch 'first') $new (At 80) @{ works = @{ ok = $true; detail = 'd'; items = @(@{ test = 'x/a.html'; status = 'passed'; log = $t }) } }
     Check "private text is refused: $($t -replace '[^ -~]', '.')" "$($out -match 'must stay private') $(git -C "$d/pcA" status --short)" 'True '
   }
+  # Folders of a Windows computer, whose backslashes JSON doubles.
+  Set-Content "$d/private.json" '{ "private": ["d:\\secret\\runs"] }'
+  foreach ($t in 'D:\secret\runs\x', 'D:/secret/runs', 'a\\d:\\secret\\runs') {
+    $out = Send pcA linux-2 one (Patch 'first') $new (At 80) @{ works = @{ ok = $true; detail = 'd'; items = @(@{ test = 'x/a.html'; status = 'passed'; log = $t }) } }
+    Check "a private Windows folder is refused: $t" "$($out -match 'must stay private') $(git -C "$d/pcA" status --short)" 'True '
+  }
+  Set-Content "$d/private.json" '{ "private": ["test-box", "100.64.0.9", "/data/builds"] }'
   $out = Send pcA linux-2 test-box (Patch 'first') $new (At 80) @{ works = (Works 3 3) }
   Check 'also in the file''s name' ($out -match 'must stay private') $true
   $env:INCUBATOR_PRIVATE = "$d/none.json"
@@ -151,10 +189,28 @@ try {
     Check "a waiting commit with a private name is refused: $($c[-1])" ($out -match 'must stay private') $true
     git -C "$d/pcA" fetch -q; git -C "$d/pcA" reset -q --hard origin/main
   }
+  # A computer named like the public address in every commit: only the author lines with exactly that identity don't count.
+  Set-Content "$d/private.json" '{ "private": ["arronei"] }'
+  $us = 'Arron Eicholz', '4141737+arronei@users.noreply.github.com'
+  foreach ($c in @(@('-m', "see $($us[1])"), @('-m', 'x', '--author', "Someone <$($us[1])>"), @('-m', 'x', '--author', "$($us[0]) <arronei@box>"))) {
+    git -C "$d/pcA" -c "user.name=$($us[0])" -c "user.email=$($us[1])" commit -q --allow-empty @c
+    $out = python3 "$inc/tools/send-results.py" --push 2>&1 | Out-String
+    Check "named like the public address, still refused: $($c[-1])" ($out -match 'must stay private') $true
+    git -C "$d/pcA" fetch -q; git -C "$d/pcA" reset -q --hard origin/main
+  }
   Check 'none of it was pushed' (git -C "$d/results.git" rev-parse main) $sent
+  git -C "$d/pcA" -c "user.name=$($us[0])" -c "user.email=$($us[1])" commit -q --allow-empty -m 'x'
+  $out = python3 "$inc/tools/send-results.py" --push 2>&1 | Out-String
+  Check 'named like the public address: our own commits go out' "$($out.Trim()) $((git -C "$d/results.git" rev-parse main) -eq (git -C "$d/pcA" rev-parse HEAD))" 'sent True'
+  Set-Content "$d/private.json" '{ "private": ["test-box", "100.64.0.9", "/data/builds"] }'
   $home1 = @{ works = @{ ok = $true; detail = "$HOME/x"; passed = 3; total = 3 } }
   Send pcA linux-2 one (Patch 'first') $old (At 81) $home1 | Out-Null
   Check 'home folder is cut, identity is fixed' "$((git -C "$d/results.git" show main) -join '' -match '"detail": "~/x"') $(git -C "$d/results.git" log -1 --format='%an %ae %cn %ce' main)" 'True Arron Eicholz 4141737+arronei@users.noreply.github.com Arron Eicholz 4141737+arronei@users.noreply.github.com'
+  if (-not $IsWindows) {   # there, the real home folder is one like this
+    $was = $env:HOME; $env:HOME = 'C:\Users\Some One'; $windows = @{ works = @{ ok = $true; detail = 'c:\users\Some One\x and C:/Users/Some One/y'; passed = 3; total = 3 } }
+    Send pcA linux-2 one (Patch 'first') $old (At 82) $windows | Out-Null; $env:HOME = $was
+    Check 'a Windows home folder is cut too' ((git -C "$d/results.git" show main) -join '' -match '"detail": "~\\\\x and ~/y"') $true
+  }
 
   # Text that tries to get something onto a page, and a link to a file outside.
   $x = '<script>alert(1)</script>'
@@ -181,9 +237,50 @@ try {
   Check 'an unknown Chromium commit is not published' "$(Head) $($out -match 'two.*not published')" "$h True"
   Remove-Item function:global:Invoke-RestMethod
 
+  # The page says on which system the tests ran.
+  Check 'the system is on the page' "$((Json two results.json).gates.works.platform) $((Json two patch.json).gates.works.platform) $((git -C $r show origin/main:two/patch/RESULTS.md) -join '' -match ', on Linux\.')" 'linux linux True'
+
+  # Files that daily/send.ps1 writes: tests to add to a patch, and the run's status.
+  $env:INCUBATOR_RESULTS = "$d/pcA"
+  function Write-Sent($path, $value) { New-Item -ItemType Directory -Force (Split-Path "$d/pcA/$path") | Out-Null; [IO.File]::WriteAllText("$d/pcA/$path", $(if ($value -is [string]) { $value } else { $value | ConvertTo-Json -Depth 9 })) }
+  function Add-Sent([string[]]$paths) { python3 "$inc/tools/send-results.py" --add @paths --message sent 2>&1 | Out-String }
+  $tests = { param($t, $n = 'two') @{ format = 1; built_on = 'linux-2'; ran = (At 100); tests = @{ $n = @($t) } } }
+  Write-Sent 'regressions/HTML/1.json' (& $tests 'fast/x.html', 'external/wpt/y'); Write-Sent 'regressions/HTML/2.json' (& $tests '--driver=/bin/x'); Write-Sent 'regressions/HTML/3.json' (& $tests '../../x')
+  Write-Sent 'regressions/HTML/4.json' (& $tests 'a' '../one'); Write-Sent 'regressions/HTML/5.json' (& $tests 'fast/x.html' 'gone')
+  Add-Sent 'regressions/HTML' | Out-Null; $out = Publish
+  Check 'regression tests: added, and bad ones refused' "$((Json two patch.json).regression_tests) $(([regex]::Matches($out, '\d\.json can''t be used')).Count)" 'fast/x.html external/wpt/y 3'
+  $h = Head; Publish | Out-Null; Check 'regression tests: once' (Head) $h
+  $env:INCUBATOR_SEND = 'trial'; Send pcA linux-2 two (Patch 'third – “é”') $new (At 101) @{ works = (Works 3 3) } | Out-Null; $env:INCUBATOR_SEND = $null
+  Publish | Out-Null; Check 'a trial''s results are sent, and never published' "$(@(git -C "$d/results.git" ls-tree -r --name-only main trial/results).Count) $(Head)" "1 $h"
+
+  $env:INCUBATOR_RESULTS = "$d/pcA"
+  Write-Sent 'attempts/linux-2/2026-01-01/a.jsonl' "{ `"at`": `"$HOME/x`" }`n"; Write-Sent 'attempts/linux-2/2026-01-01/b.jsonl' 'on test-box'; Write-Sent 'other/x.json' 'x'
+  $said1 = Add-Sent 'attempts/linux-2', 'confirmed/linux-2.json'; $files = { @(git -C "$d/results.git" ls-tree -r --name-only main attempts other) -join ' ' }
+  Check 'other files: home folder cut, private ones left out, the rest sent' "$((git -C "$d/results.git" show main:attempts/linux-2/2026-01-01/a.jsonl)) $($said1 -match 'left out: \S+b\.jsonl') $(& $files)" '{ "at": "~/x" } True attempts/linux-2/2026-01-01/a.jsonl'
+  Remove-Item -Recurse "$d/pcA/attempts/linux-2/2026-01-01"; Add-Sent 'attempts/linux-2' | Out-Null
+  Check 'other files: deleted ones go' (& $files) ''
+  Check 'other files: only in their folders' "$((Add-Sent 'results/HTML') -match 'Nothing sent') $((Add-Sent 'status/../results') -match 'Nothing sent')" 'True True'
+  Move-Item "$d/results.git" "$d/away.git"; Write-Sent 'status/linux-2.json' '{}'
+  $slow = "$d/no-wait.py"; Set-Content $slow "import sys, time, runpy`ntime.sleep = lambda s: None`nsys.argv = sys.argv[1:]`nrunpy.run_path(sys.argv[0], run_name='__main__')"
+  python3 $slow "$inc/tools/send-results.py" --add status --message x *> $null; $code = $LASTEXITCODE; Move-Item "$d/away.git" "$d/results.git"
+  Check 'other files: without GitHub, kept for the next time' "$code $((Add-Sent 'status') -match 'sent') $(git -C "$d/results.git" show main:status/linux-2.json)" '3 True {}'
+
+  . "$inc/daily/chromium-date.ps1"; . "$inc/daily/received.ps1"; $ChromiumDates[$new] = $dates[$new]
+  $status = { @{ format = 1; built_on = 'linux-2'; time = (At 110); night = '2026-01-01'; build = @{ state = 'ok'; finished = (At 109); minutes = 61; revision = $new; note = '<b>[x](javascript:1)'; problems = @('one'); extra = 'x' }
+    chromium = @{ revision = $new; date = '1999-01-01' }; stack = @{ state = 'conflicts'; conflicts = @('two'); note = 'n' } } }
+  $page = { param($sent, $there) Write-Sent 'status/linux-2.json' $sent; Add-Sent 'status' | Out-Null; git -C "$d/inbox" pull -q; $s = @{ build = $there; proposals = 'kept' }; $did = Set-ReceivedStatus $s "$d/inbox" 3>$null 6>$null; "$did $($s.build.state) $($s.chromium.date) $($s.stack.conflicts) $($s.proposals) $($s.build.extra)" }
+  Check 'status: a newer one is taken, with Chromium''s own date' (& $page (& $status) @{ state = 'running'; time = (At 100) }) 'True ok 2026-02-01T00:00:00Z two kept '
+  Check 'status: not over a newer one' (& $page (& $status) @{ state = 'running'; time = (At 111) }) 'False running   kept '
+  Check 'status: nor over one from before they said when' (& $page (& $status) @{ state = 'running'; last = (At 111) }) 'False running   kept '
+  foreach ($bad1 in @{ state = '<b>' }, @{ state = 'ok'; revision = 'x' }, @{ state = 'ok'; minutes = 'x' }, @{ state = 'ok'; finished = '2999-01-01' }, 'x') {
+    $s = & $status; $s.build = $bad1; Check "status: refused, $($bad1 | ConvertTo-Json -Compress)" (& $page $s @{ state = 'running'; time = (At 100) }) 'False running   kept '
+  }
+
   # Someone else pushes to main in the middle: the first push is refused, and nothing of theirs is lost.
   $hook = "$d/origin.git/hooks/pre-receive"
-  Set-Content $hook "#!/bin/sh`n[ -e $d/raced ] && exit 0`ntouch $d/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $w && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"; chmod +x $hook
+  $dir, $clone = $d, $w -replace '\\', '/'   # for sh, also on Windows
+  Set-Content $hook "#!/bin/sh`n[ -e $dir/raced ] && exit 0`ntouch $dir/raced`nunset GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_DIR`ncd $clone && git pull -q origin main && echo theirs > theirs.txt && git add -A && git commit -q -m theirs && git push -q origin HEAD:main`nexit 1"
+  if (-not $IsWindows) { chmod +x $hook }
   Send pcA linux-2 one (Patch 'second – “é”') $new (At 90) @{ memory = (Memory $true) } | Out-Null
   $out = Publish
   git -C $w pull -q origin main; New-Item -ItemType Directory "$w/_data" | Out-Null; Set-Content "$w/_data/archived.json" '[{ "folder": "one", "archived": "2026-01-02" }]'

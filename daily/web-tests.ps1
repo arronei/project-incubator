@@ -91,6 +91,8 @@ function Read-WebDriverResults([string]$what, [string]$web, [string]$to) {
   $said.Trim()
 }
 
+# Ubuntu doesn't let a browser that isn't installed set up its sandbox, so there every browser runs without one, plain Chromium too.
+function Test-NoSandbox([string]$file = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns') { $IsLinux -and (Test-Path $file) -and "$(Get-Content $file)".Trim() -eq '1' }
 # With ASan, a test gets as long as on Chromium's own ASan and leak computers (infra/config, linux-blink-asan-rel: --timeout-ms 48000).
 # The runner's own limit, 12 s with debug checks, cuts off tests that are only slow there, before they could show a memory error.
 # A test that hangs still times out, and out\Default keeps the runner's limit.
@@ -121,6 +123,7 @@ function Use-CrashMessages([scriptblock]$Run) {
 # content_shell or Chrome. Then run_web_tests.py runs every test that didn't run there, so none is left out or run twice, and the
 # results are joined. A test that ran there has runner = webdriver in both files.
 function Invoke-TestRunner([string]$target, [string]$dir, [string[]]$arguments, [string[]]$tests) {
+  if (Test-NoSandbox) { $arguments += '--additional-driver-flag=--no-sandbox' }
   $res = "$dir/layout-test-results"
   # Without the two limits, the runner stops early after many failures, and its results are incomplete.
   $all = @('-t', $target, '--no-show-results', '--enable-leak-detection', '--exit-after-n-failures=1000000', '--exit-after-n-crashes-or-timeouts=1000000',

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# On the build machine, every 5 minutes while it's on (cloud/setup-night.sh). When cloud/keeper.py has just written that tonight's run
+# can start, it runs daily/nightly.ps1, and turns the machine off afterwards if the job was what turned it on. Otherwise it does nothing,
+# so a machine that someone started by hand stays theirs.
+set -uo pipefail
+root=${INCUBATOR_ROOT:-$HOME/nightly}; results=${INCUBATOR_RESULTS:-$HOME/incubator-results}; label=${INCUBATOR_LABEL:-linux-2}
+export TZ=America/Los_Angeles PATH="$HOME/depot_tools:$PATH"
+log=$root/.tmp/nightly.log; seen=$root/.tmp/night-seen
+say() { echo "$(date +%FT%T) $*" >> "$log"; }
+exec 9> "$root/.tmp/night.lock"; flock -n 9 || exit 0
+
+git -C "$results" fetch -q origin main || exit 0
+# Data from a repo that other computers write to: only three values of a known form are used.
+read -r at started send < <(git -C "$results" show "origin/main:runs/$label.json" 2>/dev/null | python3 -I -c '
+import json, re, sys
+r = json.load(sys.stdin)
+send = {"trial": "trial", "on": "results"}.get(r.get("mode"))
+if re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", str(r.get("time"))) and r.get("starts") and send: print(r["time"], "yes" if r.get("started") is True else "no", send)' 2>/dev/null)
+[[ -n ${at:-} && $at != "$(cat "$seen" 2>/dev/null)" ]] || exit 0
+age=$(( $(date +%s) - $(date -d "$at" +%s) )); (( age > -300 && age < 2700 )) || exit 0
+echo "$at" > "$seen"; say "Tonight's run may start ($at)"
+
+# The scripts themselves first, so that a fix on GitHub counts tonight.
+git -C "$root/wpi" pull -q --rebase --autostash || git -C "$root/wpi" rebase --abort 2>/dev/null
+# The trial and the real thing differ only in where the results go. Memory checks: 60 at once worked on 90 cores (2026-12-31).
+python3 -I -c 'import json, sys
+s = json.load(open(sys.argv[1])); s["send"] = sys.argv[2]; s["asan_jobs"] = max(4, int(sys.argv[3]) * 2 // 3); json.dump(s, open(sys.argv[1], "w"), indent=2)' "$root/wpi/daily/nightly.local.json" "$send" "$(nproc)"
+state() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("outcome"))' "$root/.tmp/nightly.json" 2>/dev/null; }
+# How busy the cores are in each step, for the choice of machine (cloud/cores.py). Nothing depends on it.
+busy=$root/.tmp/cores-$(date +%Y%m%d-%H%M%S).log
+python3 -I "$root/wpi/cloud/cores.py" watch "$root/.tmp" "$busy" 9>&- 2>/dev/null & watcher=$!
+trap 'kill "$watcher" 2>/dev/null' EXIT
+# A failed run has a second try, and one that can't begin (GitHub can't be reached, someone is building) looks again every 5 minutes for an hour.
+for try in $(seq 12); do
+  begun=$SECONDS
+  pwsh -NoProfile -File "$root/wpi/daily/nightly.ps1" >> "$log" 2>&1
+  tail -n 3 "$log" | grep -q "Tonight's run: \|Ended: finished" && break
+  (( SECONDS - begun > 300 )) || sleep "${NIGHT_WAIT:-300}"
+done
+say "The run: $(state)"
+kill "$watcher" 2>/dev/null
+if [[ -s $busy ]]; then
+  mkdir -p "$results/cores/$label"; name=cores/$label/$(basename "$busy" .log | cut -c7-).json
+  python3 -I "$root/wpi/cloud/cores.py" sum "$busy" > "$results/$name" && INCUBATOR_RESULTS=$results timeout 300 python3 "$root/wpi/tools/send-results.py" --add "$name" --message 'Cores' >> "$log" 2>&1
+fi
+if [[ $started == yes && ! -e $HOME/keep-on ]]; then say 'Turning the machine off'; ${NIGHT_OFF:-sudo shutdown -h now}; fi

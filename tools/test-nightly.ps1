@@ -1,6 +1,8 @@
 # Tests daily/nightly.ps1 and daily/run-full3.ps1 on Linux, on toy repos with stand-ins for Chromium's build tool and for
 # fast-pass.ps1 (tools/test-flaky.ps1 tests that one). Needs git and python3; no Chromium and no network. It takes a minute.
 # Not beside another test here: the nightly run waits while one is going, and so would this.
+# -Send       only the part for a computer that sends its results instead of publishing them; without it, everything else.
+param([switch]$Send)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path $PSScriptRoot
 $d = Join-Path ([IO.Path]::GetTempPath()) "test-nightly-$([guid]::NewGuid())"; New-Item -ItemType Directory "$d/bin", "$d/.tmp", "$d/pub", "$d/chromium" | Out-Null
@@ -92,9 +94,18 @@ Add-Content "$d/tests.txt" "$Names$(if ($OwnOnly) { ' own' })$(if ($NoAsan) { ' 
 if (Test-Path "$d/power-cut") { Remove-Item "$d/power-cut"; pkill -9 -f "$d/wpi/daily/" }
 if (Test-Path "$d/slow") { Start-Sleep 12 }
 $stack = Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable
+if ($env:INCUBATOR_SEND) { . "$PSScriptRoot/flaky.ps1"; . "$PSScriptRoot/send.ps1"; $OutputSince = Get-Date }
 foreach ($n in $Names -split ',') {
   if (Test-Path "$d/$n.fails") { $left = [int](Get-Content "$d/$n.fails") - 1; if ($left) { Set-Content "$d/$n.fails" $left } else { Remove-Item "$d/$n.fails" }; exit 1 }
   $dir = (Get-ChildItem "$d/pub/*/$n/patch" -Directory | Select-Object -First 1).FullName; if (-not $dir) { continue }
+  if ($env:INCUBATOR_SEND) {
+    $g = [ordered]@{ works = @{ ok = $true; detail = 'd'; passed = 1; total = 1; items = @() } }
+    foreach ($k in 'memory', 'regressions') { if (-not $OwnOnly) { $g[$k] = @{ ok = $true; detail = 'd'; items = @() } } }
+    New-Item -ItemType Directory -Force $OutRoot | Out-Null; Save-State "$OutRoot/$n.json" $g
+    $next = Get-ChildItem "$d/.tmp/nb-*/$n/patch/$n.patch"
+    Send-Tested ([pscustomobject]@{ name = $n; repo = (Split-Path (Split-Path $dir)); family = (Split-Path (Split-Path (Split-Path $dir)) -Leaf) -replace '-Additions$'; dir = $dir; meta = @{ flag = 'F' }; cand = $(if ($n -in ($env:INCUBATOR_NEXT -split ',')) { $next.FullName }); version = $stack[$n].built; tested = $null }) $g $env:INCUBATOR_BASE ([datetime]::UtcNow.ToString('o'))
+    continue
+  }
   if (Test-Path "$d/$n.unsteady") { New-Item -ItemType Directory -Force $OutRoot | Out-Null; Set-Content "$OutRoot/$n.json" '{ "memory": { "items": [{ "test": "a", "status": "unsteady", "actual": "TIMEOUT PASS" }] } }' }
   $r = Read-State "$dir/results.json"; if (-not $r.gates) { $r.gates = @{} }
   $kinds = @('works'; if (-not $OwnOnly) { 'regressions'; if (-not $NoAsan) { 'memory' } })
@@ -123,6 +134,58 @@ function Read-Night { Get-Content "$d/.tmp/nightly.json" -Raw | ConvertFrom-Json
 function Set-Full([int]$n) {
   $l = Get-Content "$d/.tmp/last-runs.json" -Raw | ConvertFrom-Json -AsHashtable
   $l.full.started = $day.AddDays($n).AddHours(19).ToUniversalTime().ToString('o'); $l | ConvertTo-Json -Depth 9 | Set-Content "$d/.tmp/last-runs.json"
+}
+if ($Send) { try {
+  $res = "$d/results"; git init -q --bare "$res.git"; git clone -q "$res.git" $res 2>$null; git -C $res commit -q --allow-empty -m start; git -C $res push -q origin HEAD:main
+  Text "$d/private.json" '{ "private": ["a-private-name"] }'; $env:INCUBATOR_PRIVATE = "$d/private.json"
+  Text "$inc/tools/get-plain-shell.py" "import sys`nsys.exit('--own' in sys.argv)`n"
+  Text "$inc/daily/repeat-flaky.ps1" "param(`$Chromium, `$Base, [datetime]`$Until, `$PlainTarget, `$PlainAsanTarget, [switch]`$ResultsOnly, `$ConfirmedList) `"`$(`$Until.ToString('HH:mm')) `$ResultsOnly `$ConfirmedList `$env:INCUBATOR_REPOS`" | Set-Content '$d/repeat.txt'; `$f = '$d/.tmp/sent/HTML-Additions/one/patch/results.json'; `$r = Get-Content `$f -Raw | ConvertFrom-Json -AsHashtable; `$r.attempt.gates.memory.detail = 'repeated'; `$r | ConvertTo-Json -Depth 9 | Set-Content `$f; Set-Content `$ConfirmedList '{}'`n"
+  git -C $inc add -A; git -C $inc commit -q -m stand-ins; git -C $inc push -q
+  $set = { Text "$inc/daily/nightly.local.json" (@{ send = 'results'; built_on = 'linux-2'; results = $res; repeat_unsteady = $true; repeat_minutes = 60; asan_jobs = 40 } + $args[0] | ConvertTo-Json) }
+  $sent = { @(git -C "$res.git" ls-tree -r --name-only main $args[0]) }; $status = { (git -C "$res.git" show "main:$($args[0])status/linux-2.json") -join "`n" | ConvertFrom-Json }
+  $heads = { @(foreach ($r in "$d/inc.git", "$d/HTML-Additions.git", "$d/CSS-Additions.git", "$d/JavaScript-Additions.git") { git -C $r rev-parse main }) -join ' ' }; $before = & $heads
+
+  Text "$inc/daily/nightly.local.json" '{ "send": "x" }'; $said1 = pwsh -NoProfile -File "$inc/daily/nightly.ps1" -Plan 2>&1 | Out-String
+  Check 'send: a wrong setting stops it' ($said1 -match '"send" is off, results or trial') True
+  & $set @{}; Night 0
+  $s = & $status ''
+  Check 'send: first night, every check, nothing pushed to the other repos' "$($out -match 'Ended: finished')|$builds|$tests|$((& $heads) -eq $before)" 'True|gclient quick Default Asan|one,two,three,four 0/4 next=|True'
+  Check 'send: the status' "$($s.night) $($s.outcome) $($s.build.state) $($s.build.revision -eq $base) $($s.chromium.revision -eq $base)" "$($day.ToString('yyyy-MM-dd')) finished ok True True"
+  Check 'send: the results, and what the repeats changed' "$((& $sent results | ForEach-Object { $_ -replace '\d{8}T\d{6}Z', 'T' } | Sort-Object) -join ' ')" 'results/CSS/three/T-linux-2-works-memory-regressions.json results/HTML/one/T-linux-2-memory-repeated-T.json results/HTML/one/T-linux-2-works-memory-regressions.json results/HTML/two/T-linux-2-works-memory-regressions.json results/JavaScript/four/T-linux-2-works-memory-regressions.json'
+  Check 'send: the repeats run on the copies, for an hour at most' (Get-Content "$d/repeat.txt") "$(if ((Get-Content "$d/repeat.txt") -match '^(19:0[01])') { $Matches[1] }) True $res/confirmed/linux-2.json $(@($families | ForEach-Object { "$d/.tmp/sent/$_" }) -join ';')"
+  Check 'send: once a night' "$(Night 0 '18:30'; $said)" "Tonight's run: finished."
+  Set-Full 0; Night 1; Check 'send: nothing changed, though the published results are still missing' "$builds|$((& $status '').build.state)|$((& $status '').night)" "|skipped|$($day.AddDays(1).ToString('yyyy-MM-dd'))"
+  # Another Linux computer finds a failure after this one's checks: they run again, once. One on Windows, or an older one, changes nothing.
+  $fail = { param($on, $minutes)
+    $p = "$d/person-HTML-Additions"; git -C $p fetch -q; git -C $p checkout -q -B main origin/main
+    $v = & { . "$inc/daily/flaky.ps1"; Get-PatchVersion "$p/one/patch/one.patch" }
+    Text "$p/one/patch/results.json" (@{ gates = @{ memory = @{ ok = $false; platform = $on; patch_version = $v; chromium_revision = $base; ran = [datetime]::UtcNow.AddMinutes($minutes).ToString('o'); items = @() } } } | ConvertTo-Json -Depth 6)
+    git -C $p add -A; git -C $p commit -q -m failed; git -C $p push -q origin main }
+  foreach ($case in @('windows', 5, ''), @('linux', -60, ''), @('linux', 0, 'one 0/4 next=; two,three,four own 1/4 next='), @('', 0, '')) {
+    if ($case[0]) { & $fail $case[0] $case[1] }; Remove-Item "$d/.tmp/nightly.json" -ErrorAction Ignore; Night 1
+    Check "send: a failure from $($case[0] ? $case[0] : 'the same run, the next night'), $($case[1]) minutes" $tests $case[2]
+  }
+  Push-Patch two (Code two v2) next-build; $before = & $heads; Night 2
+  Check 'send: a new version, and the others'' own tests' "$tests|$((& $heads) -eq $before)" 'two 0/4 next=two; one,three,four own 1/4 next=two|True'
+  Set-Content "$d/one.fails" 9; Set-Content "$d/two.fails" 9; Set-Content "$d/three.fails" 9; Push-Patch one (Code one v3); $before = & $heads; Night 3
+  Check 'send: failed once, tried again' "$((& $status '').outcome) $((Read-Night).outcome)" 'running failed'
+  Remove-Item "$d/*.fails"; $script:now = [int]((Get-Date).Date - $day).TotalDays; Night $now (Get-Date).ToString('HH:mm')
+  Check 'send: twice, and then the job that starts it can stop trying' "$((& $status '').outcome) $((& $status '').build.state)" 'failed failed'
+
+  # A trial, on the Chromium that the health page names.
+  New-Chromium; Remove-Item "$d/.tmp/nightly.json"; $count = @(& $sent results).Count
+  & $set @{ chromium = 'published' }; $j = Get-Content "$inc/daily/nightly.local.json" -Raw | ConvertFrom-Json -AsHashtable; $j.send = 'trial'; Text "$inc/daily/nightly.local.json" ($j | ConvertTo-Json)
+  Set-Full -9; Night 4; $s = & $status 'trial/'
+  Check 'trial: every check again, on the published Chromium' "$builds|$tests|$($s.chromium.revision -eq $base) $($s.outcome)" 'quick Default Asan|one,two,three,four 0/4 next=two|True finished'
+  Check 'trial: only in its folder' "$(@(& $sent results).Count - $count) $(@(& $sent trial/results).Count) $((& $status '').night -eq $s.night) $((& $heads) -eq $before)" '0 5 False True'
+  $new = git -C "$d/chromium.git" rev-parse main; New-Chromium; $t = Get-Content "$inc/status.json" -Raw | ConvertFrom-Json -AsHashtable; $t.chromium.revision = $new; Text "$inc/status.json" ($t | ConvertTo-Json -Depth 9); git -C $inc commit -qam page; git -C $inc push -q
+  Night 5; Check 'trial: a new one there is taken, not the newest' "$builds|$tests|$((& $status 'trial/').chromium.revision -eq $new)|$((git -C $c rev-parse main) -eq $new)" 'gclient plain quick Default Asan|one,two,three,four 0/4 next=two|True|True'
+} finally {
+  if ($script:bad) { $out; ($script:log -split "`n" | Select-Object -Last 40) -join "`n" }
+  Remove-Item -Recurse -Force $d
+}
+  if ($script:bad) { "$($script:bad) failed."; exit 1 }
+  'All passed.'; exit 0
 }
 try {
   Night 0 '17:30' '-Plan'

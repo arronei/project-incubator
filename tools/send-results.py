@@ -10,7 +10,8 @@
 --patch     the exact patch file that was built. Its version is worked out here, so results can't end up on another one.
 --tested    the proposal repo's commit that the proposal's tests came from.
 --built-on  a neutral label for this computer, linux-1 or linux-2, because the results are public.
---ran       when the tests finished (default: when the gates file was last written).
+--ran       when the tests finished (default: what the checks say, or else when the gates file was last written). Repeating a
+            run's unsteady tests is no new run: then it's still the run's time, with --repeated, the time of the repeats.
 
 The results repo's checkout is $INCUBATOR_RESULTS (default ~/incubator-results). Files are only ever added, one for each
 run, so two computers never change the same file, and a push that's refused only needs the other's commit first.
@@ -21,16 +22,23 @@ https://api.github.com/meta in ~/.ssh/known_hosts.github (the ssh command goes o
     -o UserKnownHostsFile=~/.ssh/known_hosts.github -o StrictHostKeyChecking=yes" \
     git@github.com:arronei/incubator-results.git ~/incubator-results
 
-The results repo is public. tools/send-results.local.json, which git ignores, lists what must never get there:
+The results repo is private, but what's published comes from it. tools/send-results.local.json, which git ignores, lists what must never get there:
 {"private": ["the computer's name", "its network name and addresses", "its folders"]}. Nothing is sent without that file, or
 if a result or a commit has one of them, the computer's name or the home folder in it. Home folder paths are first cut to ~.
 
-A result that can't be pushed now stays committed here and goes out with the next one, or with: send-results.py --push
+A result that can't be pushed now stays committed here (exit code 3) and goes out with the next one, or with: send-results.py --push
+
+  send-results.py --add <path> ... --message <text>
+
+sends files that daily/send.ps1 wrote in the checkout: the run's status, the records of the attempts and so on. The same rules
+hold: home folder paths are cut to ~, and a file with a private name in it is left out. With $INCUBATOR_SEND=trial, results go
+into the trial folder, which nothing publishes from.
 """
 import argparse, datetime, hashlib, json, os, re, socket, subprocess, sys, time
 
 CHECKS = ('works', 'memory', 'regressions', 'performance')
 NAME = {'NAME': 'Arron Eicholz', 'EMAIL': '4141737+arronei@users.noreply.github.com'}
+KINDS = ('status', 'attempts', 'confirmed', 'regressions')
 ITEM = ('test', 'status', 'expected', 'actual', 'reason', 'log', 'features')
 
 
@@ -61,10 +69,25 @@ def private():
     return [x.strip().lower() for x in [*listed, os.path.expanduser('~'), *([host] if len(host) > 5 else [])]]
 
 
-def refuse_private(text, what):
+def find_private(text):
     text = text.lower()
     plain = re.sub(r'\\(u[0-9a-f]{4}|.)', ' ', text)  # JSON's \n and such
-    found = [x for x in private() if x in text or x in plain]
+    # A Windows folder can be written with \, with / or, in JSON, with \\.
+    slashes = lambda s: re.sub(r'[\\/]+', '/', s)
+    same = slashes(text)
+    return [x for x in private() if x in text or x in plain or slashes(x) in same]
+
+
+def cut_home(text):
+    """The home folder as ~, however its slashes are written."""
+    home = os.path.expanduser('~')
+    if '\\' not in home:
+        return text.replace(home, '~')
+    return re.sub(r'[\\/]+'.join(map(re.escape, re.split(r'[\\/]+', home))), '~', text, flags=re.I)
+
+
+def refuse_private(text, what):
+    found = find_private(text)
     if found:
         sys.exit(f'Nothing sent: {what} has {", ".join(found)} in it, which must stay private')
 
@@ -84,11 +107,46 @@ def push(repo):
         if git(repo, 'pull', '-q', '--rebase', 'origin', 'main', check=False).returncode:
             git(repo, 'rebase', '--abort', check=False)
             continue
-        refuse_private(git(repo, 'log', '-p', '--format=fuller', 'origin/main..HEAD').stdout, 'a commit that waits here')
+        # Git's own author lines, without the identity that every commit here has: a computer can have the same name as
+        # that public address. In messages and files, the address isn't left out.
+        who = git(repo, 'log', '--format=%an <%ae>%n%cn <%ce>', 'origin/main..HEAD').stdout.splitlines()
+        who = [x for x in who if x != f"{NAME['NAME']} <{NAME['EMAIL']}>"]
+        refuse_private('\n'.join(who) + '\n' + git(repo, 'log', '-p', '--format=%H%n%B', 'origin/main..HEAD').stdout, 'a commit that waits here')
         if not git(repo, 'push', '-q', 'origin', 'HEAD:main', check=False).returncode:
             print('sent')
             return
-    sys.exit("Couldn't push. The result is kept here and goes out with the next one.")
+    print("Couldn't push. It's kept here and goes out with the next one.")
+    sys.exit(3)
+
+
+def add(repo, paths, message):
+    good = []
+    for p in paths:
+        kind = p.removeprefix('trial/').split('/')[0]
+        if kind not in KINDS or '..' in p.split('/'):
+            sys.exit(f"Nothing sent: {p} isn't one of the folders {', '.join(KINDS)}")
+        if not os.path.exists(os.path.join(repo, p)) and not git(repo, 'ls-files', '--', p).stdout:
+            continue
+        for line in git(repo, '-c', 'core.quotePath=false', 'status', '--porcelain', '-uall', '--', p).stdout.splitlines():
+            name = line[3:].strip('"')
+            full = os.path.join(repo, name)
+            if os.path.isfile(full):
+                text = open(full, encoding='utf-8').read()
+                cut = cut_home(text)
+                found = find_private(name + '\n' + cut)
+                if found:
+                    print(f'left out: {name} has {", ".join(found)} in it, which must stay private')
+                    continue
+                if cut != text:
+                    with open(full, 'w', encoding='utf-8', newline='\n') as f:
+                        f.write(cut)
+            good.append(name)
+    refuse_private(message, 'the message')
+    if good:
+        subprocess.run(['git', '-C', repo, 'add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'],
+                       input='\0'.join(good), text=True, check=True)
+        git(repo, 'commit', '-q', '-m', message)
+    push(repo)
 
 
 def main():
@@ -97,19 +155,26 @@ def main():
     for x in ('proposal', 'gates', 'patch', 'tested', 'chromium', 'ran'):
         a.add_argument('--' + x)
     a.add_argument('--built-on', choices=('linux-1', 'linux-2'), default=os.environ.get('INCUBATOR_BUILT_ON'))
+    a.add_argument('--repeated', metavar='TIME', help='when unsteady tests of this run were repeated, after it was sent')
     a.add_argument('--corrects', metavar='WHY', help="this result is a correction of the one with exactly this --ran time, which was wrong because of WHY (one sentence, shown on the page)")
     a.add_argument('--dry-run', action='store_true', help='write the file, but commit and push nothing')
+    a.add_argument('--add', nargs='+', metavar='PATH', help='send these files of the checkout, written by daily/send.ps1')
+    a.add_argument('--message', default='Status', help='the commit message for --add')
     a.add_argument('--push', action='store_true', help='only push what waits here')
     o = a.parse_args()
     repo = os.path.expanduser(os.environ.get('INCUBATOR_RESULTS', '~/incubator-results'))
     if o.push:
         return push(repo)
+    if o.add:
+        return add(repo, o.add, o.message)
     missing = [x for x in ('family', 'proposal', 'gates', 'patch', 'tested', 'chromium', 'built_on') if not getattr(o, x)]
     if missing:
         a.error('missing: ' + ', '.join(missing))
     for x in ('tested', 'chromium'):
         if not re.fullmatch('[0-9a-f]{40}', getattr(o, x)):
             a.error(f'--{x} needs a full 40-character commit')
+    if o.repeated and not o.ran:
+        a.error('--repeated needs --ran: the time of the run whose tests were repeated')
     if o.corrects is not None and (not o.ran or not o.corrects.strip()):
         a.error("--corrects needs a reason, and --ran: the time of the result that it corrects")
     given = json.load(open(o.gates, encoding='utf-8-sig'))
@@ -118,27 +183,35 @@ def main():
         if not given.get(k):
             continue
         g = given[k]
-        gates[k] = {x: g[x] for x in ('ok', 'detail', 'minutes', 'passed', 'total', 'summary') if g.get(x) is not None}
+        gates[k] = {x: g[x] for x in ('ok', 'detail', 'minutes', 'passed', 'total', 'summary', 'suites') if g.get(x) is not None}
         gates[k].setdefault('ok', None)
         gates[k]['items'] = [{x: i.get(x) for x in ITEM if x != 'features' or i.get(x)} for i in g.get('items') or []]
     if not gates:
         sys.exit(f'{o.gates} has no checks in it')
     utc = datetime.timezone.utc
+    def parse(text, what):
+        t = datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+        if not t.tzinfo:
+            a.error(f'{what} needs a time zone, such as 2026-12-26T14:00:00Z')
+        return t.astimezone(utc)
+    times = [given[k]['ran'] for k in gates if given[k].get('ran')]
     if o.ran:
-        ran = datetime.datetime.fromisoformat(o.ran.replace('Z', '+00:00'))
-        if not ran.tzinfo:
-            a.error('--ran needs a time zone, such as 2026-12-26T14:00:00Z')
-        ran = ran.astimezone(utc)
+        ran = parse(o.ran, '--ran')
+    elif len(times) == len(gates):
+        ran = max(parse(t, 'ran in the gates file') for t in times)
     else:
         ran = datetime.datetime.fromtimestamp(os.path.getmtime(o.gates), utc)
     result = {'format': 1, 'family': o.family, 'proposal': o.proposal, 'built_on': o.built_on,
               'ran': ran.strftime('%Y-%m-%dT%H:%M:%SZ'), 'chromium_revision': o.chromium, 'tested': o.tested,
               'patch_version': patch_version(o.patch), 'gates': gates}
+    judged = parse(o.repeated, '--repeated') if o.repeated else None
+    if judged:
+        result['judged'] = judged.strftime('%Y-%m-%dT%H:%M:%SZ')
     if o.corrects:
         result['corrects'] = o.corrects.strip()
     text = json.dumps(result, indent=1, ensure_ascii=False) + '\n'
-    text = text.replace(os.path.expanduser('~'), '~')
-    path = f'results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}{"-corrected" if o.corrects else ""}.json'
+    text = cut_home(text)
+    path = f'{"trial/" if os.environ.get("INCUBATOR_SEND") == "trial" else ""}results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}{"-corrected" if o.corrects else ""}{f"-repeated-{judged:%Y%m%dT%H%M%SZ}" if judged else ""}.json'
     refuse_private(path + '\n' + text, 'the result')
     full = os.path.join(repo, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)

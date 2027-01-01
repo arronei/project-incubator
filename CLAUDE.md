@@ -196,6 +196,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   In those runs a test follows only itself, and in the checks other tests, which can leave more in memory. So if the checks found more, it also runs
   among its neighbours in the folder, one after another in one browser, here and in plain Chromium, 100 or 300 times. The larger amount is allowed only if the same limits hold there.
   Results items and the confirmed list keep the largest amount of each kind (`leaked`; in the list, only as much as the side without the patch showed too), and a later leak is excused only up to that. A crash or a memory error never qualifies.
+- A failure that the checks saw and 300 runs didn't is taken among its neighbors too, with the features on, off and in plain Chromium, up to 1,000 times. Where it
+  fails there, that comparison is its result, with the same limits, for or against the patch. Otherwise it keeps counting.
 - A test whose expected file (`<test>-expected.txt`) a patch in the build edits, such as the `webexposed/` listings, is treated
   apart, because that file holds the names of every patch that edits it. Its "only this proposal on" rerun also turns on the
   features of every patch that edits the same file. It's a **known failure** only if it passes then; failing with every proposal
@@ -261,3 +263,9 @@ public pages, so `send-results.py` refuses anything named in `tools/send-results
 a result file: it checks the format and keeps only known fields, as plain text. `daily/build-test-send.ps1` does a whole run on
 such a computer: it stacks and builds the patches it's given, tests each with `gates.ps1` and sends the results; after changing
 it, `gates.ps1` or `web-tests.ps1`, run `pwsh tools/test-build-test-send.ps1` on Linux. With `INCUBATOR_PLAIN_TARGET` set, a run repeats its own unsteady tests before it sends the results. After changing any of the others, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.
+
+When two computers published results for the same patch, `daily/sync-repo.ps1` puts them together check by check; the rules are in
+`daily/merge-results.ps1`, which `publish-results.ps1` uses too. After changing either one, run `pwsh tools/test-sync-repo.ps1`
+and `pwsh tools/test-publish-results.ps1` (toy repos, no Chromium). A failure counts until the check passes on the same
+system, so each system runs its own again: the nightly run of a computer that sends its results does so by itself, and
+`daily/build-test-send.ps1 -Proposals open` does it on one without a nightly run.

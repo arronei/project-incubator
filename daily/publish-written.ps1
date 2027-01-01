@@ -25,14 +25,16 @@ foreach ($p in $Proposal) {
   & "$PSScriptRoot/fill-readme.ps1" -PatchDir $dir -Proposal $p -Family $family
   $touched[$repo] += @($p)
 }
+$unsent = @()
 foreach ($repo in $touched.Keys) {
   git -C $repo add README.md $($touched[$repo] | ForEach-Object { "$_/patch" })
   git -C $repo diff --cached --quiet
   if ($LASTEXITCODE -and -not $NoPush) {
     git -C $repo commit -q -m "Publish Chromium patches, not built or tested yet: $($touched[$repo] -join ', ')"
-    & "$PSScriptRoot/sync-repo.ps1" -Repo $repo -Proposal $touched[$repo]
+    try { & "$PSScriptRoot/sync-repo.ps1" -Repo $repo -Proposal $touched[$repo] } catch { $unsent += "$_"; Write-Warning "$_" }
   }
 }
 
 # Keep the dashboard in step with what was just published.
 & "$PSScriptRoot/run.ps1" -DetectOnly -NoClaude | Out-Null
+if ($unsent) { throw ($unsent -join '; ') }

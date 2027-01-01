@@ -13,6 +13,9 @@
     its own tests pass. If they don't, main keeps its patch and shows the failed run, as fast-pass.ps1 does.
   Newer means on a newer Chromium, or on the same Chromium and run later. Anything else is left out, with the reason.
 
+  regressions/<family>/<time>-<built on>.json lists tests that a patch breaks with its feature off, and that it doesn't run yet.
+  They're added to that patch's regression_tests, so they only ever make it run more.
+
   Failures are published as they are: the patch's page and the health page show them. Nothing here judges a failure.
   With -Push, a push that's refused because someone else pushed first starts again from the new main.
 #>
@@ -25,42 +28,17 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/patch-code.ps1"
 . "$PSScriptRoot/archived.ps1"
+. "$PSScriptRoot/received.ps1"        # Read-Json, Get-Time, Get-Plain, Test-Number, Get-ReceivedFiles
 . "$PSScriptRoot/chromium-date.ps1"   # Get-ChromiumDate, which reads $ChromiumDates first
+. "$PSScriptRoot/merge-results.ps1"   # Test-Newer, Get-Published
 $family = (Split-Path (Resolve-Path $Repo) -Leaf) -replace '-Additions$'
 $checks = 'works', 'memory', 'regressions', 'performance'
 $statuses = 'passed', 'failed', 'known failure', 'expected failure', 'unexpected pass', 'unsteady', 'less steady', 'unsteady proposal test', 'flaky in Chromium', 'optional', 'skipped', 'slower'
 
 function Invoke-Git { git -C $Repo @args; if ($LASTEXITCODE) { throw "git $args failed" } }
-function Read-Json($path) { Get-Content $path -Raw | ConvertFrom-Json -AsHashtable }
 function Save-Json($path, $value) {
   [IO.File]::WriteAllText($path, ($value | ConvertTo-Json -Depth 8).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
 }
-# ConvertFrom-Json turns times into dates by itself.
-function Get-Time($time) {
-  if ($time -is [datetime]) { return $time.ToUniversalTime() }
-  [DateTimeOffset]::Parse($time, [Globalization.CultureInfo]::InvariantCulture, 'AssumeUniversal').UtcDateTime
-}
-
-# Whether run $a beats run $b: both have ran and chromium_revision.
-function Test-Newer($a, $b) {
-  if (-not $b -or -not $b.ran) { return $true }
-  if ($b.chromium_revision -and $a.chromium_revision -ne $b.chromium_revision) {
-    $x, $y = (Get-ChromiumDate $a.chromium_revision), (Get-ChromiumDate $b.chromium_revision)
-    if ($x -ne $y) { return $x -gt $y }
-  }
-  (Get-Time $a.ran) -gt (Get-Time $b.ran)
-}
-
-# One line of plain text for a page. fill-readme.ps1 escapes tags and Liquid, but keeps Markdown, because it's made for our
-# own text. Text from outside gets none: no code (a stray backtick or backslash can turn that escaping around), no links or
-# pictures, and no kramdown attributes.
-function Get-Plain($text, [int]$max = 4000) {
-  if ($null -eq $text) { return $null }
-  if ($text -isnot [string] -and $text -isnot [datetime]) { throw 'a text isn''t text' }
-  $t = ("$text" -replace '[\s\p{C}]+', ' ').Replace('`', "'").Replace('\', '/') -replace '\{(?=[:{%])', '{ ' -replace '\](?=[(\[:])', '] '
-  if ($t.Length -gt $max) { $t.Substring(0, $max) + ' (cut)' } else { $t }
-}
-function Test-Number($n) { $n -is [int] -or $n -is [long] -or $n -is [double] }
 
 # Reads one result file. Whoever has a testing computer's key can write anything in it, so nothing in it is trusted or run:
 # everything used as a path, a commit or a value is checked, and only the fields named here are kept.
@@ -75,6 +53,10 @@ function Read-Result($file) {
   if ($r.tested -and $r.tested -cnotmatch '^[0-9a-f]{40}$') { throw 'tested isn''t a full commit' }
   if ((Get-Time $r.ran) -gt [datetime]::UtcNow.AddMinutes(10)) { throw 'its time is in the future' }
   $r.ran = (Get-Time $r.ran).ToString('yyyy-MM-ddTHH:mm:ssZ')
+  if ($r.judged) {   # when unsteady tests of this run were repeated
+    if ((Get-Time $r.judged) -gt [datetime]::UtcNow.AddMinutes(10) -or (Get-Time $r.judged) -lt (Get-Time $r.ran)) { throw 'the time of its repeats can''t be right' }
+    $r.judged = (Get-Time $r.judged).ToString('yyyy-MM-ddTHH:mm:ssZ')
+  }
   if (-not $r.gates -or @($r.gates.Keys | Where-Object { $_ -cnotin $checks })) { throw 'no checks, or an unknown one' }
   foreach ($g in $r.gates.Values) {
     if ($null -ne $g.ok -and $g.ok -isnot [bool]) { throw 'a check''s ok isn''t true, false or null' }
@@ -84,8 +66,15 @@ function Read-Result($file) {
       if ("$($i.actual)" -notmatch '^[^`<>{}\[\]\\\p{C}]{0,200}\z') { throw "a test's result has characters it can't have" }
       foreach ($f in @($i.features | Where-Object { $null -ne $_ })) { if ($f -isnot [string] -or $f -cnotmatch '^\w{1,100}\z') { throw 'a test has a bad feature name' } }
     }
+    foreach ($s in @($g.suites | Where-Object { $_ })) {
+      if ($s.suite -isnot [string] -or $s.suite -cnotmatch '^blink_perf\.\w{1,50}\z' -or $s.story -isnot [string] -or $s.story -cnotmatch '^\w{1,200}\z') { throw 'a suite or story has a bad name' }
+      if (-not (Test-Number $s.percent) -or -not (Test-Number $s.story_percent)) { throw 'a suite''s percentage isn''t a number' }
+    }
     # A check can't pass with a test that counts against it.
-    if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test', 'slower' })) { throw 'a check says it passed, but one of its tests didn''t' }
+    # Except that one slower story doesn't fail the speed check: each suite as a whole has the limit (speed.ps1).
+    $speed = [object]::ReferenceEquals($g, $r.gates.performance)
+    if ($speed -and $g.ok -and @($g.suites | Where-Object { $_ -and $_.percent -gt 10 })) { throw 'the speed check says it passed, but a suite is over the limit' }
+    if ($g.ok -and @($g.items | Where-Object { $_.status -in 'failed', 'unsteady', 'less steady', 'unsteady proposal test' -or ($_.status -eq 'slower' -and -not $speed) })) { throw 'a check says it passed, but one of its tests didn''t' }
     if ($g.ok -and $null -ne $g.total -and ($g.passed -ne $g.total -or $g.total -lt 1)) { throw 'a check says it passed, but not every test did' }
   }
   if ($null -ne $r.corrects -and ($r.corrects -isnot [string] -or -not $r.corrects.Trim())) { throw 'corrects isn''t a reason' }
@@ -101,11 +90,35 @@ function Read-Result($file) {
                     log = $(if ($log) { $log.Substring(0, [Math]::Min(8000, $log.Length)) }) }
         if ($_.features) { $item.features = @($_.features) }   # the switches of its rerun (Set-SharedFeatures in flaky.ps1)
         $item }) }
+    if ($k -eq 'performance' -and $g.suites) { $gates[$k].suites = @($g.suites | Where-Object { $_ } | ForEach-Object { [ordered]@{ suite = $_.suite; percent = $_.percent; story = $_.story; story_percent = $_.story_percent } }) }
   }
   # Only a commit on main says which tests ran; anything else would set the page's spec and test marks from nowhere.
   if ($r.tested) { git -C $Repo merge-base --is-ancestor $r.tested origin/main 2>$null; if ($LASTEXITCODE) { $r.tested = $null } }
-  @{ corrects = $corrects; family = $r.family; proposal = $r.proposal; built_on = $r.built_on; ran = $r.ran; chromium_revision = $r.chromium_revision
+  @{ corrects = $corrects; family = $r.family; proposal = $r.proposal; built_on = $r.built_on; ran = $r.ran; judged = $r.judged; chromium_revision = $r.chromium_revision
      tested = $r.tested; patch_version = $r.patch_version; gates = $gates; file = $file.Name }
+}
+
+# Tests to add to patches here: proposal -> tests. As strict as Read-Result.
+function Read-Regressions($file) {
+  if ($file.Length -gt 1MB) { throw 'larger than 1 MB' }
+  $r = Read-Json $file.FullName
+  if ($r.format -ne 1 -or $r.built_on -cnotin 'linux-1', 'linux-2' -or $r.tests -isnot [Collections.IDictionary]) { throw 'unknown format' }
+  $ran = Get-Time $r.ran; if ($ran -gt [datetime]::UtcNow.AddMinutes(10)) { throw 'its time is in the future' }
+  if ($ran -le [datetime]::UtcNow.AddDays(-$Days)) { return }
+  foreach ($n in $r.tests.Keys) {
+    if ($n -cnotmatch '^[a-z0-9][a-z0-9-]*\z') { throw 'a bad proposal name' }
+    $tests = @($r.tests[$n]); if ($tests.Count -gt 50) { throw 'more than 50 tests for one patch' }
+    foreach ($t in $tests) { if ($t -isnot [string] -or $t -cnotmatch '^[A-Za-z0-9_][\w./?=&+-]{0,299}\z' -or $t -match '\.\.') { throw 'a bad test name' } }
+    [pscustomobject]@{ proposal = $n; tests = $tests }
+  }
+}
+function Publish-Regressions($r) {
+  $file = "$Repo/$($r.proposal)/patch/patch.json"
+  if (-not (Test-Path $file) -or (Test-Archived $Repo $r.proposal)) { return }
+  $meta = Read-Json $file; $old = @($meta.regression_tests | Where-Object { $_ })
+  $new = @($r.tests | Where-Object { -not (Test-Listed $old $_) } | Select-Object -Unique); if (-not $new) { return }
+  $meta.regression_tests = $old + $new; Save-Json $file $meta
+  "regression tests added: $($new -join ', ')"
 }
 
 # The versions of a patch file on a branch, newest first, one for each commit that changed it.
@@ -141,7 +154,10 @@ function Publish-Result($r) {
   if ($attempt) {
     $version = @($attempt.gates.Values.patch_version | Where-Object { $_ })[0]
     $newer = if ($version -and $version -ne $r.patch_version) { (Get-Time $r.ran) -gt (Get-Time $attempt.ran) } else { Test-Newer $r $attempt }
-    if (-not $newer) { return 'left out: a newer run is already on the page' }
+    # The same failed run, after its unsteady tests were repeated.
+    $again = $r.judged -and $version -eq $r.patch_version -and $r.chromium_revision -eq $attempt.chromium_revision -and (Get-Time $r.ran) -eq (Get-Time $attempt.ran) -and
+      -not @($attempt.gates.Values | Where-Object { $_.judged -and (Get-Time $_.judged) -ge (Get-Time $r.judged) })
+    if (-not $newer -and -not $again) { return 'left out: a newer run is already on the page' }
   }
 
   # The page names the Chromium commit, so it has to be one of Chromium's own, not a local one. An unknown one is an error.
@@ -163,7 +179,14 @@ function Publish-Result($r) {
       if ($there.patch_version -and $there.patch_version -ne $r.patch_version) { continue }
       # A correction says that it's one, and takes the place of the result with exactly its time, once.
       $same = $r.corrects -and $there.ran -and (Get-Time $r.ran) -eq (Get-Time $there.ran) -and $r.chromium_revision -eq $there.chromium_revision -and $r.patch_version -eq $there.patch_version
-      if (-not (Test-Newer $r $there) -and -not ($same -and $there.corrected -cne $r.corrects)) { $gates.Remove($k) }
+      if ($same) { if ($there.corrected -ceq $r.corrects) { $gates.Remove($k) }; continue }
+      # Otherwise it's published if it changes what's known: an older failure counts too, if the check didn't pass on Linux since.
+      $now = $saved.gates.$k ?? $meta.gates.$k
+      if (-not $now -or $null -eq $now.ok -or -not $there.ran) { continue }
+      $now = $now | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable; $now.ran = $there.ran; $now.chromium_revision = $there.chromium_revision
+      $j = Join-Check $now @{ ok = $gates[$k].ok; detail = $gates[$k].detail; summary = $gates[$k].summary; items = $gates[$k].items; platform = 'linux'; ran = $r.ran; judged = $r.judged; chromium_revision = $r.chromium_revision; patch_version = $r.patch_version; corrected = $r.corrects }
+      $now.platform = $j.gate.platform
+      if ($j.from -eq 'There' -and ($j.gate | ConvertTo-Json -Depth 20 -Compress) -ceq ($now | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable | ConvertTo-Json -Depth 20 -Compress)) { $gates.Remove($k) }
     }
     if (-not $gates.Count) { return 'left out: nothing in it is newer than the page' }
   }
@@ -203,8 +226,8 @@ function Publish-Result($r) {
     $meta.verified = $(if ($works.ok) { $r.ran })   # empty when the published version's own tests don't all pass
     if (-not $failed) { Save-Json "$dir/patch.json" $meta }
   }
-  foreach ($g in $gates.Values) { $g.patch_version = $r.patch_version; if ($r.corrects) { $g.corrected = $r.corrects } }
-  & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $r.chromium_revision -Ran $r.ran -Attempt:$failed
+  foreach ($g in $gates.Values) { $g.patch_version = $r.patch_version; $g.platform = 'linux'; if ($r.corrects) { $g.corrected = $r.corrects }; if ($r.judged) { $g.judged = $r.judged } }   # both labels are Linux computers
+  & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $r.chromium_revision -Ran $r.ran -Attempt:$failed -Compare
   if ($attempt -and -not $gates.works) {
     # save-results drops the last attempt when it saves a published run. Only a run of the patch's own tests replaces it.
     $now = Read-Json "$dir/results.json"; $now.attempt = $attempt; Save-Json "$dir/results.json" $now
@@ -213,28 +236,19 @@ function Publish-Result($r) {
   "published: $(($gates.Keys | Where-Object { $_ -ne 'review' } | ForEach-Object { "$_ $(if ($null -eq $gates[$_].ok) { 'pending' } elseif ($gates[$_].ok) { 'passed' } else { 'NOT PASSED' })" }) -join ', ')$(if ($failed) { ' (new version, not published)' } elseif ($candidate) { ', with a new version of the patch' })"
 }
 
-# What the page shows now for one check. Older results lack a time or a version of their own.
-function Get-Published($meta, $saved, [string]$check) {
-  $a = $saved.gates.$check; $b = $meta.gates.$check
-  if (-not $a -and -not $b) { return $null }
-  @{ ran = $(if ($null -eq ($a ?? $b).ok) { $null } else { $a.ran ?? $b.ran ?? $meta.verified })
-     chromium_revision = $a.chromium_revision ?? $b.chromium_revision ?? $meta.chromium_revision; patch_version = $a.patch_version; corrected = $a.corrected }
-}
-
 # -Push starts from GitHub's main each time, and a result that can't be used is cleaned up: whatever is only here would be lost.
 if ($Push -and ((git -C $Repo status --porcelain) -or (git -C $Repo log --format=%h origin/main..HEAD))) { throw "$Repo has changes or commits that aren't on GitHub; -Push needs a clean copy" }
 for ($try = 1; $try -le 5; $try++) {
   if ($Push) { Invoke-Git fetch -q origin; Invoke-Git reset -q --hard origin/main }
   git -C $Repo rev-parse -q --verify origin/next-build *> $null; $hasNext = -not $LASTEXITCODE
   $done = [Collections.Generic.List[string]]::new()
-  # Only plain files that git has at results/<family>/<proposal>/: a link in the results repo could point at any file here.
-  $files = @(git -C $Inbox -c core.quotePath=true ls-files -s -- "results/$family" | Where-Object { $_ -cmatch "^100644 \S+ 0\t(results/$family/[a-z0-9-]+/[\w.-]+\.json)\z" } | ForEach-Object { Get-Item -LiteralPath "$Inbox/$($Matches[1])" })
+  $files = @(Get-ReceivedFiles $Inbox "results/$family" '[a-z0-9-]+/[\w.-]+\.json')
   $results = foreach ($f in $files) {
     try { $r = Read-Result $f; if ((Get-Time $r.ran) -gt [datetime]::UtcNow.AddDays(-$Days)) { $r } }
     catch { Write-Host "::warning::$($f.Directory.Name)/$($f.Name) can't be used: $("$_" -replace '\s+', ' ')" }
   }
   # Oldest first, so that when several wait, the page ends on the newest.
-  foreach ($r in $results | Sort-Object { Get-Time $_.ran }, { $_.file }) {
+  foreach ($r in $results | Sort-Object { Get-Time $_.ran }, { Get-Time ($_.judged ?? $_.ran) }, { $_.file }) {
     try {
       $said = Publish-Result $r
       Write-Host "$($r.proposal), $($r.built_on), $($r.ran): $said"
@@ -244,6 +258,13 @@ for ($try = 1; $try -le 5; $try++) {
       Write-Host "::warning::$($r.proposal), $($r.ran): not published: $("$_" -replace '\s+', ' ')"
       git -C $Repo checkout -q -- .; git -C $Repo clean -qfd
     }
+  }
+  foreach ($f in Get-ReceivedFiles $Inbox "regressions/$family" '[\w.-]+\.json') {
+    try {
+      foreach ($r in @(Read-Regressions $f)) {
+        if ($said = Publish-Regressions $r) { Write-Host "$($r.proposal): $said"; Invoke-Git add -A; if ($done -notcontains $r.proposal) { $done.Add($r.proposal) } }
+      }
+    } catch { Write-Host "::warning::$($f.Name) can't be used: $("$_" -replace '\s+', ' ')"; git -C $Repo checkout -q -- . }
   }
   git -C $Repo diff --cached --quiet
   if (-not $LASTEXITCODE) { Write-Host 'Nothing new to publish.'; return }

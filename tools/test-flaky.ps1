@@ -41,6 +41,8 @@ $m = Measure-Records @([pscustomobject]@{ runs = 25; failed = 12; failures = 'a'
 Check 'records: the least on the other sides' "$($m.runs) $($m.failed) $($m.times.a) $($m.times.b)" '50 21 2 1'
 $m = Measure-Records @([pscustomobject]@{ runs = 25; failed = 12; failures = 'a', 'b'; times = [pscustomobject]@{ a = 11; b = 1 } }) -On
 Check 'records: how often each way, when known' "$($m.times.a) $($m.times.b)" '11 1'
+$leak = { param($g) [pscustomobject]@{ leak = $true; grown = $g } }
+Check 'records: what leaks left' ((Get-Left @((& $leak @{ b = 1; a = 2 }), (& $leak @{ a = 2; b = 1 }), (& $leak @{}), [pscustomobject]@{ leak = $false })).left | ForEach-Object { "$($_.times) x $($_.amounts)" }) '2 x a=2 b=1 1 x not known'
 Check 'records: none, and a crash' "$((Measure-Records $null).runs) $((Measure-Records @([pscustomobject]@{ runs = 25; failed = 1; failures = @('CRASH: x') })).crashed)" '0 True'
 $cx = 'CRASH: content/a.cc, line 12: DCHECK failed: x.'; $cy = 'CRASH: content/a.cc, line 40: DCHECK failed: x.'; $time = 'TIMEOUT: test timed out'
 Check 'crash without the patch too' (Get-FlakyVerdict (M 5 100 $cx $true) (M 5 100 $cx $true) (M 5 100 $cx $true)) 'crashes in Chromium'
@@ -174,8 +176,10 @@ Write-Text "$src/tools/perf/run_benchmark" @"
 import json, os, sys
 suite, args = sys.argv[1], dict(a.split('=', 1) for a in sys.argv[2:])
 on = '--enable-blink-features=' in args['--extra-browser-args']
-if suite != 'none':
-    d = args['--output-dir'] + '/artifacts/run_1/a_html_1'; os.makedirs(d)
+for story in {'none': [], 'stuck': ['a', 'b-b'], 'gone': ['a', 'b-b']}.get(suite, ['a']):
+    print('[ RUN      ] ' + suite + '/' + story + '.html', flush=True)
+    if story != 'a' and (suite != 'stuck' or on): continue
+    d = args['--output-dir'] + '/artifacts/run_1/' + story.replace('-', '_') + '_html_1'; os.makedirs(d)
     json.dump({'measurements': {'a': {'unit': 'ms', 'samples': [8, 9 if on and suite == 'slow' else 8]}, 'X::y': {'unit': 'ms', 'samples': [0] * 30 + ([0.1] if on else [0])}}}, open(d + '/measurements.json', 'w'))
 "@
 Copy-Item "$PSScriptRoot/test-flaky/run_web_tests.py" (New-Item -ItemType Directory -Force "$src/third_party/blink/tools")
@@ -348,7 +352,7 @@ $leaks = @{}; foreach ($i in $after.gates.memory.items) { $leaks[$i.test -replac
 Check 'repeat: a leak that Chromium has too says so' ($leaks.'leak-chromium'.reason -match "^Leaks memory with or without this patch: \d+ of \d+ runs with the feature on, \d+ of \d+ with it off, 0 of \d+ in plain Chromium\. Chromium's own leak tests show it too: it failed in 30 of 100 runs there in the last 14 days, and in 0 of 100 without the leak check\. Checked") $true
 Check 'repeat: other leaks say why they count' "$($leaks.'leak-here'.reason -match 'don''t clearly show it: it failed in 0 of 100') $($leaks.'leak-unread'.reason -match 'couldn''t be read') $($leaks.'leak-unread'.recheck) $($leaks.'leak-here'.recheck) $($leaks.'leak-patch'.reason -match "own leak tests")" 'True True True False False'
 Check 'repeat: a leak in plain Chromium says so' "$($leaks.'leak-plain'.reason -match '^Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium\. Checked') $($leaks.'leak-larger'.reason -match 'of 1000 runs .*Plain Chromium leaks too, but not shown to be as often and as much')" 'True True'
-Check 'repeat: a leak that was larger in the checks counts' "$(Status $after.gates.memory 'leak-grew') $($leaks.'leak-grew'.reason -match 'The checks found more left in memory')" 'failed True'
+Check 'repeat: a leak that was larger in the checks counts' "$(Status $after.gates.memory 'leak-grew') $($leaks.'leak-grew'.reason -match 'The checks found more left in memory.*: \d.* in the checks, and here, on both sides, \d')" 'failed True'
 foreach ($g in 'memory', 'regressions') { Check "repeat: listed leaks, $g" (('listed-leak', 'listed-leak-patch', 'listed-leak-later' | ForEach-Object { Status $after.gates.$g $_ }) -join ', ') 'known failure, failed, failed' }
 Check 'repeat: listed crash not in plain Chromium' "$(Status $after.gates.regressions 'listed-crash-later') $(Status $after.gates.memory 'listed-crash-later')" 'failed failed'
 Check 'repeat: own leak never excused' (Status $after.gates.works 'leak-chromium-own') 'failed'
@@ -499,6 +503,8 @@ Write-Text "$src/out/Plain/headless_shell$end" ''; [IO.File]::WriteAllText("$env
   Check 'excerpt: at most 40' "$(($log.'long.html' -split "`n").Count) $($log.'long.html' -match 'and 10 more lines$')" '42 True'
   Check 'excerpt: no difference file' (($log.'none.html' -split "`n")[0, 1] -join '|') 'Test output:|line 1'
 }
+Write-Text "$root/userns1" "1`n"; Write-Text "$root/userns0" "0`n"
+& { . "$inc/daily/web-tests.ps1"; Check 'no sandbox, only where Linux forbids it' "$(Test-NoSandbox "$root/userns1") $(Test-NoSandbox "$root/userns0") $(Test-NoSandbox "$root/none")" "$IsLinux False False" }
 # A leak that's larger when another test ran before it in the same browser, as in the checks.
 Check 'neighbours' "$(Get-Neighbours @(foreach ($n in 'a/9', 'a/1', 'a/3?x/y', 'a/b/2', 'a/5', 'a/7') { @{ test = $n; status = $(if ($n -eq 'a/7') { 'skipped' } else { 'passed' }) } }) 'a/3?x/y' 1 1) | $(Get-Neighbours @() 'a/1')" 'a/1 a/3?x/y a/5 | a/1'
 Check 'larger leak' (Get-LargerLeak ([ordered]@{ a = 2; b = 1 }) ([ordered]@{ a = 1; b = 3; c = 1 }) | ConvertTo-Json -Compress) '{"a":2,"b":3,"c":1}'
@@ -522,6 +528,20 @@ Check 'larger leak' (Get-LargerLeak ([ordered]@{ a = 2; b = 1 }) ([ordered]@{ a 
   $log = @(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match 'inc-near' })
   Check 'near: tests in one folder run in turn' "$($log.Count -gt 0) $(@($log -match 'fully-parallel').Count)" 'True 0'
   Check 'near: no plain Chromium, nothing excused' ((& $go @{}) | Select-Object -Last 1).both.status 'failed'
+
+  # Failures that the checks saw and the repeats don't: only among other tests, on every side or with the patch alone, or never again.
+  $env:FAKE_SCENARIO = "$root/unseen.json"; $pass = @{ on = 'PASS'; off = 'PASS'; plain = 'PASS' }
+  $among = { $pass + @{ among = @{ on = $args[0]; off = $args[1]; plain = $args[2] } } }
+  Write-Text $env:FAKE_SCENARIO (@{ "$n/a.html" = @{}; "$n/z-crash.html" = & $among '20%' '20%' '20%' | ForEach-Object { $_.among.on = 'CRASH'; $_ }; "$n/ends.html" = & $among '50%' '50%' '50%'; "$n/never.html" = $pass; "$n/ours.html" = & $among '50%' '10%' '10%'; "$n/plain.html" = & $among '50%' '50%' 'PASS' } | ConvertTo-Json -Depth 8)
+  $item = { @{ test = "$n/$($args[0]).html"; status = $(if ($args[1]) { 'unsteady' } else { 'passed' }); recheck = [bool]$args[1]; signatures = @(if ($args[1]) { $args[1] }); actual = 'FAIL PASS' } }
+  $f = 'FAIL: [FAIL] it works at # after # ms'
+  $r.gates.regressions.items = @((& $item a), (& $item z-crash $f), (& $item ends $f), (& $item never $f), (& $item ours $f), (& $item plain $f)); $text = $r | ConvertTo-Json -Depth 8
+  $h = (& $go @{ PlainTarget = 'Plain' }) | Select-Object -Last 1
+  Check 'near, not seen alone: verdicts' "$($h.ends.status), $($h.ours.status), $($h.plain.status), $($h.never.status), $($h.'z-crash'.status)" 'flaky in Chromium, less steady, less steady, unsteady, failed'
+  Check 'near, not seen alone: says so' "$($h.ends.reason -match 'had other tests before it in the same browser') $($h.never.reason -match 'it failed in 0 of 300 runs with the feature on, 0 of 300 with it off and 0 of 300 in plain')" 'True True'
+  Check 'near, not seen alone: the list' ((Read-Confirmed "$root/near-list.json" | ForEach-Object { $_.test -replace '.*/' }) -join ', ') 'ends.html'
+  $h = (& $go @{}) | Select-Object -Last 1
+  Check 'near, not seen alone: nothing excused without plain Chromium' "$($h.ends.status) $(@(Get-Content "$env:FAKE_SCENARIO.log" | Where-Object { $_ -match 'Default' -and $_ -match 'inc-near' }).Count -gt 0)" 'unsteady True'
   $env:FAKE_SCENARIO = $scenarioWas; $env:INCUBATOR_ATTEMPTS = $null
 }
 
@@ -544,10 +564,12 @@ $clean = [ordered]@{ 'wpt_internal/two/good.html' = @{}; "$w/pass.html" = @{} }
 Write-Text $env:FAKE_SCENARIO ($clean | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"
 # The performance check: what it runs and how it reads that. The arithmetic has tests of its own, test-speed.ps1.
 $file = "$repo/two/patch/patch.json"; $kept = Get-Content $file -Raw
-foreach ($c in @(@('good'), 'True good 0% overall (slowest story a_html_1 0%) 2'), @(@('good', 'slow'), 'True good 0% overall (slowest story a_html_1 0%); slow 3.1% overall (slowest story a_html_1 6.2%) 4'), @(@('good', 'none'), ' good 0% overall (slowest story a_html_1 0%); none gave no measurements 2')) {
+foreach ($c in @(@('good'), 'True good 0% overall (slowest story a_html_1 0%) 2', 'good 0 0'), @(@('good', 'slow'), 'True good 0% overall (slowest story a_html_1 0%); slow 3.1% overall (slowest story a_html_1 6.2%) 4', 'good 0 0, slow 3.1 6.2'), @(@('good', 'none'), ' good 0% overall (slowest story a_html_1 0%); none gave no measurements 2', 'good 0 0'),
+  @(@('stuck'), 'False stuck 0% overall (slowest story a_html_1 0%), but no number with the feature on: b_b_html_1 3', 'stuck 0 0'), @(@('gone'), 'True gone 0% overall (slowest story a_html_1 0%), not measured: b_b_html_1 3', 'gone 0 0')) {
   $m = $kept | ConvertFrom-Json -AsHashtable; $m.perf_benchmarks = $c[0]; Write-Text $file ($m | ConvertTo-Json -Depth 8)
   $p = (& "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip works, memory, regressions).performance
   Check "performance: $($c[0])" "$($p.ok) $($p.detail -replace '\. Medians of 3 rounds.*') $($p.items.Count)" $c[1]
+  Check "performance: $($c[0]), as numbers" (@($p.suites | ForEach-Object { "$($_.suite) $($_.percent) $($_.story_percent)" }) -join ', ') $c[2]
 }
 Write-Text $file $kept
 $gates = & "$copy/daily/gates.ps1" -Proposal two -Repo $repo -Chromium $src -Skip performance
@@ -599,10 +621,10 @@ foreach ($c in @(1, 'flaky in Chromium', 13), @(9, 'failed', 13)) {
   Check "no screen, $($c[0]) times" "$($i.status), $([regex]::Matches($out, 'so this turn runs again').Count) again, $($i.reason -match 'of 100 runs with the feature on'), $(@(Get-ChildItem "$root/repeat/turns/*.log").Count)" "$($c[1]), $([math]::Min($c[0], 3)) again, True, $(8 + [math]::Min($c[0], 3))"
 }
 
-# 5. fast-pass.ps1: the same results as gates.ps1 for several patches in one run, then published. Its paths are Local's, so
-#    test a copy with them pointed here. run.ps1 only makes the health page's data, so it's replaced with one that does nothing.
+# 5. fast-pass.ps1: the same results as gates.ps1 for several patches in one run, then published. INCUBATOR_ROOT points it
+#    here. run.ps1 only makes the health page's data, so it's replaced with one that does nothing.
 $d = "$root/d"
-$fast = (Get-Content "$inc/daily/fast-pass.ps1" -Raw) -replace '(?<=[\w}])\\(?=[\w$]|\.tmp)', '/' -replace 'D:\\(?=\w)', 'D:/' -replace 'D:/src', $d
+$fast = Get-Content "$inc/daily/fast-pass.ps1" -Raw; $env:INCUBATOR_ROOT = $d
 # Get-NetTCPConnection is only on Windows: FAKE_PORT_HELD says whether another Chrome holds the port.
 $fast = $fast -replace '(?m)^\$ErrorActionPreference = ''Stop''', "function Get-NetTCPConnection { if (`$env:FAKE_PORT_HELD) { [pscustomobject]@{ OwningProcess = 1 } } }`n`$0"
 Write-Text "$copy/daily/fast-pass.ps1" $fast
@@ -666,19 +688,19 @@ $g.Remove('memory'); Check 'newer Chromium: nothing left to publish' (Remove-Old
 Check 'three checks needed' (Test-Checked $pd v ('3' * 40) $src) False
 # After a failed run, its other checks stay in the attempt while the patch and Chromium are the same.
 $pd = "$root/attempt"; New-Item -ItemType Directory $pd | Out-Null; $g = { param($v) @{ ok = $false; patch_version = $v } }
-& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran t1 -Attempt
-& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a } -Revision r1 -Ran t2 -Attempt
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran 2026-01-01T00:00:00Z -Attempt
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a } -Revision r1 -Ran 2026-01-02T00:00:00Z -Attempt
 $a = (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates
-Check 'a failed run of the own tests keeps the last one''s memory check' "$($a.works.ran) $($a.memory.ran)" 't2 t1'
-& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g b } -Revision r1 -Ran t3 -Attempt
+Check 'a failed run of the own tests keeps the last one''s memory check' "$($a.works.ran.Day) $($a.memory.ran.Day)" '2 1'
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g b } -Revision r1 -Ran 2026-01-03T00:00:00Z -Attempt
 Check 'but not for another version' "$($null -eq (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates.memory)" True
-# When its own tests then pass, those checks move to the published results, under the same conditions.
-foreach ($c in @('a', 'r1', 'False t1 False'), @('b', 'r1', 'none'), @('a', 'r2', 'none')) {
+# When its own tests then pass, those checks move to the published results, and a failure also when Chromium is newer: it counts until the check runs again.
+foreach ($c in @('a', 'r1', 'False 1 False'), @('b', 'r1', 'none'), @('a', 'r2', 'False 1 False')) {
   Remove-Item "$pd/*"; Write-Text "$pd/patch.json" '{ "flag": "F" }'
-  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran t1 -Attempt
-  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = @{ ok = $true; patch_version = $c[0] } } -Revision $c[1] -Ran t2
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran 2026-01-01T00:00:00Z -Attempt
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = @{ ok = $true; patch_version = $c[0] } } -Revision $c[1] -Ran 2026-01-02T00:00:00Z
   $r = Get-Content "$pd/results.json" -Raw | ConvertFrom-Json; $m = (Get-Content "$pd/patch.json" -Raw | ConvertFrom-Json).gates
-  Check "a pass after a failed run, version $($c[0]) on $($c[1])" "$($r.gates.works.ok) $($null -eq $r.attempt) $(if ($r.gates.memory) { "$($r.gates.memory.ok) $($r.gates.memory.ran) $($m.memory.ok)" } else { 'none' })" "True True $($c[2])"
+  Check "a pass after a failed run, version $($c[0]) on $($c[1])" "$($r.gates.works.ok) $($null -eq $r.attempt) $(if ($r.gates.memory) { "$($r.gates.memory.ok) $($r.gates.memory.ran.Day) $($m.memory.ok)" } else { 'none' })" "True True $($c[2])"
 }
 # Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
 $env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
@@ -705,7 +727,7 @@ Check 'fast: own test' (Status $r.works 'own-flaky') 'unsteady proposal test'
 Check 'fast: gates' "$($r.works.ok) $($r.memory.ok) $($r.regressions.ok)" 'False False False'
 $log = @(Get-Content "$env:FAKE_SCENARIO.log")
 Check 'fast: runs' $log.Count 6
-Check 'fast: Asan runs limited to 4 at a time' (@($log | Where-Object { $_ -match '"Asan"' -and $_ -notmatch '--child-processes=4' }).Count) 0
+Check 'fast: Asan runs limited to a few at a time' (@($log | Where-Object { $_ -match '"Asan"' -and $_ -notmatch "--child-processes=$(if ($IsWindows) { 4 } else { 8 })`"" }).Count) 0
 Check 'fast: next-build patch published' ((Get-Content "$css/four/patch/four.patch" -Raw) -match '\+newer') $true
 Check 'fast: suites file restored' (Get-Content "$src/third_party/blink/web_tests/VirtualTestSuites" -Raw) $suitesBefore
 Check 'fast: results pushed' (git -C $css rev-list --count origin/main..main) 0
@@ -746,6 +768,34 @@ $g = Get-Content "$root/fast/one.json" -Raw | ConvertFrom-Json
 Check 'fast, next run: confirmed test' (Status $g.regressions 'flaky-both') 'flaky in Chromium'
 Check 'fast, next run: confirmed crash' "$(Status $g.regressions 'crash-chromium') $(Status $g.memory 'crash-chromium') $(Status $g.regressions 'crash-both')" 'known failure failed failed'
 Check 'fast, next run: not in Asan' (Status $g.memory 'flaky-both') 'unsteady'
+
+# A computer that can't push: the same results go to the results repo, and what the repeats change is sent again.
+$results = "$root/results"; Q init -q --bare -b main "$results.git"; Q clone -q "$results.git" $results; Q -C $results commit -q --allow-empty -m start; Q -C $results push -q origin HEAD:main
+Write-Text "$root/private.json" '{ "private": ["a-private-name"] }'
+$heads = { "$(git -C "$css.git" rev-parse main) $(git -C "$d/pub/HTML-Additions.git" rev-parse main) $(git -C "$d/project-incubator.git" rev-parse main) $(git -C $css status --porcelain) $(git -C "$d/project-incubator" status --porcelain)" }; $before = & $heads
+$sendEnv = @{ INCUBATOR_SEND = 'results'; INCUBATOR_BUILT_ON = 'linux-2'; INCUBATOR_RESULTS = $results; INCUBATOR_PRIVATE = "$root/private.json"; INCUBATOR_ATTEMPTS = "$results/attempts/linux-2"; INCUBATOR_CONFIRMED = "$results/confirmed/linux-2.json"; INCUBATOR_NIGHT = '2026-01-01' }
+foreach ($k in $sendEnv.Keys) { Set-Item "env:$k" $sendEnv[$k] }
+Run-Fast one, three
+$sent = { @(git -C "$results.git" ls-tree -r --name-only main $args[0]) }; $read = { (git -C "$results.git" show "main:$($args[0])") -join "`n" | ConvertFrom-Json }
+Check 'send: one file for each patch, nothing pushed anywhere else' "$((& $sent results | ForEach-Object { $_ -replace '\d{8}T\d{6}Z', 'T' }) -join ' ') $((& $heads) -eq $before)" 'results/CSS/one/T-linux-2-works-memory-regressions.json results/HTML/three/T-linux-2-works-memory-regressions.json True'
+$first = & $read (& $sent results/CSS/one)
+Check 'send: with the version that was tested' "$($first.patch_version -eq (Get-PatchVersion "$css/one/patch/one.patch")) $($first.tested -eq (git -C $css rev-parse HEAD)) $($first.chromium_revision -eq $base) $(Status $first.gates.regressions 'flaky-both') $($first.gates.works.ok)" 'True True True unsteady False'
+$st = & $read status/linux-2.json
+Check 'send: the status and the records of the attempts' "$($st.night) $($st.build.state) $($st.build.note -match 'checks done for 2 of 2') $(@(& $sent attempts/linux-2 | Where-Object { $_ -like '*one-Asan-off*' }).Count)" '2026-01-01 running True 1'
+. "$inc/daily/run-state.ps1"; . "$inc/daily/send.ps1"
+Check 'send: nothing to send again before the repeats' "$(Send-Repeated)" ''
+New-Item -ItemType Directory -Force "$results/confirmed" | Out-Null; Start-Sleep 1
+& "$d/project-incubator/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos "$d/.tmp/sent/HTML-Additions", "$d/.tmp/sent/CSS-Additions" -PlainTarget Plain -OutRoot "$root/repeat" -ResultsOnly -ConfirmedList $env:INCUBATOR_CONFIRMED | Out-Host
+$said = "$(Send-Repeated)"; Send-Status @{} @{} 'Repeats'
+$second = & $read (& $sent results/CSS/one | Where-Object { $_ -match '-repeated-' } | Select-Object -Last 1)
+Check 'send: what the repeats changed goes out again, once' "$said|$(Send-Repeated)|$(Status $second.gates.regressions 'flaky-both')|$($second.ran -eq $first.ran -and $second.judged -gt $first.ran)|$(@(& $sent results/HTML).Count)" 'one: sent again after the repeats: works, memory, regressions||flaky in Chromium|True|1'
+Check 'send: its own list of unsteady tests' "$(@((& $read confirmed/linux-2.json).entries.platform | Select-Object -Unique)) $(((& $read confirmed/linux-2.json).entries.test) -contains "$w/flaky-both.html") $((& $heads) -eq $before)" "$(Get-TestPlatform) True True"
+Run-Fast one; $third = & $read (& $sent results/CSS/one | Select-Object -Last 1)
+Check 'send: the next run reads that list' (Status $third.gates.regressions 'flaky-both') 'flaky in Chromium'
+$added = @([pscustomobject]@{ test = 'fast/new.html'; status = 'failed'; caused_by = @('two', 'three') }, [pscustomobject]@{ test = 'fast/ok.html'; status = 'known failure'; caused_by = @('two') })
+Send-RegressionTests $added @($css, "$d/pub/HTML-Additions") | Out-Null
+Check 'send: tests to add to a patch' "$((& $read (& $sent regressions/CSS)).tests | ConvertTo-Json -Compress) $((& $read (& $sent regressions/HTML)).tests | ConvertTo-Json -Compress) $((& $heads) -eq $before)" '{"two":["fast/new.html"]} {"three":["fast/new.html"]} True'
+foreach ($k in $sendEnv.Keys) { Remove-Item "env:$k" }
 
 # 6. A draft patch.json left on this computer: it changes nothing when main has the same patch and a newer patch.json.
 $draft = "$d/.tmp/four.patch.json"; $file = "$css/four/patch/patch.json"; $env:INCUBATOR_NEXT = 'four'

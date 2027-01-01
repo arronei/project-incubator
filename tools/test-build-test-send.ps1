@@ -153,6 +153,24 @@ try {
   Move-Item "$d/bin/real" "$d/bin/vpython3" -Force; $env:INCUBATOR_PLAIN_TARGET = $null
   if ($script:bad) { $out }
 
+  # Published failures from Linux run again by themselves, once, and only those.
+  function Fail($n, $check, $on, $minutes) {
+    git -C $w checkout -q -B main origin/main; . "$inc/daily/flaky.ps1"
+    @{ gates = @{ $check = @{ ok = $false; platform = $on; patch_version = (Get-PatchVersion "$w/$n/patch/$n.patch"); chromium_revision = $base; ran = [datetime]::UtcNow.AddMinutes($minutes).ToString('o'); items = @() } } } | ConvertTo-Json -Depth 6 | Set-Content "$w/$n/patch/results.json"
+    git -C $w add -A; git -C $w commit -q -m "failed $n $check"; git -C $w push -q origin HEAD:main 2>$null
+  }
+  function Open([string[]]$more) { Start-Sleep 1; $n = (Sent).Count; $o = pwsh -NoProfile -File "$inc/daily/build-test-send.ps1" -Proposals open -Base $base -Label linux-1 @more 2>&1 | Out-String; $script:out = $o
+    "$LASTEXITCODE $(@(Sent).Count - $n) $(([regex]::Matches($o, '(?m)^HTML/\S+: .* failed on Linux') | ForEach-Object Value) -join '; ')" }
+  git -C $w fetch -q; $was = git -C $w rev-parse origin/main
+  Check 'open: none' (Open) '0 0 '
+  Fail one regressions windows 0; Check 'open: a failure on Windows isn''t for Linux' (Open) '0 0 '
+  Fail one regressions linux -600; Check 'open: one that this computer ran since isn''t run again' (Open) '0 0 '
+  Fail one regressions linux 0; Check 'open: a later one from another computer runs' (Open) '0 1 HTML/one: regressions failed on Linux'
+  Check 'open: once' (Open) '0 0 '
+  Fail two memory linux 0; Check 'open: a memory check needs -Memory' "$(Open)|$(Open '-Memory')" '0 0 |0 1 HTML/two: memory failed on Linux'
+  git -C $w checkout -q -B main origin/main; git -C $w reset -q --hard $was; git -C $w push -q -f origin HEAD:main 2>$null
+  if ($script:bad) { $out }
+
   $n = (Sent).Count
   Next one nobuild; Run '-NextBuild'
   Check 'a failed build sends nothing' "$rc $((Sent).Count) $($out -match "doesn't build")" "1 $n True"

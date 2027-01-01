@@ -2,22 +2,29 @@
 # run in one run_web_tests call per build (out\Default, out\Asan), each patch in its own virtual test suite with only its
 # flag on (what gates.ps1 passes as --additional-driver-flag). Failing tests outside a patch's own folder are rerun with
 # the feature off, again in one call per build. Results are split back per patch and published as run-full2.ps1 does.
-# Asan tests run 4 at a time: with 8, slow ones time out with the features on or off (2026-12-26).
-# -NoPublish writes each patch's gates to $OutRoot\<name>.json instead (for comparing with an earlier run).
-param([Parameter(Mandatory)][string[]]$Names, [int]$AsanJobs = ($env:INCUBATOR_ASAN_JOBS ?? 4), [switch]$NoPublish, [string]$OutRoot = 'D:\src\.tmp\fast',
+# On Windows, Asan tests run 4 at a time: with 8, slow ones time out with the features on or off (2026-12-26).
+# The folders are under $INCUBATOR_ROOT (default D:\src), as in run-full3.ps1. With $INCUBATOR_SEND set, this computer can't push to the
+# proposal repos: the results go to the results repo (daily/send.ps1), and GitHub publishes them.
+# -NoPublish writes each patch's gates to $OutRoot/<name>.json instead (for comparing with an earlier run).
+param([Parameter(Mandatory)][string[]]$Names, [int]$AsanJobs = ($env:INCUBATOR_ASAN_JOBS ?? $(if ($IsWindows) { 4 } else { 8 })), [switch]$NoPublish,
+      [string]$OutRoot = (Join-Path ($env:INCUBATOR_ROOT ?? 'D:\src') '.tmp/fast'),
       [string]$Total = '56', [int]$Offset = 0,
       [switch]$OwnOnly,   # only the proposal's tests and the patch's own, on Default: for a patch whose other checks already ran on this Chromium
       [switch]$NoAsan)    # there's no Asan build of this stack: no memory check
 $ErrorActionPreference = 'Stop'
+$root = $env:INCUBATOR_ROOT ?? 'D:\src'; $tmp = Join-Path $root '.tmp'; $pub = Join-Path $root 'pub'; $src = Join-Path $root 'chromium/src'
 $targets = @(if ($OwnOnly -or $NoAsan) { 'Default' } else { 'Default', 'Asan' })
 $Names = @($Names | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
-# Patches whose replacement is already on next-build are skipped (D:\src\.tmp\skip-tests.txt): the next build tests them.
+# Patches whose replacement is already on next-build are skipped (<root>/.tmp/skip-tests.txt): the next build tests them.
 # Not in a nightly run, which takes the newest version of each patch by itself.
-$skip = @(if (-not $env:INCUBATOR_NIGHTLY) { Get-Content D:\src\.tmp\skip-tests.txt -ErrorAction SilentlyContinue | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' } })
+$skip = @(if (-not $env:INCUBATOR_NIGHTLY) { Get-Content "$tmp/skip-tests.txt" -ErrorAction SilentlyContinue | ForEach-Object Trim | Where-Object { $_ -and $_ -notlike '#*' } })
 if ($skip) { $skipped = @($Names | Where-Object { $_ -in $skip }); if ($skipped) { "=== skipped (replacement on next-build): $($skipped -join ', ')" }; $Names = @($Names | Where-Object { $_ -notin $skip }) }
-$env:TEMP='D:\src\.tmp'; $env:TMP='D:\src\.tmp'; $env:VPYTHON_VIRTUALENV_ROOT='D:\src\.vpython-root'
-$env:INCUBATOR_REPOS='D:\src\pub\HTML-Additions;D:\src\pub\CSS-Additions;D:\src\pub\JavaScript-Additions'
-$inc = $env:INCUBATOR_HOME ?? (Split-Path $PSScriptRoot); $src = 'D:\src\chromium\src'
+$env:TEMP = $tmp; $env:TMP = $tmp; $env:VPYTHON_VIRTUALENV_ROOT = Join-Path $root '.vpython-root'
+$families = 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions'
+$env:INCUBATOR_REPOS = @($families | ForEach-Object { Join-Path $pub $_ }) -join ';'
+# As in gates.ps1: Linux builds Asan as a component build, where one media class is in two libraries, and without this every start fails.
+if ($IsLinux -and -not $env:ASAN_OPTIONS) { $env:ASAN_OPTIONS = 'detect_odr_violation=0:detect_leaks=0' }
+$inc = $env:INCUBATOR_HOME ?? (Split-Path $PSScriptRoot)
 # The Chromium base: run-full3.ps1 says it (its stack is one commit); otherwise the patches are one commit each on it.
 $rev = $env:INCUBATOR_BASE ?? (git -C $src rev-parse "HEAD~$Total"); if ($LASTEXITCODE) { throw "HEAD~$Total isn't a commit" }
 . "$inc/daily/flaky.ps1"
@@ -28,27 +35,28 @@ $OutputSince = (Get-Date).AddSeconds(-2)   # copies keep the time; some file sys
 Enter-BatchJob $PSCommandPath   # nothing this batch starts outlives it
 . "$inc/daily/archived.ps1"
 . "$inc/daily/run-state.ps1"
+. "$inc/daily/send.ps1"
 . "$inc/daily/chromium-date.ps1"   # Remove-Older
 . "$inc/daily/patch-code.ps1"   # $inc, not $PSScriptRoot: a copy of this script outside the repository needs INCUBATOR_HOME
-$vts = "$src\third_party\blink\web_tests\VirtualTestSuites"
+$vts = "$src/third_party/blink/web_tests/VirtualTestSuites"
 New-Item -ItemType Directory -Force $OutRoot | Out-Null
 # What run-full3.ps1 put in the build; without it, the files as they are now.
 $stacked = if ($env:INCUBATOR_STACK -and (Test-Path $env:INCUBATOR_STACK)) { Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
 $list = foreach ($n in $Names) {
-  foreach ($r in 'HTML-Additions', 'CSS-Additions', 'JavaScript-Additions') {
-    if (Test-Archived "D:\src\pub\$r" $n) { continue }
-    $d = "D:\src\pub\$r\$n\patch"
+  foreach ($r in $families) {
+    if (Test-Archived "$pub/$r" $n) { continue }
+    $d = "$pub/$r/$n/patch"
     # INCUBATOR_NEXT (run-full3.ps1 -NextBuild) lists patches on the repo's next-build branch (checked out in
-    # D:\src\.tmp\nb-<repo>) is built instead of main's copy. Its draft patch.json, if any, is D:\src\.tmp\<name>.patch.json.
-    $cand = if ($n -in (($env:INCUBATOR_NEXT ?? '') -split ',') -and (Test-Path "D:\src\.tmp\nb-$r\$n\patch\$n.patch")) { "D:\src\.tmp\nb-$r\$n\patch\$n.patch" }
-    $draft = if ($cand) { Get-DraftFile "D:\src\.tmp\$n.patch.json" $cand }
-    if ((Test-Path "$d\patch.json") -or $draft) {
-      $m = if (Test-Path "$d\patch.json") { Get-Content "$d\patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
-      if ($draft) { Merge-Draft $m (Get-Content $draft -Raw | ConvertFrom-Json -AsHashtable) ((Get-PatchVersion $cand) -eq (Get-PatchVersion "$d\$n.patch")) }
-      [pscustomobject]@{ name = $n; repo = "D:\src\pub\$r"; family = $r -replace '-Additions$'; dir = $d; meta = $m
+    # <root>/.tmp/nb-<repo>) is built instead of main's copy. Its draft patch.json, if any, is <root>/.tmp/<name>.patch.json.
+    $cand = if ($n -in (($env:INCUBATOR_NEXT ?? '') -split ',') -and (Test-Path "$tmp/nb-$r/$n/patch/$n.patch")) { "$tmp/nb-$r/$n/patch/$n.patch" }
+    $draft = if ($cand) { Get-DraftFile "$tmp/$n.patch.json" $cand }
+    if ((Test-Path "$d/patch.json") -or $draft) {
+      $m = if (Test-Path "$d/patch.json") { Get-Content "$d/patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
+      if ($draft) { Merge-Draft $m (Get-Content $draft -Raw | ConvertFrom-Json -AsHashtable) ((Get-PatchVersion $cand) -eq (Get-PatchVersion "$d/$n.patch")) }
+      [pscustomobject]@{ name = $n; repo = "$pub/$r"; family = $r -replace '-Additions$'; dir = $d; meta = $m
                          prefix = "inc-$n"; own = "wpt_internal/$n"; regs = @(if (-not $OwnOnly) { Get-RegressionTests $n $m }); cand = $cand; draft = $draft
-                         version = $stacked[$n] ? $stacked[$n].built : (Get-PatchVersion $(if ($cand) { $cand } else { "$d\$n.patch" }))
-                         published = $stacked[$n] ? $stacked[$n].published : (Get-PatchVersion "$d\$n.patch")}   # main's version then
+                         version = $stacked[$n] ? $stacked[$n].built : (Get-PatchVersion $(if ($cand) { $cand } else { "$d/$n.patch" }))
+                         published = $stacked[$n] ? $stacked[$n].published : (Get-PatchVersion "$d/$n.patch")}   # main's version then
       break
     }
   }
@@ -71,7 +79,10 @@ function Suite($prefix, $bases, $flags) {
   [ordered]@{ prefix = $prefix; platforms = @('Linux', 'Mac', 'Win'); bases = @($bases); args = @($flags); expires = 'never'; owners = @('incubator@example.com') }
 }
 function Run-WebTests($target, $dir, [string[]]$prefixes, [string[]]$options = @()) {
-  $out = Invoke-TestRunner $target $dir (@(if ($target -eq 'Asan') { '--additional-driver-flag=--no-sandbox', "--child-processes=$AsanJobs" }) +
+  # --fully-parallel changes only the retries: tests in virtual suites still go folder by folder the first time. A retry has a browser of its own
+  # either way, but without this the failures of one folder wait for each other: 66 of them took over 10 minutes, with 60 allowed at once (2026-12-31).
+  # Not on Windows, where 4 slow ones side by side could time out again.
+  $out = Invoke-TestRunner $target $dir (@(if ($IsLinux) { '--fully-parallel' }; if ($target -eq 'Asan') { if ($IsWindows) { '--additional-driver-flag=--no-sandbox' }; "--child-processes=$AsanJobs" }) +
     @($options | Where-Object { $_ }) + @($prefixes | Where-Object { $_ } | ForEach-Object { "virtual/$_" }))
   ($out -split "`n" | Where-Object { $_ -match 'tests ran as expected|unexpected' } | Select-Object -Last 1)
 }
@@ -115,21 +126,24 @@ function Gate-Result($items) {
 }
 function Proposal-Tests($p) {
   # gates.ps1's works check: the proposal's own tests in Chrome with only this feature on (HTML-Additions only).
-  $chrome = Join-Path $src 'out\Default\chrome.exe'
+  $chrome = Join-Path $src 'out/Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
   $env:CHROME = $chrome; $drv = @($p.meta.driver_flags | Where-Object { $_ })
   $feat = @($p.meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
   $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
+  # Ubuntu and Mint block the user namespaces that the sandbox of a browser built here needs.
+  if (Test-NoSandbox) { $env:CHROME_ARGS += ' --no-sandbox' }
   $repo = $p.repo; $name = $p.name
   # HTML-Additions' runner attaches to whatever Chrome holds its port: a Chrome left there by an earlier run lacks this
   # feature, which once turned whole patches into 0 passes. So each run gets a free port of its own (web-tests.ps1).
   $env:CHROME_PORT = $port = Get-FreePort
-  if ($held = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {   # taken since: not run
+  if ($held = if (Get-Command Get-NetTCPConnection -ErrorAction Ignore) { Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue }) {   # taken since: not run
     return @{ error = "port $port is held by another Chrome (pid $(@($held)[0].OwningProcess)), so the tests would run without this feature" }
   }
   $job = Start-ThreadJob { node "$using:repo/tools/run-tests.mjs" "$using:name/" 2>&1 | Out-String }
   if (Wait-Job $job -Timeout 1200) { $out = Receive-Job $job } else {
-    Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*[\s`"]$([regex]::Escape($name))/" |
-      ForEach-Object { taskkill /T /F /PID $_.ProcessId | Out-Null }
+    if (-not $IsWindows) { pkill -KILL -f "run-tests\.mjs $([regex]::Escape($name))/" }
+    else { Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -match "run-tests\.mjs.*[\s`"]$([regex]::Escape($name))/" |
+      ForEach-Object { taskkill /T /F /PID $_.ProcessId | Out-Null } }
     $out = Receive-Job $job; $out += "`nTimed out after 20 minutes."
   }
   Remove-Job $job -Force
@@ -180,9 +194,9 @@ try {
   $mins = @{}
   foreach ($target in $targets) {
     $t0 = $clock.Elapsed.TotalMinutes
-    "=== $target on $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot\$target-on" @($list.prefix)
+    "=== $target on $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-on" @($list.prefix)
     foreach ($p in $list) {
-      $items["$target|$($p.name)"] = @(Split-Results "$OutRoot\$target-on" $p.prefix "$OutRoot\$target-on-split\$($p.name)" $p $target 'on')
+      $items["$target|$($p.name)"] = @(Split-Results "$OutRoot/$target-on" $p.prefix "$OutRoot/$target-on-split/$($p.name)" $p $target 'on')
       Set-OwnTestVerdicts $items["$target|$($p.name)"] $p.own
       Set-SharedFeatures $items["$target|$($p.name)"] $p.meta $p.own
     }
@@ -209,10 +223,10 @@ try {
     })
     if ($off) {
       Set-Suites (@($suites) + $off)
-      "=== $target off $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot\$target-off" @($off.prefix) '--num-retries=3' | Out-Null
+      "=== $target off $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-off" @($off.prefix) '--num-retries=3' | Out-Null
       foreach ($p in $list) {
         if ("inc-re-$($p.name)" -in $off.prefix) {
-          $re = @{}; foreach ($i in (Split-Results "$OutRoot\$target-off" "inc-re-$($p.name)" "$OutRoot\$target-re-split\$($p.name)" $p $target 'on-alone')) { $re[$i.test] = $i }
+          $re = @{}; foreach ($i in (Split-Results "$OutRoot/$target-off" "inc-re-$($p.name)" "$OutRoot/$target-re-split/$($p.name)" $p $target 'on-alone')) { $re[$i.test] = $i }
           foreach ($i in $items["$target|$($p.name)"]) {
             $r = $re[$i.test]
             if (-not $r -or $i.status -notin 'failed', 'expected failure' -or $r.status -notin 'passed', 'expected failure', 'unsteady') { continue }
@@ -226,13 +240,13 @@ try {
           Set-OwnTestVerdicts $items["$target|$($p.name)"] $p.own
         }
         if ("inc-off-$($p.name)" -notin $off.prefix) { continue }
-        $o = @{}; foreach ($i in (Split-Results "$OutRoot\$target-off" "inc-off-$($p.name)" "$OutRoot\$target-off-split\$($p.name)" $p $target 'off')) { $o[$i.test] = $i }
+        $o = @{}; foreach ($i in (Split-Results "$OutRoot/$target-off" "inc-off-$($p.name)" "$OutRoot/$target-off-split/$($p.name)" $p $target 'off')) { $o[$i.test] = $i }
         $own = @{}; $ownDir = @{}
         foreach ($group in $ownGroups[$p.name]) {
-          $split = "$OutRoot\$target-own-split\$($group.prefix)"
-          foreach ($i in (Split-Results "$OutRoot\$target-off" $group.prefix $split $p $target 'own' $group.features)) { $own[$i.test] = $i; $ownDir[$i.test] = $split }
+          $split = "$OutRoot/$target-own-split/$($group.prefix)"
+          foreach ($i in (Split-Results "$OutRoot/$target-off" $group.prefix $split $p $target 'own' $group.features)) { $own[$i.test] = $i; $ownDir[$i.test] = $split }
         }
-        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot\$target-on-split\$($p.name)" $ownDir "$OutRoot\$target-off-split\$($p.name)" $p.name
+        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot/$target-on-split/$($p.name)" $ownDir "$OutRoot/$target-off-split/$($p.name)" $p.name
       }
     }
     # Tests that Chromium lists as sometimes failing, and that didn't pass: four more runs each with the feature on and off.
@@ -243,9 +257,9 @@ try {
         foreach ($side in 'on', 'off') { Suite "inc-l$side-$($p.name)" @($listed[$p.name].test) @(Get-FeatureArgs $p.meta $side) }
       })
       Set-Suites (@($suites) + $extra)
-      "=== $target listed $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot\$target-listed" @($extra.prefix) '--iterations=4', '--num-retries=0' | Out-Null
+      "=== $target listed $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-listed" @($extra.prefix) '--iterations=4', '--num-retries=0' | Out-Null
       foreach ($p in $list | Where-Object { $listed[$_.name] }) {
-        $tries = @{}; foreach ($side in 'on', 'off') { $tries[$side] = Save-Slice "$OutRoot\$target-listed" "inc-l$side-$($p.name)" "$OutRoot\$target-listed-split\$($p.name)-$side" $p $target "listed-$side" }
+        $tries = @{}; foreach ($side in 'on', 'off') { $tries[$side] = Save-Slice "$OutRoot/$target-listed" "inc-l$side-$($p.name)" "$OutRoot/$target-listed-split/$($p.name)-$side" $p $target "listed-$side" }
         Set-ListedVerdicts $listed[$p.name] $tries.on $tries.off
       }
     }
@@ -281,7 +295,7 @@ try {
     $g.review = @{ ok = [bool]$rv.ok; detail = if ($rv) { $rv.notes } else { 'No security review recorded' } }
     foreach ($gate in $g.Values) { $gate.patch_version = $p.version }
     $all[$p.name] = $g
-    [IO.File]::WriteAllText("$OutRoot\$($p.name).json", ($g | ConvertTo-Json -Depth 8))
+    [IO.File]::WriteAllText("$OutRoot/$($p.name).json", ($g | ConvertTo-Json -Depth 8))
   }
 } finally {
   [IO.File]::WriteAllText($vts, $original, [Text.UTF8Encoding]::new($false))
@@ -289,6 +303,19 @@ try {
 }
 if (-not $finished) { throw "The tests didn't run to the end, so nothing is published." }
 if ($NoPublish) { "=== done (not published) $(Get-Date -Format s)"; return }
+
+if ($env:INCUBATOR_SEND) {
+  $k = $Offset
+  foreach ($p in $list) {
+    $k++
+    try { Send-Tested $p $all[$p.name] $rev $finished } catch { "FAILED $($p.name): $_" }
+    "=== published [$k/$Total] $($p.name) $(Get-Date -Format s)"   # the status page counts these lines
+  }
+  try { Send-RegressionTests @($items.Values | ForEach-Object { $_ }) ($env:INCUBATOR_REPOS -split ';') } catch { "Couldn't send regression tests: $_" }
+  Set-BuildStatus $inc @{ state = 'running'; finished = $null; minutes = $null; note = "Built on Chromium $($rev.Substring(0, 10)); checks done for $k of $Total patches" }
+  "=== done $(Get-Date -Format s)"
+  return
+}
 
 # 5. Publish each patch's results as run-full2.ps1 does.
 function Set-Health($note) {
@@ -347,7 +374,7 @@ foreach ($p in $list) {
           }
           [IO.File]::WriteAllText("$patchDir/patch.json", (($base | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
         } elseif (-not (Test-Path "$patchDir/patch.json")) {
-          ($gates | ConvertTo-Json -Depth 8) | Set-Content "$OutRoot\$($p.name)-unpublished.json"
+          ($gates | ConvertTo-Json -Depth 8) | Set-Content "$OutRoot/$($p.name)-unpublished.json"
           "not published: $($p.name) has no published patch and its own tests didn't pass"; break
         }
       }
@@ -359,11 +386,11 @@ foreach ($p in $list) {
       if ($gates.works.ok) {
         $meta.verified = $now
         # Clears the page's "Spec changed" and "Tests changed" marks when this version matches them.
-        if ($p.tested) { & "$inc\daily\record-spec-version.ps1" -Repo $p.repo -Proposal $p.name -Meta $meta -Tested $p.tested -Candidate $(if ($newCode) { $p.cand }) }
+        if ($p.tested) { & "$inc/daily/record-spec-version.ps1" -Repo $p.repo -Proposal $p.name -Meta $meta -Tested $p.tested -Candidate $(if ($newCode) { $p.cand }) }
       }
       [IO.File]::WriteAllText("$patchDir/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
-      & "$inc\daily\save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:($ranWorks -and -not $gates.works.ok)
-      & "$inc\daily\fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
+      & "$inc/daily/save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:($ranWorks -and -not $gates.works.ok)
+      & "$inc/daily/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
       $gates.Keys | % { "{0,-12} {1,-6} {2}" -f $_, $gates[$_].ok, ("$($gates[$_].detail)" -replace '\s+',' ').Substring(0, [Math]::Min(200, "$($gates[$_].detail)".Length)) }
       git -C $p.repo add "$($p.name)/patch/*" README.md
       git -C $p.repo commit -q -m "$(if ($OwnOnly) { 'Daily tests' } else { 'Full build and checks' }): $($p.name)" -- "$($p.name)/patch" README.md; $committed = -not $LASTEXITCODE

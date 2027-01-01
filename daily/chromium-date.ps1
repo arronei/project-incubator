@@ -35,13 +35,32 @@ function Remove-Older($Gates, [string]$PatchDir, [string]$Version, [string]$Revi
   }
   [bool]@('works', 'memory', 'regressions' | Where-Object { $Gates.Contains($_) }).Count
 }
-# Have all three checks run on this version of a patch, on this Chromium or a newer one? A failed run counts: it ran.
+# Have all three checks run on this version of a patch, on this Chromium or a newer one, on this system? A failed run counts: it ran.
+# Results from before 2026-12-31 don't say on which system, and count.
 function Test-Checked([string]$PatchDir, [string]$Version, [string]$Revision, [string]$Src) {
   $r = if (Test-Path "$PatchDir/results.json") { Get-Content "$PatchDir/results.json" -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+  $here = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
   foreach ($run in $r.gates, $r.attempt.gates) {
     $ran = @('works', 'memory', 'regressions' | Where-Object {
-      $g = $run.$_; $g -and $null -ne $g.ok -and $g.patch_version -eq $Version -and ($g.chromium_revision -eq $Revision -or (Test-FromNewer $g $Revision $Src)) })
+      $g = $run.$_; if (-not $g -or $null -eq $g.ok -or $g.patch_version -ne $Version) { return $false }
+      # A failure on another system stays on the page, and says where the check ran since.
+      foreach ($at in $(if (($g.platform ?? $here) -eq $here) { $g }), $g.passed_on.$here, $g.failed_on.$here) { if ($at -and ($at.chromium_revision -eq $Revision -or (Test-FromNewer $at $Revision $Src))) { return $true } }
+      $false })
     if ($ran.Count -eq 3) { return $true }
   }
   $false
+}
+# The checks that a system has to run again: the newest run there of this version of the patch failed, and until the check
+# passes there it counts on the page (Join-Check in merge-results.ps1), whatever another system found. check -> that run's time.
+# $Page is results.json's data. The speed check isn't one of them: it runs by itself, on a quiet computer.
+function Get-OpenFailures($Page, [string]$Version, [string]$System) {
+  $open = @{}
+  foreach ($run in $Page.gates, $Page.attempt.gates) {
+    foreach ($k in 'works', 'memory', 'regressions') {
+      $g = $run.$k; if (-not $g -or $g.ok -ne $false -or $g.patch_version -ne $Version) { continue }
+      $at = if ($g.failed_on.$System) { $g.failed_on.$System } elseif ($g.platform -eq $System -and -not $g.passed_on.$System) { $g }
+      if ($at.ran -and (-not $open[$k] -or (Get-Time $at.ran) -gt $open[$k])) { $open[$k] = Get-Time $at.ran }
+    }
+  }
+  $open
 }

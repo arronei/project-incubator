@@ -18,14 +18,14 @@ foreach ($p in $Proposal) {
   $gates = [ordered]@{}
   foreach ($f in @(Get-Item "$ResultsDir/$p.json" -ErrorAction SilentlyContinue) + @(Get-ChildItem "$ResultsDir/$p.*.json" | Sort-Object Name)) {
     $g = Get-Content $f -Raw | ConvertFrom-Json -AsHashtable
-    foreach ($k in $g.Keys) { if ($null -ne $g[$k].ok -or -not $gates[$k]) { $gates[$k] = $g[$k] } }
+    foreach ($k in $g.Keys) { if ($null -ne $g[$k].ok -or -not $gates[$k]) { $gates[$k] = $g[$k]; $gates[$k].ran ??= $f.LastWriteTimeUtc.ToString('yyyy-MM-ddTHH:mm:ssZ') } }   # the time of the run, not of publishing it
   }
   if (-not $gates.Count -and -not $BuildOnly) { Write-Warning "$p has no results"; continue }
   if ($gates.Count) { & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $Revision }
   $meta = Get-Content "$dir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
   $meta.chromium_revision = $Revision; $meta.applies = $true; $meta.builds = $true
   if ($gates.works.ok) {
-    $meta.verified = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    if ($meta.gates.works.ok) { $meta.verified = $gates.works.ran }   # not while they still fail on another system
     $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total }
   }
   [IO.File]::WriteAllText("$dir/patch.json", (($meta | ConvertTo-Json -Depth 6) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
@@ -33,14 +33,16 @@ foreach ($p in $Proposal) {
   & "$PSScriptRoot/fill-readme.ps1" -PatchDir $dir -Proposal $p -Family $family
   $touched[$repo] += @($p)
 }
+$unsent = @()
 foreach ($repo in $touched.Keys) {
   git -C $repo add README.md $($touched[$repo] | ForEach-Object { "$_/patch" })
   git -C $repo diff --cached --quiet
   if ($LASTEXITCODE -and -not $NoPush) {
     git -C $repo commit -q -m "Chromium patch results: $($touched[$repo] -join ', ')"
-    & "$PSScriptRoot/sync-repo.ps1" -Repo $repo -Proposal $touched[$repo]
+    try { & "$PSScriptRoot/sync-repo.ps1" -Repo $repo -Proposal $touched[$repo] } catch { $unsent += "$_"; Write-Warning "$_" }
   }
 }
 
 # Keep the dashboard in step with what was just published.
 & "$PSScriptRoot/run.ps1" -DetectOnly -NoClaude | Out-Null
+if ($unsent) { throw ($unsent -join '; ') }

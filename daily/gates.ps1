@@ -68,6 +68,7 @@ function Gate($name, [scriptblock]$check) {
   try { $result[$name] = & $check } catch { $result[$name] = @{ ok = $null; detail = "Couldn't run: $_" } }
   $result[$name].minutes = [math]::Round($clock.Elapsed.TotalMinutes, 1)
   $result[$name].patch_version = $patchVersion
+  $result[$name].ran = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')   # however much later it's sent or published
 }
 function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [string]$side, [string[]]$options = @(), [string[]]$features = @()) {
   # One run_web_tests run. Its results are in $dir/layout-test-results, with every attempt in run_histories.json.
@@ -144,8 +145,7 @@ try {
   $feat = @($meta.flag) + @($drv | Where-Object { $_ -like '--enable-blink-features=*' } | ForEach-Object { ($_ -split '=', 2)[1] -split ',' })
   $env:CHROME_ARGS = (@("--enable-blink-features=$(($feat | Select-Object -Unique) -join ',')") + @($drv | Where-Object { $_ -notlike '--enable-blink-features=*' })) -join ' '
     # Ubuntu and Mint block the user namespaces that the sandbox of a browser built here needs.
-    $restricted = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns'
-    if ($IsLinux -and (Test-Path $restricted) -and (Get-Content $restricted) -eq '1') { $env:CHROME_ARGS += ' --no-sandbox' }
+    if (Test-NoSandbox) { $env:CHROME_ARGS += ' --no-sandbox' }
     # A proposal test that hangs (a page that never finishes) would stall every check after it: give up after 5 minutes.
 $env:CHROME_PORT = $port = Get-FreePort   # its own port: the runner attaches to whatever Chrome holds it
 $job = Start-ThreadJob { node "$using:Repo/tools/run-tests.mjs" "$using:Proposal/" 2>&1 | Out-String }
@@ -218,17 +218,19 @@ Stop-TestChrome $port $Chromium
       $p = Start-Process vpython3 -NoNewWindow -PassThru -RedirectStandardOutput "$dir-$PID.log" -RedirectStandardError "$dir-$PID.err" -ArgumentList `
         "tools/perf/run_benchmark $suite --browser=exact `"--browser-executable=$chrome`" `"--extra-browser-args=$browserArgs`" `"--output-dir=$dir`""
       $p.WaitForExit()
+      foreach ($story in Read-NoNumber $dir "$dir-$PID.log") { $noNumber.Add($story) }
       foreach ($row in Read-Speed $dir) { $row | Add-Member -PassThru on $on }
     }
     $perfItems = [Collections.Generic.List[object]]::new()
-    $failed = @(); $empty = @(); $lines = foreach ($suite in $meta.perf_benchmarks) {
+    $failed = @(); $empty = @(); $suites = [Collections.Generic.List[object]]::new(); $lines = foreach ($suite in $meta.perf_benchmarks) {
+      $noNumber = [Collections.Generic.List[string]]::new()
       $rows = @(for ($round = 1; $round -le $PerfRounds; $round++) { foreach ($on in $false, $true) { Bench $suite $on $round } })
-      $r = Compare-Speed $suite $rows $PerfThreshold
+      $r = Compare-Speed $suite $rows $PerfThreshold $noNumber
       if (-not $r) { $empty += $suite; "$suite gave no measurements"; continue }   # that's no pass
-      $perfItems.AddRange($r.items); if ($r.failed) { $failed += $suite }
+      $perfItems.AddRange($r.items); if ($r.failed) { $failed += $suite }; $suites.Add((Get-SpeedNumbers $suite $r))
       Get-SpeedText $suite $r $PerfThreshold
     }
-    @{ ok = $(if ($failed) { $false } elseif ($empty) { $null } else { $true }); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%."; items = @($perfItems) }
+    @{ ok = $(if ($failed) { $false } elseif ($empty) { $null } else { $true }); detail = "$($lines -join '; '). Medians of $PerfRounds rounds on a shared PC; fails above $($PerfThreshold * 100)%."; suites = @($suites); items = @($perfItems) }
   }
   Gate review {
     $r = $meta.security_review

@@ -34,6 +34,9 @@ Check 'the story itself' "$(Item $r a) $($r.failed)" 'slower, 12.5% True'
 $r = Compare-Speed css (Suite @{ a_html_1 = @{ a = @((Rounds (100, 100) (100, 100) (100, 100)), (Rounds (80, 80) (80, 80) (80, 80))) } } 'runs/s') 0.1
 Check 'a rate: lower is slower' "$(Item $r a) $($r.failed)" 'slower, 25% True'
 
+$n = Get-SpeedNumbers blink_perf.css (Compare-Speed css (Suite @{ a_html_1 = @{ a = $same; 'Document::recalcStyle' = $stray } }) 0.1)
+Check 'as numbers' ($n | ConvertTo-Json -Compress) '{"suite":"blink_perf.css","percent":1.2,"story":"a_html_1","story_percent":2.3}'
+
 # The rest.
 $r = Compare-Speed css (Suite @{ a_html_1 = @{ a = $same; 'X::y' = @((Rounds (3, 3) (3, 3) (3, 3)), $none) } }) 0.1
 Check 'work that the feature saves' "$(Item $r 'X::y') $($r.failed)" 'passed, 3 ms with it off, 0 ms on False'
@@ -46,6 +49,15 @@ Check 'one odd round of three' "$(Item $r 'X::y') $($r.failed)" 'passed, 0% Fals
 Check 'no measurements' ($null -eq (Compare-Speed css @() 0.1)) True
 Check 'measured on one side only' ($null -eq (Compare-Speed css (Suite @{ a_html_1 = @{ a = @($same[0], @()) } }) 0.1)) True
 
+# Stories without a number.
+$two = @{ a_html_1 = @{ a = $same }; b_html_1 = @{ b = @($same[0], @()) } }
+$r = Compare-Speed css (Suite $two) 0.1 @('b_html_1')
+Check 'a number only with the feature off' "$($r.failed) $(@($r.items | Where-Object status -eq 'failed').test) $(Get-SpeedText css $r 0.1)" 'True css/b_html_1 css 0% overall (slowest story a_html_1 0%), but no number with the feature on: b_html_1'
+$two.b_html_1.b = @(@(), $same[0]); $r = Compare-Speed css (Suite $two) 0.1
+Check 'only with it on' "$($r.failed) $(@($r.items | Where-Object status -eq 'skipped').test)" 'False css/b_html_1'
+$r = Compare-Speed css (Suite @{ a_html_1 = @{ a = $same } }) 0.1 @('c_html_1', 'c_html_1', 'a_html_1')
+Check 'on neither side, and one round of a story that has others' "$($r.failed) $(@($r.items | ForEach-Object { "$($_.test) $($_.status)" }) -join ', ') $(Get-SpeedText css $r 0.1)" 'False css/a_html_1 (a) passed, css/c_html_1 skipped css 0% overall (slowest story a_html_1 0%), not measured: c_html_1'
+
 # Files as the benchmark writes them.
 $d = Join-Path ([IO.Path]::GetTempPath()) "speed-test-$PID"
 try {
@@ -54,6 +66,22 @@ try {
   Set-Content "$d/artifacts/run_1/b_html_1/measurements.json" '{ "measurements": { "b": { "unit": "ms", "samples": [] } } }'
   Check 'files' ((Read-Speed $d | ForEach-Object { "$($_.story) $($_.name) $($_.unit) $($_.samples -join '+')" }) -join ', ') 'a_html_1 a ms 1+2.5, a_html_1 X::y ms 0+0'
   Check 'files: none' @(Read-Speed "$d/none").Count 0
+  Set-Content "$d/log" @'
+[ RUN      ] blink_perf.css/a.html
+[       OK ] blink_perf.css/a.html (512 ms)
+[ RUN      ] blink_perf.css/b.html
+[       OK ] blink_perf.css/b.html (512 ms)
+[ RUN      ] blink_perf.css/long-list.html
+[  FAILED  ] blink_perf.css/long-list.html (900000 ms)
+[ RUN      ] blink_perf.css/c.html
+== Skipping story: crbug.com/1 ==
+[  SKIPPED ] blink_perf.css/c.html (0 ms)
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ]  blink_perf.css/long-list.html
+'@
+  Check 'the log: what gave no number' "$(Read-NoNumber $d "$d/log")" 'b_html_1 long_list_html_1'
+  Set-Content "$d/empty" '' -NoNewline; Check 'the log: empty' @(Read-NoNumber $d "$d/empty").Count 0
+  Check 'the log: none' @(Read-NoNumber $d "$d/nolog").Count 0
 } finally { Remove-Item -Recurse -Force $d }
 if ($bad) { "$bad failed."; exit 1 }
 'All passed.'

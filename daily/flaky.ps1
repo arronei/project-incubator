@@ -137,17 +137,22 @@ function Get-RegressionTests([string]$Proposal, $meta) {
 function Test-Listed([string[]]$Tests, [string]$Test) { [bool]@($Tests | Where-Object { $Test -eq $_ -or $Test.StartsWith("$($_.TrimEnd('/'))/", [StringComparison]::Ordinal) }).Count }
 # A patch whose code breaks a test with every feature off should run that test itself, so that the failure counts on its own
 # page. This adds the test to its patch.json, for the next run, when the failure still counts where it was found.
-# Returns the patch.json files it changed.
-function Add-RegressionTests($Items, [string[]]$Repos) {
+# Get-NewRegressionTests only says what's missing where; Add-RegressionTests writes it, and returns the patch.json files it changed.
+function Get-NewRegressionTests($Items, [string[]]$Repos) {
   foreach ($cause in @($Items.caused_by | Where-Object { $_ } | Select-Object -Unique)) {
     $file = @($Repos | ForEach-Object { "$_/$cause/patch/patch.json" } | Where-Object { Test-Path $_ }) | Select-Object -First 1
     if (-not $file) { continue }
     $meta = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable; $old = @($meta.regression_tests | Where-Object { $_ })
-    $new = @($Items | Where-Object { $cause -in $_.caused_by -and $_.status -eq 'failed' -and -not (Test-Listed $old $_.test) } | ForEach-Object test | Select-Object -Unique)
-    if (-not $new) { continue }
-    $meta.regression_tests = $old + $new
-    [IO.File]::WriteAllText($file, (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
-    $file
+    $missing = @($Items | Where-Object { $cause -in $_.caused_by -and $_.status -eq 'failed' -and -not (Test-Listed $old $_.test) } | ForEach-Object test | Select-Object -Unique)
+    if ($missing) { [pscustomobject]@{ proposal = $cause; file = $file; tests = $missing } }
+  }
+}
+function Add-RegressionTests($Items, [string[]]$Repos) {
+  foreach ($n in @(Get-NewRegressionTests $Items $Repos)) {
+    $meta = Get-Content $n.file -Raw | ConvertFrom-Json -AsHashtable
+    $meta.regression_tests = @($meta.regression_tests | Where-Object { $_ }) + $n.tests
+    [IO.File]::WriteAllText($n.file, (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+    $n.file
   }
 }
 
@@ -491,7 +496,7 @@ function Get-PatchTextVersion([string[]]$Text) {
 # Which kind of computer ran the tests. Never its name: these files are public.
 function Get-TestPlatform { $env:INCUBATOR_PLATFORM ?? $(if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }) }
 
-$ConfirmedFile = Join-Path (Split-Path $PSScriptRoot) 'config/flaky-confirmed.json'
+$ConfirmedFile = $env:INCUBATOR_CONFIRMED ?? (Join-Path (Split-Path $PSScriptRoot) 'config/flaky-confirmed.json')   # its own on a computer that sends its results (nightly.ps1)
 function Read-Confirmed([string]$File = $ConfirmedFile) {
   if (Test-Path $File) { @((Get-Content $File -Raw | ConvertFrom-Json).entries | Where-Object { $_ }) } else { @() }
 }
@@ -696,6 +701,11 @@ function Get-GateResult($Items, [string]$Summary) {
 
 # The browser that attempts ran in, for their record: nothing for content_shell. Results from two browsers are never compared.
 function Get-Runner($Attempts) { $r = @($Attempts | Select-Object -First 1)[0].runner; if ($r) { [ordered]@{ runner = $r } } else { [ordered]@{} } }
+# What leaking attempts left in memory, for their record: each different set of amounts, with how many attempts left it.
+function Get-Left($Attempts) {
+  $sets = @($Attempts | Where-Object leak | Group-Object { ($g = $_.grown ?? @{}).Keys | Sort-Object | ForEach-Object { "$_=$($g[$_])" } | Join-String -Separator ' ' } | Sort-Object Count -Descending)
+  if ($sets) { [ordered]@{ left = @($sets | ForEach-Object { [ordered]@{ times = $_.Count; amounts = $(if ($_.Name) { $_.Name } else { 'not known' }) } }) } } else { [ordered]@{} }
+}
 # Saves every attempt that wasn't a plain first-try pass as JSON lines, one file per run, for working out flakiness later:
 # data/attempts/<day>/<time>-<label>.jsonl. The first line describes the run and counts the plain passes.
 function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = ($env:INCUBATOR_ATTEMPTS ?? (Join-Path (Split-Path $PSScriptRoot) 'data/attempts'))) {
@@ -707,10 +717,10 @@ function Save-Attempts($Attempts, [hashtable]$Run, [string]$Root = ($env:INCUBAT
     if ($list.Count -eq 1 -and $list[0].type -eq 'PASS') { $plain++; continue }
     if ($Run.repeats) {   # a repeat run: counts, not a line for each of hundreds of runs
       $m = Measure-Attempts $list
-      $lines.Add(([ordered]@{ test = $test; runs = $m.runs; failed = $m.failed; seconds = [math]::Round(($list | Measure-Object seconds -Average).Average, 2); failures = $m.signatures; times = $m.times } + (Get-Runner $list) | ConvertTo-Json -Compress)); continue
+      $lines.Add(([ordered]@{ test = $test; runs = $m.runs; failed = $m.failed; seconds = [math]::Round(($list | Measure-Object seconds -Average).Average, 2); failures = $m.signatures; times = $m.times } + (Get-Left $list) + (Get-Runner $list) | ConvertTo-Json -Compress)); continue
     }
     $n = 0
-    foreach ($a in $list) { $n++; $lines.Add(([ordered]@{ test = $test; attempt = $n; result = $a.type; seconds = $a.seconds; failure = $a.signature } + (Get-Runner $a) | ConvertTo-Json -Compress)) }
+    foreach ($a in $list) { $n++; $lines.Add(([ordered]@{ test = $test; attempt = $n; result = $a.type; seconds = $a.seconds; failure = $a.signature } + (Get-Left $a) + (Get-Runner $a) | ConvertTo-Json -Compress)) }
   }
   $head = [ordered]@{ time = $now.ToString('yyyy-MM-ddTHH:mm:ssZ'); platform = Get-TestPlatform; at_once = $workers.Count; first_try_passes = $plain }
   foreach ($k in $Run.Keys | Sort-Object) { if ($k -ne 'features' -or $Run[$k]) { $head[$k] = $Run[$k] } }   # features: which ones an Own run had on besides
