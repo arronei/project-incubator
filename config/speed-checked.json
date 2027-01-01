@@ -1,6 +1,9 @@
 {
   "about": "Speed results that looked wrong and were looked into. index.html shows a yellow ? when one story is over 20% slower in a check that passed, unless it's listed here with the same percentage: a new check of the patch needs its own entry. The reason is shown on the page.",
   "checked": [
+    { "proposal": "chart-element", "suite": "blink_perf.css", "story": "ImplicitAtScopeMatching_html_1", "percent": 21.3, "reason": "This test switches between two speeds by itself, about 33 and 40 ms, also with the feature off." },
+    { "proposal": "clearable-attribute", "suite": "blink_perf.css", "story": "ChangeStyleNestedPseudoSelector_html_1", "percent": 35.2, "reason": "Now and then one part of this test takes up to half as long again, also with the feature off. The test itself didn't get slower." },
+    { "proposal": "enabledby-attribute", "suite": "blink_perf.css", "story": "ImplicitAtScopeMatching_html_1", "percent": 21, "reason": "This test switches between two speeds by itself, about 33 and 40 ms, also with the feature off." },
     { "proposal": "json-enctype", "suite": "blink_perf.dom", "story": "deep_tree_clonenode_html_1", "percent": 24.9, "reason": "12 more rounds each way showed that it was chance." },
     { "proposal": "outline-radius", "suite": "blink_perf.paint", "story": "gap_decorations_grid_lanes_spanning_items_html_1", "percent": 42.9, "reason": "It came from one odd reading, most likely chance." }
   ]
