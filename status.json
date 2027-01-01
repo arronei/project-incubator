@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01T11:00:24Z",
+  "updated": "2027-01-01T11:11:05Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -1550,16 +1550,16 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 1923,
+        "passed": 1927,
         "total": 1927
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "1923/1927 proposal tests; web_tests: All 40 tests ran as expected.",
-          "minutes": 8.1,
+          "ok": true,
+          "detail": "1927/1927 proposal tests; web_tests: All 40 tests ran as expected.",
+          "minutes": 7.8,
           "platform": "linux",
-          "passed": 1923,
+          "passed": 1927,
           "total": 1927
         },
         "memory": {
@@ -1582,18 +1582,18 @@
           "ran": "2026-12-31T07:55:00Z"
         }
       },
-      "verified": null,
+      "verified": "2027-01-01T11:04:44Z",
       "flag": "RichTextAttribute",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "",
       "separate": true,
       "spec": "richtext-attribute/spec/",
       "demo": "richtext-attribute/demo/",
       "revision": "82d80ef58c5649e3c0adce480df0e1e476d55c7e",
       "built_on": "linux-1",
       "written": "2026-12-31T07:55:00Z",
-      "tested": "2027-01-01T10:13:11Z"
+      "tested": "2027-01-01T11:04:44Z"
     },
     {
       "family": "HTML",
