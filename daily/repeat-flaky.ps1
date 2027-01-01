@@ -447,15 +447,17 @@ foreach ($p in $patches.Values) {
   [IO.File]::WriteAllText("$($p.dir)/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
   & "$PSScriptRoot/fill-readme.ps1" -PatchDir $p.dir -Proposal $p.name -Family $p.family
 }
+$unsent = @()
 if (-not $NoPush -and -not $ResultsOnly) {
   foreach ($repo in $patches.Values.repo | Select-Object -Unique) {
     $names = @($patches.Values | Where-Object repo -eq $repo | ForEach-Object name)
     git -C $repo add README.md @($names | ForEach-Object { "$_/patch" })
     git -C $repo diff --cached --quiet
-    if ($LASTEXITCODE) { git -C $repo commit -q -m "Unsteady tests repeated: $($names -join ', ')"; & "$PSScriptRoot/sync-repo.ps1" -Repo $repo -Proposal $names }
+    if ($LASTEXITCODE) { git -C $repo commit -q -m "Unsteady tests repeated: $($names -join ', ')"; try { & "$PSScriptRoot/sync-repo.ps1" -Repo $repo -Proposal $names } catch { $unsent += "$_"; Write-Warning "$_" } }
   }
   git -C $incubator add config/flaky-confirmed.json data
   $paths = @('config/flaky-confirmed.json', 'data' | Where-Object { git -C $incubator diff --cached --name-only -- $_ })   # nothing else that someone added
   if ($paths) { git -C $incubator commit -q -m "Flaky tests: results of the repeat runs" -- @paths; git -C $incubator pull -q --rebase --autostash; git -C $incubator push -q }
 }
 "Done in $([math]::Round($clock.Elapsed.TotalMinutes)) min"
+if ($unsent) { throw ($unsent -join '; ') }

@@ -30,6 +30,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/archived.ps1"
 . "$PSScriptRoot/received.ps1"        # Read-Json, Get-Time, Get-Plain, Test-Number, Get-ReceivedFiles
 . "$PSScriptRoot/chromium-date.ps1"   # Get-ChromiumDate, which reads $ChromiumDates first
+. "$PSScriptRoot/merge-results.ps1"   # Test-Newer, Get-Published
 $family = (Split-Path (Resolve-Path $Repo) -Leaf) -replace '-Additions$'
 $checks = 'works', 'memory', 'regressions', 'performance'
 $statuses = 'passed', 'failed', 'known failure', 'expected failure', 'unexpected pass', 'unsteady', 'less steady', 'unsteady proposal test', 'flaky in Chromium', 'optional', 'skipped', 'slower'
@@ -37,16 +38,6 @@ $statuses = 'passed', 'failed', 'known failure', 'expected failure', 'unexpected
 function Invoke-Git { git -C $Repo @args; if ($LASTEXITCODE) { throw "git $args failed" } }
 function Save-Json($path, $value) {
   [IO.File]::WriteAllText($path, ($value | ConvertTo-Json -Depth 8).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
-}
-
-# Whether run $a beats run $b: both have ran and chromium_revision.
-function Test-Newer($a, $b) {
-  if (-not $b -or -not $b.ran) { return $true }
-  if ($b.chromium_revision -and $a.chromium_revision -ne $b.chromium_revision) {
-    $x, $y = (Get-ChromiumDate $a.chromium_revision), (Get-ChromiumDate $b.chromium_revision)
-    if ($x -ne $y) { return $x -gt $y }
-  }
-  (Get-Time $a.ran) -gt (Get-Time $b.ran)
 }
 
 # Reads one result file. Whoever has a testing computer's key can write anything in it, so nothing in it is trusted or run:
@@ -229,14 +220,6 @@ function Publish-Result($r) {
   }
   & "$PSScriptRoot/fill-readme.ps1" -PatchDir $dir -Proposal $name -Family $family | Out-Null
   "published: $(($gates.Keys | Where-Object { $_ -ne 'review' } | ForEach-Object { "$_ $(if ($null -eq $gates[$_].ok) { 'pending' } elseif ($gates[$_].ok) { 'passed' } else { 'NOT PASSED' })" }) -join ', ')$(if ($failed) { ' (new version, not published)' } elseif ($candidate) { ', with a new version of the patch' })"
-}
-
-# What the page shows now for one check. Older results lack a time or a version of their own.
-function Get-Published($meta, $saved, [string]$check) {
-  $a = $saved.gates.$check; $b = $meta.gates.$check
-  if (-not $a -and -not $b) { return $null }
-  @{ ran = $(if ($null -eq ($a ?? $b).ok) { $null } else { $a.ran ?? $b.ran ?? $meta.verified })
-     chromium_revision = $a.chromium_revision ?? $b.chromium_revision ?? $meta.chromium_revision; patch_version = $a.patch_version; corrected = $a.corrected }
 }
 
 # -Push starts from GitHub's main each time, and a result that can't be used is cleaned up: whatever is only here would be lost.

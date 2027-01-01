@@ -263,3 +263,7 @@ public pages, so `send-results.py` refuses anything named in `tools/send-results
 a result file: it checks the format and keeps only known fields, as plain text. `daily/build-test-send.ps1` does a whole run on
 such a computer: it stacks and builds the patches it's given, tests each with `gates.ps1` and sends the results; after changing
 it, `gates.ps1` or `web-tests.ps1`, run `pwsh tools/test-build-test-send.ps1` on Linux. With `INCUBATOR_PLAIN_TARGET` set, a run repeats its own unsteady tests before it sends the results. After changing any of the others, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.
+
+When two computers published results for the same patch, `daily/sync-repo.ps1` puts them together check by check; the rules are in
+`daily/merge-results.ps1`, which `publish-results.ps1` uses too. After changing either one, run `pwsh tools/test-sync-repo.ps1`
+and `pwsh tools/test-publish-results.ps1` (toy repos, no Chromium).
