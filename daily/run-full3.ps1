@@ -232,6 +232,7 @@ try {
       # A dropped patch stays in the list as --absent: its names stay in the shared lists, so they don't change.
       $absent = @($dropped.Keys | Where-Object { $_ -in $all.name } | ForEach-Object { '--absent'; $_ })
       $out = & $python "$inc/tools/stack-tree.py" make --base $rev --local "$inc/config/local-tree/no-cursor-warp.diff" @absent @($all.file) 2>&1 | Out-String
+      [regex]::Matches($out, '(?m)^.*Test correction left out.*$').Value
       if ($LASTEXITCODE) {
         $bad = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
         # All that git said about it, and nothing about the patches before it. Stacking stops at the first one that fails.

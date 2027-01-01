@@ -1,0 +1,127 @@
+diff --git a/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-font-first-ref.html b/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-font-first-ref.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..e57ca9432c59057e6b7b7b3a9e417d1ce851d39e
+--- /dev/null
++++ b/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-font-first-ref.html
+@@ -0,0 +1,23 @@
++<!DOCTYPE html>
++<html class="reftest-wait">
++<meta charset="utf-8">
++<title>CSS Reference</title>
++<link rel="stylesheet" href="/fonts/ahem.css">
++<script src="/common/reftest-wait.js"></script>
++<style>
++body { margin: 0; font: 20px/1 Ahem; }
++div { writing-mode: vertical-rl; padding-inline-start: 40px; }
++.inside { padding-inline-start: 60px; }
++span { text-combine-upright: all; color: green; }
++</style>
++<div><span>12</span>X</div>
++<div class="inside"><span>12</span>X</div>
++<script>
++// As in the test, the text is combined when the font is already there.
++document.body.style.display = "none";
++document.fonts.load("20px Ahem").then(() => requestAnimationFrame(() => {
++    document.body.style.display = "";
++    requestAnimationFrame(() => requestAnimationFrame(takeScreenshot));
++}));
++</script>
++</html>
+diff --git a/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-font-first.html b/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-font-first.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..970be51b32c1f6f0aa6e14953a6e52b810f84aef
+--- /dev/null
++++ b/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-font-first.html
+@@ -0,0 +1,32 @@
++<!DOCTYPE html>
++<html class="reftest-wait">
++<meta charset="utf-8">
++<title>CSS Test: setting 'text-combine-upright' on a ::marker after layout with its font</title>
++<link rel="help" href="https://drafts.csswg.org/css-pseudo-4/#marker-pseudo">
++<link rel="help" href="https://drafts.csswg.org/css-writing-modes-4/#propdef-text-combine-upright">
++<link rel="match" href="marker-text-combine-upright-dynamic-font-first-ref.html">
++<link rel="stylesheet" href="/fonts/ahem.css">
++<script src="/common/reftest-wait.js"></script>
++<style>
++body { margin: 0; font: 20px/1 Ahem; }
++ul { margin: 0; writing-mode: vertical-rl; padding-inline-start: 60px; list-style-type: "12"; }
++.inside { list-style-position: inside; }
++li::marker { color: green; }
++.combine li::marker { text-combine-upright: all; }
++</style>
++<ul><li>X</li></ul>
++<ul class="inside"><li>X</li></ul>
++<script>
++// The font arrives before the class changes. marker-text-combine-upright-dynamic.html has the other order.
++document.fonts.load("20px Ahem").then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
++    if (document.fonts.status !== "loaded") {
++        document.body.textContent = "FAIL: the font hadn't arrived before the class changed";
++        takeScreenshot();
++        return;
++    }
++    for (let list of document.querySelectorAll("ul"))
++        list.classList.add("combine");
++    requestAnimationFrame(() => requestAnimationFrame(takeScreenshot));
++})));
++</script>
++</html>
+diff --git a/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-ref.html b/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-ref.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2c874d31427c24498fa45902319abe5396f44c1
+--- /dev/null
++++ b/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic-ref.html
+@@ -0,0 +1,20 @@
++<!DOCTYPE html>
++<html class="reftest-wait">
++<meta charset="utf-8">
++<title>CSS Reference</title>
++<script src="/common/reftest-wait.js"></script>
++<style>
++/* As in the test, the font arrives after the first layout. */
++@font-face { font-family: Ahem; src: url("/fonts/Ahem.ttf?pipe=trickle(d1)"); }
++body { margin: 0; font: 20px/1 Ahem; }
++div { writing-mode: vertical-rl; padding-inline-start: 40px; }
++.inside { padding-inline-start: 60px; }
++span { text-combine-upright: all; color: green; }
++</style>
++<div><span>12</span>X</div>
++<div class="inside"><span>12</span>X</div>
++<script>
++document.body.offsetWidth;  // The first layout, without the font.
++document.fonts.load("20px Ahem").then(() => requestAnimationFrame(() => requestAnimationFrame(takeScreenshot)));
++</script>
++</html>
+diff --git a/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html b/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html
+index 3f55302c1a8f204ff9ed0a4ac6646f9a7f7be99a..6587b8ed02ad183053675dd0861e058c40c8986c 100644
+--- a/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html
++++ b/third_party/blink/web_tests/external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html
+@@ -4,10 +4,11 @@
+ <title>CSS Test: setting 'text-combine-upright' on a ::marker after layout</title>
+ <link rel="help" href="https://drafts.csswg.org/css-pseudo-4/#marker-pseudo">
+ <link rel="help" href="https://drafts.csswg.org/css-writing-modes-4/#propdef-text-combine-upright">
+-<link rel="match" href="marker-text-combine-upright-002-ref.html">
+-<link rel="stylesheet" href="/fonts/ahem.css">
++<link rel="match" href="marker-text-combine-upright-dynamic-ref.html">
+ <script src="/common/reftest-wait.js"></script>
+ <style>
++/* The font arrives after the class changes. marker-text-combine-upright-dynamic-font-first.html has the other order. */
++@font-face { font-family: Ahem; src: url("/fonts/Ahem.ttf?pipe=trickle(d1)"); }
+ body { margin: 0; font: 20px/1 Ahem; }
+ ul { margin: 0; writing-mode: vertical-rl; padding-inline-start: 60px; list-style-type: "12"; }
+ .inside { list-style-position: inside; }
+@@ -18,9 +19,14 @@ li::marker { color: green; }
+ <ul class="inside"><li>X</li></ul>
+ <script>
+ requestAnimationFrame(() => requestAnimationFrame(() => {
++    if ([...document.fonts][0].status !== "loading") {
++        document.body.textContent = "FAIL: the font had arrived before the class changed";
++        takeScreenshot();
++        return;
++    }
+     for (let list of document.querySelectorAll("ul"))
+         list.classList.add("combine");
+-    takeScreenshot();
++    document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(takeScreenshot)));
+ }));
+ </script>
+ </html>

@@ -311,6 +311,16 @@ foreach ($c in @(@{}, 'flaky in Chromium'), @(@{ revision = 'q' }, 'unsteady'), 
   $i = @(& $items); Set-ConfirmedVerdicts $i 'one' 'v' 'Asan' 'r' @(& $entry $c[0]); Check "confirmed list: $($c[0].Keys)" $i[0].status $c[1]
 }
 
+# Nor does one for another text of a test that config/test-tree corrects, also in a virtual suite.
+New-Item -ItemType Directory "$root/fixes" | Out-Null
+Write-Text "$root/fixes/a.diff" "--- a/third_party/blink/web_tests/t`n+++ b/third_party/blink/web_tests/t`n@@ -1 +1 @@`n-a`n+b`n"
+$testFixes = $null; $fix = Get-TestFix 'virtual/x/t?1' "$root/fixes"
+Check 'corrected test: its text has a name' "$($fix -match '^[0-9a-f]{12}$') $(Get-TestFix t2)" 'True '
+foreach ($c in @(@{}, 'unsteady'), @(@{ test_fix = 'other' }, 'unsteady'), @(@{ test_fix = $fix }, 'flaky in Chromium')) {
+  $i = @(& $items); Set-ConfirmedVerdicts $i 'one' 'v' 'Asan' 'r' @(& $entry $c[0]); Check "corrected test, confirmed list: $($c[0].Values)" $i[0].status $c[1]
+}
+$testFixes = $null
+
 # A leak only up to the kinds and amounts that the repeat runs left in memory.
 $log = { "Leak log:`n({`"numberOfLiveDocuments`":[1,$($args[0])],`"numberOfLiveNodes`":[4,18]})" }
 foreach ($c in @('the same', @{ numberOfLiveDocuments = 1; numberOfLiveNodes = 14 }, '', 'known failure'), @('less', @{ numberOfLiveDocuments = 1 }, '', 'known failure'),

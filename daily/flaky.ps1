@@ -500,9 +500,22 @@ $ConfirmedFile = $env:INCUBATOR_CONFIRMED ?? (Join-Path (Split-Path $PSScriptRoo
 function Read-Confirmed([string]$File = $ConfirmedFile) {
   if (Test-Path $File) { @((Get-Content $File -Raw | ConvertFrom-Json).entries | Where-Object { $_ }) } else { @() }
 }
+# Which corrected text of a Chromium test the builds have (config/test-tree): part of the hash of its diff, or nothing.
+function Get-TestFix([string]$Test, [string]$Dir = (Join-Path (Split-Path $PSScriptRoot) 'config/test-tree')) {
+  if (-not $script:testFixes) {
+    $script:testFixes = @{}
+    foreach ($f in Get-ChildItem "$Dir/*.diff" -ErrorAction Ignore) {
+      $text = [IO.File]::ReadAllText($f.FullName) -replace "`r"
+      $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($text))).Substring(0, 12).ToLower()
+      foreach ($m in [regex]::Matches($text, '(?m)^\+\+\+ b/third_party/blink/web_tests/(\S+)$')) { $script:testFixes[$m.Groups[1].Value] = $hash }
+    }
+  }
+  "$($script:testFixes[($Test -replace '^virtual/[^/]+/' -replace '[?#].*$')])"
+}
+# An entry ends with its time, with another Chromium, and when the test itself was corrected since.
 function Test-Live($entry, [string]$Revision, [datetime]$Now = [datetime]::UtcNow) {
   $ends = if ($entry.expires -is [datetime]) { $entry.expires.ToUniversalTime() } else { [datetime]::Parse($entry.expires, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal') }
-  $entry.revision -eq $Revision -and $Now -lt $ends
+  $entry.revision -eq $Revision -and $Now -lt $ends -and "$($entry.test_fix)" -eq (Get-TestFix $entry.test)
 }
 
 # Marks unsteady tests that repeat-flaky.ps1 confirmed for this patch, build, kind of computer, failure and revision.

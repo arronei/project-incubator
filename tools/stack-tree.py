@@ -12,6 +12,7 @@ From Chromium's src folder:
       Stack the patches, in the order given, on --base. Prints the commit, also kept as refs/incubator/next. The
       checkout isn't touched. --absent leaves one of the listed patches out of the build: only its entries in the shared
       name lists (NAME_LISTS) go in, so those lists don't change. --local adds a diff from config/local-tree.
+      The corrected Chromium tests in config/test-tree always go in; one that doesn't apply any more is left out.
   stack-tree.py cost [commit]
       What moving the checkout to that commit (default refs/incubator/next) recompiles, about, and which files cause it.
   stack-tree.py switch [commit]
@@ -42,6 +43,8 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEXT = 'refs/incubator/next'
+TEST_FIXES = os.path.join(HERE, '..', 'config', 'test-tree')
+WEB_TESTS = 'third_party/blink/web_tests/'
 STACK = 'refs/incubator/stack'   # the last stack, one commit per patch, holding only the files they touch
 CORE = 'third_party/blink/renderer/core/'
 BLINK = 'third_party/blink/renderer/'
@@ -230,7 +233,11 @@ def make(args):
     absent = [p for p in everything if stem(p) in args.absent]
     patches = [p for p in everything if p not in absent]
     local = [os.path.abspath(p) for p in args.local]
-    files = {path for p in everything + local for path, _ in split_patch(read(p))[1]}
+    fixes = sorted(os.path.join(TEST_FIXES, n) for n in os.listdir(TEST_FIXES) if n.endswith('.diff')) if os.path.isdir(TEST_FIXES) else []
+    for fix in fixes:
+        if any(not path.startswith(WEB_TESTS) or path.startswith(WEB_TESTS + 'wpt_internal/') for path, _ in split_patch(read(fix))[1]):
+            sys.exit(f'{fix} may only change Chromium\'s own web tests.')
+    files = {path for p in everything + local + fixes for path, _ in split_patch(read(p))[1]}
     with tempfile.TemporaryDirectory() as tmp:
         tree, small = scratch(base, files, tmp)
         names = {}
@@ -252,6 +259,10 @@ def make(args):
             git('update-index', '--cacheinfo', f'100644,{blob},{path}', cwd=tree)
         for diff in local:
             git('apply', '--cached', '--whitespace=nowarn', diff, cwd=tree)
+        for fix in fixes:
+            r = subprocess.run(['git', 'apply', '--cached', '--whitespace=nowarn', fix], cwd=tree, capture_output=True, text=True)
+            if r.returncode:
+                print(f'Test correction left out, it does not apply: {os.path.basename(fix)}', file=sys.stderr)
         result = full_tree(tmp, base, small, git('write-tree', cwd=tree))
         message = 'All patches together\n\n' + '\n'.join(stem(p) for p in patches)
         if absent:
