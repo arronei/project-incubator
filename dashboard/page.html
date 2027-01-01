@@ -162,7 +162,8 @@
 
   // A note counts only until the next piece of work ends. After that it describes something that is over.
   const fresh = c => c.hand?.at && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.hand.at > (c.ended || 0));
-  const noted = c => fresh(c) && c.hand.now && !/^(idle|nothing|none|paused|on hold|waiting|stopped|finished|ended|done|cancell?ed)\b/i.test(c.hand.now);
+  const over = /^(idle|nothing|none|paused|on hold|waiting|stopped|finished|ended|done|cancell?ed)\b|\b(everything|all|work|run|steps?|tests?|builds?) (is|are|was|were)?\s*(now )?(done|finished|complete)(?=\s*([.,;!]|$))|\b(turn|power|switch|shutt)ing (itself |the (machine|computer) )?(off|down)\b/i;
+  const noted = c => fresh(c) && c.hand.now && !over.test(c.hand.now);
 
   function status(c) {
     if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
@@ -298,14 +299,14 @@
     const names = some => some.map(s => s.label).join("; ");
     const say = c.state === "failed" ? `Its last work failed: ${c.headline}.`
       : c.busy ? `Still running then, without a log: ${(c.unlogged || []).map(x => x.what).join(", ") || "a build or test"}.`
-      : !working && noted(c) ? `A note said that this was going on: ${c.hand.now}.`
+      : !working && noted(c) ? `Its last note, from ${at(c.hand.at)}: ${c.hand.now.replace(/\.$/, "")}.`
       : !working && /stopped|error|cut off|without an end|finish line|time was up/i.test(c.note || "") ? c.note
       : !working ? "Its work was done."
       : now.length ? `It was still working: ${names(now)}.`
       : !steps.length ? `It was still working: ${c.headline}.`
       : todo.length ? "It was turned off between two steps."
       : last?.state === "failed" ? `Its last step stopped with an error: ${last.label}.` : "Its work was done.";
-    const out = [el("p", working && (now.length || !steps.length || todo.length) || !/^Its work was done/.test(say) ? "is-warn" : "", say)];
+    const out = [el("p", working && (now.length || !steps.length || todo.length) || !/^Its (work was done|last note)/.test(say) ? "is-warn" : "", say)];
     if (working && todo.length) out.push(el("p", "soft", `Not begun: ${names(todo)}.`));
     out.push(...list("To look at", "fails", (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));

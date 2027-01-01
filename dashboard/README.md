@@ -203,8 +203,8 @@ your provider's price list, and check the estimate against the real bill.
 | `timezone` | Where the billing month starts at midnight. Google's `America/Los_Angeles` if left out. |
 
 The note file has lines that start with `now:` or `next:`. It is ignored once it is 12 hours old, or when work that the
-logs show has ended after it was written. A `now:` line that starts with "idle", "paused" or "waiting" doesn't count as
-work.
+logs show has ended after it was written. A `now:` line that starts with "idle", "paused" or "waiting", or
+says that everything is done or that the computer turns off, doesn't count as work. Better: leave `now:` out when nothing runs.
 
 ```
 now: Checking a patch by hand
