@@ -688,19 +688,19 @@ $g.Remove('memory'); Check 'newer Chromium: nothing left to publish' (Remove-Old
 Check 'three checks needed' (Test-Checked $pd v ('3' * 40) $src) False
 # After a failed run, its other checks stay in the attempt while the patch and Chromium are the same.
 $pd = "$root/attempt"; New-Item -ItemType Directory $pd | Out-Null; $g = { param($v) @{ ok = $false; patch_version = $v } }
-& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran t1 -Attempt
-& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a } -Revision r1 -Ran t2 -Attempt
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran 2026-01-01T00:00:00Z -Attempt
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a } -Revision r1 -Ran 2026-01-02T00:00:00Z -Attempt
 $a = (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates
-Check 'a failed run of the own tests keeps the last one''s memory check' "$($a.works.ran) $($a.memory.ran)" 't2 t1'
-& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g b } -Revision r1 -Ran t3 -Attempt
+Check 'a failed run of the own tests keeps the last one''s memory check' "$($a.works.ran.Day) $($a.memory.ran.Day)" '2 1'
+& "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g b } -Revision r1 -Ran 2026-01-03T00:00:00Z -Attempt
 Check 'but not for another version' "$($null -eq (Get-Content "$pd/results.json" -Raw | ConvertFrom-Json).attempt.gates.memory)" True
-# When its own tests then pass, those checks move to the published results, under the same conditions.
-foreach ($c in @('a', 'r1', 'False t1 False'), @('b', 'r1', 'none'), @('a', 'r2', 'none')) {
+# When its own tests then pass, those checks move to the published results, and a failure also when Chromium is newer: it counts until the check runs again.
+foreach ($c in @('a', 'r1', 'False 1 False'), @('b', 'r1', 'none'), @('a', 'r2', 'False 1 False')) {
   Remove-Item "$pd/*"; Write-Text "$pd/patch.json" '{ "flag": "F" }'
-  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran t1 -Attempt
-  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = @{ ok = $true; patch_version = $c[0] } } -Revision $c[1] -Ran t2
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran 2026-01-01T00:00:00Z -Attempt
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = @{ ok = $true; patch_version = $c[0] } } -Revision $c[1] -Ran 2026-01-02T00:00:00Z
   $r = Get-Content "$pd/results.json" -Raw | ConvertFrom-Json; $m = (Get-Content "$pd/patch.json" -Raw | ConvertFrom-Json).gates
-  Check "a pass after a failed run, version $($c[0]) on $($c[1])" "$($r.gates.works.ok) $($null -eq $r.attempt) $(if ($r.gates.memory) { "$($r.gates.memory.ok) $($r.gates.memory.ran) $($m.memory.ok)" } else { 'none' })" "True True $($c[2])"
+  Check "a pass after a failed run, version $($c[0]) on $($c[1])" "$($r.gates.works.ok) $($null -eq $r.attempt) $(if ($r.gates.memory) { "$($r.gates.memory.ok) $($r.gates.memory.ran.Day) $($m.memory.ok)" } else { 'none' })" "True True $($c[2])"
 }
 # Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
 $env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
@@ -787,8 +787,8 @@ Check 'send: nothing to send again before the repeats' "$(Send-Repeated)" ''
 New-Item -ItemType Directory -Force "$results/confirmed" | Out-Null; Start-Sleep 1
 & "$d/project-incubator/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos "$d/.tmp/sent/HTML-Additions", "$d/.tmp/sent/CSS-Additions" -PlainTarget Plain -OutRoot "$root/repeat" -ResultsOnly -ConfirmedList $env:INCUBATOR_CONFIRMED | Out-Host
 $said = "$(Send-Repeated)"; Send-Status @{} @{} 'Repeats'
-$second = & $read (& $sent results/CSS/one | Select-Object -Last 1)
-Check 'send: what the repeats changed goes out again, once' "$said|$(Send-Repeated)|$(Status $second.gates.regressions 'flaky-both')|$([datetime]$second.ran -gt [datetime]$first.ran)|$(@(& $sent results/HTML).Count)" 'one: sent again after the repeats: works, memory, regressions||flaky in Chromium|True|1'
+$second = & $read (& $sent results/CSS/one | Where-Object { $_ -match '-repeated-' } | Select-Object -Last 1)
+Check 'send: what the repeats changed goes out again, once' "$said|$(Send-Repeated)|$(Status $second.gates.regressions 'flaky-both')|$($second.ran -eq $first.ran -and $second.judged -gt $first.ran)|$(@(& $sent results/HTML).Count)" 'one: sent again after the repeats: works, memory, regressions||flaky in Chromium|True|1'
 Check 'send: its own list of unsteady tests' "$(@((& $read confirmed/linux-2.json).entries.platform | Select-Object -Unique)) $(((& $read confirmed/linux-2.json).entries.test) -contains "$w/flaky-both.html") $((& $heads) -eq $before)" "$(Get-TestPlatform) True True"
 Run-Fast one; $third = & $read (& $sent results/CSS/one | Select-Object -Last 1)
 Check 'send: the next run reads that list' (Status $third.gates.regressions 'flaky-both') 'flaky in Chromium'

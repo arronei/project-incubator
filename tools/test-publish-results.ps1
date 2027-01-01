@@ -91,6 +91,30 @@ try {
   $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
   Check 'a correction needs the time' ((& { $script:extra = '--corrects', ' '; Send pcB linux-1 one (Patch 'first') $new $at40 @{ memory = (Memory $true) }; $script:extra = @() }) -match 'needs a reason') $true
 
+  # Repeating a run's unsteady tests is no new run, and a failure on Windows isn't settled by a pass on Linux, whichever is sent first.
+  $state = { $g = (Json one results.json).gates.regressions; "$($g.ok) $($g.platform) $($g.items.status) $($g.failed_on.PSObject.Properties.Name)/$($g.passed_on.PSObject.Properties.Name) $((Json one patch.json).gates.regressions.ok)" }
+  $regs = { param($status) @{ regressions = @{ ok = ($status -in 'passed', 'flaky in Chromium'); detail = $status; summary = 'All ran.'; items = @(@{ test = 'x/u.html'; status = $status }) } } }
+  $at41 = At 41; Send pcB linux-1 one (Patch 'first') $new $at41 (& $regs unsteady) | Out-Null; Publish | Out-Null
+  $extra = '--repeated', (At 44); Send pcB linux-1 one (Patch 'first') $new $at41 (& $regs 'flaky in Chromium') | Out-Null; $extra = @(); Publish | Out-Null
+  Check 'the repeats of a run take its place, with its time' "$(& $state) $(([datetime](Json one results.json).gates.regressions.ran).ToUniversalTime().ToString('s'))Z" "True linux flaky in Chromium / True $at41"
+  $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
+  Send pcA linux-2 one (Patch 'first') $new (At 42) (& $regs failed) | Out-Null
+  $extra = '--repeated', (At 46); Send pcB linux-1 one (Patch 'first') $new $at41 (& $regs 'flaky in Chromium') | Out-Null; $extra = @(); Publish | Out-Null
+  Check 'the repeats of an older run don''t hide a newer failure' (& $state) 'False linux failed / False'
+  function Windows($ok, $at) {
+    git -C $w pull -q origin main
+    & "$inc/daily/save-results.ps1" -PatchDir "$w/one/patch" -Revision $new -Ran (At $at) -Gates @{ regressions = @{ ok = $ok; detail = 'w'; platform = 'windows'; patch_version = (Json one results.json).gates.works.patch_version; items = @(@{ test = 'x/u.html'; status = $(if ($ok) { 'passed' } else { 'failed' }) }) } }
+    git -C $w commit -qam windows; git -C $w push -q origin HEAD:main
+  }
+  Windows $true 43; Check 'a pass on Windows doesn''t settle Linux''s failure' (& $state) 'False linux failed /windows False'
+  Send pcA linux-2 one (Patch 'first') $new (At 44) (& $regs passed) | Out-Null; Publish | Out-Null
+  Check 'Linux''s own pass does' (& $state) 'True linux passed /windows True'
+  Windows $false 45; Send pcA linux-2 one (Patch 'first') $new (At 47) (& $regs passed) | Out-Null; $out = Publish
+  Check 'a pass on Linux doesn''t settle Windows'' failure' (& $state) 'False windows failed /linux False'
+  $h = Head; Publish | Out-Null; Check 'and running again changes nothing' (Head) $h
+  Windows $true 49; Send pcB linux-1 one (Patch 'first') $new (At 48) (& $regs failed) | Out-Null; Publish | Out-Null
+  Check 'a failure on Linux that''s sent after a later pass on Windows counts' (& $state) 'False linux failed /windows False'
+
   # next-build's patch.json is older than main's, and the patch is the same: main's facts stay.
   git -C $w pull -q origin main; $m = Get-Content "$w/one/patch/patch.json" -Raw | ConvertFrom-Json -AsHashtable
   $m.gaps = 'newer gaps'; $m.changes = 'newer changes'; $m.test_changes = @(@{ file = 'f' }); $m.written = (At -10); $m | ConvertTo-Json -Depth 8 | Set-Content "$w/one/patch/patch.json"

@@ -53,6 +53,10 @@ function Read-Result($file) {
   if ($r.tested -and $r.tested -cnotmatch '^[0-9a-f]{40}$') { throw 'tested isn''t a full commit' }
   if ((Get-Time $r.ran) -gt [datetime]::UtcNow.AddMinutes(10)) { throw 'its time is in the future' }
   $r.ran = (Get-Time $r.ran).ToString('yyyy-MM-ddTHH:mm:ssZ')
+  if ($r.judged) {   # when unsteady tests of this run were repeated
+    if ((Get-Time $r.judged) -gt [datetime]::UtcNow.AddMinutes(10) -or (Get-Time $r.judged) -lt (Get-Time $r.ran)) { throw 'the time of its repeats can''t be right' }
+    $r.judged = (Get-Time $r.judged).ToString('yyyy-MM-ddTHH:mm:ssZ')
+  }
   if (-not $r.gates -or @($r.gates.Keys | Where-Object { $_ -cnotin $checks })) { throw 'no checks, or an unknown one' }
   foreach ($g in $r.gates.Values) {
     if ($null -ne $g.ok -and $g.ok -isnot [bool]) { throw 'a check''s ok isn''t true, false or null' }
@@ -90,7 +94,7 @@ function Read-Result($file) {
   }
   # Only a commit on main says which tests ran; anything else would set the page's spec and test marks from nowhere.
   if ($r.tested) { git -C $Repo merge-base --is-ancestor $r.tested origin/main 2>$null; if ($LASTEXITCODE) { $r.tested = $null } }
-  @{ corrects = $corrects; family = $r.family; proposal = $r.proposal; built_on = $r.built_on; ran = $r.ran; chromium_revision = $r.chromium_revision
+  @{ corrects = $corrects; family = $r.family; proposal = $r.proposal; built_on = $r.built_on; ran = $r.ran; judged = $r.judged; chromium_revision = $r.chromium_revision
      tested = $r.tested; patch_version = $r.patch_version; gates = $gates; file = $file.Name }
 }
 
@@ -150,7 +154,10 @@ function Publish-Result($r) {
   if ($attempt) {
     $version = @($attempt.gates.Values.patch_version | Where-Object { $_ })[0]
     $newer = if ($version -and $version -ne $r.patch_version) { (Get-Time $r.ran) -gt (Get-Time $attempt.ran) } else { Test-Newer $r $attempt }
-    if (-not $newer) { return 'left out: a newer run is already on the page' }
+    # The same failed run, after its unsteady tests were repeated.
+    $again = $r.judged -and $version -eq $r.patch_version -and $r.chromium_revision -eq $attempt.chromium_revision -and (Get-Time $r.ran) -eq (Get-Time $attempt.ran) -and
+      -not @($attempt.gates.Values | Where-Object { $_.judged -and (Get-Time $_.judged) -ge (Get-Time $r.judged) })
+    if (-not $newer -and -not $again) { return 'left out: a newer run is already on the page' }
   }
 
   # The page names the Chromium commit, so it has to be one of Chromium's own, not a local one. An unknown one is an error.
@@ -172,7 +179,14 @@ function Publish-Result($r) {
       if ($there.patch_version -and $there.patch_version -ne $r.patch_version) { continue }
       # A correction says that it's one, and takes the place of the result with exactly its time, once.
       $same = $r.corrects -and $there.ran -and (Get-Time $r.ran) -eq (Get-Time $there.ran) -and $r.chromium_revision -eq $there.chromium_revision -and $r.patch_version -eq $there.patch_version
-      if (-not (Test-Newer $r $there) -and -not ($same -and $there.corrected -cne $r.corrects)) { $gates.Remove($k) }
+      if ($same) { if ($there.corrected -ceq $r.corrects) { $gates.Remove($k) }; continue }
+      # Otherwise it's published if it changes what's known: an older failure counts too, if the check didn't pass on Linux since.
+      $now = $saved.gates.$k ?? $meta.gates.$k
+      if (-not $now -or $null -eq $now.ok -or -not $there.ran) { continue }
+      $now = $now | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable; $now.ran = $there.ran; $now.chromium_revision = $there.chromium_revision
+      $j = Join-Check $now @{ ok = $gates[$k].ok; detail = $gates[$k].detail; summary = $gates[$k].summary; items = $gates[$k].items; platform = 'linux'; ran = $r.ran; judged = $r.judged; chromium_revision = $r.chromium_revision; patch_version = $r.patch_version; corrected = $r.corrects }
+      $now.platform = $j.gate.platform
+      if ($j.from -eq 'There' -and ($j.gate | ConvertTo-Json -Depth 20 -Compress) -ceq ($now | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable | ConvertTo-Json -Depth 20 -Compress)) { $gates.Remove($k) }
     }
     if (-not $gates.Count) { return 'left out: nothing in it is newer than the page' }
   }
@@ -212,8 +226,8 @@ function Publish-Result($r) {
     $meta.verified = $(if ($works.ok) { $r.ran })   # empty when the published version's own tests don't all pass
     if (-not $failed) { Save-Json "$dir/patch.json" $meta }
   }
-  foreach ($g in $gates.Values) { $g.patch_version = $r.patch_version; $g.platform = 'linux'; if ($r.corrects) { $g.corrected = $r.corrects } }   # both labels are Linux computers
-  & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $r.chromium_revision -Ran $r.ran -Attempt:$failed
+  foreach ($g in $gates.Values) { $g.patch_version = $r.patch_version; $g.platform = 'linux'; if ($r.corrects) { $g.corrected = $r.corrects }; if ($r.judged) { $g.judged = $r.judged } }   # both labels are Linux computers
+  & "$PSScriptRoot/save-results.ps1" -PatchDir $dir -Gates $gates -Revision $r.chromium_revision -Ran $r.ran -Attempt:$failed -Compare
   if ($attempt -and -not $gates.works) {
     # save-results drops the last attempt when it saves a published run. Only a run of the patch's own tests replaces it.
     $now = Read-Json "$dir/results.json"; $now.attempt = $attempt; Save-Json "$dir/results.json" $now
@@ -234,7 +248,7 @@ for ($try = 1; $try -le 5; $try++) {
     catch { Write-Host "::warning::$($f.Directory.Name)/$($f.Name) can't be used: $("$_" -replace '\s+', ' ')" }
   }
   # Oldest first, so that when several wait, the page ends on the newest.
-  foreach ($r in $results | Sort-Object { Get-Time $_.ran }, { $_.file }) {
+  foreach ($r in $results | Sort-Object { Get-Time $_.ran }, { Get-Time ($_.judged ?? $_.ran) }, { $_.file }) {
     try {
       $said = Publish-Result $r
       Write-Host "$($r.proposal), $($r.built_on), $($r.ran): $said"

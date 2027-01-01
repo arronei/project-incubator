@@ -68,6 +68,7 @@ function Gate($name, [scriptblock]$check) {
   try { $result[$name] = & $check } catch { $result[$name] = @{ ok = $null; detail = "Couldn't run: $_" } }
   $result[$name].minutes = [math]::Round($clock.Elapsed.TotalMinutes, 1)
   $result[$name].patch_version = $patchVersion
+  $result[$name].ran = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')   # however much later it's sent or published
 }
 function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [string]$side, [string[]]$options = @(), [string[]]$features = @()) {
   # One run_web_tests run. Its results are in $dir/layout-test-results, with every attempt in run_histories.json.

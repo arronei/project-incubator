@@ -38,10 +38,11 @@ $start = git -C $there rev-parse HEAD
 
 function Reset-Both { git -C $there reset -q --hard $start; git -C $there push -q -f origin HEAD:main; git -C $here fetch -q; git -C $here reset -q --hard $start }
 # One check's result: -Ok null, $true or $false.
-function Set-Result($repo, $check, $ok, $ran, $detail, $version = $v.first, $revision = $old, $name = 'one') {
+function Set-Result($repo, $check, $ok, $ran, $detail, $version = $v.first, $revision = $old, $name = 'one', $platform = $null) {
   $p = "$repo/$name/patch"; $m = Read "$p/patch.json"; $r = Read "$p/results.json"
   $m.gates[$check] = [ordered]@{ ok = $ok; detail = $detail; minutes = 2 }
   $r.gates[$check] = [ordered]@{ ok = $ok; detail = $detail; minutes = 2; patch_version = $version; ran = $ran; chromium_revision = $revision; items = @(@{ test = "$check-$detail.html"; status = $(if ($ok) { 'passed' } else { 'failed' }) }) }
+  if ($platform) { $r.gates[$check].platform = $platform; $m.gates[$check].platform = $platform }
   if ($check -eq 'works') { $m.chromium_revision = $revision; if ($ok) { $m.verified = $ran; $m.tests = @{ passed = 5; total = 5 } } }
   Save "$p/patch.json" $m; Save "$p/results.json" $r
 }
@@ -81,6 +82,66 @@ Reset-Both
 Set-Result $there memory $false '2026-03-01T00:00:00Z' there; Publish-There
 Set-Result $here memory $true '2026-03-01T00:00:00Z' here; Sync 'same run'
 Check 'the same run judged twice: not passed counts' (Said memory) 'there False/there False'
+
+# The same failed run, whose unsteady tests two computers repeated.
+function Set-Judged($repo, $ok, $x, $y, $judged) {
+  foreach ($file in 'patch', 'results') {
+    $p = "$repo/one/patch/$file.json"; $j = Read $p; $j.gates.memory.ok = $ok
+    if ($file -eq 'results') { $g = $j.gates.memory; $g.summary = '2 tests ran.'; $g.ran = '2026-03-02T00:00:00Z'; if ($judged) { $g.judged = $judged }; $g.items = @(@{ test = 'x'; status = $x; reason = "$x $(if ($x -ne 'failed') { $judged })" }, @{ test = 'y'; status = $y; reason = "$y $(if ($y -ne 'failed') { $judged })" }) }
+    Save $p $j
+  }
+}
+function Judged { "$((@($r.gates.memory.items) | ForEach-Object { "$($_.test)=$($_.status)" }) -join ', ') $($r.gates.memory.ok) $($m.gates.memory.ok) $($r.gates.memory.detail -ceq $m.gates.memory.detail)" }
+foreach ($known in $true, $false) {   # whether the run was published before
+  foreach ($c in @('less steady', 'flaky in Chromium', 'flaky in Chromium', 'unsteady', 'x=less steady, y=flaky in Chromium False False True'),
+      @('flaky in Chromium', 'unsteady', 'unsteady', 'flaky in Chromium', 'x=flaky in Chromium, y=flaky in Chromium True True True'),
+      @('known failure', 'less steady', 'less steady', 'known failure', 'x=less steady, y=less steady False False True')) {
+    Reset-Both; $first = $start
+    if ($known) { Set-Judged $there $false 'unsteady' 'unsteady'; Publish-There; $start = git -C $there rev-parse HEAD; Reset-Both }
+    Set-Judged $there $false $c[2] $c[3] '2026-03-02T05:00:00Z'; Publish-There; Set-Judged $here $false $c[0] $c[1] '2026-03-02T06:00:00Z'; Sync 'repeated twice'; $start = $first
+    Check "one run repeated on two computers: $($c[0]), $($c[1]) / $($c[2]), $($c[3])" (Judged) $c[4]
+  }
+}
+Reset-Both; $first = $start; Set-Judged $there $false failed failed; Publish-There; $start = git -C $there rev-parse HEAD; Reset-Both
+Set-Judged $there $false 'known failure' failed '2026-03-02T05:00:00Z'; Publish-There; Set-Judged $here $false failed 'known failure' '2026-03-02T06:00:00Z'; Sync 'repeated apart'; $start = $first
+Check 'each repeated another test: both settled' (Judged) 'x=known failure, y=known failure True True True'
+
+# Windows and Linux.
+function Systems($check = 'memory') { $g = $r.gates[$check]; "$($g.detail) $($g.ok)/$($m.gates[$check].ok) $($g.platform) failed: $($g.failed_on.Keys) passed: $($g.passed_on.Keys)" }
+foreach ($turn in $false, $true) {
+  $one, $two = $(if ($turn) { $there, $here } else { $here, $there })
+  $set = { param($repo, $ok, $at, $what, $on) Set-Result $repo memory $ok "2026-03-0${at}T00:00:00Z" $what $v.first $old one $on }
+  Reset-Both; & $set $one $false 2 win windows; & $set $two $true 3 lin linux; Publish-There; Sync 'two systems'
+  Check "a failure on Windows stays when Linux passes later ($turn)" (Systems) 'win False/False windows failed:  passed: linux'
+  Reset-Both; & $set $one $true 3 win windows; & $set $two $false 2 lin linux; Publish-There; Sync 'two systems'
+  Check "and the other way around ($turn)" (Systems) 'lin False/False linux failed:  passed: windows'
+  Reset-Both; & $set $one $false 2 win windows; & $set $two $false 3 lin linux; Publish-There; Sync 'two systems'
+  Check "both failed: the later one shows, and both count ($turn)" (Systems) 'lin False/False linux failed: windows passed: '
+  Reset-Both; & $set $one $false 2 lin linux; & $set $two $true 3 lin2 linux; Publish-There; Sync 'one system'
+  Check "a pass on the same system replaces it ($turn)" (Systems) 'lin2 True/True linux failed:  passed: '
+}
+# From then on, with results saved where nobody else published.
+Reset-Both; $w = "$here/one/patch"
+function Run($ok, $at, $on, $version = $v.first) { & "$inc/daily/save-results.ps1" -PatchDir $w -Revision $old -Ran "2026-03-${at}T00:00:00Z" -Gates @{ memory = @{ ok = $ok; detail = "$on $at"; minutes = 1; platform = $on; patch_version = $version; items = @() } }
+  $script:r = Read "$w/results.json"; $script:m = Read "$w/patch.json" }
+Run $false '10' windows; Run $false '11' linux; Run $true '12' linux
+Check 'passed on Linux, still failing on Windows' (Systems) 'linux 11 False/False linux failed: windows passed: linux'
+& "$inc/daily/fill-readme.ps1" -PatchDir $w -Proposal one -Family CSS | Out-Null
+Check 'the page says so' ([bool](Select-String -Path "$w/RESULTS.md" -Pattern 'Passed on Linux. Still counts until it passes on Windows.' -SimpleMatch)) $true
+Run $null '13' windows; Check 'couldn''t run on Windows: nothing changes' (Systems) 'linux 11 False/False linux failed: windows passed: linux'
+Run $true '14' windows; Check 'passed on Windows too: settled' (Systems) 'windows 14 True/True windows failed:  passed: linux'
+Run $false '15' linux $v.second; Run $true '16' windows $v.third; Check 'another version of the patch starts anew' (Systems) 'windows 16 True/True windows failed:  passed: '
+
+Reset-Both
+Edit $there results { $x.gates.memory.Remove('patch_version'); $x.gates.memory.ok = $false }; Edit $there patch { $x.gates.memory.ok = $false; $x.gaps = 'there' }; Publish-There
+Set-Result $here memory $null '2026-03-05T00:00:00Z' here; Sync 'no version'
+Check 'a check that couldn''t run never replaces a failure without a version' "$($r.gates.memory.ok) $($m.gates.memory.ok)" 'False False'
+
+# A new version failed on Windows, and passed and was published on Linux.
+Reset-Both
+Edit $here results { $x.attempt = [ordered]@{ ran = '2026-03-03T00:00:00Z'; chromium_revision = $old; gates = [ordered]@{ works = [ordered]@{ ok = $false; detail = 'win'; patch_version = $v.second; platform = 'windows'; ran = '2026-03-03T00:00:00Z'; chromium_revision = $old; items = @() } } } }
+[IO.File]::WriteAllText("$there/one/patch/one.patch", (Patch second)); Set-Result $there works $true '2026-03-04T00:00:00Z' lin $v.second $old one linux; Publish-There; Sync 'failed version published'
+Check 'a new version that failed on Windows and is published from Linux shows the failure' "$(Systems works) $($null -eq $r.attempt) $($null -eq $m.verified)" 'win False/False windows failed:  passed: linux True True'
 
 Reset-Both
 Set-Result $there works $true '2026-03-09T00:00:00Z' there; Set-Result $there memory $true '2026-03-09T00:00:00Z' there; Publish-There

@@ -10,7 +10,8 @@
 --patch     the exact patch file that was built. Its version is worked out here, so results can't end up on another one.
 --tested    the proposal repo's commit that the proposal's tests came from.
 --built-on  a neutral label for this computer, linux-1 or linux-2, because the results are public.
---ran       when the tests finished (default: when the gates file was last written).
+--ran       when the tests finished (default: what the checks say, or else when the gates file was last written). Repeating a
+            run's unsteady tests is no new run: then it's still the run's time, with --repeated, the time of the repeats.
 
 The results repo's checkout is $INCUBATOR_RESULTS (default ~/incubator-results). Files are only ever added, one for each
 run, so two computers never change the same file, and a push that's refused only needs the other's commit first.
@@ -154,6 +155,7 @@ def main():
     for x in ('proposal', 'gates', 'patch', 'tested', 'chromium', 'ran'):
         a.add_argument('--' + x)
     a.add_argument('--built-on', choices=('linux-1', 'linux-2'), default=os.environ.get('INCUBATOR_BUILT_ON'))
+    a.add_argument('--repeated', metavar='TIME', help='when unsteady tests of this run were repeated, after it was sent')
     a.add_argument('--corrects', metavar='WHY', help="this result is a correction of the one with exactly this --ran time, which was wrong because of WHY (one sentence, shown on the page)")
     a.add_argument('--dry-run', action='store_true', help='write the file, but commit and push nothing')
     a.add_argument('--add', nargs='+', metavar='PATH', help='send these files of the checkout, written by daily/send.ps1')
@@ -171,6 +173,8 @@ def main():
     for x in ('tested', 'chromium'):
         if not re.fullmatch('[0-9a-f]{40}', getattr(o, x)):
             a.error(f'--{x} needs a full 40-character commit')
+    if o.repeated and not o.ran:
+        a.error('--repeated needs --ran: the time of the run whose tests were repeated')
     if o.corrects is not None and (not o.ran or not o.corrects.strip()):
         a.error("--corrects needs a reason, and --ran: the time of the result that it corrects")
     given = json.load(open(o.gates, encoding='utf-8-sig'))
@@ -185,21 +189,29 @@ def main():
     if not gates:
         sys.exit(f'{o.gates} has no checks in it')
     utc = datetime.timezone.utc
+    def parse(text, what):
+        t = datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+        if not t.tzinfo:
+            a.error(f'{what} needs a time zone, such as 2026-12-26T14:00:00Z')
+        return t.astimezone(utc)
+    times = [given[k]['ran'] for k in gates if given[k].get('ran')]
     if o.ran:
-        ran = datetime.datetime.fromisoformat(o.ran.replace('Z', '+00:00'))
-        if not ran.tzinfo:
-            a.error('--ran needs a time zone, such as 2026-12-26T14:00:00Z')
-        ran = ran.astimezone(utc)
+        ran = parse(o.ran, '--ran')
+    elif len(times) == len(gates):
+        ran = max(parse(t, 'ran in the gates file') for t in times)
     else:
         ran = datetime.datetime.fromtimestamp(os.path.getmtime(o.gates), utc)
     result = {'format': 1, 'family': o.family, 'proposal': o.proposal, 'built_on': o.built_on,
               'ran': ran.strftime('%Y-%m-%dT%H:%M:%SZ'), 'chromium_revision': o.chromium, 'tested': o.tested,
               'patch_version': patch_version(o.patch), 'gates': gates}
+    judged = parse(o.repeated, '--repeated') if o.repeated else None
+    if judged:
+        result['judged'] = judged.strftime('%Y-%m-%dT%H:%M:%SZ')
     if o.corrects:
         result['corrects'] = o.corrects.strip()
     text = json.dumps(result, indent=1, ensure_ascii=False) + '\n'
     text = cut_home(text)
-    path = f'{"trial/" if os.environ.get("INCUBATOR_SEND") == "trial" else ""}results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}{"-corrected" if o.corrects else ""}.json'
+    path = f'{"trial/" if os.environ.get("INCUBATOR_SEND") == "trial" else ""}results/{o.family}/{o.proposal}/{ran:%Y%m%dT%H%M%SZ}-{o.built_on}-{"-".join(gates)}{"-corrected" if o.corrects else ""}{f"-repeated-{judged:%Y%m%dT%H%M%SZ}" if judged else ""}.json'
     refuse_private(path + '\n' + text, 'the result')
     full = os.path.join(repo, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)

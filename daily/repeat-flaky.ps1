@@ -439,6 +439,9 @@ foreach ($p in $patches.Values) {
     # Results from before 2026-12-25 have no summary, but their detail starts with it.
     $summary = $g.summary ?? $(if ("$($g.detail)" -match "^(All \d+ tests ran as expected\.|\d+ tests? ran as expected, \d+ didn't[^:]*:)") { $Matches[1] })
     $new = Get-GateResult $g.items "$summary"
+    # What another system found isn't settled here (Join-Check in merge-results.ps1).
+    if ($g.failed_on) { $new.ok = $false; $new.detail += " Not settled on $(@($g.failed_on.Keys | Sort-Object) -join ' and ') yet." }
+    if ($new.ok -ne $g.ok -or $new.detail -cne $g.detail -or @($work | Where-Object { [object]::ReferenceEquals($_.gate, $g) }).Count) { $g.judged = $now.ToString('yyyy-MM-ddTHH:mm:ssZ') }
     $g.ok = $new.ok; $g.detail = $new.detail
     if (-not $p.results.attempt -and $meta.gates[$gate]) { $meta.gates[$gate].ok = $new.ok; $meta.gates[$gate].detail = $new.detail }
   }

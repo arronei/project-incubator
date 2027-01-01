@@ -159,6 +159,11 @@ function Section($g, $level) {
   $items = @($g.items)
   $out = @()
   if ($g.ran) { $out += "Ran $(([datetime]$g.ran).ToUniversalTime().ToString('yyyy-MM-dd HH:mm')) UTC on Chromium $(Short $g.chromium_revision)$(if ($g.platform -in 'windows', 'linux') { ", on $($g.platform.Substring(0, 1).ToUpper() + $g.platform.Substring(1))" })$(if ($g.minutes) { ", in $($g.minutes) minutes" })." }
+  # A failure counts until the check passes on the same system (Join-Check in merge-results.ps1).
+  $name = { param($s) $s.Substring(0, 1).ToUpper() + $s.Substring(1) }
+  $still = @($g.failed_on.PSObject.Properties.Name; if (-not $g.ok -and $g.platform -and -not $g.passed_on.($g.platform)) { $g.platform }) | Where-Object { $_ -in 'windows', 'linux', 'mac' } | Sort-Object
+  $since = @($g.passed_on.PSObject.Properties.Name | Where-Object { $_ -in 'windows', 'linux', 'mac' } | Sort-Object)
+  if (-not $g.ok -and ($g.failed_on -or $since)) { $out += "`n$(if ($since) { "Passed on $(($since | ForEach-Object { & $name $_ }) -join ' and '). " })Still counts until it passes on $(($still | ForEach-Object { & $name $_ }) -join ' and ')." }
   if ($g.corrected) { $out += "`nCorrected afterwards: $(SafeText $g.corrected)" }
   if ($items) {
     $counts = $items | Group-Object status | Sort-Object { $order.IndexOf($_.Name) } -Descending |

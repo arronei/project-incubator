@@ -135,6 +135,7 @@ try {
         if ((git -C $r rev-parse HEAD) -ne $tested[$p.family] -or (git rev-parse HEAD) -ne $record.tree) { throw 'A checkout moved during the run' }
         $gates = & "$PSScriptRoot/gates.ps1" -Proposal $p.proposal -Repo $r -Chromium $Chromium -PatchFile "$run/$($p.file)" -MetaFile "$run/$($p.proposal).meta.json" -Base $revision -Skip $skip
         if ((git -C $r rev-parse HEAD) -ne $tested[$p.family] -or (git rev-parse HEAD) -ne $record.tree) { throw 'A checkout moved during the tests' }
+        $ended = Utc   # the run's time; the repeats below don't make it a newer one
         # A check that couldn't run says nothing about the patch, so it isn't sent.
         $ran = [ordered]@{}
         foreach ($k in @($gates.Keys)) { "{0,-12} {1,-6} {2}" -f $k, $gates[$k].ok, $gates[$k].detail | Out-Host; if ($null -ne $gates[$k].ok) { $ran[$k] = $gates[$k] } }
@@ -142,7 +143,7 @@ try {
         if (($plain -or $plainAsan) -and @($ran.Values.items | Where-Object { $_.recheck -or (Test-CanRepeat $_ $p.proposal) })) { $ran = Repeat-Unsteady $p $r $ran }
         $ran | ConvertTo-Json -Depth 8 | Set-Content "$run/$($p.proposal).json"
         python3 "$tools/send-results.py" --family $p.family --proposal $p.proposal --gates "$run/$($p.proposal).json" --patch "$run/$($p.file)" `
-          --tested $tested[$p.family] --chromium $revision --built-on $Label --ran (Utc) @(if ($DryRun) { '--dry-run' }) | Out-Host
+          --tested $tested[$p.family] --chromium $revision --built-on $Label --ran $ended @(if ($DryRun) { '--dry-run' }) | Out-Host
         if ($LASTEXITCODE) { throw 'The results were not sent' }
         if ($MemoryOnly) { if ($null -eq $gates.memory.ok) { throw "The memory check couldn't run: $($gates.memory.detail)" } }
         elseif ($null -eq $gates.works.ok) { throw "Its own tests couldn't run: $($gates.works.detail)" }

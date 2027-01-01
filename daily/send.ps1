@@ -56,14 +56,17 @@ function Send-Tested($p, $Gates, [string]$Revision, [string]$Ran) {
   Send-Checks $dir $facts @($run.Keys) $Ran
   if ($null -eq $Gates.works.ok) { throw "its own tests couldn't run: $($Gates.works.detail)" }
 }
-function Send-Checks([string]$Dir, $Facts, [string[]]$Checks, [string]$Ran) {
+function Send-Checks([string]$Dir, $Facts, [string[]]$Checks, [string]$Ran, [string]$Repeated) {
   $name = Split-Path (Split-Path $Dir) -Leaf; $saved = (Read-State "$Dir/results.json").attempt.gates
   $given = [ordered]@{}; foreach ($k in $Checks) { $given[$k] = $saved[$k] }
   $file = "$Dir/sending.json"; Save-State $file $given
-  Invoke-Send '--family', $Facts.family, '--proposal', $name, '--gates', $file, '--patch', "$Dir/$name.patch", '--tested', $Facts.tested, '--chromium', $Facts.chromium, '--ran', ([datetime]::Parse($Ran, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal').ToString('yyyy-MM-ddTHH:mm:ssZ'))
+  $utc = { param($t) [datetime]::Parse($t, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal').ToString('yyyy-MM-ddTHH:mm:ssZ') }
+  Invoke-Send (@('--family', $Facts.family, '--proposal', $name, '--gates', $file, '--patch', "$Dir/$name.patch", '--tested', $Facts.tested, '--chromium', $Facts.chromium, '--ran', (& $utc $Ran)) + @(if ($Repeated) { '--repeated', (& $utc $Repeated) }))
   $said = @{}; foreach ($k in $saved.Keys) { $said[$k] = Get-GateText $saved[$k] }   # every check here was sent, now or before
-  Save-State "$Dir/sent.json" ($Facts + @{ said = $said })
+  Save-State "$Dir/sent.json" ($Facts + @{ said = $said; ran = (& $utc $Ran) })
 }
+# The run's own time: repeating its tests doesn't make it a newer one.
+function Get-RunTime($Facts, $Gates) { (@($Facts.ran, @($Gates.Values.ran)[0] | Where-Object { $_ })[0] | ForEach-Object { if ($_ -is [datetime]) { $_.ToUniversalTime().ToString('o') } else { "$_" } }) }
 # After repeat-flaky.ps1: the checks that say something else now. The patch's own tests go along while they fail, because a new
 # version that isn't published yet is only taken with them.
 function Send-Repeated {
@@ -74,7 +77,7 @@ function Send-Repeated {
       $changed = @($gates.Keys | Where-Object { (Get-GateText $gates[$_]) -cne $facts.said[$_] })
       if (-not $changed) { continue }
       if ($gates.works -and -not $gates.works.ok -and 'works' -notin $changed) { $changed = @('works') + $changed }
-      Send-Checks $dir @{ family = $facts.family; tested = $facts.tested; chromium = $facts.chromium } $changed ([datetime]::UtcNow.ToString('o')) | Out-Null
+      Send-Checks $dir @{ family = $facts.family; tested = $facts.tested; chromium = $facts.chromium } $changed (Get-RunTime $facts $gates) ([datetime]::UtcNow.ToString('o')) | Out-Null
       "${name}: sent again after the repeats: $($changed -join ', ')"
     } catch { "${name}: the results of the repeats weren't sent: $_" }
   }

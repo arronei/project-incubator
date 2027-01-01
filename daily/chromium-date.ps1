@@ -42,7 +42,10 @@ function Test-Checked([string]$PatchDir, [string]$Version, [string]$Revision, [s
   $here = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
   foreach ($run in $r.gates, $r.attempt.gates) {
     $ran = @('works', 'memory', 'regressions' | Where-Object {
-      $g = $run.$_; $g -and $null -ne $g.ok -and $g.patch_version -eq $Version -and ($g.platform ?? $here) -eq $here -and ($g.chromium_revision -eq $Revision -or (Test-FromNewer $g $Revision $Src)) })
+      $g = $run.$_; if (-not $g -or $null -eq $g.ok -or $g.patch_version -ne $Version) { return $false }
+      # A failure on another system stays on the page, and says where the check ran since.
+      foreach ($at in $(if (($g.platform ?? $here) -eq $here) { $g }), $g.passed_on.$here, $g.failed_on.$here) { if ($at -and ($at.chromium_revision -eq $Revision -or (Test-FromNewer $at $Revision $Src))) { return $true } }
+      $false })
     if ($ran.Count -eq 3) { return $true }
   }
   $false
