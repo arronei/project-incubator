@@ -157,6 +157,8 @@ try {
   Check 'speed: no time left' "$(Speed '-Until', (Get-Date).AddMinutes(2).ToString('HH:mm')) $($out -match 'not tonight')" '0 0 True'
   Set-Content "$d/runs/speed-times.json" $was
   Check 'speed: dry run' (Speed '-DryRun') '0 0'
+  Check 'speed: one that is held, also when it is named' "$(Speed '-Hold', 'HTML/one', '-Proposals', 'HTML/one') $($out -match 'No speed check to run')" '0 0 True'
+  Check 'speed: a name without its family stops it' "$(Speed '-Hold', 'one') $($out -match 'a family and a proposal')" '1 0 True'
   . "$inc/daily/flaky.ps1"
   @{ gates = @{ performance = @{ ok = $true; patch_version = (Get-PatchVersion "$w/one/patch/one.patch") } } } | ConvertTo-Json -Depth 5 | Set-Content "$w/one/patch/results.json"; git -C $w add -A; git -C $w commit -qm result; git -C $w push -q origin HEAD:main 2>$null
   Check 'speed: once it''s on the page, not again' "$(Speed) $($out -match 'No speed check to run')" '0 0 True'

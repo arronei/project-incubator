@@ -7,6 +7,7 @@
 # -Suites: a patch's check is one result, so one computer measures all of its suites. It's the same check as everywhere else (gates.ps1).
 # -Until     doesn't start a patch that wouldn't be done by then, going by how long its suites took here before.
 # -Proposals only these, also when the page has a result already.
+# -Hold      patches to leave out, for example one whose results mustn't be sent yet.
 # -DryRun    measures, but sends nothing.
 #
 # Three things it's strict about. A result isn't sent, and the patch gets its turn again another night:
@@ -17,7 +18,7 @@
 # runs, that limit is an hour, in the checkout's own copy, which is put back.
 #
 # Settings: as in build-test-send.ps1 ($INCUBATOR_CHROMIUM, $INCUBATOR_REPOS_DIR, $INCUBATOR_RUNS), with steps.log and steps-plan.txt too.
-param([Parameter(Mandatory)][string]$Label, [string]$Until = '07:00', [string]$Suites = 'css,dom', [string]$Proposals, [switch]$DryRun,
+param([Parameter(Mandatory)][string]$Label, [string]$Until = '07:00', [string]$Suites = 'css,dom', [string]$Proposals, [string]$Hold, [switch]$DryRun,
       [string]$Chromium = $env:INCUBATOR_CHROMIUM, [string]$Repos = $env:INCUBATOR_REPOS_DIR, [string]$Runs = ($env:INCUBATOR_RUNS ?? "$HOME/incubator-runs"))
 $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/flaky.ps1"
@@ -25,6 +26,8 @@ $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $fal
 $tools = "$PSScriptRoot/../tools"
 if (-not $Chromium -or -not $Repos) { throw 'Set INCUBATOR_CHROMIUM and INCUBATOR_REPOS_DIR' }
 $may = @($Suites -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { "blink_perf.$_" }); $only = @($Proposals -split '[,\s]+' | Where-Object { $_ })
+$held = @($Hold -split '[,\s]+' | Where-Object { $_ })
+foreach ($p in $only + $held) { if ($p -cnotmatch '^(HTML|CSS|JavaScript)/[a-z0-9][a-z0-9-]*$') { throw "$p should be a family and a proposal, such as HTML/toasts" } }
 $end = [datetime]::Today + [timespan]::Parse($Until); if ($end -lt (Get-Date)) { $end = $end.AddDays(1) }
 
 $built = Get-ChildItem $Runs -Directory | Sort-Object Name -Descending | Where-Object { (Test-Path "$_/record.json") -and (Get-Content "$_/record.json" -Raw | ConvertFrom-Json).built } | Select-Object -First 1
@@ -43,7 +46,7 @@ $env:INCUBATOR_STACK = "$run/stack.json"; $env:INCUBATOR_ATTEMPTS = "$Runs/attem
 $timesFile = "$Runs/speed-times.json"; $times = if (Test-Path $timesFile) { Get-Content $timesFile -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
 $work = @(foreach ($p in $record.patches) {
   $name = "$($p.family)/$($p.proposal)"; $repo = "$Repos/$($p.family)-Additions"
-  if ($only -and $name -cnotin $only) { continue }
+  if (($only -and $name -cnotin $only) -or $name -cin $held) { continue }
   if (-not $script:fetched) { $script:fetched = @{} }
   if (-not $script:fetched[$repo]) { git -C $repo fetch -q origin main; if ($LASTEXITCODE) { throw "Couldn't fetch $repo" }; $script:fetched[$repo] = $true }
   if (Test-Archived $repo $p.proposal) { continue }
