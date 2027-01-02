@@ -240,6 +240,7 @@ def compare(all_, t, r):
             out.append(("what there's no time for", r.get("later")))
         if sorted(r.get("also") or []) != sorted(o["now"]["label"] for o in going if o["now"] and o is not on):
             out.append(("what runs beside it", r.get("also")))
+        bad += [o for o in going if o is not on and any(s["state"] == "failed" and t - s["end"] < DAY for s in o["done"])]
         for o in going:
             need += plan_of(o)[1] + (to_come(o, t)[0] if o is not on else [])
         if on["run"]["kind"] == "hand":

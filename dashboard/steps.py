@@ -621,6 +621,9 @@ def main(argv):
         if wrong:
             return refuse(wrong)
         waiting = next((r for r in records(work)[0] if not r["begun"] and not r["ended"] and r["name"] == fields["name"]), None)
+        if action == "run" and waiting and not {x["name"] for x in waiting["steps"]} & {x["name"] for x in fields["steps"]} and not os.path.exists(os.path.join(work, "steps", waiting["id"] + ".change")):
+            say(f"steps.py: {waiting['id']} has the same name and other steps, so it still waits. Take it away with  drop  if this is instead of it", error=True)
+            waiting = None
         if action == "add" and waiting:
             return refuse([f"a run with the name {fields['name']!r} waits already: {waiting['id']}"])
         rec = Record(work, {**waiting, **fields}) if waiting else fresh(work, fields)

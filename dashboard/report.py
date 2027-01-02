@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2027-01-02.6"
+VERSION = "2027-01-02.7"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:   # the page says so when one is missing
@@ -980,6 +980,7 @@ class Chain:
         """Put the steps on the card, and a bar for them unless a build has its own."""
         steps = self.read()
         begun = [x for x in steps if x.get("start")]
+        self.broke = [{"name": x["label"], "at": x["end"], "note": f"Stopped with an error at {day_clock(x['end'])}."} for x in begun if x["state"] == "failed" and time.time() - x["end"] < 86400]
         if not begun:
             return r
         now = next((x for x in reversed(begun) if x["state"] == "now"), None)
@@ -1120,14 +1121,17 @@ class Records(Chain):
         return [x for key, x in out.items() if (key not in timed or len(x) > 1) and key not in twice]   # "Nightly run" and "Nightly run at 6:00 PM" are one
 
     @staticmethod
-    def troubles(over, but=None):
+    def troubles(runs, going=(), but=None):
         """The runs of the last day that failed or were cut off, and weren't done again. Other work that goes on or ended later mustn't hide them."""
         out = []
-        for x in over:
-            at, bad = Records.ended(x), [y["label"] for y in x["steps"] if y["state"] == "failed"]
-            if x is but or time.time() - at > 86400 or x["ended"] and not bad or any(y["name"] == x["name"] and y["begun"] > x["begun"] for y in over):
+        for x in runs:
+            at, bad = Records.ended(x), [y for y in x["steps"] if y["state"] == "failed"]
+            goes_on = x in going
+            if x is but or time.time() - at > 86400 or (x["ended"] or goes_on) and not bad or any(y["name"] == x["name"] and y["begun"] > x["begun"] and y.get("result") != "it was stopped" for y in runs):
                 continue
-            out.append({"name": x["name"], "at": at, "note": f"Stopped with an error at {day_clock(at)}: {', '.join(bad)}." if x["ended"] else f"Was cut off at {day_clock(at)}."})
+            cut = None if x["ended"] or goes_on else f"Was cut off at {day_clock(at)}."
+            at = at if cut else max(y.get("end") or at for y in bad)   # the steps after it can have gone on for hours
+            out.append({"name": x["name"], "at": at, "note": cut or f"Stopped with an error at {day_clock(at)}: {', '.join(y['label'] for y in bad)}." + (" Its other steps go on." if goes_on else "")})
         return out
 
     @staticmethod
@@ -1173,12 +1177,13 @@ class Records(Chain):
         on_card = None
         if going:
             r = self.beside(r, going, waiting, over)
+            on_card = self.r if r.get("recorded") else None
         elif over and self.finished(r, over, waiting):
             on_card = self.r
         else:
             r["after"] = self.joined(self.next_up(self.last(over), waiting), r.get("after"))
         # Whatever else is on the card: work that failed today, and wasn't done again, is still to look at.
-        if bad := self.troubles([x for x in over if not any(y["name"] == x["name"] for y in going)], on_card):
+        if bad := self.troubles(over + going, going, on_card):
             r["failures"] = (r.get("failures") or []) + bad
         return r
 
@@ -1243,8 +1248,10 @@ class Records(Chain):
             self.only_this_run(r, begun)
         bad = [x["label"] for x in steps if x["state"] == "failed"]
         left = sum(x["state"] in ("left out", "todo") for x in steps)
+        early = left and run.get("result") == "the script ended before it"   # on purpose or not: only the script knows
         say = "It was cut off." if cut else f"Stopped with an error: {bad[0]}." if len(bad) == 1 else f"{len(bad)} steps stopped with an error: {', '.join(bad)}." if bad else \
-            "It was stopped before its end." if run.get("result") not in (None, "", "the script ended before it") or begun and begun[-1]["state"] == "stopped" else "It ran to its end."
+            "It was stopped before its end." if run.get("result") not in (None, "", "the script ended before it") or begun and begun[-1]["state"] == "stopped" else \
+            "It ended." if early else "It ran to its end."
         planned = r.get("after")
         for key in WORKING:
             r.pop(key, None)
@@ -2337,6 +2344,7 @@ def card(source, chain, live, tools, records=None):
             r = live.add(r, source.out)
         if chain:
             chain.programs = tools
+            chain.broke = []
             r = chain.add(r)
             # Other work, such as a full build, has steps of its own, and the plan says what comes after it.
             if "after" not in r and (r["state"] != "working" or r.get("whole_run")):
@@ -2344,6 +2352,10 @@ def card(source, chain, live, tools, records=None):
         if records:
             records.programs = tools
             r = records.add(r)
+        # A script's step that failed stays to look at, unless the card says so elsewhere: later steps and other work mustn't hide it.
+        listed = {x["label"] for x in r.get("steps") or [] if x["state"] == "failed"} if r["state"] == "working" else set()
+        if chain and (broke := [x for x in chain.broke if x["name"] not in listed and not (r.get("note") or "").startswith(f"Last job: {x['name']}. ")]):
+            r["failures"] = (r.get("failures") or []) + broke
     except Exception as e:   # a log in an unexpected shape mustn't stop the reports
         r = {"state": "unknown", "headline": "Couldn't read the logs", "note": f"{type(e).__name__}: {e}"}
     # A script's step can be anything, so any of the programs counts.

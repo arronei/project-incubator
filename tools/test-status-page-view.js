@@ -33,7 +33,7 @@ const cards = [
   { ...base, name: "Yesterday", state: "idle", headline: "Nothing running", note: "Last job.", ended: now - 21 * h },
   { ...working, name: "Lengths", steps: [step("toasts: speed check", "now", { start: now - 60, end: null, about: [1200, 3500] })] },
   { ...working, name: "Two minutes", received: now - 120 },
-  { ...base, state: "idle", headline: "Nothing running", ended: now - h, off: now - 60, received: now - 90, name: "Off, work done", note: "Last job: Speed checks. It ran to its end." },
+  { ...base, state: "idle", headline: "Nothing running", ended: now - h, off: now - 60, received: now - 90, name: "Off, work done", note: "Last job: Speed checks. It ran to its end.", after: [{ label: "Trial of two kinds" }, { label: "Turns off" }] },
   { ...base, state: "idle", headline: "Nothing running", ended: now - h, off: now - 60, received: now - 90, name: "Off, to look at", note: "20 patches tested. 2 patches need a look." },
   { ...base, state: "idle", headline: "Nothing running", ended: now - h, off: now - 60, received: now - 90, name: "Off, nothing done", note: "GitHub or Chromium’s server couldn’t be reached." },
   { ...working, name: "Off, one failed", off: now - 60, received: now - 90, steps: [step("First", "failed", { start: now - 3 * h, end: now - 2 * h }), step("Second", "done", { start: now - 2 * h, end: now - h })] },
@@ -87,7 +87,7 @@ const server = http.createServer((q, a) => {
       await has("Strange", "can’t be shown");
       await has("Late", "Step ends: ~6:00 PM, running late");
       await has("Paused, off", "10 of 66 patches tested");
-      await has("Off, work done", "Its work was done.");
+      await has("Off, work done", "Its work was done.", "Still planned: Trial of two kinds.");
       await has("Off, to look at", "2 patches need a look.");
       await has("Off, nothing done", "couldn’t be reached");
       await has("Off, one failed", "This didn’t run to its end: First.");

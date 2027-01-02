@@ -126,6 +126,11 @@ def written_steps(r, log, plan_file, booted, programs, full):
     if r.get("state") == "idle" and abs((r.get("ended") or 0) - lines[-1][3]) < 5 and lines[-1][1] == "END":
         if "ran to its end" in (r.get("note") or "") and not re.search(r"rc=0$", lines[-1][2]):
             out.append(("result", "It says that the last job ran to its end, and the log has an error"))
+    if r.get("state") == "idle":
+        for n, x in last.items():
+            label = next((y[1] for y in reversed(plan) if y[0] == n), n)
+            if x[1] == "END" and "stopped" not in x[2] and not re.search(r"rc=0$", x[2]) and ((r.get("ran") or [now])[0] or now) <= x[3] > now - 85000 and label not in (r.get("note") or "") and label not in [f.get("name") for f in r.get("failures") or []]:
+                out.append(("failures", f"It doesn't say what went wrong: {label}"))
     name, kind, _, begun = next(x for x in reversed(lines) if x[1] == "START")
     places = [i for i, x in enumerate(plan) if x[0] == name]
     if (not working or beside) and places and age(plan_file) < 86400:   # nothing that the plan still has may be lost
@@ -240,8 +245,9 @@ def all_records(r, runs, alive, now):
             out.append(("over", f"It shows a run that is over: {x['name']}"))
         begun = [s for s in x["steps"] if s.get("start")]
         badly = not x["ended"] or x.get("result") == "it was stopped" or any(s["state"] == "failed" for s in begun)
-        newest = not any(y["name"] == x["name"] and y["begun"] > x["begun"] for y in runs if y["begun"])
-        on_card = not working and said.startswith(f"Last job: {x['name']}.") and newest
+        newest = not any(y["name"] == x["name"] and y["begun"] > x["begun"] and y.get("result") != "it was stopped" for y in runs if y["begun"])
+        # Two runs of one name can go on at once: the card is of the one that ended last.
+        on_card = not working and said.startswith(f"Last job: {x['name']}.") and not any(y["name"] == x["name"] and y["ended"] and y["ended"] > since for y in over)
         if on_card and badly and said.startswith(f"Last job: {x['name']}. It ran to its end."):
             out.append(("result", "It says that the last job ran to its end, and its record says something else"))
         if on_card and x["ended"] and abs(x["ended"] - (r.get("ended") or 0)) > 5:

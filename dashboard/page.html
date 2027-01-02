@@ -313,6 +313,8 @@
       : begun.some(s => s.state !== "done") ? `Its work was over. This didn’t run to its end: ${names(begun.filter(s => s.state !== "done"))}.` : "Its work was done.";
     const out = [el("p", working && (now.length || !steps.length || todo.length) || /^(Its last work failed|Its last step stopped|Its work was over)|paused|goes on|stopped|error|cut off|without an end|finish line|time was up|ran out|weren’t|n['’]t\b|needs? a look/i.test(say) ? "is-warn" : "", say)];
     if (working && todo.length) out.push(el("p", "soft", `Not begun: ${names(todo)}.`));
+    const planned = (c.after || []).filter(s => !/^turns? off|nightly run/i.test(s.label));   // "Turns off" has come true
+    if (planned.length) out.push(el("p", "soft", `Still planned: ${names(planned)}.`));
     out.push(...list("To look at", "fails", (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));
     return out;
