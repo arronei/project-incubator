@@ -521,7 +521,7 @@ for what, more in (("ended before", dict(log=logged(line("one", "06:10", "06:30"
     r, found = small(**more, plan="one = Old step ~10 min\n# after: Old plan's next\n", programs=(), cores=0, more=own)
     check(f"a record and an older plan that {what}", (sorted(labels(r)), found), (["After this", "Old plan's next"], []))
 PART = {**SAID, "steps": [{**SAID["steps"][0], "state": "stopped"}, {**SAID["steps"][0], "name": "y", "label": "Last"}]}
-check("a run that went on after a stopped step", small(log="", plan="", programs=(), cores=0, more={"steps/20270101-070000-own.json": PART})[0]["note"], "Last job: Own run. It ran to its end.")
+check("a run that went on after a stopped step", small(log="", plan="", programs=(), cores=0, more={"steps/20270101-070000-own.json": PART})[0]["note"], "Last job: Own run. It ended, but this was stopped or never noted its end: Own.")
 SOON = {**WAITING, "id": "20270101-170001-nightly", "name": "Nightly run", "only_here": "needs quiet", "then": []}
 HANDS = {**WAITING, "id": "20270101-195900-hand", "name": "By hand", "by_hand": True, "then": [], "begun": T0 - 60, "owner": S.me(), "steps": [{"name": "x", "label": "By hand", "minutes": 5, "from": None, "state": "now", "start": T0 - 60, "end": None}]}
 FITS = {**WAITING, "id": "20270101-195800-fits", "name": "Fits", "then": ["Nightly run"], "until": T0 + 7800, "begun": T0 - 60, "owner": S.me(), "steps": [{"name": "b1", "label": "It fits", "minutes": 120, "from": None, "state": "todo"}, {"name": "b2", "label": "It doesn't", "minutes": 30, "from": None, "state": "todo"}]}
@@ -584,7 +584,7 @@ r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.
 check("a short step later doesn't hide what failed", ([x["name"] for x in r["failures"]], found), (["Memory check", "Patch tests"], []))
 r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (FAILED, CUT, DOES)})
 check("nor does a run that goes on", ([x["name"] for x in r["failures"]], r["state"], found), (["Memory check", "Patch tests"], "working", []))
-r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (FAILED, {**DOES, "name": "Patch tests"})})
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (FAILED, {**DOES, "name": "Patch tests", "steps": [DOES["steps"][0], {**DOES["steps"][1], "label": "Build"}, *DOES["steps"][2:]]})})
 check("unless it's done again", r["failures"], [])
 AGAIN = {**SOON, "id": "20270101-170003-two", "name": "Speed at 200 percent"}
 r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (AGAIN, {**AGAIN, "id": "20270101-170002-one", "name": "Speed at 100 percent"}, {**SAID, "then": ["Nightly run at 11 PM", "Nightly run at 6 AM", "Nightly run"]})})
@@ -670,6 +670,37 @@ check("found: it's gone", "failures" in wrong(lambda r: r.update(failures=[]), l
 TWO = "# new run: Tests\naa = A ~30 min\nbb = B ~30 min\ncc = C ~60 min\n# new run: Build\nff = F ~300 min\n"
 r = small(log=logged(line("ff", "17:00"), line("aa", "17:10", "17:40"), line("bb", "17:40")), plan=TWO, programs=[("siso", at("17:00:02")), ("content_shell", at("17:40:02"))], cores=3, at=at("17:45:00"))[0]
 check("steps don't wait for the long one beside them", (r["headline"], sorted(x["label"] for x in r["steps"] if x["state"] == "now"), r["rest"]["legs"], "apart" in r["steps"][0]), ("B", ["B", "F"], [[0, 3600, 3600], [at("22:00:00"), 0, 0]], False))
+
+# ---- what the ninth round of reviewers found
+HAND = {**DOES, "id": "20270101-190000-disk", "name": "Repair the disk list", "by_hand": True, "then": [], "begun": T0 - 3000, "steps": [{"name": "step", "label": "Repair the disk list", "minutes": 90, "from": None, "state": "now", "start": T0 - 3000, "end": None}]}
+DEAD = dict(log=logged(line("o1", "18:30")), plan="o1 = Old one ~30 min\no2 = Old two ~30 min\n", cores=0)
+for programs in ((), [("node", T0 - 2900)]):
+    with tempfile.TemporaryDirectory() as folder:
+        clock.now = T0
+        put(folder, "steps.log", DEAD["log"], at("18:30:00")), put(folder, "steps-plan.txt", DEAD["plan"], at("18:00:00")), put(folder, f"steps/{HAND['id']}.json", HAND, T0 - 3000)
+        sources, chain = R.standard(folder)
+        tools = NoTools().p if not programs else NoTools(programs).p
+        tools.line_up = lambda pid: [(5, ["node", "x"], T0 - 2900), (S.me()["pid"], ["python3", "steps.py"], T0 - 3000)]
+        r = R.card(R.Sources(sources, {}, tools), R.Chain(chain), R.Steps(), tools, R.Records(folder, chain))
+    check(f"an old step that was killed doesn't hide a step by hand, {len(programs)}", (r["state"], r["headline"], r.get("also")), ("working", "Repair the disk list", None))
+LOST = dict(log=logged(line("s1", "15:00", "15:30", "1"), line("s2", "15:30", "16:00")), plan="s1 = One ~30 min\ns2 = Two ~30 min\n", programs=(), cores=0, more={f"steps/{DOES['id']}.json": DOES})
+check("found: an older script's failure is lost beside a record's run", "failures" in wrong(lambda r: r.update(failures=[]), **LOST))
+TRY = lambda name, hour, *states, result="", **more: {**FAILED, "id": f"20270101-{hour}0000-{name.lower()}", "name": name, "result": result, "begun": at(f"{hour}:00:00"), "ended": at(f"{hour}:50:00"),
+    "steps": [{"name": n, "label": f"Part {n}", "minutes": 20, "from": None, "state": s, **({"start": at(f"{hour}:{i}0:00"), "end": at(f"{hour}:{i}5:00")} if s not in ("todo", "left out") else {})} for i, (n, s) in enumerate(states)], **more}
+tries = lambda *runs: small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in runs})
+r, found = tries(TRY("Nice", 11, ("x", "failed"), ("y", "done")), TRY("Nice", 14, ("z", "done")))
+check("a later run without the step that failed doesn't clear it", ([x["name"] for x in r["failures"]], found), (["Nice"], []))
+r, found = tries(TRY("Nice", 11, ("x", "failed"), ("y", "done")), TRY("Nice", 14, ("x", "done")))
+check("with it, it does", (r["failures"], found), ([], []))
+r, found = tries(TRY("Nice", 11, ("x", "failed")), TRY("Nice", 14, ("x", "stopped")))
+check("nor does a script's own try that was stopped", ([x["name"] for x in r["failures"]], found), (["Nice"], []))
+r, found = tries(TRY("Nice", 14, ("x", "stopped"), ("y", "done"), ("z", "done")))
+check("an end that a script forgot", (r["note"], found), ("Last job: Nice. It ended, but this was stopped or never noted its end: Part x.", []))
+GONE = {**WAITING, "id": "20270101-130000-queue", "name": "Queue one", "ended": at("15:10:00"), "result": "it was taken away"}
+r, found = tries(TRY("Main", 14, ("x", "done"), then=["Queue one", "Something else"]), GONE)
+check("a run that was taken away isn't to come, also when another one names it", (labels(r), found), (["Something else"], []))
+r, found = tries(TRY("Main", 16, ("x", "done"), then=["Queue one"]), GONE)
+check("unless that one came later", (labels(r), found), (["Queue one"], []))
 
 # One reporter that runs on: a script's record is from its step's start, and it was killed hours later.
 with tempfile.TemporaryDirectory() as folder:
@@ -944,7 +975,7 @@ for minute in range(0, 61):   # 2 a second, and after 30 minutes the run begins 
     if minute in (20, 50):
         left.append(round((r["eta"] - T0) / 60 - minute))
 r = {"state": "working", "headline": "Testing lines", "progress": {"done": 3600, "total": 6000, "unit": "tests"}}
-server_of.estimate(r, old, T0 + 3700)
+server_of.estimate(r, old, T0 + 4500)
 check("the next job has its own speed", r.get("eta"), None)
 r = {"state": "working", "headline": "Testing toasts", "progress": {"done": 3700, "total": 6000, "unit": "tests"}}
 server_of.estimate(r, {**old, "received": T0 + 3600}, T0 + 40000)

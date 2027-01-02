@@ -126,14 +126,7 @@ def written_steps(r, log, plan_file, booted, programs, full):
     if r.get("state") == "idle" and abs((r.get("ended") or 0) - lines[-1][3]) < 5 and lines[-1][1] == "END":
         if "ran to its end" in (r.get("note") or "") and not re.search(r"rc=0$", lines[-1][2]):
             out.append(("result", "It says that the last job ran to its end, and the log has an error"))
-    called = lambda n: next((y[1] for y in reversed(plan) if y[0] == n), n)
-    said = [f.get("name") for f in r.get("failures") or []] + [x.get("label") for x in r.get("steps") or [] if x.get("state") == "failed"]
-    ends = {x[0]: x for x in lines if x[1] == "END" and "stopped" not in x[2]}   # each one's last
-    for n, x in ends.items():
-        if re.search(r"rc=0$", x[2]) or not now - 85000 < x[3] < now - 60 or called(n) in said or called(n) in (r.get("note") or ""):
-            continue
-        if not any(y[3] > x[3] and (called(m) == called(n) or re.fullmatch(re.escape(n) + r"-\d+", m)) for m, y in ends.items()):
-            out.append(("failures", f"It doesn't say what went wrong: {called(n)}"))
+    out += lost_failures(r, lines, plan)
     name, kind, _, begun = next(x for x in reversed(lines) if x[1] == "START")
     places = [i for i, x in enumerate(plan) if x[0] == name]
     if (not working or beside) and places and age(plan_file) < 86400:   # nothing that the plan still has may be lost
@@ -187,6 +180,20 @@ def written_steps(r, log, plan_file, booted, programs, full):
                 out.append(("missing", f"It doesn't show a step of the plan: {label}"))
         elif (title or label) not in next_up and not (label in next_up and any(x[3] == section and x[0] in shown for x in plan)):
             out.append(("after", f"“Up next” doesn't have what the plan says: {title or label}"))
+    return out
+
+
+def lost_failures(r, lines, plan):
+    """What failed in a script's log in the last day, and that the card doesn't say anywhere."""
+    out, now = [], time.time()
+    called = lambda n: next((y[1] for y in reversed(plan) if y[0] == n), n)
+    said = [f.get("name") for f in r.get("failures") or []] + [x.get("label") for x in r.get("steps") or [] if x.get("state") == "failed"]
+    ends = {x[0]: x for x in lines if x[1] == "END" and "stopped" not in x[2]}   # each one's last
+    for n, x in ends.items():
+        if re.search(r"rc=0$", x[2]) or not now - 85000 < x[3] < now - 60 or called(n) in said or called(n) in (r.get("note") or ""):
+            continue
+        if not any(y[3] > x[3] and (called(m) == called(n) or re.fullmatch(re.escape(n) + r"-\d+", m)) for m, y in ends.items()):
+            out.append(("failures", f"It doesn't say what went wrong: {called(n)}"))
     return out
 
 
@@ -248,7 +255,9 @@ def all_records(r, runs, alive, now):
             out.append(("over", f"It shows a run that is over: {x['name']}"))
         begun = [s for s in x["steps"] if s.get("start")]
         badly = not x["ended"] or x.get("result") == "it was stopped" or any(s["state"] == "failed" for s in begun)
-        newest = not any(y["name"] == x["name"] and y["begun"] > x["begun"] and y.get("result") != "it was stopped" for y in runs if y["begun"])
+        failed = {s["label"] for s in begun if s["state"] == "failed"}
+        whole = lambda y: y.get("result") != "it was stopped" and not (y["ended"] and [s["state"] for s in y["steps"] if s.get("start")][-1:] == ["stopped"])
+        newest = not any(y["name"] == x["name"] and y["begun"] > x["begun"] and whole(y) and failed <= {s["label"] for s in y["steps"] if s["state"] != "left out"} for y in runs if y["begun"])
         # Two runs of one name can go on at once: the card is of the one that ended last.
         on_card = not working and said.startswith(f"Last job: {x['name']}.") and not any(y["name"] == x["name"] and y["ended"] and y["ended"] > since for y in over)
         if on_card and badly and said.startswith(f"Last job: {x['name']}. It ran to its end."):
@@ -257,15 +266,16 @@ def all_records(r, runs, alive, now):
             out.append(("times", f"It has the wrong end for {x['name']}"))
         if newest and not on_card and now - since < 85000 and (not x["ended"] or any(s["state"] == "failed" for s in begun)) and x["name"] not in [f.get("name") for f in r.get("failures") or []]:
             out.append(("failures", f"It doesn't say what went wrong: {x['name']}"))
+    dropped = lambda name, run: any(x.get("result") == "it was taken away" and x["name"].lower() == name.lower() and (x["ended"] or 0) > run["begun"] for x in runs)
     for x in runs:
-        if x.get("result") == "it was taken away" and x["name"] in up and not any(listed_as(x["name"], [y["name"]] + y["then"]) for y in waits + live + over if y is not x):
+        if x.get("result") == "it was taken away" and x["name"] in up and not any(listed_as(x["name"], [y["name"]] + y["then"]) for y in waits) and not any(listed_as(x["name"], y["then"]) and not dropped(x["name"], y) for y in live + over):
             out.append(("after", f"“Up next” has a run that was taken away: {x['name']}"))
     for x in live:
         if r.get("log") != x["id"] and not x.get("changing"):
-            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not x.get("by_hand") and not listed_as(s, up)]
+            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not x.get("by_hand") and not dropped(s, x) and not listed_as(s, up)]
     last = max((x for x in over if x["ended"] and not x.get("by_hand") and x.get("result") != "it was taken away"), key=lambda x: x["ended"], default=None)
     if not live and last and now - last["ended"] < 85000:
-        out += [("after", f"“Up next” doesn't have what the last run said: {s}") for s in last["then"] if not listed_as(s, up) and not over_by_now(s, last["ended"], now)
+        out += [("after", f"“Up next” doesn't have what the last run said: {s}") for s in last["then"] if not dropped(s, last) and not listed_as(s, up) and not over_by_now(s, last["ended"], now)
                 and all(x["ended"] for x in over)]   # one that was cut off later has its own
     return out
 
@@ -425,6 +435,10 @@ def differences(r, work, programs, cores=0, booted=0, log=None, plan=None, watch
     log, plan = log or at("steps.log"), plan or at("steps-plan.txt")
     if not re.fullmatch(r"\d{8}-\d{6}-.*", r.get("log") or ""):
         out += written_steps(r, log, plan, booted, programs, full)
+    else:
+        out += lost_failures(r, steps_log(log), plan_lines(plan)[0])
+    if not re.fullmatch(r"\d{8}-\d{6}-.*", r.get("log") or ""):
+        pass
     elif (lines := steps_log(log)) and lines[-1][1] == "START" and not full and any(not p[0].startswith("other: ") and abs(p[1] - lines[-1][3]) < 60 for p in (programs or {}).values()):
         # The card is of a record, and an older script's step goes on beside it.
         label = next((x[1] for x in reversed(plan_lines(plan)[0]) if x[0] == lines[-1][0]), lines[-1][0])
