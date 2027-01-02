@@ -40,7 +40,7 @@ function Remove-Older($Gates, [string]$PatchDir, [string]$Version, [string]$Revi
   [bool]@('works', 'memory', 'regressions' | Where-Object { $Gates.Contains($_) }).Count
 }
 # Have all three checks run on this version of a patch, on this Chromium or a newer one, on this system? A failed run counts: it ran.
-# Results from before 2026-12-31 don't say on which system, and count.
+# Results from before 2026-12-31 don't say on which system, and count, also when another system's result took their place ("unknown").
 function Test-Checked([string]$PatchDir, [string]$Version, [string]$Revision, [string]$Src) {
   $r = if (Test-Path "$PatchDir/results.json") { Get-Content "$PatchDir/results.json" -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
   $here = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'mac' } else { 'linux' }
@@ -48,7 +48,7 @@ function Test-Checked([string]$PatchDir, [string]$Version, [string]$Revision, [s
     $ran = @('works', 'memory', 'regressions' | Where-Object {
       $g = $run.$_; if (-not $g -or $null -eq $g.ok -or $g.patch_version -ne $Version) { return $false }
       # A failure on another system stays on the page, and says where the check ran since.
-      foreach ($at in $(if (($g.platform ?? $here) -eq $here) { $g }), $g.passed_on.$here, $g.failed_on.$here) { if ($at -and ($at.chromium_revision -eq $Revision -or (Test-FromNewer $at $Revision $Src))) { return $true } }
+      foreach ($at in $(if (($g.platform ?? $here) -eq $here) { $g }), $g.passed_on.$here, $g.failed_on.$here, $g.passed_on.unknown) { if ($at -and ($at.chromium_revision -eq $Revision -or (Test-FromNewer $at $Revision $Src))) { return $true } }
       $false })
     if ($ran.Count -eq 3) { return $true }
   }

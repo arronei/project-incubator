@@ -703,6 +703,20 @@ foreach ($c in @('another system passed', @{ platform = 'other' }, $false, 'True
   $g = [ordered]@{ works = @{ ok = $c[2] } }; Check "older Chromium, newer result: $($c[0])" "$(Remove-Older $g "$root/older2" v ('3' * 40) $src) $($c[2])" $c[3]
 }
 Check 'three checks needed' (Test-Checked $pd v ('3' * 40) $src) False
+# All three checks ran here; then another system's passes, on a newer Chromium, take their place. The patch isn't checked anew for that.
+foreach ($c in @('by name', $here, $newer, $true, 'True True False'), @('without a system', $null, $newer, $true, 'True True False'), @('which another system found failing', $null, $newer, $false, 'True True False'),
+         @('on an older Chromium', $null, ('3' * 40), $true, 'False False False')) {
+  $pd = "$root/replaced"; Remove-Item -Recurse -Force $pd -ErrorAction Ignore; $r = @{ gates = @{} }
+  foreach ($k in 'works', 'memory', 'regressions') { $r.gates[$k] = @{ ok = $true; patch_version = 'v'; chromium_revision = $c[2]; ran = '2026-12-30T00:00:00Z' }; if ($c[1]) { $r.gates[$k].platform = $c[1] } }
+  Write-Text "$pd/results.json" ($r | ConvertTo-Json -Depth 5); Write-Text "$pd/patch.json" '{ "flag": "F" }'
+  $was = Test-Checked $pd v $newer $src; $g = [ordered]@{}; foreach ($k in $r.gates.Keys) { $g[$k] = @{ ok = $c[3]; patch_version = 'v'; platform = 'other' } }
+  & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates $g -Revision ('4' * 40) -Ran 2027-01-01T00:00:00Z
+  Check "checks done here, $($c[0]), and then elsewhere" "$was $(Test-Checked $pd v $newer $src) $(Test-Checked $pd w $newer $src)" $c[4]
+}
+# That pass settles no failure.
+. "$inc/daily/received.ps1"; . "$inc/daily/merge-results.ps1"
+$j = Join-Check @{ ok = $false; platform = 'other'; ran = '2026-12-29T00:00:00Z'; failed_on = @{ third = @{ ran = '2026-12-29T00:00:00Z' } } } @{ ok = $true; ran = '2026-12-30T00:00:00Z' }
+Check 'a pass without a system doesn''t settle two systems' "$($j.gate.ok) $($j.gate.passed_on.Contains('unknown'))" 'False True'
 # After a failed run, its other checks stay in the attempt while the patch and Chromium are the same.
 $pd = "$root/attempt"; New-Item -ItemType Directory $pd | Out-Null; $g = { param($v) @{ ok = $false; patch_version = $v } }
 & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran 2026-01-01T00:00:00Z -Attempt
