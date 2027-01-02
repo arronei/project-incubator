@@ -1,8 +1,8 @@
 {
-  "updated": "2027-01-02T05:01:24Z",
+  "updated": "2027-01-02T06:00:08Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
     "state": "running",
@@ -1095,16 +1095,16 @@
       "applies": true,
       "builds": true,
       "tests": {
-        "passed": 157,
+        "passed": 159,
         "total": 159
       },
       "gates": {
         "works": {
-          "ok": false,
-          "detail": "157/159 proposal tests; web_tests: 8 tests ran as expected, 1 didn't:",
+          "ok": true,
+          "detail": "159/159 proposal tests; web_tests: 8 tests ran as expected, 1 didn't:",
           "minutes": 1.1,
           "platform": "linux",
-          "passed": 157,
+          "passed": 159,
           "total": 159
         },
         "memory": {
@@ -1125,18 +1125,18 @@
           "platform": "linux"
         }
       },
-      "verified": null,
+      "verified": "2027-01-02T02:10:11Z",
       "flag": "LinkDelegation",
       "needs": null,
       "changed": null,
-      "note": "Built; some tests fail",
+      "note": "",
       "separate": false,
       "spec": "link-delegation/spec/",
       "demo": "link-delegation/demo/",
       "revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
       "built_on": "linux-2",
       "written": "2026-12-29T18:30:00Z",
-      "tested": "2027-01-01T23:00:05Z"
+      "tested": "2027-01-02T02:10:11Z"
     },
     {
       "family": "HTML",
