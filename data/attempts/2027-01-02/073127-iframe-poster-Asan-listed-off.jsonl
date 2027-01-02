@@ -1,0 +1,9 @@
+{"time":"2027-01-02T07:31:27Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"listed-off","label":"iframe-poster-Asan-listed-off","patch_version":"1a00da978850e1dc","proposal":"iframe-poster","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":1,"result":"FAIL","seconds":2.79,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":2,"result":"FAIL","seconds":2.72,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":3,"result":"FAIL","seconds":2.81,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":4,"result":"FAIL","seconds":2.69,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-object-element/object-attributes.html","attempt":1,"result":"PASS","seconds":2.47,"failure":null}
+{"test":"external/wpt/html/semantics/embedded-content/the-object-element/object-attributes.html","attempt":2,"result":"PASS","seconds":2.37,"failure":null}
+{"test":"external/wpt/html/semantics/embedded-content/the-object-element/object-attributes.html","attempt":3,"result":"FAIL","seconds":2.25,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-object-element/object-attributes.html","attempt":4,"result":"PASS","seconds":2.43,"failure":null}

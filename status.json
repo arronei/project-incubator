@@ -1,17 +1,17 @@
 {
-  "updated": "2027-01-02T06:00:08Z",
+  "updated": "2027-01-02T07:32:05Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T12:22:34+00:00"
+    "date": "2026-12-26T04:22:34-08:00"
   },
   "build": {
     "state": "running",
     "finished": null,
-    "note": "Built on Chromium 37b5b9c89f; checks done for 10 of 66 patches",
+    "note": "Built on Chromium 37b5b9c89f; running each patch's checks",
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "last": "2027-01-01T06:11:20.5040996Z",
     "problems": [],
-    "time": "2027-01-02T05:01:24.096Z",
+    "time": "2027-01-02T07:32:04.657Z",
     "started": "2027-01-02T02:00:03.9299694Z"
   },
   "stack": {
@@ -18826,10 +18826,10 @@
           "total": 74
         },
         "memory": {
-          "ok": true,
-          "detail": "593 tests ran as expected (580 passed, 13 didn't), 2 didn't:",
-          "minutes": 7.5,
-          "platform": "linux"
+          "ok": false,
+          "detail": "593 tests ran as expected, 1 didn't: New failures: fast/events/pointerevents/synthesized-middle-click-use-counter.html",
+          "minutes": null,
+          "platform": "windows"
         },
         "regressions": {
           "ok": true,

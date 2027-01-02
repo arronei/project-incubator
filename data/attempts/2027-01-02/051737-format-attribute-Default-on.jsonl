@@ -1,0 +1,6 @@
+{"time":"2027-01-02T05:17:37Z","platform":"windows","at_once":15,"first_try_passes":230,"build":"Default","feature":"on","label":"format-attribute-Default-on","patch_version":"3d0641ebad62e696","proposal":"format-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/dom/elements/global-attributes/dir-auto-form-associated.window.html","attempt":1,"result":"CRASH","seconds":3.88,"failure":"CRASH: third_party/blink/renderer/core/dom/text_diff_range.cc, line 18: DCHECK failed: StringView(old_text, #, offset) == StringView(new_text, #, offset) (\"\" vs. <null>). \"\\u#D#\" => <null>"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/phrasing-content-0/link-active-color.html","attempt":1,"result":"FAIL","seconds":2.58,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/phrasing-content-0/link-active-color.html","attempt":2,"result":"FAIL","seconds":2.34,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/phrasing-content-0/link-active-color.html","attempt":3,"result":"FAIL","seconds":2.48,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/rendering/non-replaced-elements/phrasing-content-0/link-active-color.html","attempt":4,"result":"FAIL","seconds":2.8,"failure":"FAIL: text diff"}

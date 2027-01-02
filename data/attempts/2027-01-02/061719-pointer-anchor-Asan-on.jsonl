@@ -1,0 +1,22 @@
+{"time":"2027-01-02T06:17:19Z","platform":"windows","at_once":3,"first_try_passes":580,"build":"Asan","feature":"on","label":"pointer-anchor-Asan-on","patch_version":"032bbe536ced4d73","proposal":"pointer-anchor","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-anchor-position/anchor-abspos-to-fixedpos-002.html","attempt":1,"result":"FAIL","seconds":0.72,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/anchor-abspos-to-fixedpos-003.html","attempt":1,"result":"FAIL","seconds":0.71,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-anchor-match-parent-dynamic.html","attempt":1,"result":"FAIL","seconds":0.79,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-anchor-match-parent-rendering.html","attempt":1,"result":"FAIL","seconds":0.85,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-anchor-match-parent-shadow.html","attempt":1,"result":"FAIL","seconds":0.91,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-006-ltr.html","attempt":1,"result":"FAIL","seconds":1.01,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-006-rtl.html","attempt":1,"result":"FAIL","seconds":0.93,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-007-ltr.html","attempt":1,"result":"FAIL","seconds":0.74,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-007-rtl.html","attempt":1,"result":"FAIL","seconds":0.85,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-008-ltr.html","attempt":1,"result":"FAIL","seconds":0.98,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-area-overflow-icb-008-rtl.html","attempt":1,"result":"FAIL","seconds":1.27,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-anchor-position/position-visibility-anchor-valid.tentative.html","attempt":1,"result":"FAIL","seconds":0.85,"failure":"FAIL: reference mismatch"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":1,"result":"FAIL","seconds":5.95,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/synthesized-middle-click-use-counter.html","attempt":1,"result":"FAIL","seconds":0.66,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveContextLifecycleStateObservers=1 numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=5 numberOfLiveResourceFetchers=1 numberOfLiveResources=2"}]}
+{"test":"fast/events/pointerevents/synthesized-middle-click-use-counter.html","attempt":2,"result":"FAIL","seconds":2.26,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=5 numberOfLiveResourceFetchers=1 numberOfLiveResources=2"}]}
+{"test":"fast/events/pointerevents/synthesized-middle-click-use-counter.html","attempt":3,"result":"FAIL","seconds":2.36,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=5 numberOfLiveResourceFetchers=1 numberOfLiveResources=2"}]}
+{"test":"fast/events/pointerevents/synthesized-middle-click-use-counter.html","attempt":4,"result":"FAIL","seconds":2.36,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=5 numberOfLiveResourceFetchers=1 numberOfLiveResources=2"}]}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":1,"result":"FAIL","seconds":2.9,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":2,"result":"FAIL","seconds":4.96,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":3,"result":"FAIL","seconds":4.95,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/pointer-anchor/position-anchor-pointer-anchor-box.html","attempt":4,"result":"FAIL","seconds":5.03,"failure":"FAIL: asserts failed"}
