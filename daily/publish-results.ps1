@@ -66,6 +66,7 @@ function Read-Result($file) {
       if ("$($i.actual)" -notmatch '^[^`<>{}\[\]\\\p{C}]{0,200}\z') { throw "a test's result has characters it can't have" }
       foreach ($f in @($i.features | Where-Object { $null -ne $_ })) { if ($f -isnot [string] -or $f -cnotmatch '^\w{1,100}\z') { throw 'a test has a bad feature name' } }
     }
+    if (@($g.chromium_fixes).Count -gt 20 -or @($g.chromium_fixes | Where-Object { $null -ne $_ -and ($_ -isnot [string] -or $_ -cnotmatch '^[a-z0-9-]{1,60}\z') }).Count) { throw 'a Chromium fix has a bad name' }
     foreach ($s in @($g.suites | Where-Object { $_ })) {
       if ($s.suite -isnot [string] -or $s.suite -cnotmatch '^blink_perf\.\w{1,50}\z' -or $s.story -isnot [string] -or $s.story -cnotmatch '^\w{1,200}\z') { throw 'a suite or story has a bad name' }
       if (-not (Test-Number $s.percent) -or -not (Test-Number $s.story_percent)) { throw 'a suite''s percentage isn''t a number' }
@@ -90,6 +91,7 @@ function Read-Result($file) {
                     log = $(if ($log) { $log.Substring(0, [Math]::Min(8000, $log.Length)) }) }
         if ($_.features) { $item.features = @($_.features) }   # the switches of its rerun (Set-SharedFeatures in flaky.ps1)
         $item }) }
+    if ($g.chromium_fixes) { $gates[$k].chromium_fixes = @($g.chromium_fixes) }   # which fixes for Chromium's own bugs the build had
     if ($k -eq 'performance' -and $g.suites) { $gates[$k].suites = @($g.suites | Where-Object { $_ } | ForEach-Object { [ordered]@{ suite = $_.suite; percent = $_.percent; story = $_.story; story_percent = $_.story_percent } }) }
   }
   # Only a commit on main says which tests ran; anything else would set the page's spec and test marks from nowhere.

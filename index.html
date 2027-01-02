@@ -59,6 +59,7 @@
   main { padding-block: 0 56px; }
   main > section { padding-top: 36px; }
   .lead { max-width: 640px; margin: 8px 0 0; color: var(--soft); font-size: 15px; line-height: 1.45; }
+  #fixes { margin-top: 16px; }
   .lead p { margin: 0; } .lead ul { margin: 8px 0 0; padding-left: 20px; } .lead li + li { margin-top: 4px; } .lead strong { color: var(--text); }
   #updated { display: block; white-space: nowrap; }
 
@@ -241,6 +242,7 @@
       <div><dt>Chromium</dt><dd id="chromium"></dd></div>
       <div><dt>Patches</dt><dd id="patches"></dd></div>
     </dl>
+    <p class="lead" id="fixes" hidden></p>
   </section>
 
   <section aria-labelledby="list">
@@ -418,6 +420,10 @@ Promise.all([fetch('status.json', { cache: 'no-store' }).then(r => { if (!r.ok) 
   $('stack').innerHTML = `${state(s.stack.state)}<small>${local(many(s.stack.conflicts).length ? many(s.stack.conflicts).join(', ') : s.stack.note)}</small>`;
   const chromium = typeof s.chromium === 'string' ? { revision: s.chromium } : s.chromium ?? {}; // Some scripts write only the revision.
   $('chromium').innerHTML = `${chromium.revision ? commit(chromium.revision) : 'Not recorded'}${chromium.date ? `<small>${when(chromium.date)}</small>` : ''}`;
+  // Chromium's own bugs that our builds have a fix for, each such as "a memory leak when ...".
+  const fixes = many(s.chromium_fixes), bugs = fixes.length > 1 ? `${fixes.slice(0, -1).join(', ')}, and ${fixes.at(-1)}` : fixes[0];
+  $('fixes').hidden = !fixes.length;
+  $('fixes').textContent = fixes.length ? `Our test builds also contain ${fixes.length > 1 ? `fixes for ${['two', 'three', 'four'][fixes.length - 2] ?? fixes.length} Chromium bugs that aren't ours` : "a fix for a Chromium bug that isn't ours"}: ${bugs}. The patches don't include ${fixes.length > 1 ? 'them' : 'it'}.` : '';
   const withPatch = all.filter(p => p.patch).length;
   $('patches').innerHTML = `<strong>${withPatch}</strong> of ${all.length} proposals<small>${all.length === withPatch ? 'Every proposal has one' : `${all.length - withPatch} without one`}</small>`;
   $('help').innerHTML = steps.map(([, label, text]) => `<dt>${label}</dt><dd>${esc(text.replace('NOISE', noise))}</dd>`).join('')

@@ -12,7 +12,9 @@ From Chromium's src folder:
       Stack the patches, in the order given, on --base. Prints the commit, also kept as refs/incubator/next. The
       checkout isn't touched. --absent leaves one of the listed patches out of the build: only its entries in the shared
       name lists (NAME_LISTS) go in, so those lists don't change. --local adds a diff from config/local-tree.
-      The corrected Chromium tests in config/test-tree always go in; one that doesn't apply any more is left out.
+      The corrected Chromium tests in config/test-tree and the fixes for Chromium's own bugs in config/chromium-fixes always go in;
+      one that doesn't apply any more is left out. --no-fixes leaves the fixes for Chromium's bugs out.
+      The commit's message names the fixes in it, with a hash of each.
   stack-tree.py cost [commit]
       What moving the checkout to that commit (default refs/incubator/next) recompiles, about, and which files cause it.
   stack-tree.py switch [commit]
@@ -33,6 +35,7 @@ The patches are applied by apply-patches.py, unchanged, and stay ordinary patche
 """
 import argparse
 import collections
+import hashlib
 import json
 import os
 import re
@@ -44,6 +47,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 NEXT = 'refs/incubator/next'
 TEST_FIXES = os.path.join(HERE, '..', 'config', 'test-tree')
+BUG_FIXES = os.path.join(HERE, '..', 'config', 'chromium-fixes')
 WEB_TESTS = 'third_party/blink/web_tests/'
 STACK = 'refs/incubator/stack'   # the last stack, one commit per patch, holding only the files they touch
 CORE = 'third_party/blink/renderer/core/'
@@ -223,6 +227,16 @@ def rebase(args):
     print(parent)
 
 
+def diffs_in(folder):
+    return sorted(os.path.join(folder, n) for n in os.listdir(folder) if n.endswith('.diff')) if os.path.isdir(folder) else []
+
+
+def fix_name(path):
+    """name@hash, as Get-ChromiumFixes in daily/flaky.ps1 has it."""
+    with open(path, 'rb') as f:
+        return f"{os.path.basename(path)[:-len('.diff')]}@{hashlib.sha256(f.read().replace(b'\r', b'')).hexdigest()[:12]}"
+
+
 def make(args):
     base = git('rev-parse', '--verify', args.base + '^{commit}')
     everything = [os.path.abspath(p) for p in args.patches]
@@ -233,11 +247,12 @@ def make(args):
     absent = [p for p in everything if stem(p) in args.absent]
     patches = [p for p in everything if p not in absent]
     local = [os.path.abspath(p) for p in args.local]
-    fixes = sorted(os.path.join(TEST_FIXES, n) for n in os.listdir(TEST_FIXES) if n.endswith('.diff')) if os.path.isdir(TEST_FIXES) else []
+    fixes = diffs_in(TEST_FIXES)
+    bug_fixes = [] if args.no_fixes else diffs_in(BUG_FIXES)
     for fix in fixes:
         if any(not path.startswith(WEB_TESTS) or path.startswith(WEB_TESTS + 'wpt_internal/') for path, _ in split_patch(read(fix))[1]):
             sys.exit(f'{fix} may only change Chromium\'s own web tests.')
-    files = {path for p in everything + local + fixes for path, _ in split_patch(read(p))[1]}
+    files = {path for p in everything + local + fixes + bug_fixes for path, _ in split_patch(read(p))[1]}
     with tempfile.TemporaryDirectory() as tmp:
         tree, small = scratch(base, files, tmp)
         names = {}
@@ -259,14 +274,19 @@ def make(args):
             git('update-index', '--cacheinfo', f'100644,{blob},{path}', cwd=tree)
         for diff in local:
             git('apply', '--cached', '--whitespace=nowarn', diff, cwd=tree)
-        for fix in fixes:
+        with_fixes = []
+        for fix in fixes + bug_fixes:
             r = subprocess.run(['git', 'apply', '--cached', '--whitespace=nowarn', fix], cwd=tree, capture_output=True, text=True)
             if r.returncode:
-                print(f'Test correction left out, it does not apply: {os.path.basename(fix)}', file=sys.stderr)
+                print(f"{'Test correction' if fix in fixes else 'Chromium fix'} left out, it does not apply: {os.path.basename(fix)}", file=sys.stderr)
+            elif fix in bug_fixes:
+                with_fixes.append(fix_name(fix))
         result = full_tree(tmp, base, small, git('write-tree', cwd=tree))
         message = 'All patches together\n\n' + '\n'.join(stem(p) for p in patches)
         if absent:
             message += '\n\nNames only: ' + ', '.join(stem(p) for p in absent)
+        if with_fixes:
+            message += '\n\nChromium fixes: ' + ', '.join(with_fixes)
         commit = git('commit-tree', result, '-p', base, '-m', message, env=IDENTITY)
     git('update-ref', NEXT, commit)
     print(commit)
@@ -380,6 +400,7 @@ if __name__ == '__main__':
     p.add_argument('--base', default='main')
     p.add_argument('--absent', action='append', default=[], metavar='PROPOSAL')
     p.add_argument('--local', action='append', default=[], metavar='DIFF')
+    p.add_argument('--no-fixes', action='store_true')
     p.add_argument('patches', nargs='*')
     p.set_defaults(run=make)
     p = sub.add_parser('rebase')

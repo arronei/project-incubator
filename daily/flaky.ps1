@@ -512,10 +512,44 @@ function Get-TestFix([string]$Test, [string]$Dir = (Join-Path (Split-Path $PSScr
   }
   "$($script:testFixes[($Test -replace '^virtual/[^/]+/' -replace '[?#].*$')])"
 }
-# An entry ends with its time, with another Chromium, and when the test itself was corrected since.
+# The fixes for Chromium's own bugs that our builds have until Chromium does (config/chromium-fixes), and which failures look like those bugs.
+function Get-ChromiumFixes([string]$Dir = (Join-Path (Split-Path $PSScriptRoot) 'config/chromium-fixes')) {
+  if ($null -eq $script:chromiumFixes) {
+    $about = if (Test-Path "$Dir/fixes.json") { Get-Content "$Dir/fixes.json" -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+    $script:chromiumFixes = @(foreach ($f in Get-ChildItem "$Dir/*.diff" -ErrorAction Ignore | Sort-Object Name) {
+      $text = [IO.File]::ReadAllText($f.FullName) -replace "`r"; $a = $about[$f.BaseName] ?? @{}
+      $any = -not $a.crash -and -not $a.leak   # nobody said how the bug shows: every crash and leak may be it
+      [pscustomobject]@{ name = $f.BaseName; note = $a.note; crash = $any ? '.' : $a.crash; leak = $any ? '.' : $a.leak
+        id = "$($f.BaseName)@$([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($text))).Substring(0, 12).ToLower())"
+        tests = @([regex]::Matches($text, '(?m)^\+\+\+ b/third_party/blink/web_tests/(\S+)$') | ForEach-Object { $_.Groups[1].Value }) } })
+  }
+  $script:chromiumFixes
+}
+# The ones in a build, as name@hash, from the message of its commit (stack-tree.py).
+function Get-BuiltFixes([string]$Chromium) {
+  if ((Read-Git '-C', $Chromium, 'log', '-1', '--format=%B', 'HEAD') -join "`n" -match '(?m)^Chromium fixes: (.+)$') { @($Matches[1].Trim() -split ', ') }
+}
+# The fixed bugs that a failure can be. A leak doesn't say what leaked, so without -WebTests (Chromium's web_tests folder) every leak can be one of them.
+# With it, the test's name or its text has to match; a test that can't be read does.
+function Get-FixedBugs([string]$Test, $Signatures, [string]$WebTests) {
+  $file = $Test -replace '^virtual/[^/]+/' -replace '[?#].*$'; $signs = @($Signatures | Where-Object { $_ }); $text = $null
+  foreach ($f in Get-ChromiumFixes) {
+    if ($f.tests -contains $file) { $f; continue }   # the fix's own test, whatever it says
+    if ($f.crash -and @($signs | Where-Object { $_ -match '^CRASH: (\S+?), line ' -and $Matches[1] -match $f.crash }).Count) { $f; continue }
+    if (-not $f.leak -or -not @($signs -match '^LEAK\b').Count) { continue }
+    if ($WebTests -and $file -notmatch $f.leak) {
+      if ($null -eq $text) { $text = "$(foreach ($p in $file, ($file -replace '\.any(\.[\w-]+)*\.html$', '.any.js'), ($file -replace '\.(window|worker)\.html$', '.$1.js')) { if (Test-Path -LiteralPath "$WebTests/$p" -PathType Leaf) { [IO.File]::ReadAllText("$WebTests/$p"); break } })" }
+      if ($text -and $text -notmatch $f.leak) { continue }
+    }
+    $f
+  }
+}
+function Get-FixIds($Entry) { @(Get-FixedBugs $Entry.test $Entry.signatures).id -join ', ' }   # which fixes a confirmed entry has to know about
+
+# An entry ends with its time, with another Chromium, and when the test itself was corrected since, or a bug of Chromium that it can come from.
 function Test-Live($entry, [string]$Revision, [datetime]$Now = [datetime]::UtcNow) {
   $ends = if ($entry.expires -is [datetime]) { $entry.expires.ToUniversalTime() } else { [datetime]::Parse($entry.expires, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal') }
-  $entry.revision -eq $Revision -and $Now -lt $ends -and "$($entry.test_fix)" -eq (Get-TestFix $entry.test)
+  $entry.revision -eq $Revision -and $Now -lt $ends -and "$($entry.test_fix)" -eq (Get-TestFix $entry.test) -and "$($entry.chromium_fixes)" -eq (Get-FixIds $entry)
 }
 
 # Marks unsteady tests that repeat-flaky.ps1 confirmed for this patch, build, kind of computer, failure and revision.

@@ -1,0 +1,47 @@
+diff --git a/third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker.h b/third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker.h
+index 4e26dadbcdb5e9a4c9a25551c6d1df07794c2975..85c918dd03ca79da8ccc0c0a7b94979bc82f6355 100644
+--- a/third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker.h
++++ b/third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker.h
+@@ -63,8 +63,11 @@ class CORE_EXPORT ScriptPromiseResolverWithTracker
+       auto* execution_context = ExecutionContext::From(script_state);
+       // We're goging to keep this class alive for the duration of timeout,
+       // so observe execution context to detach the underlying resolver when
+-      // context is gone.
+-      SetExecutionContext(execution_context);
++      // context is gone. A context that is already destroyed, such as the one of
++      // a removed iframe, never notifies an observer that is added to it.
++      if (!execution_context->IsContextDestroyed()) {
++        SetExecutionContext(execution_context);
++      }
+       execution_context->GetTaskRunner(TaskType::kInternalDefault)
+           ->PostDelayedTask(
+               FROM_HERE,
+diff --git a/third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker_test.cc b/third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker_test.cc
+index 5f2ca030b0132ecefbaca02d97a3e6322aa4bcf7..06550f131fb1b3bf383f7cc5a06161dc392530f8 100644
+--- a/third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker_test.cc
++++ b/third_party/blink/renderer/bindings/core/v8/script_promise_resolver_with_tracker_test.cc
+@@ -233,4 +233,24 @@ TEST_F(ScriptPromiseResolverWithTrackerTest, SuppressLatencyRecording) {
+   CheckLatencyHistogram(/*expected_count=*/0);
+ }
+ 
++// A destroyed context doesn't notify new observers, so the tracker must not
++// wait for it: it would outlive the context until the timeout has passed.
++TEST_F(ScriptPromiseResolverWithTrackerTest, CreatedInDestroyedContext) {
++  auto page_holder = std::make_unique<DummyPageHolder>();
++  ScriptState* script_state =
++      ToScriptStateForMainWorld(&page_holder->GetFrame());
++  ExecutionContext* execution_context = page_holder->GetFrame().DomWindow();
++  page_holder.reset();
++  ASSERT_TRUE(execution_context->IsContextDestroyed());
++
++  v8::HandleScope handle_scope(script_state->GetIsolate());
++  v8::Context::Scope context_scope(script_state->GetContext());
++  auto* result_tracker = MakeGarbageCollected<
++      ScriptPromiseResolverWithTracker<TestEnum, IDLString>>(
++      script_state, metric_name_prefix_, base::Minutes(1));
++  EXPECT_FALSE(result_tracker->GetExecutionContext());
++  result_tracker->RecordAndDetach(TestEnum::kFailedWithReason);
++  CheckResultHistogram(/*expected_count=*/1);
++}
++
+ }  // namespace blink

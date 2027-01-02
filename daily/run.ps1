@@ -47,6 +47,8 @@ $now = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 
 . "$PSScriptRoot/archived.ps1"
 . "$PSScriptRoot/spec-changes.ps1"
+. "$PSScriptRoot/flaky.ps1"   # Get-ChromiumFixes
+$usedFixes = @{}
 function Invoke-Git { git @args; if ($LASTEXITCODE) { throw "git $args failed" } }
 function Save-Json($path, $value) {
   [IO.File]::WriteAllText($path, ($value | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
@@ -74,6 +76,10 @@ $proposals = foreach ($repo in $ProposalRepos) {
     $specChange = Get-SpecChange $repo $name (@($notDesign) + $at + @(if ($since) { '--not', $since[0] }))
     $testChange = git -C $repo log -1 --format=%H @notDesign $at @(if ($since) { @('--not') + $since }) -- "$name/tests" ":(exclude)$name/tests/README.md"
     $changed = if ($specChange -and $testChange) { 'spec and tests' } elseif ($specChange) { 'spec' } elseif ($testChange) { 'tests' }
+    if ($meta -and -not $a -and (Test-Path "$dir/patch/results.json")) {   # for the page's note about them
+      $r = Get-Content "$dir/patch/results.json" -Raw | ConvertFrom-Json -AsHashtable
+      foreach ($g in @($r.gates.Values) + @($r.attempt.gates.Values)) { foreach ($f in $g.chromium_fixes) { $usedFixes["$f"] = $true } }
+    }
     $p = [ordered]@{ family = $family; name = $name; repo = $repo; patch = $null; applies = $null; builds = $null
                      tests = $null; gates = $meta.gates; verified = $null; flag = $meta.flag; needs = $null; changed = $null; note = ''
                      separate = $name -in $separateBuilds }
@@ -224,7 +230,7 @@ if (-not $DetectOnly) {
         $local = @(if ($IsWindows) { Get-ChildItem "$incubator/config/local-tree/*.diff" | ForEach-Object { '--local'; $_.FullName } })
         $files = @($names | ForEach-Object { $use[$_] ?? (Join-Path $staging "$_.patch") })
         $out = python3 $stackTree make --base main @absent @local @files 2>&1 | Out-String
-        if (-not $LASTEXITCODE) { break }
+        if (-not $LASTEXITCODE) { [regex]::Matches($out, '(?m)^.*(Test correction|Chromium fix) left out.*$').Value | Out-Host; break }
         # A patch that conflicts with the ones before it is held back, and the rest go on.
         $clash = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
         if ($clash -and $use.Contains($clash) -and -not $use[$clash]) { $use.Remove($clash); continue }   # absent, and even its names don't apply: leave it out entirely
@@ -373,6 +379,8 @@ if ($new) { $attention.Add("$new proposals need a patch") }
 foreach ($p in $stale) { $attention.Add("$($p.name): $($p.changed) changed since its patch was made") }
 Save-Json "$incubator/status.json" ([ordered]@{
   updated = $now
+  # Fixes for Chromium's own bugs that published results were made with, until Chromium has them (config/chromium-fixes).
+  chromium_fixes = @(Get-ChromiumFixes | Where-Object { $_.note -and $usedFixes[$_.name] } | ForEach-Object note)
   chromium = [ordered]@{ revision = $revision; date = $(if (Test-Path $Chromium) { git -C $Chromium log -1 --format=%cI $revision } else { $previous.chromium.date }) }   # the refresh job on GitHub has no Chromium
   build = $build; stack = $stack; attention = @($attention)
   proposals = @($proposals | ForEach-Object { $_.Remove('repo'); $_ })

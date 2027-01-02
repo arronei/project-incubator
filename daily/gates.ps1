@@ -62,12 +62,14 @@ if ($needs = @($meta.depends_on | Where-Object { $_ })) {
   }
 }
 $chrome = Join-Path $Chromium 'out' 'Default' $(if ($IsWindows) { 'chrome.exe' } else { 'chrome' })
+$builtFixes = @(Get-BuiltFixes $Chromium | ForEach-Object { $_ -replace '@.*' })   # fixes for Chromium's own bugs in this build, for the health page's note
 function Gate($name, [scriptblock]$check) {
   if ($name -in $Skip) { return }
   $clock = [Diagnostics.Stopwatch]::StartNew()
   try { $result[$name] = & $check } catch { $result[$name] = @{ ok = $null; detail = "Couldn't run: $_" } }
   $result[$name].minutes = [math]::Round($clock.Elapsed.TotalMinutes, 1)
   $result[$name].patch_version = $patchVersion
+  if ($builtFixes) { $result[$name].chromium_fixes = $builtFixes }
   $result[$name].ran = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')   # however much later it's sent or published
 }
 function Invoke-WebTests([string]$target, [string]$dir, [string[]]$tests, [string]$side, [string[]]$options = @(), [string[]]$features = @()) {

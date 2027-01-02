@@ -280,7 +280,7 @@ if ($before.which -ceq $which) {
     "=== timing: proposal tests $([math]::Round($tProp,1)) min, Default $($mins.Default) min, Asan $($mins.Asan) min"
 
     # 4. Each patch's gates, in gates.ps1's shape.
-    $all = [ordered]@{}
+    $all = [ordered]@{}; $builtFixes = @(Get-BuiltFixes $src | ForEach-Object { $_ -replace '@.*' })   # as in gates.ps1
     foreach ($p in $list) {
       $g = [ordered]@{}
       $def = @($items["Default|$($p.name)"])
@@ -302,7 +302,7 @@ if ($before.which -ceq $which) {
       if (-not $OwnOnly) { $g.regressions = if (-not $p.regs) { @{ ok = $false; detail = 'patch.json lists no regression_tests' } } else { Gate-Result $regItems } }
       $rv = $p.meta.security_review
       $g.review = @{ ok = [bool]$rv.ok; detail = if ($rv) { $rv.notes } else { 'No security review recorded' } }
-      foreach ($gate in $g.Values) { $gate.patch_version = $p.version }
+      foreach ($gate in $g.Values) { $gate.patch_version = $p.version; if ($builtFixes) { $gate.chromium_fixes = $builtFixes } }
       $all[$p.name] = $g
       [IO.File]::WriteAllText("$OutRoot/$($p.name).json", ($g | ConvertTo-Json -Depth 8))
     }

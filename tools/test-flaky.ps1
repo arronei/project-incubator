@@ -262,6 +262,7 @@ Write-Text $env:FAKE_SCENARIO ($scenario | ConvertTo-Json -Depth 5)
 # The scripts write to config/ and data/ beside them, so run a copy.
 $copy = "$root/incubator"; New-Item -ItemType Directory $copy | Out-Null
 foreach ($d in 'daily', 'config', 'templates', 'tools') { Copy-Item "$inc/$d" $copy -Recurse }
+Remove-Item -Recurse "$copy/config/chromium-fixes" -ErrorAction Ignore; $chromiumFixes = @()   # only where a test is about them
 Write-Text "$copy/config/flaky-confirmed.json" '{ "entries": [] }'
 $gates = & "$copy/daily/gates.ps1" -Proposal one -Repo $repo -Chromium $src -Skip performance
 function Status($g, $name) { ($g.items | Where-Object { $_.test -like "*/$name.html" }).status }
@@ -320,6 +321,26 @@ foreach ($c in @(@{}, 'unsteady'), @(@{ test_fix = 'other' }, 'unsteady'), @(@{ 
   $i = @(& $items); Set-ConfirmedVerdicts $i 'one' 'v' 'Asan' 'r' @(& $entry $c[0]); Check "corrected test, confirmed list: $($c[0].Values)" $i[0].status $c[1]
 }
 $testFixes = $null
+
+# A fix for a bug of Chromium in our builds: an entry from before it, or for another text of it, excuses nothing that can be that bug.
+New-Item -ItemType Directory "$root/bugs" | Out-Null; $chromiumFixes = $null
+Write-Text "$root/bugs/foo.diff" "--- a/content/foo.cc`n+++ b/content/foo.cc`n@@ -1 +1 @@`n-a`n+b`n--- /dev/null`n+++ b/third_party/blink/web_tests/wpt_internal/foo.html`n@@ -0,0 +1 @@`n+a`n"
+Write-Text "$root/bugs/keep.diff" "--- a/content/keep.cc`n+++ b/content/keep.cc`n@@ -1 +1 @@`n-a`n+b`n"
+Write-Text "$root/bugs/fixes.json" '{ "foo": { "note": "a crash", "crash": "(^|/)foo\\.cc$" }, "keep": { "note": "a leak", "leak": "clipboard" } }'
+$bugs = Get-ChromiumFixes "$root/bugs"; $id = @{}; foreach ($b in $bugs) { $id[$b.name] = $b.id }
+Check 'Chromium fixes: read' "$($bugs.name -join ',') $(@($bugs.id -match '^\w+@[0-9a-f]{12}$').Count) $($bugs[0].tests)" 'foo,keep 2 wpt_internal/foo.html'
+$foo = 'CRASH: content/foo.cc, line 12: DCHECK failed: a.'; $gone = 'LEAK: leak detected'; New-Item -ItemType Directory "$root/bugs/t" | Out-Null
+Write-Text "$root/bugs/t/a.html" '<script src="/CLIPBOARD-apis/x.js">'; Write-Text "$root/bugs/t/b.html" 'x'; Write-Text "$root/bugs/t/c.any.js" 'x'
+foreach ($c in @('its file', 't/b.html', $foo, 'foo'), @('another file', 't/b.html', 'CRASH: content/afoo.cc, line 12: DCHECK failed: a.', ''), @('no crash', 't/b.html', 'FAIL: foo.cc', ''), @('its own test', 'wpt_internal/foo.html', 'FAIL: a', 'foo'),
+         @('a leak, by its text', 't/a.html', $gone, 'keep'), @('a leak, by its name', 'clipboard/b.html', $gone, 'keep'), @('another leak', 'virtual/v/t/b.html?x', $gone, ''), @('another leak, .any', 't/c.any.worker.html', $gone, ''), @('a leak in a test that can''t be read', 't/d.html', $gone, 'keep')) {
+  Check "Chromium fixes: $($c[0])" "$(@(Get-FixedBugs $c[1] $c[2] "$root/bugs").name)" $c[3] }
+foreach ($c in @('a crash from before', $foo, '', 'failed'), @('another text of the fix', $foo, 'foo@000000000000', 'failed'), @('a crash since', $foo, $id.foo, 'known failure'), @('a leak from before', $gone, '', 'failed'), @('a leak since', $gone, $id.keep, 'known failure'),
+         @('another crash', 'CRASH: content/bar.cc, line 1: a', '', 'known failure')) {
+  $i = [ordered]@{ test = 't'; status = 'failed'; signatures = @($c[1]); recheck = $true; leaked = @{ numberOfLiveNodes = 1 } }
+  Set-ConfirmedVerdicts @($i) 'one' 'v' 'Asan' 'r' @(& $entry @{ signatures = @($c[1]); crash = $true; leaked = [pscustomobject]@{ numberOfLiveNodes = 1 }; chromium_fixes = $c[2] }); Check "Chromium fixes, confirmed list: $($c[0])" $i.status $c[3] }
+$chromiumFixes = $null; $bugs = Get-ChromiumFixes
+Check 'Chromium fixes: each has its entry' "$(@($bugs | Where-Object { -not $_.note -or $_.leak -eq '.' -or $_.crash -eq '.' }).name)" ''
+$chromiumFixes = @()
 
 # A leak only up to the kinds and amounts that the repeat runs left in memory.
 $log = { "Leak log:`n({`"numberOfLiveDocuments`":[1,$($args[0])],`"numberOfLiveNodes`":[4,18]})" }
@@ -466,6 +487,22 @@ Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-Chi
   foreach ($c in @('the same again', @($time, $here), 'known failure'), @('at another line', @($here.Replace('12', '13')), 'failed'), @('and another one', @($here, 'CRASH'), 'failed'), @('and a leak', @($here, 'LEAK: leak detected'), 'failed')) {
     $i = [ordered]@{ test = "$x/same.html"; status = 'failed'; signatures = $c[1]; actual = 'CRASH' }
     Set-ConfirmedVerdicts @($i) 'one' $version 'Default' $base $list; Check "crash in the next run: $($c[0])" $i.status $c[2] }
+  # A fix for a bug of Chromium in our builds: only a build without patches that has the same fix can excuse a failure like that.
+  New-Item -ItemType Directory "$copy/config/chromium-fixes" | Out-Null; Copy-Item "$root/bugs/*.*" "$copy/config/chromium-fixes"
+  Write-Text $env:FAKE_SCENARIO (@{ "$x/same.html" = @{ on = 'CRASH'; off = 'CRASH'; plain = 'CRASH' }; "$x/copies.html" = @{ on = 'LEAK'; off = 'LEAK'; plain = 'LEAK' }; "$x/other.html" = @{ on = 'LEAK'; off = 'LEAK'; plain = 'LEAK' } } | ConvertTo-Json -Depth 5)
+  Write-Text "$src/third_party/blink/web_tests/$x/copies.html" 'navigator.clipboard.write()'; Write-Text "$src/third_party/blink/web_tests/$x/other.html" 'x'
+  $gate = { param($items) @{ ok = $false; chromium_revision = $base; patch_version = $version; items = @($items) } }
+  foreach ($has in $false, $true) {
+    Write-Text "$src/out/PlainAsanOwn/plain.json" (@{ own = $true; chromium_fixes = @(if ($has) { $id.foo }) } | ConvertTo-Json); Write-Text "$root/crash-list.json" '{ "entries": [] }'
+    $crash = @{ test = "$x/same.html"; status = 'failed'; actual = 'CRASH'; signatures = @($here); crashed_once = $true }
+    $leaks = foreach ($n in 'copies', 'other') { @{ test = "$x/$n.html"; status = 'failed'; actual = 'LEAK'; signatures = @('LEAK: leak detected'); recheck = $true; leaked = @{ numberOfLiveNodes = 5 } } }
+    Write-Text $file (@{ gates = @{ regressions = & $gate $crash; memory = & $gate $leaks } } | ConvertTo-Json -Depth 8)
+    & $repeat 'PlainAsanOwn' | Out-Host; $after = (Get-Content $file -Raw | ConvertFrom-Json).gates; $i = $after.regressions.items[0]
+    Check "Chromium fixes, repeated: a crash, $($has ? 'the other build has the fix too' : 'the other build has no fix')" "$($i.status) $($i.reason -match 'our test builds have a fix for')" $($has ? 'known failure False' : 'failed True')
+    Check 'Chromium fixes, repeated: leaks' "$(Status $after.memory 'copies') $(($after.memory.items | Where-Object test -like '*/copies.html').reason -match 'our test builds have a fix for') $(Status $after.memory 'other')" 'failed True known failure'
+    Check 'Chromium fixes, repeated: the list' ((Read-Confirmed "$root/crash-list.json" | ForEach-Object { "$($_.test -replace '.*/') $($_.chromium_fixes)" }) -join ', ') "other.html $($id.keep)$(if ($has) { ", same.html $($id.foo)" })"
+  }
+  Remove-Item -Recurse "$copy/config/chromium-fixes"
   Write-Text $env:FAKE_SCENARIO $scene
 }
 [IO.File]::WriteAllText("$env:FAKE_SCENARIO.counts", $kept); $env:INCUBATOR_ATTEMPTS = $null

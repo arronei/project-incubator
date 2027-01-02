@@ -181,6 +181,16 @@ try {
         $plain.done = $true; Save-State $lastFile $last
       } catch { "=== no build without patches: $_"; Add-Problem 'Chromium without patches couldn''t be built for the memory checks, so Google''s build of it is used' }
     }
+    # A fix for a bug of Chromium's own (config/chromium-fixes) that doesn't compile here must not cost a patch or the whole run.
+    $noFixes = @()
+    function Skip-Fixes([string[]]$Files, [switch]$Any) {
+      $fixes = @(Get-BuiltFixes $src | ForEach-Object { $_ -replace '@.*' })
+      if ($noFixes -or -not $fixes) { return $false }
+      if (-not $Any -and -not @($fixes | Where-Object { $d = "$inc/config/chromium-fixes/$_.diff"; @($Files | Where-Object { Select-String -LiteralPath $d -SimpleMatch "+++ b/$_" -Quiet }).Count }).Count) { return $false }
+      $script:noFixes = @('--no-fixes')
+      Add-Problem "Built without our fixes for Chromium's own bugs ($($fixes -join ', ')): something they change didn't compile, or no patch explains the error" | Out-Host
+      $true
+    }
     for ($attempt = 1; $attempt -le 12; $attempt++) {
       $env:INCUBATOR_NEXT = @($all | Where-Object { $_.next }).name -join ','
       if ($env:INCUBATOR_NEXT) { "=== next-build patches: $env:INCUBATOR_NEXT" }
@@ -200,8 +210,8 @@ try {
       # A patch that needs another one builds without it, but isn't tested then, so no other patch's failure is left to it either.
       $waiting = [ordered]@{}
       foreach ($p in $list) { if ($missing = @(Get-MissingPatches $versions[$p.name].depends_on $versions)) { $waiting[$p.name] = $missing; $versions[$p.name].regression_tests = @() } }
-      # What a night's result depends on: Chromium, the patches in the build, and their tests. The same as last time: nothing to do.
-      $key = (@($rev) + @(foreach ($p in $list) {
+      # What a night's result depends on: Chromium, our fixes for its bugs, the patches in the build, and their tests. The same as last time: nothing to do.
+      $key = (@($rev) + @((Get-ChromiumFixes).id | Where-Object { $_ }) + @(foreach ($p in $list) {
         $repo = Split-Path (Split-Path (Split-Path ($p.main ?? $p.file)))
         "$($p.name) $($versions[$p.name].built) $(git -C $repo rev-parse -q --verify "HEAD:$($p.name)/tests" 2>$null)" })) -join '|'
       if ($Daily) {
@@ -231,8 +241,8 @@ try {
       "=== stack $($list.Count) patches on $short (attempt $attempt) $(Get-Date -Format s)"
       # A dropped patch stays in the list as --absent: its names stay in the shared lists, so they don't change.
       $absent = @($dropped.Keys | Where-Object { $_ -in $all.name } | ForEach-Object { '--absent'; $_ })
-      $out = & $python "$inc/tools/stack-tree.py" make --base $rev --local "$inc/config/local-tree/no-cursor-warp.diff" @absent @($all.file) 2>&1 | Out-String
-      [regex]::Matches($out, '(?m)^.*Test correction left out.*$').Value
+      $out = & $python "$inc/tools/stack-tree.py" make --base $rev --local "$inc/config/local-tree/no-cursor-warp.diff" @noFixes @absent @($all.file) 2>&1 | Out-String
+      [regex]::Matches($out, '(?m)^.*(Test correction|Chromium fix) left out.*$').Value
       if ($LASTEXITCODE) {
         $bad = if ($out -match '(?m)^(.*)\.patch: (conflict needs a person|`git am --continue` failed)') { Split-Path $Matches[1] -Leaf }
         # All that git said about it, and nothing about the patches before it. Stacking stops at the first one that fails.
@@ -255,6 +265,9 @@ try {
       if ($LASTEXITCODE -eq 1) {
         # The patches that wrote the lines with errors. An error in one of Chromium's own lines names only the patches that change its file.
         $culprits = @(if ("$($quick[-1])" -match ' -> (.+)$') { $Matches[1] -split ', ' })
+        # Or a fix of ours for a bug of Chromium. That goes first, also because it moves the lines that stack-tree.py goes by.
+        $errorFiles = @(if ("$($quick[-1])" -match '^build failed in: (.*) -> ') { $Matches[1] -split ', ' })
+        if (Skip-Fixes $errorFiles -Any:(-not $culprits)) { continue }
         if (-not $culprits) {
           $culprits = @(Select-Changed @($quick | ForEach-Object { if ($_ -match 'patches that change this file: (.+)$') { $Matches[1] -split ', ' } } | Select-Object -Unique))
           if ($culprits) { "build failed in: Chromium's own lines -> $($culprits -join ', ')" }
@@ -270,9 +283,11 @@ try {
       if ($LASTEXITCODE) {
         # Map each file with a compile error back to the patches that change it.
         $files = @([regex]::Matches($log, '(?m)\.\.[\\/]\.\.[\\/]([^\s(:]+)(?:\(\d+,\d+\)|:\d+:\d+): (?:fatal )?error') | ForEach-Object { $_.Groups[1].Value -replace '\\', '/' } | Select-Object -Unique)
+        if (Skip-Fixes $files) { continue }
         $culprits = @(foreach ($f in $files) { foreach ($p in $list) { if (Select-String -LiteralPath $p.file -SimpleMatch "+++ b/$f" -Quiet) { $p.name } } }) | Select-Object -Unique
         if ($culprits) { $culprits = @(Select-Changed $culprits) }
         "build failed in: $($files -join ', ') -> $($culprits -join ', ')"
+        if (-not $culprits -and (Skip-Fixes -Any)) { continue }
         if (-not $culprits) { Set-Health 'failed' "The all-patches build failed on Chromium $short" "$($list.Count) patches applied together"; throw 'build failed, no patch to drop' }
         foreach ($c in $culprits) { Add-Broken $c 'breaks the build' }
         continue

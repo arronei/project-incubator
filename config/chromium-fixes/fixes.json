@@ -1,0 +1,10 @@
+{
+  "camera-request-crash": {
+    "note": "a crash after a camera or microphone request in a removed iframe",
+    "crash": "(^|/)context_lifecycle_observer\\.cc$"
+  },
+  "clipboard-write-leak": {
+    "note": "a memory leak when a page writes text to the clipboard",
+    "leak": "clipboard"
+  }
+}

@@ -1,0 +1,165 @@
+diff --git a/third_party/blink/renderer/modules/clipboard/clipboard_promise.cc b/third_party/blink/renderer/modules/clipboard/clipboard_promise.cc
+index 5c9b51ab90623da4e3864acf276c19c17e5649c6..6f1fea484fc014bac4378cce3c530b512736be5b 100644
+--- a/third_party/blink/renderer/modules/clipboard/clipboard_promise.cc
++++ b/third_party/blink/renderer/modules/clipboard/clipboard_promise.cc
+@@ -855,7 +855,10 @@ void ClipboardPromise::ContextDestroyed() {
+   // probably wouldn't work at this point, and it probably doesn't matter.
+   script_promise_resolver_->Reject(MakeGarbageCollected<DOMException>(
+       DOMExceptionCode::kNotAllowedError, "Document detached."));
+-  clipboard_writer_.Clear();
++  if (clipboard_writer_) {
++    clipboard_writer_->Cancel();
++    clipboard_writer_.Clear();
++  }
+ }
+ 
+ void ClipboardPromise::Trace(Visitor* visitor) const {
+diff --git a/third_party/blink/renderer/modules/clipboard/clipboard_writer.cc b/third_party/blink/renderer/modules/clipboard/clipboard_writer.cc
+index db4216e4789428b8c29bdc29aea32a4d2d5dd951..a955798196b9ed511b1428c1beccdfa4c3390d98 100644
+--- a/third_party/blink/renderer/modules/clipboard/clipboard_writer.cc
++++ b/third_party/blink/renderer/modules/clipboard/clipboard_writer.cc
+@@ -305,6 +305,7 @@ void ClipboardWriter::WriteToSystem(V8UnionBlobOrString* clipboard_item_data) {
+   CHECK(promise_->GetExecutionContext());
+   if (clipboard_item_data->IsBlob()) {
+     DCHECK(!file_reader_);
++    self_keep_alive_ = this;
+     file_reader_ = MakeGarbageCollected<FileReaderLoader>(
+         this, std::move(file_reading_task_runner_));
+     file_reader_->Start(clipboard_item_data->GetAsBlob()->GetBlobDataHandle());
+@@ -315,6 +316,15 @@ void ClipboardWriter::WriteToSystem(V8UnionBlobOrString* clipboard_item_data) {
+   }
+ }
+ 
++void ClipboardWriter::Cancel() {
++  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  if (file_reader_) {
++    file_reader_->Cancel();
++    file_reader_ = nullptr;
++  }
++  self_keep_alive_.Clear();
++}
++
+ void ClipboardWriter::DidFail(FileErrorCode error_code) {
+   FileReaderAccumulator::DidFail(error_code);
+   self_keep_alive_.Clear();
+diff --git a/third_party/blink/renderer/modules/clipboard/clipboard_writer.h b/third_party/blink/renderer/modules/clipboard/clipboard_writer.h
+index 62dc273d5797e095d6e84976c3b08a50e245cc71..e333e85feb018ff627498b36ad4c2aed650ba934 100644
+--- a/third_party/blink/renderer/modules/clipboard/clipboard_writer.h
++++ b/third_party/blink/renderer/modules/clipboard/clipboard_writer.h
+@@ -71,6 +71,11 @@ class ClipboardWriter : public GarbageCollected<ClipboardWriter>,
+ 
+   virtual void WriteString(String text);
+ 
++  // Stops reading a Blob, if that's in progress. Must be called when the
++  // execution context is destroyed, as the FileReaderLoader may not report back
++  // after that.
++  void Cancel();
++
+   // FileReaderClient.
+   void DidFinishLoading(FileReaderData) override = 0;
+   void DidFail(FileErrorCode) override;
+@@ -111,9 +116,11 @@ class ClipboardWriter : public GarbageCollected<ClipboardWriter>,
+   Member<FileReaderLoader> file_reader_;
+   // Access to the global sanitized system clipboard.
+   Member<SystemClipboard> system_clipboard_;
+-  // Oilpan: ClipboardWriter must remain alive until Member<T>::Clear() is
+-  // called, to keep the FileReaderLoader alive and avoid unexpected UaPs.
+-  SelfKeepAlive<ClipboardWriter> self_keep_alive_{{}, this};
++  // Oilpan: While a Blob is being read, ClipboardWriter must remain alive until
++  // Clear() is called, to keep the FileReaderLoader alive and avoid unexpected
++  // UaPs. Cleared when the FileReaderLoader is done, or by Cancel(). Strings
++  // are written synchronously and must not set this, as nothing would clear it.
++  SelfKeepAlive<ClipboardWriter> self_keep_alive_{{}};
+ };
+ 
+ }  // namespace blink
+diff --git a/third_party/blink/web_tests/wpt_internal/clipboard-apis/async-navigator-clipboard-write-gc.https.html b/third_party/blink/web_tests/wpt_internal/clipboard-apis/async-navigator-clipboard-write-gc.https.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..0777a90b3c4f7e53c2c4dca2d4834ad18cadeef3
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/clipboard-apis/async-navigator-clipboard-write-gc.https.html
+@@ -0,0 +1,84 @@
++<!doctype html>
++<meta charset="utf-8">
++<meta name="timeout" content="long">
++<title>navigator.clipboard.write() doesn't keep a removed frame alive</title>
++<link rel="help" href="https://w3c.github.io/clipboard-apis/#async-clipboard-api">
++<body>Body needed for test_driver.click()
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="/resources/testdriver.js"></script>
++<script src="/resources/testdriver-vendor.js"></script>
++<script src="/clipboard-apis/resources/user-activation.js"></script>
++<script>
++'use strict';
++
++// Writes to the clipboard from a new frame and removes the frame. Waits for the
++// write to finish first, or only for `delay` milliseconds if that's given.
++// Returns an observer for the garbage collection of the frame's document.
++async function writeInRemovedFrame(t, type, createData, delay) {
++  const iframe = document.createElement('iframe');
++  // waitForUserActivation() clicks the center of the body, so keep the frame
++  // out of the way.
++  iframe.style = 'position: absolute; top: 200px';
++  document.body.append(iframe);
++  const frameWindow = iframe.contentWindow;
++  const observer = internals.observeGC(frameWindow.document);
++
++  await tryGrantReadPermission();
++  await tryGrantWritePermission();
++  await waitForUserActivation();
++  frameWindow.focus();
++  const item = new frameWindow.ClipboardItem({[type]: createData(frameWindow)});
++  const written = frameWindow.navigator.clipboard.write([item]);
++  if (delay === undefined) {
++    await written;
++  } else {
++    written.catch(() => {});
++    await new Promise(resolve => t.step_timeout(resolve, delay));
++  }
++
++  iframe.remove();
++  return observer;
++}
++
++async function waitUntilCollected(t, observer) {
++  for (let i = 0; i < 10 && !observer.wasCollected; ++i) {
++    // Not garbageCollect() from /common/gc.js: it collects while this script is
++    // on the stack, and old pointers left there can keep the document alive.
++    await gc({type: 'major', execution: 'async'});
++    await new Promise(resolve => t.step_timeout(resolve, 0));
++  }
++}
++
++function writeTest(name, type, createData) {
++  promise_test(async t => {
++    const observer = await writeInRemovedFrame(t, type, createData);
++    await waitUntilCollected(t, observer);
++    assert_true(observer.wasCollected, 'the document was collected');
++  }, `The document is collected after writing ${name}`);
++}
++
++writeTest('a text/plain string', 'text/plain', () => 'text');
++writeTest('a text/html string', 'text/html', () => '<p>text</p>');
++writeTest('an image/svg+xml string', 'image/svg+xml',
++          () => '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
++writeTest('a custom format string', 'web text/csv', () => 'a,b');
++writeTest('a promise for a string', 'text/plain',
++          () => Promise.resolve('text'));
++writeTest('a text/plain Blob', 'text/plain',
++          w => new w.Blob(['text'], {type: 'text/plain'}));
++
++promise_test(async t => {
++  // A page can't tell when the Blob is being read, so try a few delays. The
++  // longer ones are for slow builds.
++  const data = new Uint8Array(16 * 1024 * 1024).fill(0x61);
++  const createBlob = w => new w.Blob([data], {type: 'text/plain'});
++  for (const delay of [0, 2, 5, 10, 20, 40, 80]) {
++    const observer =
++        await writeInRemovedFrame(t, 'text/plain', createBlob, delay);
++    await waitUntilCollected(t, observer);
++    assert_true(observer.wasCollected,
++                `the document was collected, removed after ${delay} ms`);
++  }
++}, 'The document is collected if its frame is removed while a Blob is read');
++</script>

@@ -70,6 +70,16 @@ without=$(python3 "$fixed" make --base main "$a" 2>"$d.said"); grep -q 'left out
 [ "$(git rev-parse "$without^{tree}")" = "$(git rev-parse "$(python3 "$tool" make --base main "$a" 2>/dev/null)^{tree}")" ]
 printf 'diff --git a/flags.cc b/flags.cc\n--- a/flags.cc\n+++ b/flags.cc\n@@ -1 +1 @@\n-base\n+x\n' > config/test-tree/fix.diff
 if python3 "$fixed" make --base main "$a" >/dev/null 2>&1; then echo "FAIL: a test correction changed code"; exit 1; fi
+rm config/test-tree/fix.diff
+
+# Fixes for Chromium's own bugs go in too, code and all, and the commit names them as flaky.ps1 does. One that doesn't apply is left out.
+mkdir config/chromium-fixes; printf 'diff --git a/flags.cc b/flags.cc\n--- a/flags.cc\n+++ b/flags.cc\n@@ -1 +1 @@\n-base\n+fixed\n' > config/chromium-fixes/good.diff
+printf 'diff --git a/other.cc b/other.cc\n--- a/other.cc\n+++ b/other.cc\n@@ -1 +1 @@\n-theirs\n+fixed\n' > config/chromium-fixes/old.diff
+with=$(python3 "$fixed" make --base main "$a" 2>"$d.said"); grep -q 'Chromium fix left out, it does not apply: old.diff' "$d.said"
+[ "$(git show "$with:flags.cc") $(git show "$with:other.cc")" = 'fixed mine' ]; git show "$with:$core/element.h" | grep -q 'int a;'
+[ "$(git log -1 --format=%B "$with" | grep '^Chromium fixes: ')" = "Chromium fixes: good@$(sha256sum config/chromium-fixes/good.diff | cut -c1-12)" ]
+without=$(python3 "$fixed" make --base main --no-fixes "$a" 2>/dev/null); [ "$(git show "$without:flags.cc")" = base ]
+if git log -1 --format=%B "$without" | grep -q '^Chromium fixes'; then echo "FAIL: a build without the fixes names them"; exit 1; fi
 git checkout -q "$one"; rm -rf "$d.said" config tools
 
 before=$(git rev-parse HEAD)

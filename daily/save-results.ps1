@@ -26,6 +26,7 @@ foreach ($g in $Gates.Keys) {
                          platform = $Gates[$g].platform ?? $here   # where the tests ran
                          ran = $(if ($given) { $Ran } else { $Gates[$g].ran ?? $Ran }); chromium_revision = $Revision; items = @($Gates[$g].items | Where-Object { $_ }) }
   if ($Gates[$g].suites) { $run[$g].suites = @($Gates[$g].suites) }   # the speed check's totals as numbers (speed.ps1)
+  if ($Gates[$g].chromium_fixes) { $run[$g].chromium_fixes = @($Gates[$g].chromium_fixes) }   # fixes for Chromium's own bugs in the build (config/chromium-fixes)
   if ($Gates[$g].judged) { $run[$g].judged = $Gates[$g].judged }   # when its tests were repeated, if they were
   if ($Gates[$g].corrected) { $run[$g].corrected = $Gates[$g].corrected }   # why it took the place of a wrong result of the same run (publish-results.ps1)
 }

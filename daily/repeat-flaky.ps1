@@ -71,6 +71,8 @@ if (-not $Recorded -and (Get-Process ninja, siso -ErrorAction SilentlyContinue))
 $Proposal = @($Proposal | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $stack = Read-Stack   # what's in the build, when the caller says so
 $plainAsanKind = if ($PlainAsanTarget -and (Test-Path "$Chromium/out/$PlainAsanTarget/plain.json") -and (Get-Content "$Chromium/out/$PlainAsanTarget/plain.json" -Raw | ConvertFrom-Json).own) { 'plain-asan-own' } else { 'plain-asan' }   # for the records
+# Which fixes for Chromium's own bugs our build without patches has (config/chromium-fixes). Google's builds have none.
+$plainFixes = @(if ($plainAsanKind -eq 'plain-asan-own') { (Get-Content "$Chromium/out/$PlainAsanTarget/plain.json" -Raw | ConvertFrom-Json).chromium_fixes })
 $gateBuild = [ordered]@{ works = 'Default'; regressions = 'Default'; memory = 'Asan' }
 
 # 1. What to check. A result from another Chromium revision, or an older version of the patch, isn't in this build.
@@ -120,7 +122,7 @@ foreach ($repo in $ProposalRepos) {
         # A crash that says where: only the build without patches can clear it. Our own has the same debug checks as out/Default.
         $crash = $gate -eq 'regressions' -and $plainAsanKind -eq 'plain-asan-own' -and (Test-CanCompareCrash $i $name)
         $was = $Recorded -and $i.status -eq 'less steady' -and -not $i.features -and $gate -eq 'regressions'
-        if ($Recorded -and (-not $was -or (Get-TestFix $i.test))) { continue }   # the records don't say which text of a corrected test ran
+        if ($Recorded -and (-not $was -or (Get-TestFix $i.test) -or @(Get-FixedBugs $i.test $i.signatures))) { continue }   # the records don't say which text of a corrected test ran, or if the build had a fix
         if (-not $was -and -not $i.recheck -and -not $again -and -not $steady -and -not $crash -and $i.status -ne 'unsteady proposal test') { continue }
         $found[$gate] = $place; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
@@ -197,7 +199,13 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs, [switch]
 # Which build of plain Chromium a test runs in too, or none. What stays alive doesn't depend on ASan, so a leak has no need of the ASan one.
 # A test that Chromium lists as sometimes failing is unsteady here only because it failed on every try ("listed"), and in the ASan build that always counts.
 function Test-AlwaysFailed($w) { $w.build -eq 'Asan' -and $w.item.listed -and -not $w.leaks }
-function Get-PlainTarget($w) { if ($w.own -or (Test-AlwaysFailed $w)) { '' } elseif ($w.crash) { $PlainAsanTarget } elseif ($w.build -eq 'Default' -or $w.leaks) { $PlainTarget } else { $PlainAsanTarget } }
+# With a fix for a bug of Chromium in our build, a failure that looks like that bug is new: a build without the fix, or Chromium's own tests, can't excuse it.
+function Test-FixedBug($w, [string]$Target, $Runs = $w.on) {
+  [bool]@(Get-FixedBugs $w.test (@($w.item.signatures) + (Measure-Attempts $Runs).signatures) "$Chromium/third_party/blink/web_tests" |
+    Where-Object { $Target -ne $PlainAsanTarget -or -not $Target -or $_.id -notin $plainFixes }).Count
+}
+function Get-PlainTarget($w) { $t = Get-AnyPlainTarget $w; if ($t -and -not (Test-FixedBug $w $t)) { $t } else { '' } }
+function Get-AnyPlainTarget($w) { if ($w.own -or (Test-AlwaysFailed $w)) { '' } elseif ($w.crash) { $PlainAsanTarget } elseif ($w.build -eq 'Default' -or $w.leaks) { $PlainTarget } else { $PlainAsanTarget } }
 # What the later checks may find in memory after a test whose leak is explained: what these runs left on both sides.
 function Get-AllowedLeak($w) {
   $other = if ($w.verdict -eq 'leaks in plain Chromium') { $w.plain } else { $w.off }
@@ -226,8 +234,8 @@ function Measure-Work($w) {
   # The checks saw a crash that these runs don't show: nothing to compare, and never a flaky test.
   if ($w.crash -and -not (Measure-Attempts $w.on).crashed) { return $(if ($w.on.Count -lt $FlakyRepeatsMax) { 'undecided' } else { 'crash not seen' }) }
   # With other features on, a leak on the other side may be another patch's.
-  $record = if (-not $w.item.features) { { $w.asked = $true; $w.record = Get-LeakRecord $w.test; $w.record } }
-  $plainLeaks = if ($PlainTarget -and $w.leaks) { Measure-Attempts $w.plain }
+  $record = if (-not $w.item.features -and -not (Test-FixedBug $w)) { { $w.asked = $true; $w.record = Get-LeakRecord $w.test; $w.record } }
+  $plainLeaks = if ($w.leaks -and (Get-PlainTarget $w)) { Measure-Attempts $w.plain }
   if (-not $w.own) { return Get-FlakyVerdict (Measure-Attempts $w.on) (Measure-Attempts $w.off) $plain $record $plainLeaks }
   $on = Measure-Attempts $w.on
   if ($on.crashed) { 'crash' } elseif ($on.failed) { 'own' } elseif ($on.runs -lt $FlakyRepeats) { 'undecided' } else { 'own clean' }
@@ -319,6 +327,7 @@ try {
       foreach ($w in $open) {
         $on = Measure-Attempts $w.near.on; $plain = Measure-Attempts $w.near.plain
         if ($w.near.all -and $w.build -eq 'Asan' -and $on.crashed) { $plain = $null }   # as in Measure-Work: plain Chromium never clears a crash there
+        if ($w.near.all -and (Test-FixedBug $w $w.near.plainTarget $w.near.on)) { $plain = $null }   # nor a bug that our builds have a fix for
         $w.near.verdict = if ($w.near.all) {
           # 'needs plain' can't happen unless plain Chromium has no browser of the same kind: more runs don't change that.
           $v = Get-FlakyVerdict $on (Measure-Attempts $w.near.off) $plain; if ($v -eq 'undecided') { 'unclear' } else { $v }
@@ -381,6 +390,7 @@ foreach ($w in $work) {
   $i = $w.item
   $rates = "$($on.failed) of $($on.runs) runs with the feature on, $($off.failed) of $($off.runs) $(if ($i.features) { "with only $($i.features -join ', ') on" } else { 'with it off' })$(if ($plain.runs) { ", $($plain.failed) of $($plain.runs) in plain Chromium" })"
   $checked = "$checkedOn$($w.alone)"
+  $fixed = if (-not $w.own -and (Test-FixedBug $w)) { "It looks like a bug of Chromium that our test builds have a fix for, so Chromium without the fix doesn't excuse it. " }
   $i.recheck = $false
   if ($w.steady -or $w.crash) { $i.repeated = $true }   # once for each run of the checks
   switch ($w.verdict) {
@@ -431,6 +441,7 @@ foreach ($w in $work) {
       $i.reason = "$(if ($on.leaks -eq $on.failed) { 'Leaked memory' } else { 'Crashed or leaked memory' }) when repeated: $rates. $(
         if ($w.asked -and -not $w.record) { 'Chromium''s own leak tests couldn''t be read, so it counts until they are. ' }
         elseif ($w.asked) { "Chromium's own leak tests don't clearly show it: it failed in $($w.record.leak.failed) of $($w.record.leak.runs) runs there in the last $($w.record.days) days. " })$(
+        $fixed)$(
         if ($plain.leaks -and $w.leaks) { 'Plain Chromium leaks too, but not shown to be as often and as much. ' })$checked"
       $i.recheck = $w.asked -and -not $w.record
     }
@@ -438,6 +449,7 @@ foreach ($w in $work) {
     'own' { $i.reason = "This proposal's own test doesn't pass every time: $($on.failed) of $($on.runs) runs failed. $checked" }
     'own clean' { $i.reason = "This proposal's own test failed once and then passed $($on.runs) times in a row. It counts until the next full run passes. $checked" }
     'shared file' { $i.reason = "Doesn't pass every time: $rates. Its expected results hold several patches' names, so it can't be compared with those features off or with plain Chromium, and it counts. $checked" }
+    { $_ -eq 'needs plain' -and (Test-FixedBug $w) } { $i.reason = "About as unsteady with the feature on and off: $rates. $fixed$checked"; break }
     'needs plain' { $i.reason = "About as unsteady with the feature on and off: $rates. Not yet compared with plain Chromium, so it still counts. $checked"; $i.recheck = $true }
     'not seen' { $i.reason = "Failed, then passed when run again. It didn't fail again: $rates. It counts until the next full run passes. $checked" }
     default { $i.reason = "Unsteady, and the runs don't show why: $rates. $checked"; $i.recheck = $true }
@@ -448,7 +460,10 @@ foreach ($w in $work) {
   }
   "{0,-20} {1,-8} {2,-12} {3}: {4}" -f $w.proposal, $w.build, $w.verdict, $w.test, $rates
 }
-foreach ($e in @($entries | Select-Object -Skip $kept)) { if ($fix = Get-TestFix $e.test) { $e | Add-Member test_fix $fix } }   # which corrected text it's for (Test-Live)
+foreach ($e in @($entries | Select-Object -Skip $kept)) {   # which corrected text, and which fixes, it's for (Test-Live)
+  if ($fix = Get-TestFix $e.test) { $e | Add-Member test_fix $fix }
+  if ($fix = Get-FixIds $e) { $e | Add-Member chromium_fixes $fix }
+}
 $sorted = @($entries | Sort-Object test, build, proposal)
 [IO.File]::WriteAllText($ConfirmedFile, ((ConvertTo-Json ([ordered]@{ entries = $sorted }) -Depth 6) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
 foreach ($w in $work) { $w.item.Remove('legacy') }

@@ -82,7 +82,7 @@ function Push-Patch($n, $text, $branch = 'main', $repo = $home1[$n]) {
 }
 New-Item -ItemType Directory $inc | Out-Null
 foreach ($f in 'daily', 'tools', 'config') { Copy-Item -Recurse "$here/$f" $inc }
-Text "$inc/config/order.txt" "one`ntwo`nthree`nfour`nfive`n"; Text "$inc/config/separate-builds.txt" ''
+Remove-Item -Recurse "$inc/config/chromium-fixes"; Text "$inc/config/order.txt" "one`ntwo`nthree`nfour`nfive`n"; Text "$inc/config/separate-builds.txt" ''
 Text "$inc/config/local-tree/no-cursor-warp.diff" "diff --git a/ui/mouse.cc b/ui/mouse.cc`n--- a/ui/mouse.cc`n+++ b/ui/mouse.cc`n@@ -1,2 +1,2 @@`n a`n-b`n+c`n"
 foreach ($day1 in 31, 29) { Text "$inc/data/attempts/$([datetime]::UtcNow.AddDays(-$day1).ToString('yyyy-MM-dd'))/x.jsonl" "$day1`n" }; Text "$inc/data/attempts/notes/x.txt" "kept`n"
 Text "$inc/daily/run.ps1" 'param([switch]$DetectOnly, [switch]$NoClaude)'
@@ -416,6 +416,15 @@ try {
   Check 'reporter: not installed, nothing to do' "$(pwsh -NoProfile -File "$inc/daily/keep-reporter.ps1" -Shortcut "$d/none.lnk" -Opener open-it)|$(@(Get-Content "$d/opened.txt").Count)" '|1'
   Rename-Item "$inc/daily/keep-reporter.ps1" kept; Night 23 '09:00'; Rename-Item "$inc/daily/kept" keep-reporter.ps1
   Check 'reporter: a problem there doesn''t stop the rest' "$($out -match 'reporter couldn.t be checked')|$said" "True|Tonight's run: finished."
+
+  # Our fix for a bug of Chromium's own: a new one is built, named in the stack and in the log. One that doesn't compile costs no patch.
+  $fix = { param($to) "diff --git a/style.cc b/style.cc`n--- a/style.cc`n+++ b/style.cc`n@@ -1,2 +1,2 @@`n-int size;`n+$to`n int a;`n" }
+  $named = { (git -C $c log -1 --format=%B) -join "`n" -match '(?m)^Chromium fixes: (\S+)@[0-9a-f]{12}$' ? $Matches[1] : 'none' }
+  Text "$inc/config/chromium-fixes/bug.diff" (& $fix 'long size;'); git -C $inc add config; git -C $inc commit -qm fix; git -C $inc push -q; Set-Full 23; Night 24
+  Check 'a fix for Chromium''s own bug: built, with everything else' "$builds|$tests|$(& $named)|$(@($b.problems).Count)" 'quick Default Asan|one,two,three,four own 0/4 next=|bug|0'
+  Text "$inc/config/chromium-fixes/bug.diff" (& $fix 'BAD;'); git -C $inc commit -qam fix; git -C $inc push -q; Set-Full 24; Night 25
+  Check 'a fix that doesn''t compile: left out, and said' "$builds|$tests|$(& $named)|$(@($b.problems) -match 'without our fixes')" "quick quick Default Asan|one,two,three,four own 0/4 next=|none|Built without our fixes for Chromium's own bugs (bug): something they change didn't compile, or no patch explains the error"
+  git -C $inc rm -q config/chromium-fixes/bug.diff; git -C $inc commit -qm 'no fix'; git -C $inc push -q
 
   # Which version of a patch: never an older one over a newer one.
   . "$here/daily/flaky.ps1"; . "$here/daily/run-state.ps1"

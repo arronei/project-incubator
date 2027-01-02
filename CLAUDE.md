@@ -234,6 +234,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
 - `repeat-flaky.ps1` takes each check's newest result on its own system: from the last failed run (`attempt`), from the page, or from `failed_on`, where a failure that
   another system's result hides keeps the tests that didn't pass. What another system found is settled only there. Once everything in a hidden failure is settled, it's a pass of that same run on that system.
 - `repeat-flaky.ps1 -Recorded` judges **less steady** tests again from the runs in `data/attempts`, after a change to these rules. It runs no tests.
+- Our builds have fixes for a few of Chromium's own bugs, until Chromium has them (`config/chromium-fixes/`, decided 2027-01-02; rules in its README). A failure that looks like one of
+  those bugs is new there, so no build without the fix, no public test history and no confirmed entry from before the fix excuses it (`Get-FixedBugs`).
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.
 - Every attempt that isn't a first-try pass is recorded in `data/attempts/`, one small file per run. A finished full or nightly run

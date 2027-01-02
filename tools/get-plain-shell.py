@@ -139,7 +139,10 @@ def keep_built(chromium, ours, built, base):
     if not os.path.exists(os.path.join(built, 'content_shell' + EXE)):
         sys.exit(f'{ours} has no content_shell, or gn doesn\'t name it')
     with open(os.path.join(built, OURS), 'w') as f:   # last: without it, the copy isn't complete
-        json.dump({'base': base, 'asan': True, 'own': True}, f)
+        # The fixes for Chromium's own bugs in this build, which the stack's commit names (stack-tree.py).
+        said = subprocess.run(['git', '-C', chromium, 'log', '-1', '--format=%B'], check=True, capture_output=True, text=True).stdout
+        fixes = re.search(r'^Chromium fixes: (.+)$', said, re.M)
+        json.dump({'base': base, 'asan': True, 'own': True, 'chromium_fixes': fixes.group(1).split(', ') if fixes else []}, f)
     print(f'{built}: content_shell of {base[:10]} without patches')
 
 
