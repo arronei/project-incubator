@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-02T00:52:51Z",
+  "updated": "2027-01-02T01:21:16Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -776,14 +776,16 @@
         "works": {
           "ok": true,
           "detail": "213/213 proposal tests; web_tests: All 26 tests ran as expected.",
-          "minutes": null,
+          "minutes": 2.1,
+          "platform": "linux",
           "passed": 213,
           "total": 213
         },
         "memory": {
           "ok": true,
-          "detail": "521 tests ran as expected (512 passed, 9 didn't), 45 didn't: 45 of them also fail without the feature.",
-          "minutes": 26.0
+          "detail": "521 tests ran as expected (512 passed, 9 didn't), 46 didn't: 45 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
+          "minutes": 14.3,
+          "platform": "linux"
         },
         "review": {
           "ok": true,
@@ -792,12 +794,12 @@
         },
         "regressions": {
           "ok": true,
-          "detail": "495 tests ran as expected (486 passed, 9 didn't), 45 didn't: 45 of them also fail without the feature.",
-          "minutes": 10.4,
-          "platform": "windows"
+          "detail": "496 tests ran as expected (487 passed, 9 didn't), 45 didn't: 45 of them also fail without the feature.",
+          "minutes": 5.3,
+          "platform": "linux"
         }
       },
-      "verified": "2027-01-01T05:43:26.9858257Z",
+      "verified": "2027-01-01T23:06:24Z",
       "flag": "IframePoster",
       "needs": null,
       "changed": null,
@@ -805,10 +807,10 @@
       "separate": false,
       "spec": "iframe-poster/spec/",
       "demo": "iframe-poster/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
+      "revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
+      "built_on": "linux-2",
       "written": "2026-12-30T17:20:47Z",
-      "tested": "2027-01-01T05:43:26.9858257Z"
+      "tested": "2027-01-01T23:06:24Z"
     },
     {
       "family": "HTML",
