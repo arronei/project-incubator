@@ -58,7 +58,7 @@ FAULTS = [   # what, the test that has to find it, file, the text there, what it
     ("the end leaves out a wait", "test-status-page.py", "server.py", "low, high = max(low, begins) + short, max(high, begins) + long", "low, high = low + short, high + long"),
     ("another program with the same number is the run", DAYS, "steps.py", 'mark(owner.get("pid")) == owner["mark"]', 'bool(mark(owner.get("pid")))'),
     ("a step that can't be done in time begins", DAYS, "steps.py", 'begins + x["minutes"] * 60 > rec.r["until"]', 'begins > rec.r["until"]'),
-    ("a run is lost behind newer ones", DAYS, "steps.py", 'over = [x["id"] for x in found if x["ended"]][:-count]', 'over = [x["id"] for x in found][:-count]'),
+    ("a run is lost behind newer ones", DAYS, "steps.py", 'sorted((x for x in found if x["ended"]), key=lambda x: x["ended"])', 'sorted(found, key=lambda x: x["ended"] or x["made"])'),
     ("a sign that the screen doesn't know stops the work", DAYS, "steps.py", 'stream.reconfigure(errors="replace")', "pass"),
     ("a script's changed plan isn't taken", DAYS, "steps.py", "        rec.take_change()\n        x = rec", "        x = rec"),
     ("the check misses a run that waits", DAYS, "check.py", 'if not x["ended"] and not x["begun"] and now', "if False and now"),

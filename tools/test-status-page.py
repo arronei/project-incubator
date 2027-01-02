@@ -239,6 +239,9 @@ r = look(D + "22:00:00", {**both, "full-20260310-213000.log": (rest + f"=== fast
 check("going on: the first part's failures count", (r["failures"][0]["name"], r["note"]), ("full-a", "2 had every check, 10 only their own tests. 1 patch needs a look."))
 r = look(D + "21:30:15", {**both, "full-20260310-213000.log": (rest, D + "21:30:10")})
 check("going on: the builds are done", [s["state"] for s in r["steps"][:2]], ["done", "done"])
+r = look(D + "21:32:00", {"full-20260310-213000.log": (rest + f"=== fast pass: 5 patches {D}21:30:20\nproposal tests own-f {D}21:31:30\n", D + "21:31:30"),
+      "run-state.json": state_file(plan=[{"names": ["full-a", "full-b"], "own": False, "done": True}, {"names": own[:5], "own": True, "done": True}, {"names": own[5:], "own": True, "done": False}])})
+check("going on: what every earlier batch tested counts", (r["progress"]["done"], r["progress"]["total"]), (7, 12))
 r = look(D + "18:32:00", files(START + f"patch full-a doesn't apply: x\n=== problem: full-a: its new version doesn't fit this Chromium together with the other patches, so the published one was built\n", "18:31:00"))
 check("only a new version was left out", [f["note"] for f in r["failures"]], ["Its new version doesn't fit this Chromium together with the other patches, so the published one was built."])
 said = f"{D}18:00:03 Starting the nightly run. Its log: D:\\x\\{LOG}\n{D}18:40:00 Ended: failed.\n"
