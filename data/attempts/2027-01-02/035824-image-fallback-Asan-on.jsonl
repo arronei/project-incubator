@@ -1,0 +1,55 @@
+{"time":"2027-01-02T03:58:24Z","platform":"windows","at_once":4,"first_try_passes":372,"build":"Asan","feature":"on","label":"image-fallback-Asan-on","patch_version":"23edddcb522d0de3","proposal":"image-fallback","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/rendering/replaced-elements/images/abs-pos-transferred-max-width-from-percentage-max-height-in-auto-height-containing-block.html","attempt":1,"result":"FAIL","seconds":0.96,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/animated-webp-update.tentative.html","attempt":1,"result":"FAIL","seconds":2.84,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/decode/image-decode-iframe.html","attempt":1,"result":"TIMEOUT","seconds":241.14,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/decode/image-decode-not-fully-active.html","attempt":1,"result":"TIMEOUT","seconds":49.11,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/invisible-image.html","attempt":1,"result":"FAIL","seconds":0.52,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/invisible-image.html","attempt":2,"result":"PASS","seconds":2.23,"failure":null}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/relevant-mutations-lazy.html","attempt":1,"result":"TIMEOUT","seconds":241.11,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/update-the-image-data/current-request-microtask-002.html","attempt":1,"result":"FAIL","seconds":0.32,"failure":"FAIL: asserts failed"}
+{"test":"fast/selectors/040.html","attempt":1,"result":"FAIL","seconds":0.48,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/040.html","attempt":2,"result":"FAIL","seconds":2.88,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/040.html","attempt":3,"result":"FAIL","seconds":2.94,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/040.html","attempt":4,"result":"FAIL","seconds":2.89,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/058.html","attempt":1,"result":"FAIL","seconds":0.37,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/058.html","attempt":2,"result":"FAIL","seconds":2.98,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/058.html","attempt":3,"result":"FAIL","seconds":2.74,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/058.html","attempt":4,"result":"FAIL","seconds":2.71,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/061.html","attempt":1,"result":"FAIL","seconds":0.39,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/061.html","attempt":2,"result":"FAIL","seconds":2.73,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/061.html","attempt":3,"result":"FAIL","seconds":2.65,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/061.html","attempt":4,"result":"FAIL","seconds":2.61,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/062.html","attempt":1,"result":"FAIL","seconds":0.4,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/062.html","attempt":2,"result":"FAIL","seconds":3.0,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/062.html","attempt":3,"result":"FAIL","seconds":2.73,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/062.html","attempt":4,"result":"FAIL","seconds":2.66,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-inheritance.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-inheritance.html","attempt":2,"result":"FAIL","seconds":2.71,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-inheritance.html","attempt":3,"result":"FAIL","seconds":2.57,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-inheritance.html","attempt":4,"result":"FAIL","seconds":2.59,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-inheritance2.html","attempt":1,"result":"FAIL","seconds":0.47,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-inheritance2.html","attempt":2,"result":"FAIL","seconds":3.06,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-inheritance2.html","attempt":3,"result":"FAIL","seconds":2.98,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-inheritance2.html","attempt":4,"result":"FAIL","seconds":2.87,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-vs-xml-lang-xhtml.xhtml","attempt":1,"result":"FAIL","seconds":0.42,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-vs-xml-lang-xhtml.xhtml","attempt":2,"result":"FAIL","seconds":3.06,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-vs-xml-lang-xhtml.xhtml","attempt":3,"result":"FAIL","seconds":3.12,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-vs-xml-lang-xhtml.xhtml","attempt":4,"result":"FAIL","seconds":3.02,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-vs-xml-lang.html","attempt":1,"result":"FAIL","seconds":0.44,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-vs-xml-lang.html","attempt":2,"result":"FAIL","seconds":2.74,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-vs-xml-lang.html","attempt":3,"result":"FAIL","seconds":2.66,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/lang-vs-xml-lang.html","attempt":4,"result":"FAIL","seconds":2.71,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/shadow-host-div-with-span.html","attempt":1,"result":"FAIL","seconds":0.69,"failure":"FAIL: reference mismatch"}
+{"test":"fast/selectors/shadow-host-div-with-text.html","attempt":1,"result":"FAIL","seconds":0.67,"failure":"FAIL: reference mismatch"}
+{"test":"fast/selectors/unqualified-hover-quirks.html","attempt":1,"result":"FAIL","seconds":0.39,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/unqualified-hover-quirks.html","attempt":2,"result":"FAIL","seconds":2.88,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/unqualified-hover-quirks.html","attempt":3,"result":"FAIL","seconds":2.71,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/unqualified-hover-quirks.html","attempt":4,"result":"FAIL","seconds":2.7,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/unqualified-hover-strict.html","attempt":1,"result":"FAIL","seconds":0.38,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/unqualified-hover-strict.html","attempt":2,"result":"FAIL","seconds":2.9,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/unqualified-hover-strict.html","attempt":3,"result":"FAIL","seconds":2.91,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/unqualified-hover-strict.html","attempt":4,"result":"FAIL","seconds":3.09,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/visited-descendant.html","attempt":1,"result":"FAIL","seconds":0.43,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/visited-descendant.html","attempt":2,"result":"FAIL","seconds":2.93,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/visited-descendant.html","attempt":3,"result":"FAIL","seconds":2.96,"failure":"FAIL: image diff"}
+{"test":"fast/selectors/visited-descendant.html","attempt":4,"result":"FAIL","seconds":2.95,"failure":"FAIL: image diff"}

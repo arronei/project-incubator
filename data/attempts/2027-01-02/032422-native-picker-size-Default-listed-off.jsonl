@@ -1,0 +1,9 @@
+{"time":"2027-01-02T03:24:22Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"native-picker-size-Default-listed-off","patch_version":"9d5b0d5d3b2ea936","proposal":"native-picker-size","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-coarse.html","attempt":1,"result":"TIMEOUT","seconds":13.93,"failure":"TIMEOUT: test timed out"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-coarse.html","attempt":2,"result":"TIMEOUT","seconds":13.74,"failure":"TIMEOUT: test timed out"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-coarse.html","attempt":3,"result":"TIMEOUT","seconds":13.52,"failure":"TIMEOUT: test timed out"}
+{"test":"fast/forms/select-popup/popup-menu-appearance-coarse.html","attempt":4,"result":"TIMEOUT","seconds":13.59,"failure":"TIMEOUT: test timed out"}
+{"test":"fast/forms/select-popup/popup-menu-position.html","attempt":1,"result":"FAIL","seconds":1.37,"failure":"FAIL: asserts failed"}
+{"test":"fast/forms/select-popup/popup-menu-position.html","attempt":2,"result":"FAIL","seconds":0.82,"failure":"FAIL: asserts failed"}
+{"test":"fast/forms/select-popup/popup-menu-position.html","attempt":3,"result":"FAIL","seconds":0.91,"failure":"FAIL: asserts failed"}
+{"test":"fast/forms/select-popup/popup-menu-position.html","attempt":4,"result":"FAIL","seconds":0.84,"failure":"FAIL: asserts failed"}

@@ -1,0 +1,5 @@
+{"time":"2027-01-02T05:01:02Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Asan","feature":"listed-off","label":"formatter-attribute-Asan-listed-off","patch_version":"128ca56108c6fa05","proposal":"formatter-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":1,"result":"FAIL","seconds":2.83,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":2,"result":"FAIL","seconds":2.57,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":3,"result":"FAIL","seconds":2.59,"failure":"FAIL: image diff"}
+{"test":"fast/forms/select/input-select-after-resize.html","attempt":4,"result":"FAIL","seconds":2.54,"failure":"FAIL: image diff"}

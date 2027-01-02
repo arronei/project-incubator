@@ -1,0 +1,21 @@
+{"time":"2027-01-02T04:43:38Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"off","label":"confirm-attribute-Asan-off","patch_version":"a69a30c38823d6ee","proposal":"confirm-attribute","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":1,"result":"FAIL","seconds":6.06,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":2,"result":"FAIL","seconds":6.09,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":3,"result":"FAIL","seconds":5.95,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/links/hyperlink-auditing/headers.optional.html","attempt":4,"result":"FAIL","seconds":5.97,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":1,"result":"FAIL","seconds":0.9,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":2,"result":"FAIL","seconds":2.8,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":3,"result":"FAIL","seconds":2.87,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-properties-as-js-properties.html","attempt":4,"result":"FAIL","seconds":2.86,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":1,"result":"FAIL","seconds":2.62,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":2,"result":"FAIL","seconds":2.71,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":3,"result":"FAIL","seconds":2.58,"failure":"FAIL: text diff"}
+{"test":"webexposed/css-property-listing.html","attempt":4,"result":"FAIL","seconds":2.65,"failure":"FAIL: text diff"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":1,"result":"FAIL","seconds":2.38,"failure":"FAIL: Unexpected Diff (+got, -want): - property enabledBy - property enabledByElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":2,"result":"FAIL","seconds":4.23,"failure":"FAIL: Unexpected Diff (+got, -want): - property enabledBy - property enabledByElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":3,"result":"FAIL","seconds":4.28,"failure":"FAIL: Unexpected Diff (+got, -want): - property enabledBy - property enabledByElement"}
+{"test":"webexposed/element-instance-property-listing.html","attempt":4,"result":"FAIL","seconds":4.24,"failure":"FAIL: Unexpected Diff (+got, -want): - property enabledBy - property enabledByElement"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":10.69,"failure":"FAIL: Unexpected Diff (+got, -want): -interface CSSAPIRule : CSSRule - attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":13.02,"failure":"FAIL: Unexpected Diff (+got, -want): -interface CSSAPIRule : CSSRule - attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":13.42,"failure":"FAIL: Unexpected Diff (+got, -want): -interface CSSAPIRule : CSSRule - attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":13.07,"failure":"FAIL: Unexpected Diff (+got, -want): -interface CSSAPIRule : CSSRule - attribute @@toStringTag"}
