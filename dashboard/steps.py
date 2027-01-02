@@ -338,7 +338,7 @@ def put_away(work):
 def fresh(work, fields, **more):
     put_away(work)
     now = time.time()
-    base = datetime.fromtimestamp(now).strftime("%Y%m%d-%H%M%S-") + (re.sub(r"[^a-z0-9]+", "-", str(fields["name"]).lower()).strip("-")[:40] or "run")
+    base = datetime.fromtimestamp(now).strftime("%Y%m%d-%H%M%S-") + (re.sub(r"[^a-z0-9]+", "-", str(fields["name"]).lower())[:40].strip("-") or "run") + (f"-{os.getpid()}" if more.get("by_hand") else "")   # two by hand can begin at once
     name, n = base, 2
     while os.path.exists(os.path.join(folder(work), name + ".json")):
         name, n = f"{base}-{n}", n + 1

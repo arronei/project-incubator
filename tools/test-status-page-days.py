@@ -475,7 +475,8 @@ CUT = {**WAITING, "id": "20270101-080000-memory", "name": "Memory check", "then"
        "steps": [{"name": "x", "label": "Memory", "minutes": 300, "from": None, "state": "now", "start": at("08:00:00"), "end": None}, {"name": "y", "label": "Send", "minutes": 3, "from": None, "state": "todo"}]}
 COPY = {**CUT, "id": "20270101-190000-copy", "name": "Copy the results", "by_hand": True, "begun": T0 - 10, "ended": T0 - 5, "steps": [{"name": "x", "label": "Copy", "minutes": 2, "from": None, "state": "done", "start": T0 - 10, "end": T0 - 5}]}
 r = small(log="", plan="", programs=(), cores=0, more={"steps/20270101-080000-memory.json": CUT, "steps/20270101-190000-copy.json": COPY})[0]
-check("a run that was cut off isn't forgotten", r["note"], "Last job: Copy the results. It ran to its end. Memory check was cut off at 7:59 PM.")
+check("a run that was cut off isn't forgotten", r["note"], "Last job: Copy the results. It ran to its end.")
+check("but it's listed", [(x["name"], x["note"]) for x in r["failures"]], [("Memory check", "Was cut off at 7:59 PM.")])
 r = small(log="", plan="", programs=(), cores=0, more={"steps/20270101-080000-memory.json": CUT})[0]
 check("when it was cut off", (r["ended"], r["ran"]), (T0 - 20, [at("08:00:00"), T0 - 20]))
 
@@ -552,6 +553,45 @@ with tempfile.TemporaryDirectory() as folder:
 check("steps without names have no start", C.shape({"state": "working", "headline": "Testing a again", "steps": [{"label": "Default, feature on", "state": "now"}], "progress": {"unit": "steps", "done": 0, "total": 1}}), [])
 hangs = {"state": "working", "headline": "Web tests", "active": T0 - 1300}
 check("an old test browser proves nothing", [kinds(C.programs_say(hangs, {1: (name, T0 - 4000, 1)}, 0.2, [])) for name in ("content_shell", "siso")], [[], ["quiet"]])
+
+# ---- what the fifth round of reviewers found
+r, found = small(log=logged(line("one", "08:01", "09:00"), line("two", "10:30")), plan="one = Alpha ~60 min\ntwo = Beta from 10:30 AM ~60 min\nthree = Gamma ~60 min\n", programs=progs("10:30"), at=at("10:40:00"))
+check("a planned wait after the first step", ([x["state"] for x in r["steps"]], found), (["done", "now", "todo"], []))
+BACK = "one = Alpha ~60 min\ntwo = Beta ~60 min\n# new run: Background\nbg = Long build ~120 min\n"
+back = logged(line("bg", "08:01", "10:01"), line("one", "08:30", "09:30"), line("two", "09:31"))
+r, found = small(log=back, plan=BACK, programs=progs("09:31"), at=at("10:10:00"))
+check("a run in the background that has ended", (labels(r), found), ([], []))
+LATER = "one = Alpha ~60 min\n# new run: Later\nb1 = Beta ~60 min\nb2 = Gamma ~10 min\n"
+r, found = small(log=logged(line("b1", "08:01", "09:00", "1"), line("one", "09:01")), plan=LATER, programs=progs("09:01"), at=at("09:10:00"))
+check("tests that failed in a later run don't come again", (labels(r), r["after"][0]["about"], found), (["Later"], [600, 600], []))
+r, found = small(log=logged(line("one", "14:01")), plan="one = Alpha ~60 min\ntwo = Beta from 9 AM ~60 min\n", programs=progs("14:01"), at=at("14:10:00"))
+check("9 AM in a plan of the afternoon", r["steps"][1]["from"], at("09:00:00") + 86400)
+EVENING = "one = Alpha ~30 min\ntwo = Beta from 6 PM ~60 min\nthree = Gamma from 9 AM ~60 min\n"
+for t, log in (("08:10", logged(line("one", "08:01"))), ("18:10", logged(line("one", "08:01", "08:30"), line("two", "18:00")))):
+    r, found = small(log=log, plan=EVENING, programs=progs("08:01" if t[0] == "0" else "18:00"), at=at(t + ":00"))
+    check(f"9 AM after 6 PM, {t}", r["steps"][2]["from"], pacific("2027-01-02T09:00:00"))
+HALVES = "a1 = Check: first half ~30 min\nb2 = Build ~30 min\na1 = Check: second half ~30 min\n"
+r, found = small(log=logged(line("x1", "07:00", "07:30"), line("x2", "07:31", "07:55"), line("a1", "08:01")), plan=HALVES, programs=progs("08:01"), at=at("08:10:00"))
+check("other work before it isn't counted", (states(r), found), ([("Check: first half", "now"), ("Build", "todo"), ("Check: second half", "todo")], []))
+ROOM = "a1 = Alpha ~10 min\na2 = Big build ~120 min\n# new run: Quick\nb1 = Beta ~60 min\n"
+r, found = small(log=logged(line("a1", "08:01", "08:11"), line("a2", "08:12", "09:00", "1 stopped"), line("b1", "09:01")), plan=ROOM, programs=progs("09:01"), at=at("09:10:00"))
+check("a step that was stopped for another run was given up: one that goes on later has a new name", (labels(r), found), ([], []))
+FAILED = {**CUT, "id": "20270101-090000-patch", "name": "Patch tests", "begun": T0 - 3000, "ended": T0 - 1200, "result": "a step before it failed", "steps": [{"name": "x", "label": "Build", "minutes": 300, "from": None, "state": "failed", "start": T0 - 3000, "end": T0 - 1200}]}
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (FAILED, CUT, COPY)})
+check("a short step later doesn't hide what failed", ([x["name"] for x in r["failures"]], found), (["Memory check", "Patch tests"], []))
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (FAILED, CUT, DOES)})
+check("nor does a run that goes on", ([x["name"] for x in r["failures"]], r["state"], found), (["Memory check", "Patch tests"], "working", []))
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (FAILED, {**DOES, "name": "Patch tests"})})
+check("unless it's done again", r["failures"], [])
+AGAIN = {**SOON, "id": "20270101-170003-two", "name": "Speed at 200 percent"}
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (AGAIN, {**AGAIN, "id": "20270101-170002-one", "name": "Speed at 100 percent"}, {**SAID, "then": ["Nightly run at 6 PM", "Nightly run at 6 AM", "Nightly run"]})})
+check("lines that differ stay apart", (labels(r), found), (["Speed at 100 percent (only here: needs quiet)", "Speed at 200 percent (only here: needs quiet)", "Nightly run at 6 PM", "Nightly run at 6 AM"], []))
+SKIPS = {**SAID, "result": "the script ended before it", "steps": [SAID["steps"][0], {"name": "y", "label": "Only if changed", "minutes": 5, "from": None, "state": "left out"}]}
+check("a script that skips a step has run to its end", small(log="", plan="", programs=(), cores=0, more={"steps/20270101-070000-own.json": SKIPS})[0]["note"], "Last job: Own run. It ran to its end. 1 step didn't begin.")
+old_run = {**WAITING, "made": T0 - 5 * 86400}
+r, found = small(log="", plan="", programs=(), cores=0, more={"steps/20270101-170000-later.json": old_run}, break_=lambda r: r.update(after=[]))
+check("a run that has waited for five days, left out: found", "after" in kinds(found))
+check("and it's on the card", labels(small(log="", plan="", programs=(), cores=0, more={"steps/20270101-170000-later.json": old_run})[0]), ["Later run"])
 
 # ---- the check in the reporter: only a difference that lasts is shown, and it goes when the card is right again
 w = C.Watcher({"work": tempfile.mkdtemp()})
@@ -783,6 +823,12 @@ for minute in range(0, 61):   # 2 a second, and after 30 minutes the run begins 
     old = r
     if minute in (20, 50):
         left.append(round((r["eta"] - T0) / 60 - minute))
+r = {"state": "working", "headline": "Testing lines", "progress": {"done": 3600, "total": 6000, "unit": "tests"}}
+server_of.estimate(r, old, T0 + 3700)
+check("the next job has its own speed", r.get("eta"), None)
+r = {"state": "working", "headline": "Testing toasts", "progress": {"done": 3700, "total": 6000, "unit": "tests"}}
+server_of.estimate(r, {**old, "received": T0 + 3600}, T0 + 40000)
+check("nor do hours without a report count", r.get("eta"), None)
 check("a run that begins again has its own speed", left, [30, 30])
 UNTIL = rec("Speed", "now", "todo", "todo", until=T0 + 6000)
 r, found = many(UNTIL)
@@ -847,7 +893,16 @@ p.terminate(), time.sleep(0.3), p.terminate(), p.wait(40)
 check("stopped twice: nothing that it started goes on", subprocess.run(["pgrep", "-f", "^sleep 61.25"], capture_output=True).returncode, 1)
 check("and the record says so", S.records(w3)[0][-1]["steps"][0]["state"], "stopped")
 
-# What the fourth round of reviewers found, with real programs.
+# What the last rounds of reviewers found, with real programs.
+w6 = tempfile.mkdtemp()
+run = steps(w6, "begin", "-", "--pid", me, plan={**own, "name": "Speed checks of every open patch on the Linux PC"}).stdout.strip()
+steps(w6, "start", run, "one")
+check("a name that is cut off at a space", S.records(w6)[0][0]["steps"][0]["state"], "now")
+two = [subprocess.Popen([PY, STEPS, "--work", w6, "do", "Same label", "1", "--", "true"]) for _ in range(6)]
+check("by hand, six at once", ([p.wait(20) for p in two], sum(y["name"] == "Same label" for y in S.records(w6)[0])), ([0] * 6, 6))
+x = S.fresh(w6, {"name": "Waits", "only_here": None, "until": None, "then": [], "steps": [{**step("x"), "state": "todo", "from": time.time() + 999}]})
+x.finish("it was stopped")
+check("stopped while it waits for a time", x.r["steps"][0]["state"], "left out")
 w4 = tempfile.mkdtemp()
 x = steps(w4, "run", "-", plan={**good, "until": datetime.fromtimestamp(time.time() + 6).isoformat(), "steps": [step("a", 0.02, ["sleep", "2"]), step("b", 0.085), step("c", 0.005)]})
 check("a step that would go past the end doesn't begin", [y["state"] for y in S.records(w4)[0][-1]["steps"]], ["done", "left out", "done"])
@@ -869,10 +924,10 @@ check("its terminal is closed", (subprocess.run(["pgrep", "-f", "^sleep 62.5"], 
 check("the example in the documentation", [y for y in S.look_over(json.loads(S.__doc__[S.__doc__.index('  {"name"'):S.__doc__.index('\n\n"then" says')].replace("2027-", "2099-")))[1]], [])
 w5 = tempfile.mkdtemp()
 for i in range(42):
-    x = S.fresh(w5, {"name": f"Hand {i}" if i else "Long", "only_here": None, "until": None, "then": [], "steps": []})
+    x = S.fresh(w5, {"name": f"Hand {i}" if i else "A long one", "only_here": None, "until": None, "then": [], "steps": []})
     x.r.update(begun=1000 + i, ended=1100 + i if i else 9999)
     x.save()
-check("a long run that ends after 41 short ones is there", "Long" in [y["name"] for y in S.records(w5)[0]])
+check("a long run that ends after 41 short ones is there", "A long one" in [y["name"] for y in S.records(w5)[0]])
 
 # ---------------------------------------------------------------- stability
 R.time = C.time = fake

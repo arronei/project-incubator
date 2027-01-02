@@ -112,6 +112,8 @@ const server = http.createServer((q, a) => {
       lost = true;
       for (let i = 0; i < 6; i++) { await page.clock.runFor(5000); await page.waitForTimeout(50); }
       check(`${size}: without the host, the page says that it's old`, [await page.locator("#lost").isVisible(), await page.locator("#computers").evaluate(e => e.classList.contains("old")), (await page.locator("#clock").innerText()).trim()], [true, true, "Not live"]);
+      await page.clock.fastForward(26 * 3600 * 1000); await page.waitForTimeout(100);
+      check(`${size}: and since which day`, (await page.locator("#lost").innerText()).includes("at Jan 1, 8:00 PM"));
       lost = false; clock = now; await page.clock.runFor(6000);
       await page.waitForFunction(() => document.getElementById("lost").hidden);
       check(`${size}: and it's live again when the host is back`, await state("Working"), "Working");

@@ -378,7 +378,7 @@
       lost.hidden = true; box.classList.remove("old");
     } catch (e) {
       if (Date.now() - last > 20000) {
-        lost.textContent = last ? `This page lost touch with the computer that hosts it at ${time(last / 1000)}. Everything below is from before that.` : "This page can't reach the computer that hosts it.";
+        lost.textContent = last ? `This page lost touch with the computer that hosts it at ${now = Date.now() / 1000, at(last / 1000)}. Everything below is from before that.` : "This page can't reach the computer that hosts it.";
         lost.hidden = false; box.classList.add("old");
         document.getElementById("clock").textContent = "Not live";
       }

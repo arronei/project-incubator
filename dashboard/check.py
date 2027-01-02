@@ -172,7 +172,7 @@ def written_steps(r, log, plan_file, booted, programs, full):
             continue
         if i <= places[-1] and section <= here[3]:
             continue
-        if n in shown or n in last and last[n][3] > begun or n in last and re.search(r"rc=0$", last[n][2]):
+        if n in shown or n in last and last[n][3] > begun or n in last and last[n][1] == "END" and "stopped" not in last[n][2]:
             continue   # it has run
         elif section == here[3]:
             if n not in listed and label not in later:
