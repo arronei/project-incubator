@@ -1,0 +1,5 @@
+{"time":"2027-01-02T10:39:51Z","platform":"windows","at_once":2,"first_try_passes":14,"build":"Default","feature":"on","label":"fit-priority-Default-on","patch_version":"70449504007a7300","proposal":"fit-priority","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"wpt_internal/fit-priority/fit-priority-collapse.html","attempt":1,"result":"FAIL","seconds":0.25,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/fit-priority/fit-priority-collapse.html","attempt":2,"result":"FAIL","seconds":0.86,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/fit-priority/fit-priority-collapse.html","attempt":3,"result":"FAIL","seconds":0.84,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/fit-priority/fit-priority-collapse.html","attempt":4,"result":"FAIL","seconds":0.87,"failure":"FAIL: asserts failed"}
