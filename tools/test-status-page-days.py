@@ -791,6 +791,9 @@ r, found = among([NIGHTLY, SISO(at("18:10:00"), WHOLE), TESTING(at("19:00:00"), 
 check("tests by hand beside a full build", (r["state"], r.get("also"), found), ("working", ["Web tests: wpt/x"], []))
 r, found = among([NIGHTLY, SISO(at("18:10:00"), WHOLE)], logged(line("a", "18:20")), "a = Speed ~30 min\n", more={"full-20270101-180003.log": FULL})
 check("a step that was killed isn't beside a full build for hours", (r["state"], r.get("also")), ("working", None))
+EARLY = {**HAND, "begun": at("18:00:00"), "steps": [{**HAND["steps"][0], "minutes": 240, "start": at("18:00:00")}]}
+r, found = among([SPEEDS(at("18:30:20"), (S.me()["pid"], ["python3", "steps.py", "do"], at("18:00:00")))], logged(line("a", "18:30")), "a = Lines ~30 min\n", more={f"steps/{EARLY['id']}.json": EARLY})
+check("a record's program isn't an older script's, also when it began with its step", (r["headline"], r.get("also"), found), ("Repair the disk list", None, []))
 OTHER = subprocess.Popen(["sleep", "60"])
 TWODO = {**HAND, "id": "20270101-191500-two", "name": "Speed by hand", "begun": T0 - 1800, "owner": S.me(OTHER.pid), "steps": [{**HAND["steps"][0], "label": "Speed by hand", "start": T0 - 1800}]}
 r, found = among([SISO(T0 - 2990, ME), SPEEDS(T0 - 1790, (OTHER.pid, ["python3", "steps.py", "do"], T0 - 1800))], siso=T0 - 2990, more={f"steps/{x['id']}.json": x for x in (HAND, TWODO)})
