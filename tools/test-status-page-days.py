@@ -1,0 +1,618 @@
+#!/usr/bin/env python3
+"""Tests that the private status page's cards are right, stay right when something goes wrong, and say so when they aren't:
+
+  python3 tools/test-status-page-days.py
+
+- Whole days of real work (tools/status-page-days/) are played again: at every start and end and in between, the card has to show what ran
+  then, going by the whole log, and the card's own check (dashboard/check.py) has to agree.
+- Every kind of mistake that a card had before is put into it, and the check has to find it.
+- steps.py refuses bad plans, and its record is right when work fails, is stopped or is killed.
+- Files that are missing, cut off or damaged, restarts, an older reporter, midnight, and days of running.
+
+test-status-page.py has the many kinds of logs. test-status-page-view.js looks at the page in a browser. Linux only.
+"""
+import atexit
+import faulthandler
+import json
+import os
+import random
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import types
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+
+os.environ["TZ"] = "America/Los_Angeles"
+time.tzset()
+sys.dont_write_bytecode = True
+faulthandler.dump_traceback_later(150, exit=True)   # it says where it hangs
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+HERE = os.environ.get("STATUS_PAGE_DIR") or os.path.join(TOOLS, "..", "dashboard")   # another folder: test-status-page-tests.py breaks a copy
+DAYS = os.path.join(TOOLS, "status-page-days")
+sys.path.insert(0, HERE)
+import report as R
+import steps as S
+import check as C
+
+clock = types.SimpleNamespace(now=0)
+fake = types.SimpleNamespace(time=lambda: clock.now, sleep=lambda s: None)
+R.time = C.time = fake
+booted = [0]
+R.started_up = lambda: booted[0]
+bad = count = 0
+
+
+def check(what, got, want=True):
+    global bad, count
+    count += 1
+    if got != want:
+        bad += 1
+        if bad <= 25:
+            print(f"FAILED {what}\n   got  {got!r}\n   want {want!r}", flush=True)
+
+
+def put(folder, name, text, at=None):
+    path = os.path.join(folder, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text if isinstance(text, str) else json.dumps(text))
+    if at:
+        os.utime(path, (at, at))
+    return path
+
+
+class NoTools:
+    """Programs as Linux or Windows would list them."""
+    def __init__(self, programs=(), cores=0.0):
+        self.p = R.Programs()
+        self.p.now, self.p.cores = {i: (n, s, 1.0) for i, (n, s) in enumerate(programs)}, cores
+        self.p.line_up = lambda pid: []
+        self.p.look = lambda: None
+
+
+def card(folder, programs=(), cores=0.0, state=None):
+    """The card that the reporter would send, and the check's view of it."""
+    tools = NoTools(programs, cores).p
+    sources, steps = R.standard(folder)
+    r = R.card(R.Sources(sources, {} if state is None else state, tools), R.Chain(steps), R.Steps(), tools, R.Records(folder, steps))
+    r.update(name="One", hand=R.note_file(os.path.join(folder, "status-note.txt")))
+    R.unproven(r)
+    R.beside(r, tools)
+    return r, C.differences(r, folder, tools.now, tools.cores, booted[0], alive=S.lives)
+
+
+def read(name):
+    with open(os.path.join(DAYS, name), encoding="utf-8") as f:
+        return f.read()
+
+
+utc = lambda text: datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
+pacific = lambda text: datetime.fromisoformat(text).timestamp()
+kinds = lambda found: sorted({k for k, _ in found})
+
+# ---------------------------------------------------------------- accuracy: whole days again
+
+
+def spans(log):
+    """What ran from when to when, going by the whole log: [name, start, end, rest]. This is what is known to have run."""
+    out = []
+    for m in re.finditer(r"^STEP (.+?) (START|END)(.*) (\d{4}-\S+Z)$", log, re.M):
+        if m[2] == "START":
+            out.append([m[1], utc(m[4]), None, ""])
+        elif x := next((x for x in reversed(out) if x[0] == m[1] and not x[2]), None):
+            x[2], x[3] = utc(m[4]), m[3]
+    return out
+
+
+def play(day, from_, to, plan_at, each=(15, 400, 1500)):
+    """Looks at the card after each line of the day's steps log. plan_at: the plan as it was after a line, from the names begun by then."""
+    log, looks = read(f"{day}-steps.log.txt"), 0
+    known, lines = spans(log), [x for x in log.splitlines(True) if x.startswith("STEP")]
+    times = [utc(x.split()[-1]) if re.search(r"Z$", x.strip()) else None for x in lines]
+    for i, t in enumerate(times):
+        if not t or not utc(from_) <= t <= utc(to):
+            continue
+        following = next((x for x in times[i + 1:] if x), t + 3000)
+        for wait in each:
+            now = clock.now = t + wait
+            if now >= following:
+                continue
+            runs = [x for x in known if x[1] <= now and (not x[2] or x[2] > now)]
+            begun = [x[0] for x in known if x[1] <= now]
+            with tempfile.TemporaryDirectory() as folder:
+                plan = plan_at(begun)
+                put(folder, "steps.log", "".join(lines[:i + 1]), t)
+                put(folder, "steps-plan.txt", plan, min(t, now) - 30)
+                # Each step that runs has a program, as it had that day.
+                r, found = card(folder, [("run_benchmark", x[1] + 3) for x in runs], 0.3 if runs else 0)
+            looks += 1
+            at = f"{day}, {datetime.fromtimestamp(now):%b %d %H:%M:%S}"
+            labels = dict(x[:2] for x in C.plan_lines_of(plan))
+            want = {labels.get(x[0], x[0]) for x in runs}
+            shown = [x for x in r.get("steps") or [] if x["state"] == "now"]
+            if runs:
+                check(f"{at}: it works", r["state"], "working")
+                check(f"{at}: the steps that run", {x["label"] for x in shown}, want)
+                check(f"{at}: the headline is one of them", r["headline"] in want)
+                check(f"{at}: their starts", {x["start"] for x in shown}, {x[1] for x in runs})
+                check(f"{at}: it isn't called quiet", now - r["active"] < 1200)
+                ours = {x["name"]: x for x in r["steps"]}
+                for name, x in ours.items():   # what the list says about the other steps
+                    last = next((y for y in reversed(known) if y[0] == name and y[1] <= now), None)
+                    if x["state"] == "done":
+                        check(f"{at}: {name} is done", bool(last and last[2] and last[2] <= now and "rc=0" in last[3]))
+                    if x["state"] == "todo":
+                        check(f"{at}: {name} is still to come", not last or "rc=0" not in last[3] or last[1] < (r["ran"] or [0])[0])
+            elif now - t > 300:
+                check(f"{at}: nothing runs", r["state"], "idle")
+            check(f"{at}: the check agrees", [x for x in found if not x[1].startswith("The step that runs isn't in the plan") or runs and runs[-1][0] in labels], [])
+    return looks
+
+
+def lines_of(text):
+    """(name, label) of a plan's steps, in the plainest way."""
+    out = []
+    for line in text.splitlines():
+        if "=" in line and not line.startswith("#"):
+            name, label = line.split("=", 1)
+            out.append((name.strip(), re.sub(r" ~[\d.]+ (h|min)( \d+ min)?$", "", label.strip())))
+    return out
+
+
+C.plan_lines_of = lines_of
+
+
+def growing(day, ahead):
+    """A plan that is written while the work goes on: the lines up to the last step that began, and the next ones."""
+    lines = [x for x in read(f"{day}-plan.txt").splitlines() if not x.startswith("# after")]
+    after = [x for x in read(f"{day}-plan.txt").splitlines() if x.startswith("# after")]
+
+    def at(begun):
+        upto = -1
+        for i, x in enumerate(lines):   # a name can be there again further down, for a later time
+            name = x.split(" =")[0]
+            if begun.count(name) >= sum(y.split(" =")[0] == name for y in lines[:i + 1]):
+                upto = i
+        return "\n".join(lines[:upto + 1 + ahead] + after) + "\n"
+    return at
+
+
+if "play" not in os.environ.get("SKIP", ""):
+    n = play("a", "2026-12-27T01:00:00Z", "2027-01-02T00:36:00Z", growing("a", 0))
+    n += play("b", "2026-12-31T20:00:00Z", "2027-01-01T12:00:00Z", lambda begun: "")
+    whole = read("b-plan.txt")
+    n += play("b", "2027-01-01T15:17:00Z", "2027-01-02T05:55:00Z", lambda begun: whole)
+    check("days: enough moments", n > 300)
+    print(f"{n} moments of 6 days played", flush=True)
+def play_full():
+    """The full build of a night, cut off after each of its lines, beside the same computer's steps log and plan."""
+    name = "a-full-20270101-180003.log"
+    lines, looks, steps, plan = read(name + ".txt").splitlines(True), 0, read("a-steps.log.txt"), read("a-plan.txt")
+    after = [x.split(": ", 1)[1] for x in plan.splitlines() if x.startswith("# after")]
+    for i, line in enumerate(lines):
+        m = re.search(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)$", line.strip())
+        following = next((re.search(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)$", x.strip()) for x in lines[i + 1:] if re.search(r"\dT\d\d:\d\d:\d\d$", x.strip())), None)
+        for wait in (5, 1500) if m else ():
+            clock.now = pacific(m[1]) + wait
+            if wait > 5 and following and clock.now >= pacific(following[1]):
+                continue
+            with tempfile.TemporaryDirectory() as folder:
+                put(folder, name[2:], "".join(lines[:i + 1]), clock.now - wait)
+                put(folder, "steps.log", steps, utc("2027-01-02T00:36:09Z"))
+                put(folder, "steps-plan.txt", plan, pacific("2027-01-01T17:30:00"))
+                r, found = card(folder, [("run-full3.ps1", pacific("2027-01-01T18:00:03"))], 3)
+            looks += 1
+            so_far, at = "".join(lines[:i + 1]), f"full build, {m[1]}, {wait} s later"
+            mark = re.findall(r"^=== (build \w+|fast pass|stack|full build)", so_far, re.M)[-1]
+            check(f"{at}: it works", r["state"], "working")
+            check(f"{at}: what it does", r["headline"].split(" ")[0] in {"build": ("Building", "Between"), "fast": ("Testing", "Between"), "stack": ("Preparing",), "full": ("Preparing",)}[mark.split()[0]], True)
+            if mark.startswith("build"):
+                check(f"{at}: which build", mark.split()[1] in r["headline"])
+            tested = len(re.findall(r"^=== published", so_far, re.M))
+            if tested:
+                check(f"{at}: how many patches are tested", (r["progress"]["done"], r["progress"]["total"]), (tested, 66))
+            check(f"{at}: what comes after it", [x["label"] for x in r["after"]], after)
+            check(f"{at}: the check agrees", found, [])
+    return looks
+
+
+if "play" not in os.environ.get("SKIP", ""):
+    check("the full build: enough moments", play_full() > 40)
+
+# ---------------------------------------------------------------- the mistakes that cards had, each one put into a right card
+
+T0 = pacific("2027-01-01T20:00:00")
+LOG = "STEP one START 2027-01-02T02:00:00Z\nSTEP one END rc=0 2027-01-02T03:00:00Z\nSTEP two START 2027-01-02T03:00:05Z\n"
+PLAN = "one = First check ~60 min\ntwo = Second check ~90 min\nthree = Third check ~30 min\n# new run: Trial of a test\ntrial = Trial ~60 min\n# after: Nightly run at 6:00 PM\n"
+
+
+def small(log=LOG, plan=PLAN, programs=(("run_benchmark", T0 - 3595),), cores=0.3, at=T0, more=None, break_=None):
+    clock.now = at
+    with tempfile.TemporaryDirectory() as folder:
+        times = re.findall(r" (\d{4}-\S+Z)$", log, re.M)
+        put(folder, "steps.log", log, utc(times[-1]) if times else at)
+        put(folder, "steps-plan.txt", plan, at - 7200)
+        for name, text in (more or {}).items():
+            put(folder, name, text, at - 20)
+        r, found = card(folder, programs, cores)
+        if break_:
+            r = json.loads(json.dumps(r))
+            break_(r)
+            tools = NoTools(programs, cores).p
+            found = C.differences(r, folder, tools.now, cores, booted[0], watch=[os.path.join(folder, "speed", "*")], alive=S.lives)
+    return r, found
+
+
+r, found = small()
+check("a right card", (r["state"], r["headline"], r["progress"]["done"], r["progress"]["total"], [x["label"] for x in r["after"]]), ("working", "Second check", 1, 3, ["Trial of a test", "Nightly run at 6:00 PM"]))
+check("a right card: no difference", found, [])
+
+
+def gone_idle(r):
+    r.update(state="idle", headline="Nothing running")
+
+
+def with_step(name, **to):
+    return lambda r: next(x for x in r["steps"] if x["name"] == name).update(to)
+
+
+def swap(r):   # the card is one step behind
+    with_step("one", state="now", end=None)(r), with_step("two", state="todo", start=None)(r)
+    r.update(headline="First check")
+    r["progress"]["done"] = 0
+
+
+for what, kind, change in [
+    ("it says idle while a step runs", "idle", gone_idle),
+    ("it shows the step before", "step", swap),
+    ("a step that has ended still runs", "ended", with_step("one", state="now")),
+    ("the step's start is another one's", "since", with_step("two", start=T0 - 9000)),
+    ("92 hours: a start that can't be", "times", with_step("two", start=T0 + 9000)),
+    ("the count isn't the list's", "count", lambda r: r["progress"].update(done=2)),
+    ("the count stays at 0 (the bar)", "count", lambda r: r["progress"].update(done=0)),
+    ("“Up next” is empty", "after", lambda r: r.update(after=[])),
+    ("“Up next” has lost the next run", "after", lambda r: r["after"].pop(0)),
+    ("the plan's last line is left out", "after", lambda r: r["after"].pop()),
+    ("a step to come is missing", "missing", lambda r: (r["steps"].pop(), r["progress"].update(total=2))),
+    ("a step without a text", "label", with_step("three", label="Speed check: ")),
+    ("a step twice", "twice", lambda r: (r["steps"].append({**r["steps"][-1]}), r["progress"].update(total=4))),
+    ("it has run, and is shown as waiting", "done", with_step("one", state="todo")),
+    ("gone quiet while its program works", "quiet", lambda r: r.update(active=T0 - 1300)),
+    ("an end in two years", "times", lambda r: r["part"].update(eta=T0 + 9e7)),
+]:
+    check(f"found: {what}", kind in kinds(small(break_=change)[1]))
+check("found: the file of a step that should wait grows", "done" in kinds(small(more={"speed/three.load.jsonl": "{}"}, break_=lambda r: None)[1]))
+check("found: programs run beside an idle card", kinds(small(log="", plan="", programs=[("siso", T0 - 900)], cores=3, break_=lambda r: r.update(busy=False, unlogged=[]))[1]), ["idle"])
+r, found = small(log=LOG.replace("STEP two START", "STEP perf- START"), plan=PLAN + "perf- = Speed check:  ~ min\nperf- = Speed check:  ~ min\n")
+check("found: a loop that had no names", "label" in kinds(found))
+r, found = small(log=LOG.replace("STEP two", "STEP new"))
+check("found: a step that the plan doesn't have", kinds(found), ["plan"])
+r, found = small(plan=PLAN.replace("trial =", "three ="))
+check("found: a name twice in the plan", "plan" in kinds(found))
+FULL = "=== full build 2027-01-01T18:00:04\n=== stack 20 patches on 0123456789 (attempt 1) 2027-01-01T18:02:00\n=== build Default 2027-01-01T18:04:00\n=== build Asan 2027-01-01T19:00:00\n=== fast pass: 10 patches 2027-01-01T19:30:00\n" \
+    "=== published [1/20] aa 2027-01-01T19:58:00\n=== published [2/20] bb 2027-01-01T19:59:00\n"
+for what, kind, change in [("fewer patches than its log", "count", lambda r: r["progress"].update(done=0)), ("building while it tests", "step", lambda r: r.update(headline="Building Asan with 20 patches")),
+                           ("idle during a full build", "idle", gone_idle), ("what comes after it", "after", lambda r: r.pop("after"))]:
+    f = dict(log="", programs=[("run-full3.ps1", T0 - 7200)], cores=5, more={"full-20270101-180003.log": FULL})
+    check(f"full build, right: {what}", small(**f)[1], [])
+    check(f"full build, found: {what}", kind in kinds(small(**f, break_=change)[1]))
+
+# January 1, in the evening: the three wrong cards of one night.
+quiet = small(at=T0 + 3000, programs=[("run_benchmark", T0 - 3590)], cores=0.01)[0]   # its output goes to a file that the reporter doesn't know
+check("that night: a speed check isn't quiet", clock.now - quiet["active"] < 300)
+stuck = small(at=T0 + 9000, programs=[("run_benchmark", T0 - 3590)], cores=0.0)[0]
+check("one that does nothing, long after its time, is", clock.now - stuck["active"] > 1200)
+clock.now = pacific("2027-01-01T22:19:00")
+log = read("b-steps.log.txt")
+with tempfile.TemporaryDirectory() as folder:
+    put(folder, "steps.log", log, utc("2027-01-02T05:50:23Z"))
+    put(folder, "steps-plan.txt", read("b-plan.txt"), clock.now - 60)
+    r, found = card(folder, [("run_benchmark", utc("2027-01-02T05:50:25Z"))], 0.3)
+check("that night: the steps of the run", (r["headline"], r["progress"]["done"], r["progress"]["total"]), ("hidden-visually: speed check", 2, 9))
+check("that night: “Up next”", [x["label"] for x in r["after"]], ["Extra: A build for quick fixes"])
+
+
+# A break of hours inside a run that the plan names: what ran before it stays in the list.
+r, found = small(log="STEP one START 2027-01-01T22:00:00Z\nSTEP one END rc=0 2027-01-01T23:00:00Z\nSTEP two START 2027-01-02T03:00:05Z\n", plan="# new run: Checks\n" + PLAN)
+check("a break inside a run", ([x["state"] for x in r["steps"]], r["ran"][0], found), (["done", "now", "todo"], utc("2027-01-01T22:00:00Z"), []))
+
+
+# ---- the check in the reporter: only a difference that lasts is shown, and it goes when the card is right again
+w = C.Watcher({"work": tempfile.mkdtemp()})
+tools = NoTools().p
+says = []
+for s, wrong in [(0, True), (60, True), (120, True), (180, True), (240, False), (300, True), (360, True)]:
+    clock.now = T0 + s
+    r = {"state": "working" if not wrong else "working", "headline": "Speed check: " if wrong else "Speed check: toasts"}
+    w.look(r, tools)
+    says.append(bool(r.get("doubt")))
+check("the check: it has to last", says, [False, False, False, True, False, False, False])
+check("the check: a moment ago is fine", r["checked"], T0 + 360)
+
+# ---------------------------------------------------------------- steps.py
+R.time = C.time = time   # from here on, real programs run
+R.started_up = lambda: 0
+PY, STEPS = sys.executable, os.path.join(HERE, "steps.py")
+
+
+def steps(work, *args, plan=None, **more):
+    return subprocess.run([PY, STEPS, "--work", work, *args], input=json.dumps(plan) if plan is not None else None, capture_output=True, text=True, timeout=60, **more)
+
+
+def real(work, **more):
+    sources, cfg = R.standard(work)
+    tools = R.Programs()
+    r = R.card(R.Sources(sources, {}, tools), R.Chain(cfg), R.Steps(), tools, R.Records(work, cfg))
+    r.update(hand={})
+    R.unproven(r)
+    R.beside(r, tools)
+    return r, C.differences(r, work, tools.now, tools.cores, 0, alive=S.lives)
+
+
+def wait_for(what, until=15):
+    end = time.time() + until
+    while time.time() < end:
+        try:
+            if x := what():
+                return x
+        except (OSError, ValueError, KeyError, IndexError):
+            pass   # not yet
+        time.sleep(0.05)
+    return None
+
+
+step = lambda name, minutes=5, run=("true",), **more: {"name": name, "label": f"Test of {name}", "minutes": minutes, "run": list(run), **more}
+good = {"name": "A good run", "then": ["Nightly run at 6:00 PM"], "steps": [step("one"), step("two")]}
+check("plan: a good one", S.look_over(good)[1], [])
+for what, plan, words in [
+    ("no list", [], "JSON object"), ("no name", {**good, "name": ""}, "no text"), ("no steps", {**good, "steps": []}, "has no steps"),
+    ("nothing about what comes next", {k: v for k, v in good.items() if k != "then"}, "has to say what comes after"),
+    ("a name twice", {**good, "steps": [step("one"), {**step("one"), "label": "Another one"}]}, "name of an earlier step"),
+    ("a label twice", {**good, "steps": [step("one"), {**step("one"), "name": "two"}]}, "label of an earlier step"),
+    ("a name of a loop without names", {**good, "steps": [{**step("one"), "name": "perf-"}]}, "needs a name"),
+    ("an unfinished label", {**good, "steps": [{**step("one"), "label": "Speed check: "}]}, "unfinished"),
+    ("no label", {**good, "steps": [{"name": "one", "minutes": 5, "run": ["true"]}]}, "no text"),
+    ("no minutes", {**good, "steps": [{**step("one"), "minutes": None}]}, "rough length"), ("minutes as words", {**good, "steps": [{**step("one"), "minutes": "~5"}]}, "rough length"),
+    ("no command", {**good, "steps": [{**step("one"), "run": []}]}, 'needs "run"'), ("a step that is no step", {**good, "steps": ["one"]}, "JSON object"),
+    ("a wrong time", {**good, "steps": [step("one", **{"from": "10 PM"})]}, "a day and a time"), ("an end that is over", {**good, "until": "2020-01-01T00:00"}, "over already"),
+    ("something unknown", {**good, "stepps": []}, "unknown"), ("a variable that was empty", {**good, "then": ["Run of $name"]}, "unfinished"),
+]:
+    wrong = S.look_over(plan)[1]
+    check(f"plan, refused: {what}", any(words in x for x in wrong))
+work = tempfile.mkdtemp()
+x = steps(work, "run", "-", plan={**good, "steps": [step("one"), step("one")]})
+check("a refused plan does nothing", (x.returncode, os.path.exists(os.path.join(work, "steps"))), (2, False))
+
+x = steps(work, "run", "-", plan={**good, "steps": [step("ok"), step("bad", run=["sh", "-c", "exit 9"], if_failed="go on"), step("next", run=["sh", "-c", "echo out"])]})
+rec = S.records(work)[0][-1]
+check("run: a step that fails, and the next one", (x.returncode, [(y["state"], y.get("rc")) for y in rec["steps"]], bool(rec["ended"])), (1, [("done", 0), ("failed", 9), ("done", 0)], True))
+r, found = real(work)
+check("run: the card when it's over", (r["state"], r["note"], [y["label"] for y in r["after"]], found), ("idle", "Last job: A good run. Stopped with an error: Test of bad.", ["Nightly run at 6:00 PM"], []))
+x = steps(work, "run", "-", plan={**good, "steps": [step("bad", run=["false"]), step("never")]})
+check("run: a failure ends it", [y["state"] for y in S.records(work)[0][-1]["steps"]], ["failed", "left out"])
+x = steps(work, "run", "-", plan={**good, "until": datetime.fromtimestamp(time.time() + 600).isoformat(), "steps": [step("long", 30), step("short", 1)]})
+check("run: a step that doesn't fit", ([y["state"] for y in S.records(work)[0][-1]["steps"]], x.returncode), (["left out", "done"], 0))
+check("run: a program that isn't there", steps(work, "run", "-", plan={**good, "steps": [step("gone", run=["/no/such/program"])]}).returncode, 1)
+
+# While it runs: the card, a second run that waits, a changed plan, a step by hand beside it, and an end without a word.
+work = tempfile.mkdtemp()
+steps(work, "add", "-", plan={**good, "name": "Another run", "only_here": "needs a quiet PC", "then": ["Turns off"], "steps": [step("later", 120)]})
+flag = os.path.join(work, "go")
+p = subprocess.Popen([PY, STEPS, "--work", work, "run", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, start_new_session=True)
+p.stdin.write(json.dumps({**good, "steps": [step("first"), step("waits", run=["sh", "-c", f"while [ ! -e {flag} ]; do sleep 0.05; done"]), step("old", run=["sleep", "60"])]}))
+p.stdin.close()
+going = lambda name: lambda: any(y["name"] == name and y["state"] == "now" for x in S.records(work)[0] for y in x["steps"])
+check("card: the step begins", wait_for(going("waits")))
+r, found = real(work)
+check("card: what runs", (r["state"], r["headline"], [y["state"] for y in r["steps"]], r["progress"]["done"], r["alive"]), ("working", "Test of waits", ["done", "now", "todo"], 1, True))
+check("card: “Up next”", [(y["label"], y.get("about")) for y in r["after"]], [("Another run (only here: needs a quiet PC)", [7200, 7200]), ("Nightly run at 6:00 PM", None)])
+check("card: the check agrees", found, [])
+C.time = types.SimpleNamespace(time=lambda: time.time() + 100)   # a step that has just begun gets a minute
+for what, kind, change in (("idle while a run goes on", "idle", gone_idle), ("another step", "step", lambda r: r["steps"][1].update(state="todo")), ("a step is missing", "missing", lambda r: r["steps"].pop()),
+                           ("“Up next” is empty", "after", lambda r: r.update(after=[]))):
+    wrong = json.loads(json.dumps(r))
+    change(wrong)
+    check(f"card of a record, found: {what}", kind in kinds(C.recorded(wrong, os.path.join(work, "steps"), S.lives)))
+C.time = time
+run = next(y["id"] for y in S.records(work)[0] if y["begun"])
+check("change: an old name can't come back", steps(work, "change", run, "-", plan={**good, "steps": [step("first")]}).returncode, 2)
+check("change: it's taken", steps(work, "change", run, "-", plan={**good, "then": ["Something else"], "steps": [step("new", run=["sleep", "60"]), step("newer")]}).returncode, 0)
+r, found = real(work)
+check("change: the card has it at once", ([(y["name"], y["state"]) for y in r["steps"]], r["after"][-1]["label"], found), ([("first", "done"), ("waits", "now"), ("new", "todo"), ("newer", "todo")], "Something else", []))
+hand = subprocess.Popen([PY, STEPS, "--work", work, "do", "A test by hand", "5", "--", "sleep", "60"])
+check("by hand: it begins", wait_for(lambda: len(S.records(work)[0]) == 3))
+r, found = real(work)
+check("by hand: it doesn't take the run's place", (r["headline"], r["also"], found), ("Test of waits", ["A test by hand"], []))
+hand.send_signal(signal.SIGTERM)
+check("by hand: stopped", hand.wait(10), 130)
+put(work, "go", "")
+check("change: the new step runs, not the old one", wait_for(going("new")))
+os.killpg(p.pid, signal.SIGKILL)   # as when the computer loses power
+p.wait()
+r, found = real(work)
+check("killed: the card knows at once", (r["state"], r["note"], [y["label"] for y in r["after"]], found), ("idle", "Last job: A good run. It was cut off. 1 step didn't begin.", ["Another run (only here: needs a quiet PC)", "Something else"], []))
+waits = next(y["id"] for y in S.records(work)[0] if not y["begun"])
+check("drop: a run that waits", (steps(work, "drop", waits).returncode, real(work)[0]["after"]), (0, [{"label": "Something else"}]))
+
+# A script that does its own work.
+own = {**good, "steps": [{k: v for k, v in step(n).items() if k != "run"} for n in ("one", "HTML/two")]}
+p = subprocess.Popen(["sleep", "60"])
+run = steps(work, "begin", "-", "--pid", str(p.pid), plan=own).stdout.strip()
+steps(work, "start", run, "one"), steps(work, "end", run, "one", "0"), steps(work, "start", run, "HTML/two")
+r, found = real(work)
+check("script: its card", (r["headline"], [y["state"] for y in r["steps"]], found), ("Test of HTML/two", ["done", "now"], []))
+x = steps(work, "start", run, "one")
+check("script: a step again is refused, and the script goes on", (x.returncode, "begun before" in x.stderr, [y["state"] for y in S.find(work, run).r["steps"]]), (0, True, ["done", "now"]))
+many = [subprocess.Popen([PY, STEPS, "--work", work, *a], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for a in (["end", run, "HTML/two", "1", "why it failed"], ["start", run, "nope"], ["show"], ["end", run, "one", "5"])]
+[y.wait(20) for y in many]
+check("script: several at once", [(y["state"], y.get("why")) for y in S.find(work, run).r["steps"]], [("done", None), ("failed", "why it failed")])
+p.kill(), p.wait()
+check("script: gone without a word", real(work)[0]["note"], "Last job: A good run. It was cut off.")
+blocked = put(tempfile.mkdtemp(), "file", "")   # a work folder that can't be written
+x = steps(blocked, "do", "A test by hand", "5", "--", "sh", "-c", "exit 7")
+check("a record that can't be written doesn't stop the work, or change its exit code", (x.returncode, "couldn't be written" in x.stderr), (7, True))
+check("nor does a bad description", steps(work, "do", "x", "soon", "--", "sh", "-c", "exit 6").returncode, 6)
+check("nor for a script", steps(blocked, "begin", "-", plan=own).returncode, 0)
+x = steps(blocked, "run", "-", plan={**good, "steps": [step("write", run=["sh", "-c", f"echo x > {work}/written"])]})
+check("nor for a run", (x.returncode, os.path.exists(f"{work}/written")), (0, True))
+
+# ---------------------------------------------------------------- stability
+R.time = C.time = fake
+booted[0] = 0
+rng, files = random.Random(7), {"steps.log": read("a-steps.log.txt"), "steps-plan.txt": read("a-plan.txt"), "full-20270101-180003.log": read("a-full-20270101-180003.log.txt"), "night-speed.log": read("a-night-speed.log.txt"),
+                                "run-state.json": '{"started": "2027-01-02T02:00:03Z", "daily": true, "plan": [{"names": ["a"], "own": true}]}', "nightly.log": "2027-01-01T18:00:03 Starting the nightly run. Its log: x\\full-20270101-180003.log\n",
+                                "nightly.json": "{}", "last-runs.json": "{}", "steps/20270101-180000-x.json": json.dumps({"format": 1, "id": "20270101-180000-x", "name": "Run", "then": [], "made": 1, "begun": 1, "ended": None, "owner": {"pid": 1, "mark": "x"}, "steps": []})}
+
+
+def damage(text):
+    b, how = bytearray(text.encode()), rng.randrange(6)
+    at = rng.randrange(len(b) + 1)
+    if how == 0:
+        return b[:at]                                                   # cut off
+    if how == 1:
+        return b""                                                      # empty
+    if how == 2:
+        b[at:at] = bytes(rng.randrange(256) for _ in range(300))        # something else in the middle
+    if how == 3:
+        b = bytearray(b"\0" * len(b))                                   # as after a power cut
+    if how == 4:
+        b = b[at:] + b[:at]                                             # in another order
+    if how == 5:
+        b = bytearray(re.sub(rb"\d{4}-\d\d-\d\dT", lambda m: rng.choice([b"9999-99-99T", b"T", b"0000-00-00T", m[0]]), bytes(b)))
+    return bytes(b)
+
+
+clock.now, unclear, hidden = T0, 0, 0
+for i in range(150):
+    with tempfile.TemporaryDirectory() as folder:
+        for name, text in files.items():
+            path = put(folder, name, "", T0 - 60)
+            x = damage(text) if rng.random() < 0.4 else text.encode()
+            if rng.random() < 0.1:
+                os.remove(path)
+                continue
+            with open(path, "wb") as f:
+                f.write(x)
+            os.utime(path, (T0 - 60,) * 2)
+        try:
+            r, found = card(folder, [("run-full3.ps1", T0 - 7000)], 2)
+            json.dumps(r, allow_nan=False)
+            unclear += r["state"] == "unknown"
+            if os.environ.get("SHOW") and r["state"] == "unknown":
+                print(r["note"])
+            hidden += r["state"] not in ("working", "failed", "unknown") and not found
+        except Exception as e:
+            check(f"damaged files {i}: the reporter goes on", f"{type(e).__name__}: {e}", "")
+check("damaged files: a card that can't be made says so, and never looks idle", hidden, 0)
+check("damaged files: it can still read nearly all", unclear < 15)
+
+# Midnight and the change of the clocks: nothing moves but the time.
+for what, begun in (("midnight", "2027-01-02T07:30:00Z"), ("the clocks go forward", "2027-03-14T09:30:00Z"), ("the clocks go back", "2026-11-01T08:30:00Z"), ("a new year", "2027-01-01T07:30:00Z")):
+    b = utc(begun)
+    r, found = small(log=f"STEP two START {begun}\n", programs=[("siso", b + 2)], at=b + 7200, cores=1)
+    check(f"{what}: the step goes on", (r["state"], r["headline"], r["since"], found), ("working", "Second check", b, []))
+
+# Ten days of work in one folder, looked at again and again: neither the reporter's memory nor its time grows.
+import tracemalloc
+work, state, sizes, took = tempfile.mkdtemp(), {}, [], []
+tools = NoTools().p
+sources, cfg = R.standard(work)
+kept = (R.Sources(sources, state, tools), R.Chain(cfg), R.Steps(), tools, R.Records(work, cfg))
+watch, lines = C.Watcher({"work": work}), []
+tracemalloc.start()
+for hour in range(240):
+    clock.now = T0 + hour * 3600
+    stamp = lambda s: datetime.fromtimestamp(clock.now + s, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    lines += [f"STEP s{hour} START {stamp(-3000)}\n", f"STEP s{hour} END rc=0 {stamp(-60)}\n"]
+    put(work, "steps.log", "".join(lines), clock.now - 60)
+    put(work, "steps-plan.txt", "".join(f"s{i} = Work of hour {i} ~50 min\n" for i in range(max(0, hour - 30), hour + 2)), clock.now - 60)
+    put(work, f"steps/{datetime.fromtimestamp(clock.now):%Y%m%d-%H%M%S}-r.json", {**json.loads(files["steps/20270101-180000-x.json"]), "id": f"{datetime.fromtimestamp(clock.now):%Y%m%d-%H%M%S}-r", "begun": clock.now - 100, "made": clock.now - 100, "ended": clock.now - 50})
+    t = time.perf_counter()
+    r = R.card(*kept)
+    watch.look(r, tools)
+    took.append(time.perf_counter() - t)
+    sizes.append((len(json.dumps(r)), len(json.dumps(state)), tracemalloc.get_traced_memory()[0]))
+tracemalloc.stop()
+check("ten days: the card doesn't grow", max(x[0] for x in sizes[-50:]) < 1.5 * max(x[0] for x in sizes[40:90]))
+check("ten days: nor what it remembers", (max(x[1] for x in sizes) < 20_000, sizes[-1][2] - sizes[120][2] < 1_500_000), (True, True))
+check("ten days: a look stays quick", sorted(took[-50:])[25] < 0.25)
+
+# ---------------------------------------------------------------- the server: old and new reporters, restarts, and days of cards
+R.time = C.time = time
+with socket.socket() as free:
+    free.bind(("127.0.0.1", 0))
+    port = free.getsockname()[1]
+home = tempfile.mkdtemp()
+for n in ("server.py", "page.html"):
+    shutil.copy(os.path.join(HERE, n), home)
+put(home, "c.json", {"port": port, "computers": [{"name": "New"}, {"name": "Old"}]})
+host = None
+atexit.register(lambda: host and host.kill())
+web = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+get = lambda: json.load(web.open(f"http://127.0.0.1:{port}/status.json", timeout=5))
+
+
+def serve():
+    global host
+    p = host = subprocess.Popen([PY, os.path.join(home, "server.py"), os.path.join(home, "c.json")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    check("server: it starts", bool(wait_for(get)))
+    return p
+
+
+def send(r):
+    body = r if isinstance(r, bytes) else json.dumps(r).encode()
+    try:
+        return web.open(urllib.request.Request(f"http://127.0.0.1:{port}/report", body, {"Content-Type": "application/json"}), timeout=5).status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+server = serve()
+now = time.time()
+new = {"name": "New", "version": "2027-01-02.1", "state": "working", "headline": "Second check", "since": now - 60, "active": now, "checked": now, "doubt": ["It counts 1 of 3 steps"],
+       "steps": [{"name": "two", "label": "Second check", "state": "now", "start": now - 60}], "part": {"eta": now + 600}, "rest": {"low": 60, "high": 60, "steps": 1, "unknown": 0, "running": True, "until": None, "legs": [[0, 60, 60]]}}
+old = {"name": "Old", "version": "2026-12-20.1", "state": "working", "headline": "Building"}   # an early reporter: without most of the fields
+check("server: both reporters", (send(new), send(old)), (200, 200))
+check("server: both cards", [(c["name"], c.get("headline")) for c in get()["computers"]], [("New", "Second check"), ("Old", "Building")])
+check("server: what it refuses", [send(x) for x in (b"", b"{", b"[]", b'{"name": "Other"}', b'{"name": 5}', b"x" * 600_000)], [400] * 6)
+for x in ({"name": "Old", "steps": 5}, {"name": "Old", "part": [], "state": "working"}, {"name": "Old", "rest": {"steps": "x"}, "state": "working"}, {"name": "Old", "progress": {"done": None, "total": 3}, "state": "working"}):
+    check("server: a strange card doesn't stop it", send(x), 200)
+send(old)
+server.kill(), server.wait()
+put(home, "latest.json.new", "{")   # it was writing just then
+server = serve()
+check("server: the cards are there after a restart", [c.get("headline") for c in get()["computers"]], ["Second check", "Building"])
+server.kill(), server.wait()
+put(home, "latest.json", '{"New": {"na')
+put(home, "history.jsonl", "x" * 5_100_000)
+server = serve()
+check("server: a damaged file of cards", ([c.get("headline") for c in get()["computers"]], send(new)), ([None, None], 200))
+check("server: its history stays small", os.path.getsize(os.path.join(home, "history.jsonl")) < 10_000)
+server.kill(), server.wait()
+
+# The real reporter as a program of its own, which goes on when the server is away and comes back.
+put(home, "r.json", {"name": "New", "server": f"http://127.0.0.1:{port}", "work": work, "every": 0.3})
+for n in ("report.py", "steps.py", "check.py"):
+    shutil.copy(os.path.join(HERE, n), home)
+p = subprocess.Popen([PY, os.path.join(home, "report.py"), os.path.join(home, "r.json")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(2)
+server = serve()
+first = wait_for(lambda: next((c for c in get()["computers"] if c["name"] == "New" and c.get("checked") and c["version"] == R.VERSION and not c.get("doubt")), None))
+check("reporter: it goes on when the server comes back, and checks its card", bool(first))
+check("reporter: it still runs", p.poll(), None)
+p.terminate(), p.wait(10)
+for gone in ("steps.py", "check.py"):   # an install that left a file out: the page says so, and the card is still there
+    os.remove(os.path.join(home, gone))
+x = subprocess.run([PY, os.path.join(home, "report.py"), os.path.join(home, "r.json"), "--once"], capture_output=True, text=True, timeout=30)
+check("reporter: without its two other files", json.loads(x.stdout)["doubt"], ["The check of this card is missing"])
+server.kill(), server.wait()
+
+print(f"{count - bad} of {count} checks passed")
+sys.exit(bool(bad))

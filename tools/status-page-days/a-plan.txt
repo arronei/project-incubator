@@ -1,0 +1,76 @@
+front-pointer = Rerun pointer-anchor's pointer expiry test
+front-toasts = Rerun toasts' stack test
+front-link = Rerun link-delegation's delegation test
+off-asan = Rerun listed tests with every feature off (Asan)
+off-default = Rerun listed tests with every feature off (Default)
+relation = Rerun relation-attribute's checkbox switch drag test
+repeat1 = Repeat unsteady tests 100 times: urlencoded2 and json-templates
+repeat2 = Repeat unsteady tests 100 times: pointer and marker tests
+webexposed = Check the webexposed listings with the three JavaScript features on
+tryrule = Try the expected-files rule on watch-selector and selector-observer
+owntests = Rerun json-enctype, json-templates and rating-input's own tests with newer files
+jobs4 = Try 4 jobs instead of 8 for timeouts under load (Asan)
+memory4 = Memory check again at 4 jobs for 10 patches
+memory4b = Memory check again at 4 jobs for hit-area, event-state, highlight-attribute
+kupgate = Real memory check of hit-area with the test-list change
+focus-toasts = Focus-fix rerun: toasts
+focus-link-delegation = Focus-fix rerun: link-delegation
+focus-pointer-anchor = Focus-fix rerun: pointer-anchor
+wex = Webexposed listings with one feature on at a time
+mem5-link-delegation = link-delegation memory and latching repeats with main's tests
+mem5-date-media-queries = date-media-queries memory with main's tests
+leak6 = link-delegation leak: 100 runs of 3 tests in 3 groups
+mem6 = date-media-queries memory with main's expected files
+clip-plain = Clipboard test in Chromium without our patches
+switch-drag = Checkbox switch drag test: one setting at a time
+regr-scrollsync-attribute = Regression check again: scrollsync-attribute
+regr-outline-radius = Regression check again: outline-radius
+regr-visibility-visually-hidden = Regression check again: visibility-visually-hidden
+perf-builtin-commands = Speed check: builtin-commands
+perf-selector-observer = Speed check: selector-observer
+latching = Repeat the autoscroll test of link-delegation
+regr-truncated-text-copy = Regression and memory checks again: truncated-text-copy
+clip-repeat = Repeat the clipboard tests of truncated-text-copy
+plain-asan-try = Short trial of Google's memory-checking Chromium
+plain-asan = Compare unsteady tests with Google's Chromium, memory check too
+clip-plain = Clipboard tests in Google's Chromium ~10 min
+perf-selector-observer = Speed check: selector-observer ~94 min
+perf-selector-observer = Speed check: selector-observer ~94 min
+perf-builtin-commands = Speed check: builtin-commands ~47 min
+perf-scrollsync-attribute = Speed check: scrollsync-attribute ~94 min
+# until 2026-12-31T17:30:00
+perf-outline-radius = Speed check: outline-radius ~94 min
+perf-visibility-visually-hidden = Speed check: visibility-visually-hidden ~94 min
+perf-form-objects = Speed check: form-objects ~47 min
+memory-iframe-poster = Memory check: iframe-poster
+perf-json-enctype = Speed check: json-enctype ~45 min
+perf-toggle-button = Speed check: toggle-button ~45 min
+story-json-enctype = Repeat of one story: json-enctype, deep_tree_clonenode ~15 min
+perf-chart-element = Speed check: chart-element ~124 min
+perf-clearable-attribute = Speed check: clearable-attribute ~124 min
+perf-enabledby-attribute = Speed check: enabledby-attribute ~124 min
+test-scripts-cloud = Script tests: the nightly run, and spec changes ~15 min
+# until 2027-01-01T17:30:00
+test-scripts-speed = Script tests: speed check changes ~30 min
+perf-fielderror-element = Speed check: fielderror-element ~124 min
+update-scripts = Update the scripts ~2 min
+perf-image-fallback = Speed check: image-fallback ~124 min
+perf-image-placeholder-attribute = Speed check: image-placeholder-attribute ~124 min
+perf-native-picker-size = Speed check: native-picker-size ~124 min
+story-repeats = Repeat of two stories: chart-element, enabledby-attribute, clearable-attribute ~60 min
+queued-checks = Failed checks again, truncated-text-copy repeats and leak comparison ~210 min
+queued-checks = Failed checks again, truncated-text-copy repeats and leak comparison ~210 min
+queued-checks = Script test, leak comparison and repeats: truncated-text-copy, grid-decoration ~180 min
+marker-test = Corrected marker test in three builds ~10 min
+script-tests = Tests of our own scripts ~12 min
+perf- = Speed check:  ~ min
+perf- = Speed check:  ~ min
+perf- = Speed check:  ~ min
+perf- = Speed check:  ~ min
+# after: The run's list gets shorter at about 11 PM: then 6 patches with every check and 40 with only their own tests, until about 1:30 AM
+# after: grid-decoration's regressions check, about 15 minutes
+# after: Chromium's clipboard memory leak fix: build and test, about 2 hours
+# after: Repeats of unsteady tests: relation-attribute, image-fallback, visibility-visually-hidden, 3 hours at most
+# after: Speed checks, one at a time, from about 5 to 8 AM until Saturday 3 PM
+# after: Clipboard test fix: build it and run all clipboard tests, Saturday after 3 PM
+# after: Pointer lock test, 40 runs, Saturday after the clipboard tests

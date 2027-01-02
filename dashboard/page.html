@@ -169,6 +169,7 @@
     if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
     if (c.off && !(c.received > c.off)) return ["soft", "Off", "off"];
     if (now - c.received > 75) return ["warn", "Not reporting", "warn"];
+    if (c.doubt?.length) return ["warn", "Unclear", "warn"];   // it differs from what really runs (check.py)
     if (c.state === "failed" && !c.busy) return ["bad", "Failed", "bad"];
     if (c.state === "unknown") return ["warn", "Unclear", "warn"];
     if (c.state === "working" && c.trouble) return ["warn", "Check this", "warn"];
@@ -189,6 +190,7 @@
     if (!hands || c.headline !== "Nothing running") out.push(el("p", hands ? "soft" : "headline", c.headline || ""));
     if (c.note) out.push(el("p", "soft", c.note));
     if (!byHand && noted(c)) out.push(el("p", "soft", `Note from ${at(c.hand.at)}: ${c.hand.now}`));
+    if (c.also?.length) out.push(el("p", "soft", `Beside it: ${c.also.join("; ")}`));
     if (c.state === "working" && c.since) out.push(el("p", "soft", `Started ${at(c.since)}, ${span(now - c.since)} ago`));
     if (c.state !== "working" && c.ended) out.push(el("p", "soft", `${hands ? "That ended" : "Ended"} ${at(c.ended)}`));
     // With a list for another day below, the first list says that it's only about this run.
@@ -323,7 +325,8 @@
     if (live) {
       if (word === "Check this") box.append(el("p", "is-warn", `${c.trouble} It runs, but something may be wrong with it.`));
       if (word === "Gone quiet") box.append(el("p", "is-warn", `Nothing has changed for ${span(now - c.active)}` + (c.alive === false ? ", and no program of its kind was found. It may have stopped." : ". It may be stuck.")));
-      if (word === "Unclear" && c.state !== "unknown") box.append(el("p", "is-warn", "Only a note says that this is going on. No build or test program runs."));
+      if (c.doubt?.length) box.append(el("p", "is-warn", "This card can’t be trusted right now. It was compared with what really runs:"), el("ul", "is-warn", ...c.doubt.map(d => el("li", "", d + "."))));
+      else if (word === "Unclear" && c.state !== "unknown") box.append(el("p", "is-warn", "Only a note says that this is going on. No build or test program runs."));
       for (const w of c.warnings || []) box.append(el("p", "is-warn", w));
       box.append(...work(c), cost(c, true) ?? "");
       if (order(c.version) < newest) box.append(el("p", "is-warn", "Its reporter is an older version than another computer's, so this card may show less."));

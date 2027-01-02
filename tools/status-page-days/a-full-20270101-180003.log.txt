@@ -1,0 +1,85 @@
+=== full build 2027-01-01T18:00:03
+=== next-build patches: external-queries
+=== stack 66 patches on 37b5b9c89f (attempt 1) 2027-01-01T18:02:03
+    60  third_party/blink/renderer/core/svg/svg_resource.h
+    43  third_party/blink/renderer/core/layout/svg/layout_svg_resource_container.h
+     7  third_party/blink/renderer/core/layout/svg/layout_svg_resource_masker.h
+     3  third_party/blink/renderer/core/layout/svg/layout_svg_resource_pattern.h
+     1  third_party/blink/renderer/core/css/resolver/style_resolver.cc
+24 files changed.
+=== build Default 2027-01-01T18:04:48
+Compiling 446 changed files
+All changed files compile (446 object files).
+=== dropped: 
+=== build Asan 2027-01-01T18:32:59
+  localexec/16   1763(0) 12m39.39s |Γûé ΓûéΓûéΓûéΓûåΓûê|    17.04s | ΓûéΓûéΓûéΓûêΓûé |
+   pool=link/6      8(0)     0.00s |Γûê      |    33.30s |    ΓûêΓûé |
+shutdown cloud logging/monitoring done 0s
+[31;1m[0m
+[31;1m31m52.93s Build Succeeded: 1790 steps - 0.94/s[0m
+=== fast pass: 10 patches 2027-01-01T19:05:15
+proposal tests hidden-visually 2027-01-01T19:05:15
+proposal tests matchvalue-attribute 2027-01-01T19:05:21
+proposal tests visibility-visually-hidden 2027-01-01T19:05:24
+proposal tests outline-radius 2027-01-01T19:05:28
+proposal tests image-fallback 2027-01-01T19:05:37
+proposal tests native-picker-size 2027-01-01T19:05:42
+proposal tests enabledby-attribute 2027-01-01T19:05:44
+proposal tests relation-attribute 2027-01-01T19:05:50
+proposal tests formatter-attribute 2027-01-01T19:05:53
+proposal tests confirm-attribute 2027-01-01T19:05:56
+=== Default on 2027-01-01T19:06:35
+4171 tests ran as expected (4108 passed, 63 didn't), 155 didn't:
+
+=== Default off 2027-01-01T19:13:50
+=== Default listed 2027-01-01T19:19:57
+=== Asan on 2027-01-01T19:24:22
+4174 tests ran as expected (4111 passed, 63 didn't), 152 didn't:
+
+=== Asan off 2027-01-01T19:58:29
+=== Asan listed 2027-01-01T20:43:40
+=== timing: proposal tests 1.3 min, Default 17.8 min, Asan 96.7 min
+left out: hidden-visually's results on its page are from a newer Chromium
+=== published [1/66] hidden-visually 2027-01-01T21:01:05
+left out: matchvalue-attribute's results on its page are from a newer Chromium
+=== published [2/66] matchvalue-attribute 2027-01-01T21:01:06
+regressions  False  1583 tests ran as expected, 73 didn't: 68 of them also fail without the feature. Unsteady: external/wpt/css/css-position/parsing/top-valid.html, external/wpt/css/css-position/position-relative-table-t
+review       True   No new parsing beyond one keyword in the existing keyword table, gated on the runtime feature. No new allocations, pointers, IPC or cross-origin behavior. The style adjuster reads the parent's compute
+=== published [3/66] visibility-visually-hidden 2027-01-01T21:01:11
+left out: outline-radius's results on its page are from a newer Chromium
+=== published [4/66] outline-radius 2027-01-01T21:01:12
+memory       False  380 tests ran as expected, 12 didn't: 11 of them also fail without the feature. Unsteady: external/wpt/html/semantics/embedded-content/the-img-element/invisible-image.html.
+review       True   :broken reads the img's existing layout disposition, which the image loader already sets after the error, so it reveals nothing the error event doesn't (same for cross-origin no-cors images). PseudoSt
+=== published [5/66] image-fallback 2027-01-01T21:01:16
+left out: native-picker-size's results on its page are from a newer Chromium
+=== published [6/66] native-picker-size 2027-01-01T21:01:17
+left out: enabledby-attribute's results on its page are from a newer Chromium
+=== published [7/66] enabledby-attribute 2027-01-01T21:01:18
+regressions  False  254 tests ran as expected, 3 didn't: 2 of them also fail without the feature. Unsteady: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html.
+review       True   No new parsing beyond exact string compares of attribute values, no IPC, nothing cross-origin: groups never cross a tree, shadow root or document. Group members are held in HeapVector/HeapHashSet of M
+=== published [8/66] relation-attribute 2027-01-01T21:01:22
+left out: formatter-attribute's results on its page are from a newer Chromium
+=== published [9/66] formatter-attribute 2027-01-01T21:01:23
+left out: confirm-attribute's results on its page are from a newer Chromium
+=== published [10/66] confirm-attribute 2027-01-01T21:01:24
+=== done 2027-01-01T21:01:39
+=== fast pass: 10 patches 2027-01-01T21:01:45
+proposal tests reveal-attribute 2027-01-01T21:01:45
+proposal tests autocurrent-attribute 2027-01-01T21:01:56
+proposal tests builtin-commands 2027-01-01T21:01:58
+proposal tests format-attribute 2027-01-01T21:02:35
+proposal tests json-enctype 2027-01-01T21:02:43
+proposal tests iframe-poster 2027-01-01T21:03:10
+proposal tests image-placeholder-attribute 2027-01-01T21:04:06
+proposal tests image-rendering 2027-01-01T21:04:31
+proposal tests pointer-anchor 2027-01-01T21:05:27
+proposal tests selection 2027-01-01T21:06:17
+=== Default on 2027-01-01T21:08:10
+4282 tests ran as expected (4219 passed, 63 didn't), 120 didn't:
+
+=== Default off 2027-01-01T21:17:44
+=== Default listed 2027-01-01T21:24:27
+=== Asan on 2027-01-01T21:28:56
+4281 tests ran as expected (4219 passed, 62 didn't), 121 didn't:
+
+=== Asan off 2027-01-01T22:17:21

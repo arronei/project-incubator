@@ -740,7 +740,7 @@ check("plan: the wait counts in the end", r["eta"], R.when("2026-03-11T05:10:00"
 
 kept, log = log, "STEP b START 2026-03-10T16:00:00Z\nSTEP b END rc=0 2026-03-10T16:20:00Z\nSTEP a START 2026-03-10T16:21:00Z\n"
 check("plan: a step out of order keeps its time", [(x["name"], x["state"], x.get("about")) for x in hours("first = First ~5 min\na = Build A ~14 min\nb = B ~20 min\nc = C ~10 min\n")["steps"]],
-      [("b", "done", None), ("a", "now", [840, 840]), ("c", "todo", [600, 600])])
+      [("a", "now", [840, 840]), ("b", "done", None), ("c", "todo", [600, 600])])
 log = kept
 
 # ---- unrelated work a few minutes later

@@ -1,0 +1,78 @@
+# Tests the private status page on every change to it, or to a script whose logs it reads. Only a version that passed gets into
+# dashboard/tested.json, and the installers refuse any other.
+name: Test the status page
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - dashboard/**
+      - '!dashboard/tested.json'
+      - '!dashboard/README.md'
+      - tools/test-status-page*
+      - tools/status-page-days/**
+      - .github/workflows/status-page.yml
+      - daily/build-test-send.ps1
+      - daily/fast-pass.ps1
+      - daily/gates.ps1
+      - daily/nightly.ps1
+      - daily/repeat-flaky.ps1
+      - daily/run-full3.ps1
+      - daily/run-state.ps1
+      - daily/speed-checks.ps1
+      - cloud/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  logs-and-page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/test-status-page.py
+      - run: python3 tools/test-status-page-days.py
+      - run: |
+          npm install --no-save --silent playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node tools/test-status-page-view.js
+  system:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/test-status-page-system.py
+  can-fail:   # breaks the page in many places, one after the other: a test has to notice each
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm install --no-save --silent playwright@1.63.0
+          npx playwright install --with-deps chromium
+          python3 tools/test-status-page-tests.py
+  passed:
+    needs: [logs-and-page, system, can-fail]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: status-page-passed
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "Arron Eicholz"
+          git config user.email "4141737+arronei@users.noreply.github.com"
+          python3 dashboard/tested.py --write
+          git add dashboard/tested.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Status page: this version passed its tests"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1

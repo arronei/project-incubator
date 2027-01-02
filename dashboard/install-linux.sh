@@ -11,8 +11,10 @@ dir=$HOME/dashboard
 python=$(command -v python3)
 for f in "$report" ${computers:+"$computers"}; do "$python" -m json.tool "$f" >/dev/null; done   # stop here if one isn't valid
 
+"$python" "$here/tested.py"   # stop here if this version hasn't passed its tests
+
 mkdir -p "$dir"
-cp "$here/report.py" "$dir/"
+cp "$here"/{check.py,steps.py,report.py} "$dir/"
 cp "$report" "$dir/report.local.json"
 if [[ -n $computers ]]; then
   cp "$here"/{server.py,page.html} "$dir/"

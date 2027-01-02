@@ -13,6 +13,9 @@ param([Parameter(Mandatory)][string]$Settings, [string]$Dir = "$env:LOCALAPPDATA
 $ErrorActionPreference = 'Stop'
 $null = Get-Content $Settings -Raw | ConvertFrom-Json   # stop here if it isn't valid
 
+python "$PSScriptRoot\tested.py"
+if ($LASTEXITCODE) { throw 'This version has not passed its tests, so nothing was changed.' }
+
 $python = python -c "import sys, os; print(os.path.join(sys.base_prefix, 'pythonw.exe'))"
 if (-not (Test-Path $python)) { throw "pythonw.exe not found at $python" }
 
@@ -25,7 +28,7 @@ $running | Where-Object { $_.CommandLine -like '*\report.py*' } | ForEach-Object
 
 New-Item -ItemType Directory -Force $Dir | Out-Null
 $Dir = (Resolve-Path $Dir).Path
-Copy-Item "$PSScriptRoot\report.py" $Dir
+Copy-Item "$PSScriptRoot\check.py", "$PSScriptRoot\steps.py", "$PSScriptRoot\report.py" $Dir
 Copy-Item $Settings "$Dir\report.local.json"
 $arguments = "`"$Dir\report.py`" `"$Dir\report.local.json`""
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\Incubator status.lnk")

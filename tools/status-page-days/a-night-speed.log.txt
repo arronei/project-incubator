@@ -1,0 +1,116 @@
+45 patches
+fielderror-element 2 ~124 min
+image-fallback 2 ~124 min
+image-placeholder-attribute 2 ~124 min
+native-picker-size 2 ~124 min
+openable-attribute 2 ~124 min
+pending-forms 2 ~124 min
+reveal-attribute 2 ~124 min
+tree-element 2 ~124 min
+watch-selector 2 ~124 min
+autosave-attribute 2 ~125 min
+collector-element 2 ~125 min
+confirm-attribute 2 ~125 min
+format-attribute 2 ~125 min
+include-element 2 ~125 min
+json-templates 2 ~125 min
+linked-form-controls 2 ~125 min
+tabs-element-v2 2 ~125 min
+astronomy-holiday-media-queries 2 ~159 min
+date-media-queries 2 ~159 min
+event-state 2 ~159 min
+hit-area 2 ~159 min
+switch-element 2 ~159 min
+rating-input 2 ~160 min
+toasts 2 ~160 min
+image-rendering 2 ~174 min
+selection 2 ~174 min
+z-index 2 ~174 min
+fit-priority 2 ~194 min
+line-count-queries 2 ~194 min
+note-element 2 ~194 min
+note-presentations 2 ~194 min
+obstacles 2 ~194 min
+touch-action-axes 2 ~194 min
+visibility-hidden-until-found 2 ~194 min
+pointer-anchor 2 ~195 min
+filterable-select 3 ~204 min
+link-delegation 3 ~204 min
+toolbar-element 3 ~205 min
+connectors 2 ~210 min
+highlight-attribute 3 ~219 min
+select-multiple 3 ~239 min
+  ~ min
+  ~ min
+  ~ min
+  ~ min
+=== fielderror-element 2026-12-31T22:38:02
+True 122.6 min, 172 stories: blink_perf.dom -0.7% overall (slowest story remove_text_nodes_under_subtree_observer_html_1 0.8%); blink_perf.css -0.2% overall (slowest story ChangeStyleSinglePseudoSelector_html_1 6.4%). Medians of 3 rounds on a shared PC; fails above 10%.
+blink_perf.css: 145 of 151 stories; overall -0.2%; on/off by round [0.7, -0.6, 0.2]; off rounds [0.2, 0.1, 0.1]; on rounds [1.1, -0.1, 0.6]
+blink_perf.dom: 21 of 21 stories; overall -0.7%; on/off by round [-0.4, -1.2, 0.5]; off rounds [0.2, -0.0, 0.5]; on rounds [0.5, -0.1, 0.1]
+=== published fielderror-element 2027-01-01T00:40:47 ## publish...origin/main
+=== image-fallback 2027-01-01T00:42:47
+True 122.9 min, 171 stories: blink_perf.css 0.3% overall (slowest story LoadBootstrapBlog_html_1 14.7%); blink_perf.dom -0% overall (slowest story customizable_select_single_add_html_1 0.9%). Medians of 3 rounds on a shared PC; fails above 10%.
+blink_perf.css: 145 of 150 stories; overall +0.3%; on/off by round [0.4, 0.1, 0.6]; off rounds [0.7, 0.3, -0.0]; on rounds [0.9, 0.1, 0.3]
+blink_perf.dom: 21 of 21 stories; overall -0.0%; on/off by round [0.2, -0.1, -0.1]; off rounds [-0.2, -0.1, 0.2]; on rounds [-0.7, 0.1, 0.1]
+=== published image-fallback 2027-01-01T02:45:49 ## publish...origin/main
+=== image-placeholder-attribute 2027-01-01T02:45:49
+True 123.1 min, 175 stories: blink_perf.css -0.4% overall (slowest story LoadBootstrapBlog_html_1 12.7%); blink_perf.dom -0.3% overall (slowest story select_open_picker_html_1 1.9%). Medians of 3 rounds on a shared PC; fails above 10%.
+blink_perf.css: 145 of 154 stories; overall -0.4%; on/off by round [-0.2, -0.2, 0.1]; off rounds [0.0, 0.1, 0.2]; on rounds [0.2, 0.4, 0.5]
+blink_perf.dom: 21 of 21 stories; overall -0.3%; on/off by round [-0.2, -0.6, -0.5]; off rounds [-0.5, 0.8, -0.1]; on rounds [-0.4, -0.1, 0.1]
+=== published image-placeholder-attribute 2027-01-01T04:49:00 ## publish...origin/main
+=== native-picker-size 2027-01-01T04:49:00
+True 122.6 min, 171 stories: blink_perf.css -0.1% overall (slowest story ChangeStyleElementSelector_html_1 7.2%); blink_perf.dom -0.1% overall (slowest story deep_tree_clonenode_html_1 3.5%). Medians of 3 rounds on a shared PC; fails above 10%.
+blink_perf.css: 145 of 150 stories; overall -0.1%; on/off by round [0.4, -1.4, -0.6]; off rounds [0.0, 2.4, 0.3]; on rounds [0.4, 1.0, -0.3]
+blink_perf.dom: 21 of 21 stories; overall -0.1%; on/off by round [0.2, -0.8, 0.4]; off rounds [-0.0, -0.2, 0.1]; on rounds [-0.3, 0.1, 0.5]
+=== published native-picker-size 2027-01-01T06:51:46 ## publish...origin/main
+=== openable-attribute left out: no time before the end
+=== pending-forms left out: no time before the end
+=== reveal-attribute left out: no time before the end
+=== tree-element left out: no time before the end
+=== watch-selector left out: no time before the end
+=== autosave-attribute left out: no time before the end
+=== collector-element left out: no time before the end
+=== confirm-attribute left out: no time before the end
+=== format-attribute left out: no time before the end
+=== include-element left out: no time before the end
+=== json-templates left out: no time before the end
+=== linked-form-controls left out: no time before the end
+=== tabs-element-v2 left out: no time before the end
+=== astronomy-holiday-media-queries left out: no time before the end
+=== date-media-queries left out: no time before the end
+=== event-state left out: no time before the end
+=== hit-area left out: no time before the end
+=== switch-element left out: no time before the end
+=== rating-input left out: no time before the end
+=== toasts left out: no time before the end
+=== image-rendering left out: no time before the end
+=== selection left out: no time before the end
+=== z-index left out: no time before the end
+=== fit-priority left out: no time before the end
+=== line-count-queries left out: no time before the end
+=== note-element left out: no time before the end
+=== note-presentations left out: no time before the end
+=== obstacles left out: no time before the end
+=== touch-action-axes left out: no time before the end
+=== visibility-hidden-until-found left out: no time before the end
+=== pointer-anchor left out: no time before the end
+=== filterable-select left out: no time before the end
+=== link-delegation left out: no time before the end
+=== toolbar-element left out: no time before the end
+=== connectors left out: no time before the end
+=== highlight-attribute left out: no time before the end
+=== select-multiple left out: no time before the end
+===  2027-01-01T16:36:09
+True 122.6 min, 171 stories: blink_perf.css -0.1% overall (slowest story ChangeStyleElementSelector_html_1 7.2%); blink_perf.dom -0.1% overall (slowest story deep_tree_clonenode_html_1 3.5%). Medians of 3 rounds on a shared PC; fails above 10%.
+===  held back, to be repeated at a quiet time: performance-.json
+===  2027-01-01T16:36:09
+True 122.6 min, 171 stories: blink_perf.css -0.1% overall (slowest story ChangeStyleElementSelector_html_1 7.2%); blink_perf.dom -0.1% overall (slowest story deep_tree_clonenode_html_1 3.5%). Medians of 3 rounds on a shared PC; fails above 10%.
+===  held back, to be repeated at a quiet time: performance-.json
+===  2027-01-01T16:36:09
+True 122.6 min, 171 stories: blink_perf.css -0.1% overall (slowest story ChangeStyleElementSelector_html_1 7.2%); blink_perf.dom -0.1% overall (slowest story deep_tree_clonenode_html_1 3.5%). Medians of 3 rounds on a shared PC; fails above 10%.
+===  held back, to be repeated at a quiet time: performance-.json
+===  2027-01-01T16:36:09
+True 122.6 min, 171 stories: blink_perf.css -0.1% overall (slowest story ChangeStyleElementSelector_html_1 7.2%); blink_perf.dom -0.1% overall (slowest story deep_tree_clonenode_html_1 3.5%). Medians of 3 rounds on a shared PC; fails above 10%.
+===  held back, to be repeated at a quiet time: performance-.json
+=== end

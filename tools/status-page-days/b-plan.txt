@@ -1,0 +1,24 @@
+g1a = external-queries: tests ~2 min
+g1bon = external-queries: more ~2 min
+netcmp = Network comparison ~20 min
+build = Build ~60 min
+# new run: Weekend build
+wsync = Get Chromium ~5 min
+wstack = Stack ~5 min
+wbuild = Build ~60 min
+# new run: Move our files
+wmove = Move ~1 min
+# new run: Try a faster browser
+wcopy = Copy ~1 min
+# new run: Speed checks
+speed-formatter-attribute = formatter-attribute: speed check ~123 min
+speed-expiring-storage = expiring-storage: speed check ~123 min
+speed-hidden-visually = hidden-visually: speed check ~273 min
+speed-iframe-poster = iframe-poster: speed check ~273 min
+speed-openable-attribute = openable-attribute: speed check ~273 min
+speed-pending-forms = pending-forms: speed check ~273 min
+speed-reveal-attribute = reveal-attribute: speed check ~273 min
+speed-tree-element = tree-element: speed check ~273 min
+speed-watch-selector = watch-selector: speed check ~273 min
+# new run: Extra: A build for quick fixes
+ebuild = Rest of the build ~30 h
