@@ -1,0 +1,25 @@
+{"time":"2027-01-02T13:35:53Z","platform":"windows","at_once":2,"first_try_passes":0,"build":"Asan","feature":"listed-on","label":"link-delegation-Asan-listed-on","patch_version":"4f939311df16b629","proposal":"link-delegation","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/events/context-no-deselect.html","attempt":1,"result":"FAIL","seconds":2.37,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":2,"result":"FAIL","seconds":2.33,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":3,"result":"FAIL","seconds":2.33,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":4,"result":"FAIL","seconds":2.66,"failure":"FAIL: image diff"}
+{"test":"fast/events/platform-wheelevent-paging-x-in-scrolling-div.html","attempt":1,"result":"FAIL","seconds":3.96,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-x-in-scrolling-div.html","attempt":2,"result":"FAIL","seconds":4.76,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-x-in-scrolling-div.html","attempt":3,"result":"FAIL","seconds":3.97,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-x-in-scrolling-div.html","attempt":4,"result":"FAIL","seconds":3.92,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":1,"result":"FAIL","seconds":3.85,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":2,"result":"FAIL","seconds":4.69,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":3,"result":"FAIL","seconds":4.14,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/platform-wheelevent-paging-y-in-scrolling-div.html","attempt":4,"result":"FAIL","seconds":4.05,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":1,"result":"FAIL","seconds":6.4,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":2,"result":"FAIL","seconds":5.85,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":3,"result":"FAIL","seconds":6.04,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":4,"result":"FAIL","seconds":5.96,"failure":"FAIL: text diff"}
+{"test":"fast/events/touch/multi-touch-timestamp.html","attempt":1,"result":"PASS","seconds":2.56,"failure":null}
+{"test":"fast/events/touch/multi-touch-timestamp.html","attempt":2,"result":"PASS","seconds":2.56,"failure":null}
+{"test":"fast/events/touch/multi-touch-timestamp.html","attempt":3,"result":"PASS","seconds":2.65,"failure":null}
+{"test":"fast/events/touch/multi-touch-timestamp.html","attempt":4,"result":"PASS","seconds":2.78,"failure":null}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":1,"result":"FAIL","seconds":2.91,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":2,"result":"FAIL","seconds":2.82,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":3,"result":"FAIL","seconds":2.9,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":4,"result":"FAIL","seconds":2.96,"failure":"FAIL: asserts failed"}
