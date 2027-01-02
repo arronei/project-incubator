@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-02T13:43:43Z",
+  "updated": "2027-01-02T15:21:09Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -2294,8 +2294,8 @@
           "total": 136
         },
         "regressions": {
-          "ok": false,
-          "detail": "254 tests ran as expected, 3 didn't: 2 of them also fail without the feature. Unsteady: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html.",
+          "ok": true,
+          "detail": "254 tests ran as expected, 3 didn't: 2 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null,
           "platform": "windows"
         },
