@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2027-01-02.4"
+VERSION = "2027-01-02.5"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:   # the page says so when one is missing
@@ -106,6 +106,21 @@ def moment(text):
 
 def clock(at):
     return datetime.fromtimestamp(at).strftime("%I:%M %p").lstrip("0")
+
+
+def day_clock(at):
+    """The same, with the day when it isn't today."""
+    day = datetime.fromtimestamp(at)
+    return ("" if day.date() == datetime.fromtimestamp(time.time()).date() else f"{day:%b} {day.day}, ") + clock(at)
+
+
+def passed(line, since):
+    """Is the time over that a line such as "Nightly run at 6:00 PM" names, going by when it was written?"""
+    m = re.search(r" at (\d{1,2})(?::(\d\d))? ?([AP]M)\b", line, re.I)
+    if not m or not 0 < int(m[1]) < 13 or int(m[2] or 0) > 59:
+        return False
+    at = coming(*m.groups(), since)
+    return time.time() > at + 86400 * (at < since) + 600
 
 
 def coming(hour, minute, half, now=None):
@@ -912,7 +927,8 @@ class Chain:
         """What the plan still has, for a card that doesn't list its steps. The older a plan is, the less it says about today.
         since: when the work on the card began, if it goes on."""
         age = (since or time.time()) - mtime(self.plan)
-        return self.waiting + self.after if age < 86400 else self.waiting + self.runs_after if age < 4 * 86400 else []
+        over = [x for x in self.after if set(x) == {"label"} and passed(x["label"], mtime(self.plan))]   # the nightly run has begun, or wasn't to come
+        return self.waiting + [x for x in self.after if x not in over] if age < 86400 else self.waiting + self.runs_after if age < 4 * 86400 else []
 
     def until(self):
         """When the script stops, however much is left, if its plan says so:  # until 2026-03-10T17:30:00"""
@@ -1078,7 +1094,7 @@ class Records(Chain):
     def next_up(self, run, waiting):
         """The runs that wait, and what the present one says about afterwards. That can be one of them by name."""
         names = {x["name"].lower() for x in waiting}
-        return [self.line(x) for x in waiting] + [{"label": x} for x in (run or {}).get("then", []) if x.lower() not in names]
+        return [self.line(x) for x in waiting] + [{"label": x} for x in (run or {}).get("then", []) if x.lower() not in names and not (run["ended"] and passed(x, run["ended"]))]
 
     @staticmethod
     def rest_of(run):
@@ -1100,7 +1116,8 @@ class Records(Chain):
             if key not in out or len(x) > len(out[key]):   # the one that says more, such as how long it takes
                 out[key] = x
         timed = {re.sub(r" at \d{1,2}(:\d\d)? ?[ap]m\b.*", "", key) for key in out if re.search(r" at \d{1,2}(:\d\d)? ?[ap]m\b", key)}
-        return [x for key, x in out.items() if key not in timed or len(x) > 1]   # "Nightly run" and "Nightly run at 6:00 PM" are one
+        twice = [key for key, x in out.items() if len(x) == 1 and (base := re.sub(r" at \d{1,2}(:\d\d)? ?[ap]m\b.*", "", key)) != key and len(out.get(base, {})) > 1]
+        return [x for key, x in out.items() if (key not in timed or len(x) > 1) and key not in twice]   # "Nightly run" and "Nightly run at 6:00 PM" are one
 
     @staticmethod
     def troubles(over, but=None):
@@ -1110,7 +1127,7 @@ class Records(Chain):
             at, bad = Records.ended(x), [y["label"] for y in x["steps"] if y["state"] == "failed"]
             if x is but or time.time() - at > 86400 or x["ended"] and not bad or any(y["name"] == x["name"] and y["begun"] > x["begun"] for y in over):
                 continue
-            out.append({"name": x["name"], "at": at, "note": f"Stopped with an error at {clock(at)}: {', '.join(bad)}." if x["ended"] else f"Was cut off at {clock(at)}."})
+            out.append({"name": x["name"], "at": at, "note": f"Stopped with an error at {day_clock(at)}: {', '.join(bad)}." if x["ended"] else f"Was cut off at {day_clock(at)}."})
         return out
 
     @staticmethod
@@ -1149,17 +1166,20 @@ class Records(Chain):
         if broken:
             r.setdefault("warnings", []).append(f"{plural(len(broken), 'record')} of its work can't be read, so something may be missing here.")
         going = [x for x in runs if x["begun"] and not x["ended"] and worker.lives(x.get("owner"))]
-        self.seen = {x["id"]: now for x in going} | {k: v for k, v in self.seen.items() if now - v < 86400}
+        self.seen = {k: v for k, v in self.seen.items() if now - v < 2 * 86400} | {x["id"]: now for x in going}
         waiting = [x for x in runs if not x["begun"] and not x["ended"] and now - (x["made"] or 0) < 14 * 86400]
-        over = [x for x in runs if x["begun"] and x not in going]
-        if not going:
-            if not (over and self.finished(r, over, waiting)):
-                r["after"] = self.joined(self.next_up(self.last(over), waiting), r.get("after"))
-            return r
-        r["failures"] = (r.get("failures") or []) + self.troubles([x for x in over if not any(y["name"] == x["name"] for y in going)])
-        found = r["failures"]
-        r = self.beside(r, going, waiting, over)
-        r["failures"] = (r.get("failures") or []) + [x for x in found if x not in (r.get("failures") or []) and x.get("note", "").startswith(("Stopped with an error at", "Was cut off at"))]
+        # A script's record is written only as a step starts or ends, so for one that was killed it counts when it was last seen.
+        over = [{**x, "touched": max(x.get("touched") or 0, self.seen.get(x["id"], 0))} for x in runs if x["begun"] and x not in going]
+        on_card = None
+        if going:
+            r = self.beside(r, going, waiting, over)
+        elif over and self.finished(r, over, waiting):
+            on_card = self.r
+        else:
+            r["after"] = self.joined(self.next_up(self.last(over), waiting), r.get("after"))
+        # Whatever else is on the card: work that failed today, and wasn't done again, is still to look at.
+        if bad := self.troubles([x for x in over if not any(y["name"] == x["name"] for y in going)], on_card):
+            r["failures"] = (r.get("failures") or []) + bad
         return r
 
     def beside(self, r, going, waiting, over):
@@ -1168,7 +1188,11 @@ class Records(Chain):
         # One that works goes before one that waits for its time, and a script's run before a step by hand.
         works = lambda x: [y["label"] for y in x["steps"] if y["state"] == "now"]
         self.r = run = max(going, key=lambda x: (bool(works(x)), not x.get("by_hand"), x["begun"]))
-        rest = [y for x in going if x is not run for y in self.rest_of(x)]
+        rest = []
+        for x in [x for x in going if x is not run]:
+            for y in self.rest_of(x):   # two runs can have a step of the same name
+                same = any(z["label"].lower() == y["label"].lower() for z in rest + [{"label": w["name"]} for w in waiting])
+                rest.append({**y, "label": f"{x['name']}: {y['label']}"} if same and y["label"] not in x["then"] else y)
         says = run if not run.get("by_hand") else self.last(over)   # a step by hand doesn't change what comes next
         others = [y for x in going if x is not run for y in works(x)]
         if r["state"] == "working" and (r.get("whole_run") and not r.get("job") or run.get("by_hand") or not works(run)):
@@ -1196,7 +1220,7 @@ class Records(Chain):
             r.update(headline="Waits for the time of its next step" if (next((x for x in steps if x["state"] == "todo"), {}).get("from") or 0) > now else "Between steps")
         r["rest"]["exact"] = True   # every step is known, so the work ends with the last one and not at the set end
         if out := [{"label": x["label"], "about": [x["minutes"] * 60] * 2 if x.get("minutes") else None} for x in run["steps"] if x["state"] == "left out"] + late:
-            r["later"] = out
+            r["later"], r["left_out"] = out, True   # nothing keeps them for another day
         r.update(active=now, recorded=run["id"], log=run["id"])
         if others:
             r["also"] = others
@@ -1206,9 +1230,8 @@ class Records(Chain):
 
     def finished(self, r, over, waiting):
         """The run that ended last, unless other work began or ended after it."""
-        ended = lambda x: x["ended"] or max(self.ended(x), self.seen.get(x["id"], 0))
-        run = self.r = max(over, key=ended)
-        at, now = ended(run), time.time()
+        run = self.r = max(over, key=self.ended)
+        at, now = self.ended(run), time.time()
         if now - at > 30 * 86400 or r["state"] == "working" or (r.get("ended") or 0) > at + 60:
             return False
         steps = [self.shown(x) for x in run["steps"]]
@@ -1220,9 +1243,8 @@ class Records(Chain):
             self.only_this_run(r, begun)
         bad = [x["label"] for x in steps if x["state"] == "failed"]
         left = sum(x["state"] in ("left out", "todo") for x in steps)
-        say = "It was cut off." if cut else f"Stopped with an error: {bad[0]}." if len(bad) == 1 else f"{len(bad)} steps stopped with an error." if bad else \
+        say = "It was cut off." if cut else f"Stopped with an error: {bad[0]}." if len(bad) == 1 else f"{len(bad)} steps stopped with an error: {', '.join(bad)}." if bad else \
             "It was stopped before its end." if run.get("result") not in (None, "", "the script ended before it") or begun and begun[-1]["state"] == "stopped" else "It ran to its end."
-        r["failures"] = (r.get("failures") or []) + self.troubles(over, run)
         planned = r.get("after")
         for key in WORKING:
             r.pop(key, None)

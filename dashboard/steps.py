@@ -257,7 +257,7 @@ def records(work, count=40):
             broken.append(n)
     for path in [p for p in KNOWN if os.path.dirname(p) == here and os.path.basename(p) not in names]:
         del KNOWN[path]
-    over = [x["id"] for x in sorted((x for x in found if x["ended"]), key=lambda x: x["ended"])][:-count]
+    over = [x["id"] for x in sorted((x for x in found if x["ended"]), key=lambda x: x["ended"]) if time.time() - x["ended"] > 86400 or not any(y["state"] == "failed" for y in x["steps"])][:-count]   # what failed today stays
     found, broken = [x for x in found if x["id"] not in over], broken[-count:]
     return sorted(found, key=lambda r: r["made"] or 0), broken   # two can begin in one second
 

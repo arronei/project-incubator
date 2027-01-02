@@ -140,7 +140,8 @@ build or test is going, goes on with a run that was cut off, and gives a failed 
 - Before building by hand, see that no nightly run is going: `pwsh daily/nightly.ps1 -Plan` says so. `"paused": true` in the settings stops new ones.
 - After changing any of these, run `pwsh tools/test-nightly.ps1` and `pwsh tools/test-flaky.ps1` on Linux, one after the other. They need no Chromium.
 - The private status page (`dashboard/`) reads these logs and files. After changing `dashboard/`, or a line that a script writes to its
-  log, run `python3 tools/test-status-page.py`. It needs no Chromium.
+  log, run its tests (the table in `dashboard/README.md`). They need no Chromium. New work runs through `dashboard/steps.py`, which writes the plan and
+  the progress itself: no steps or plans by hand.
 ### Other downloads of a patch
 Each proposal's download menu also has its patch behind Chromium's own Experimental Web Platform features flag
 (`<proposal>-experimental.patch`) and with no flag, always on (`<proposal>-no-flag.patch`). `tools/patch-kinds.py` makes both from

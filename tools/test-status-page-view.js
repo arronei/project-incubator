@@ -40,6 +40,8 @@ const cards = [
   { ...working, name: "Off, not begun", off: now - 60, received: now - 90, steps: [step("First", "todo"), step("Second", "todo")] },
   { ...base, name: "By hand", state: "idle", headline: "Nothing running", ended: now - h, alive: false, hand: { at: now - 60, now: "Builds are done. Running the comparison by hand", next: [] } },
   { ...base, name: "Done by hand", state: "idle", headline: "Nothing running", ended: now - h, alive: false, hand: { at: now - 60, now: "Everything is done, turning off", next: [] } },
+  { ...working, name: "Left out", left_out: true, rest: { until: now + 2 * h }, later: [{ label: "Too long", about: [4 * h, 4 * h] }], after: [] },
+  { ...working, name: "Another day", later: [{ label: "Too long", about: [4 * h, 4 * h] }], after: [] },
   { ...working, name: "Long path", warnings: ["external/wpt/" + "averylongfoldername/".repeat(8) + "test.html"] },
   { name: "New", about: "" },
   { ...base, name: "Older", version: "2026-12-20.1", state: "working", headline: "Building", since: now - 60 },
@@ -91,6 +93,9 @@ const server = http.createServer((q, a) => {
       await has("Off, one failed", "This didn’t run to its end: First.");
       await has("Off, not begun", "turned off before its first step", "Not begun: First; Second.");
       await has("By hand", "Running the comparison by hand");
+      await has("Left out", "Left out, no time for them before 10:00 PM: 1", "Too long");
+      check(`${size}: what was left out isn't promised`, /another day/i.test(await text("Left out")), false);
+      await has("Another day", "Steps for another day: 1", "The step for another day");
       await has("Lengths", "20 min to 1 h");
       await has("Yesterday", "Dec 31,");
       await has("Older", "Building", "older version");

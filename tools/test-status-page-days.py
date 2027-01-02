@@ -233,7 +233,7 @@ if "play" not in os.environ.get("SKIP", ""):
 
 T0 = pacific("2027-01-01T20:00:00")
 LOG = "STEP one START 2027-01-02T02:00:00Z\nSTEP one END rc=0 2027-01-02T03:00:00Z\nSTEP two START 2027-01-02T03:00:05Z\n"
-PLAN = "one = First check ~60 min\ntwo = Second check ~90 min\nthree = Third check ~30 min\n# new run: Trial of a test\ntrial = Trial ~60 min\n# after: Nightly run at 6:00 PM\n"
+PLAN = "one = First check ~60 min\ntwo = Second check ~90 min\nthree = Third check ~30 min\n# new run: Trial of a test\ntrial = Trial ~60 min\n# after: Nightly run at 3:00 AM\n"
 
 
 def small(log=LOG, plan=PLAN, programs=(("run_benchmark", T0 - 3595),), cores=0.3, at=T0, more=None, break_=None):
@@ -254,7 +254,7 @@ def small(log=LOG, plan=PLAN, programs=(("run_benchmark", T0 - 3595),), cores=0.
 
 
 r, found = small()
-check("a right card", (r["state"], r["headline"], r["progress"]["done"], r["progress"]["total"], [x["label"] for x in r["after"]]), ("working", "Second check", 1, 3, ["Trial of a test", "Nightly run at 6:00 PM"]))
+check("a right card", (r["state"], r["headline"], r["progress"]["done"], r["progress"]["total"], [x["label"] for x in r["after"]]), ("working", "Second check", 1, 3, ["Trial of a test", "Nightly run at 3:00 AM"]))
 check("a right card: no difference", found, [])
 
 
@@ -310,7 +310,7 @@ labels = lambda r: [x["label"] for x in r.get("after") or []]
 r, found = gone(END1.format("0")[:END1.index("STEP two") - 1], "18:34:10")
 check("four minutes between two steps", (r["state"], [x["state"] for x in r["steps"]], found), ("working", ["done", "todo", "todo"], []))
 r, found = gone(END1.format("0")[:END1.index("STEP two") - 1], "18:50:00")
-check("nothing runs any more: what was planned isn't lost", (r["state"], labels(r), found), ("idle", ["Second check", "Third check", "Trial of a test", "Nightly run at 6:00 PM"], []))
+check("nothing runs any more: what was planned isn't lost", (r["state"], labels(r), found), ("idle", ["Second check", "Third check", "Trial of a test", "Nightly run at 3:00 AM"], []))
 check("nothing runs any more, and it's lost: found", "after" in kinds(small(log=END1[:END1.index("STEP two")].format("0"), programs=(), cores=0, at=at("18:50:00"), break_=lambda r: r.update(after=r["after"][1:]))[1]))
 WAITS = "one = First check ~30 min\ntwo = Second check from 10 PM ~45 min\nthree = Third check ~60 min\n"
 r, found = gone(END1.format("0")[:END1.index("STEP two") - 1], "19:00:00", WAITS)
@@ -396,7 +396,7 @@ r, found = small(log=logged(line("e", "07:40"), line("x", "08:00")), plan=BIG, p
 check("one that was killed isn't", ([x["label"] for x in r["steps"]], labels(r)), (["Check X", "Check Y"], ["Big build"]))
 night = dict(programs=[("run-full3.ps1", T0 - 7200), ("run_benchmark", at("19:30:02"))], cores=5, more={"full-20270101-180003.log": FULL})
 r, found = small(log=logged(line("one", "19:30")), **night)
-check("a step beside a full build", (r["also"], labels(r), found), (["First check"], ["Second check", "Third check", "Trial of a test", "Nightly run at 6:00 PM"], []))
+check("a step beside a full build", (r["also"], labels(r), found), (["First check"], ["Second check", "Third check", "Trial of a test", "Nightly run at 3:00 AM"], []))
 check("and it's lost: found", "step" in kinds(small(log=logged(line("one", "19:30")), **night, break_=lambda r: r.pop("also"))[1]))
 check("what the plan has is lost beside a full build: found", "after" in kinds(small(log=logged(line("one", "19:30")), **night, break_=lambda r: r["after"].pop(0))[1]))
 r, found = small(log=logged(line("one", "19:30"), line("two", "19:31")), **night)
@@ -408,17 +408,20 @@ check("our own test scripts are work", ([R.known(["pwsh", "-File", f"tools/{x}"]
 with tempfile.TemporaryDirectory() as folder:
     clock.now = T0
     put(folder, "steps.log", logged(line("one", "09:00", "10:00")), at("10:00:00"))
-    put(folder, "steps-plan.txt", PLAN, pacific("2026-12-31T19:00:00"))
+    put(folder, "steps-plan.txt", PLAN.replace("at 3:00 AM", "of Sunday"), pacific("2026-12-31T19:00:00"))
     put(folder, "full-20270101-180003.log", FULL, T0 - 20)
     r, found = card(folder, [("run-full3.ps1", T0 - 7200)], 5)
-check("a plan that was a day old only after the full build began", labels(r)[-1], "Nightly run at 6:00 PM")
+check("a plan that was a day old only after the full build began", labels(r)[-1], "Nightly run of Sunday")
 TWICE = "a = Build ~600 min\nb = Speed from 12:30 AM ~60 min\nc = Speed again from 6 AM ~30 min\n"
 for t in ("12:00", "23:00"):
     r, found = small(log=logged(line("a", "09:00")), plan=TWICE, programs=[("siso", at("09:00:02"))], cores=3, at=at(t + ":00"))
     check(f"two times of day in one night, {t}", [x.get("from") for x in r["steps"]], [None, pacific("2027-01-02T00:30:00"), pacific("2027-01-02T06:00:00")])
 r, found = small(log=logged(line("a", "10:00")), plan="a = Build ~600 min\nb = Speed check from 7 AM ~60 min\n", programs=[("siso", at("10:00:02"))], cores=3, at=at("10:30:00"))
 check("7 AM after a build until 8 PM is the next day's", r["steps"][1]["from"], pacific("2027-01-02T07:00:00"))
-r, found = gone(logged(line("one", "08:00")), "23:59:00", "one = Speed ~273 min\n")
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = at("10:30:00")
+    put(folder, "steps.log", logged(line("a", "10:00")), at("10:00:00")), put(folder, "steps-plan.txt", "a = Build ~600 min\nb = Speed check from 7 AM ~60 min\n", at("06:00:00"))
+    check("also in a plan from before 7 AM", card(folder, [("siso", at("10:00:02"))], 3)[0]["steps"][1]["from"], pacific("2027-01-02T07:00:00"))
 with tempfile.TemporaryDirectory() as folder:
     clock.now = pacific("2027-01-02T09:30:00")
     put(folder, "steps.log", logged(line("one", "08:00")), at("08:00:00")), put(folder, "steps-plan.txt", "one = Speed ~273 min\n", at("07:50:00"))
@@ -534,7 +537,7 @@ check("two steps of a record at once", (r["eta"], found), (T0 + 5400 + 3600, [])
 DOES = {**TWO_AT, "steps": [{"name": "a", "label": "Part a", "minutes": 60, "from": None, "state": "done", "start": T0 - 7200, "end": T0 - 3600}, {"name": "b", "label": "Part b", "minutes": 120, "from": None, "state": "now", "start": T0 - 3600, "end": None}, {"name": "c", "label": "Part c", "minutes": 5, "from": None, "state": "todo"}]}
 of = dict(log="", plan="", programs=(), cores=0, more={f"steps/{DOES['id']}.json": DOES})
 check("a record's card is right", small(**of)[1], [])
-for what, kind, change in [("done, shown as failed", "state", with_step("a", state="failed")), ("done, shown as waiting", "state", with_step("a", state="todo")), ("a step that ran is left out", "lost", lambda r: r["steps"].pop(0)),
+for what, kind, change in [("done, shown as failed", "state", with_step("a", state="failed")), ("done, shown as waiting", "lost", with_step("a", state="todo")), ("a step that ran is left out", "lost", lambda r: r["steps"].pop(0)),
                            ("another end", "state", with_step("a", end=T0)), ("another start", "state", with_step("b", start=T0 - 9000)), ("the headline of another", "step", lambda r: r.update(headline="Part a")),
                            ("started at another time", "step", lambda r: r.update(since=T0 - 36000)), ("a step that it doesn't have", "state", lambda r: r["steps"].append({"label": "Made up", "state": "done", "start": T0 - 99, "end": T0 - 9}))]:
     check(f"a record's card, found: {what}", kind in wrong(change, **of))
@@ -584,14 +587,82 @@ check("nor does a run that goes on", ([x["name"] for x in r["failures"]], r["sta
 r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (FAILED, {**DOES, "name": "Patch tests"})})
 check("unless it's done again", r["failures"], [])
 AGAIN = {**SOON, "id": "20270101-170003-two", "name": "Speed at 200 percent"}
-r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (AGAIN, {**AGAIN, "id": "20270101-170002-one", "name": "Speed at 100 percent"}, {**SAID, "then": ["Nightly run at 6 PM", "Nightly run at 6 AM", "Nightly run"]})})
-check("lines that differ stay apart", (labels(r), found), (["Speed at 100 percent (only here: needs quiet)", "Speed at 200 percent (only here: needs quiet)", "Nightly run at 6 PM", "Nightly run at 6 AM"], []))
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (AGAIN, {**AGAIN, "id": "20270101-170002-one", "name": "Speed at 100 percent"}, {**SAID, "then": ["Nightly run at 11 PM", "Nightly run at 6 AM", "Nightly run"]})})
+check("lines that differ stay apart", (labels(r), found), (["Speed at 100 percent (only here: needs quiet)", "Speed at 200 percent (only here: needs quiet)", "Nightly run at 11 PM", "Nightly run at 6 AM"], []))
 SKIPS = {**SAID, "result": "the script ended before it", "steps": [SAID["steps"][0], {"name": "y", "label": "Only if changed", "minutes": 5, "from": None, "state": "left out"}]}
 check("a script that skips a step has run to its end", small(log="", plan="", programs=(), cores=0, more={"steps/20270101-070000-own.json": SKIPS})[0]["note"], "Last job: Own run. It ran to its end. 1 step didn't begin.")
 old_run = {**WAITING, "made": T0 - 5 * 86400}
 r, found = small(log="", plan="", programs=(), cores=0, more={"steps/20270101-170000-later.json": old_run}, break_=lambda r: r.update(after=[]))
 check("a run that has waited for five days, left out: found", "after" in kinds(found))
 check("and it's on the card", labels(small(log="", plan="", programs=(), cores=0, more={"steps/20270101-170000-later.json": old_run})[0]), ["Later run"])
+
+# ---- what the sixth round of reviewers found
+SIX = {**SAID, "then": ["Nightly run at 6:00 PM"], "begun": at("16:00:00"), "ended": at("17:00:00"), "steps": [{**SAID["steps"][0], "start": at("16:00:00"), "end": at("17:00:00")}]}
+six = lambda t, **more: small(log="", programs=more.pop("programs", ()), cores=0, at=at(t), more={"steps/20270101-070000-own.json": SIX, **more.pop("more", {})}, **more)
+for t, want in (("17:30:00", ["Nightly run at 6:00 PM"]), ("18:05:00", ["Nightly run at 6:00 PM"]), ("20:00:00", [])):
+    r, found = six(t, plan="")
+    check(f"the nightly run at 6 PM, {t}", (labels(r), found), (want, []))
+r, found = small(log="", plan="# after: Nightly run at 6:00 PM\n# after: Turns off\n", at=at("20:30:00"), programs=[("run-full3.ps1", at("18:00:03"))], cores=5, more={"full-20270101-180003.log": FULL})
+check("the plan says 6 PM, written at 6:30 PM: tomorrow's", (labels(r), found), (["Nightly run at 6:00 PM", "Turns off"], []))
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = T0
+    put(folder, "steps-plan.txt", "# after: Nightly run at 6:00 PM\n# after: Turns off\n", at("15:00:00")), put(folder, "full-20270101-180003.log", FULL, T0 - 20)
+    r, found = card(folder, [("run-full3.ps1", at("18:00:03"))], 5)
+check("the nightly run isn't to come while it runs", (labels(r), found), (["Turns off"], []))
+# A step that runs keeps its start: what comes after it still fits.
+END = {**DOES, "until": T0 + 7200, "steps": [{**DOES["steps"][0]}, {**DOES["steps"][1], "minutes": 120}, {**DOES["steps"][2], "minutes": 45}, {"name": "d", "label": "Part d", "minutes": 30, "from": None, "state": "todo"}]}
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{END['id']}.json": END})
+check("what fits before the set end", ([x["label"] for x in r["steps"]], [x["label"] for x in r["later"]], r.get("left_out"), found), (["Part a", "Part b", "Part c"], ["Part d"], True, []))
+endless = dict(log="", plan="", programs=(), cores=0, more={f"steps/{END['id']}.json": END})
+check("found: a step that fits is left out", "fits" in wrong(lambda r: r["later"].append({"label": r["steps"].pop()["label"]}), **endless))
+check("found: a step that doesn't fit is to come", "fits" in wrong(lambda r: r["steps"].append({**r["later"].pop(), "state": "todo"}), **endless))
+BOTH = {f"steps/{x['id']}.json": x for x in (FAILED, CUT)}
+night = dict(log="", plan="", programs=[("run-full3.ps1", T0 - 7200)], cores=5)
+for what, more in (("a full build", {**night, "more": {**BOTH, "full-20270101-180003.log": FULL}}), ("an older script's step", dict(more=BOTH)),
+                   ("an older script's step that ended later", dict(log=logged(line("one", "19:50", "19:59")), plan=PLAN, programs=(), cores=0, more=BOTH))):
+    r, found = small(**more)
+    check(f"what failed stays, with {what}", ([x["name"] for x in r["failures"]], found), (["Memory check", "Patch tests"], []))
+    check(f"and it's lost: found, with {what}", "failures" in wrong(lambda r: r.update(failures=[]), **more))
+r = small(log="", plan="", programs=(), cores=0, more={f"steps/{FAILED['id']}.json": {**FAILED, "begun": at("10:00:00") - 50000, "ended": T0 - 80000, "steps": [{**FAILED["steps"][0], "start": T0 - 80100, "end": T0 - 80000}]}, f"steps/{COPY['id']}.json": COPY})[0]
+check("yesterday's has its day", r["failures"][0]["note"], "Stopped with an error at Dec 31, 9:46 PM: Build.")
+MORE = {**FAILED, "result": "", "steps": [{**FAILED["steps"][0], "name": n, "label": n, "state": s} for n, s in (("patch-1", "failed"), ("patch-2", "failed"), ("patch-3", "done"))]}
+check("which steps failed", small(log="", plan="", programs=(), cores=0, more={f"steps/{MORE['id']}.json": MORE})[0]["note"], "Last job: Patch tests. 2 steps stopped with an error: patch-1, patch-2.")
+# One reporter that runs on: a script's record is from its step's start, and it was killed hours later.
+with tempfile.TemporaryDirectory() as folder:
+    script = {**DOES, "steps": DOES["steps"][1:]}
+    put(folder, f"steps/{script['id']}.json", script, T0 - 3600)
+    sources, chain = R.standard(folder)
+    records, tools = R.Records(folder, chain), NoTools().p
+    for clock.now, owner in ((T0 - 3000, S.me()), (T0 + 18000, S.me()), (T0 + 18060, {"pid": 1, "mark": "x"})):
+        put(folder, f"steps/{script['id']}.json", {**script, "owner": owner}, T0 - 3600)
+        r = R.card(R.Sources(sources, {}, tools), None, R.Steps(), tools, records)
+check("a script's run that was killed after hours", (r["note"][:29], r["ended"]), ("Last job: Fits. It was cut of", T0 + 18000))
+TWINS = [{**DOES, "id": f"20270101-19580{i}-run", "name": f"Patch {n}", "then": [], "begun": T0 - 3600 - i, "steps": [{**DOES["steps"][1], "label": f"Build {n}"}, {"name": "w", "label": "Web tests", "minutes": 30 * (i + 1), "from": None, "state": "todo"}]} for i, n in enumerate("ABC")]
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in TWINS})
+check("two runs with a step of the same name", (r["headline"], sorted((x["label"], x["about"][0]) for x in r["after"]), found), ("Build A", [("Patch C: Web tests", 5400), ("Web tests", 3600)], []))
+r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in ({**DOES, "then": ["Nightly run at 11:00 PM"]}, SOON)})
+check("the run that waits is the one of “then”", (labels(r), found), (["Nightly run (only here: needs quiet)"], []))
+REDO = {**DOES, "steps": [{**DOES["steps"][0], "state": "stopped"}, DOES["steps"][1], {**DOES["steps"][2], "label": "Part a"}]}
+check("a step done again under its old text is no false alarm", small(log="", plan="", programs=(), cores=0, more={f"steps/{REDO['id']}.json": REDO})[1], [])
+# The check, when all the records are seen together.
+ASIDE = {**DOES, "id": "20270101-190001-aside", "name": "Aside", "then": ["After aside"], "begun": T0 - 7000, "steps": [{**DOES["steps"][1], "label": "Aside now"}, {"name": "w", "label": "Aside later", "minutes": 30, "from": None, "state": "todo"}]}
+FOUR = {**DOES, "steps": DOES["steps"] + [{"name": "d", "label": "Part d", "minutes": 30, "from": None, "state": "todo"}]}
+pair = dict(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in (FOUR, ASIDE)})
+r, found = small(**pair)
+check("two runs: a right card", (r["headline"], found), ("Part b", []))
+without = lambda label: lambda r: r.update(after=[x for x in r["after"] if x["label"] != label])
+for what, kind, change in [("a step of the other run is lost", "missing", without("Aside later")), ("what comes after the other run is lost", "after", without("After aside")), ("a step that waits is shown as done", "state", with_step("c", state="done", start=T0 - 99, end=T0 - 9)),
+                           ("the order of the steps", "state", lambda r: r["steps"].append(r["steps"].pop(-2)))]:
+    check(f"two runs, found: {what}", kind in wrong(change, **pair))
+over = lambda **more: {**DOES, "ended": T0 - 600, "result": "", "steps": [{**DOES["steps"][0]}], "then": ["Something next"], **more}
+alone = lambda x, *others: dict(log="", plan="", programs=(), cores=0, more={f"steps/{y['id']}.json": y for y in (x, *others)})
+check("a run that is over: a right card", small(**alone(over()))[1], [])
+AWAY = {**WAITING, "ended": T0 - 99, "result": "it was taken away", "then": []}
+for what, kind, x, change in [("it's over, and still works", "over", over(), lambda r: r.update(state="working", log=DOES["id"])), ("its end", "times", over(), lambda r: r.update(ended=T0 - 7800)), ("what comes next is lost", "after", over(), lambda r: r.update(after=[])),
+                              ("it was stopped, and ran to its end", "result", over(result="it was stopped"), lambda r: r.update(note="Last job: Fits. It ran to its end.")),
+                              ("it was cut off, and ran to its end", "result", over(ended=None, owner={"pid": 1, "mark": "x"}), lambda r: r.update(note="Last job: Fits. It ran to its end."))]:
+    check(f"found: {what}", kind in wrong(change, **alone(x)))
+check("found: a run that was taken away is to come", "after" in wrong(lambda r: r["after"].append({"label": "Later run"}), **alone(over(), AWAY)))
 
 # ---- the check in the reporter: only a difference that lasts is shown, and it goes when the card is right again
 w = C.Watcher({"work": tempfile.mkdtemp()})
@@ -638,7 +709,7 @@ def wait_for(what, until=15):
 
 
 step = lambda name, minutes=5, run=("true",), **more: {"name": name, "label": f"Test of {name}", "minutes": minutes, "run": list(run), **more}
-good = {"name": "A good run", "then": ["Nightly run at 6:00 PM"], "steps": [step("one"), step("two")]}
+good = {"name": "A good run", "then": ["Nightly run at 3:00 AM"], "steps": [step("one"), step("two")]}
 check("plan: a good one", S.look_over(good)[1], [])
 for what, plan, words in [
     ("no list", [], "JSON object"), ("no name", {**good, "name": ""}, "no text"), ("no steps", {**good, "steps": []}, "has no steps"),
@@ -663,7 +734,7 @@ x = steps(work, "run", "-", plan={**good, "steps": [step("ok"), step("bad", run=
 rec = S.records(work)[0][-1]
 check("run: a step that fails, and the next one", (x.returncode, [(y["state"], y.get("rc")) for y in rec["steps"]], bool(rec["ended"])), (1, [("done", 0), ("failed", 9), ("done", 0)], True))
 r, found = real(work)
-check("run: the card when it's over", (r["state"], r["note"], [y["label"] for y in r["after"]], found), ("idle", "Last job: A good run. Stopped with an error: Test of bad.", ["Nightly run at 6:00 PM"], []))
+check("run: the card when it's over", (r["state"], r["note"], [y["label"] for y in r["after"]], found), ("idle", "Last job: A good run. Stopped with an error: Test of bad.", ["Nightly run at 3:00 AM"], []))
 x = steps(work, "run", "-", plan={**good, "steps": [step("bad", run=["false"]), step("never")]})
 check("run: a failure ends it", [y["state"] for y in S.records(work)[0][-1]["steps"]], ["failed", "left out"])
 x = steps(work, "run", "-", plan={**good, "until": datetime.fromtimestamp(time.time() + 602).isoformat(), "steps": [step("first", 1, ["sleep", "2.5"]), step("long", 10), step("short", 1)]})
@@ -681,7 +752,7 @@ going = lambda name: lambda: any(y["name"] == name and y["state"] == "now" for x
 check("card: the step begins", wait_for(going("waits")))
 r, found = real(work)
 check("card: what runs", (r["state"], r["headline"], [y["state"] for y in r["steps"]], r["progress"]["done"], r["alive"]), ("working", "Test of waits", ["done", "now", "todo"], 1, True))
-check("card: “Up next”", [(y["label"], y.get("about")) for y in r["after"]], [("Another run (only here: needs a quiet PC)", [7200, 7200]), ("Nightly run at 6:00 PM", None)])
+check("card: “Up next”", [(y["label"], y.get("about")) for y in r["after"]], [("Another run (only here: needs a quiet PC)", [7200, 7200]), ("Nightly run at 3:00 AM", None)])
 check("card: the check agrees", found, [])
 C.time = types.SimpleNamespace(time=lambda: time.time() + 100)   # a step that has just begun gets a minute
 for what, kind, change in (("idle while a run goes on", "idle", gone_idle), ("another step", "step", lambda r: r["steps"][1].update(state="todo")), ("a step is missing", "missing", lambda r: r["steps"].pop()),
@@ -777,7 +848,7 @@ put(w2, "steps.log", f"STEP sp1 START {stamp}\n"), put(w2, "steps-plan.txt", "sp
 p = subprocess.Popen([PY, STEPS, "--work", w2, "do", "Quick look at a log", "5", "--", "sleep", "60"])
 wait_for(lambda: S.records(w2)[0][-1].get("by_hand"))
 r, found = real(w2)
-check("by hand beside an older script's step", (r["headline"], r["also"], [y["label"] for y in r["after"]], found), ("Speed check", ["Quick look at a log"], ["Nightly run at 6:00 PM"], []))
+check("by hand beside an older script's step", (r["headline"], r["also"], [y["label"] for y in r["after"]], found), ("Speed check", ["Quick look at a log"], ["Nightly run at 3:00 AM"], []))
 p.terminate(), p.wait()
 
 # What the second round of reviewers found: several runs at once, ends, and how work is stopped.
@@ -809,7 +880,7 @@ check("a run that waits, beside another build", (r["headline"], labels(r), found
 r, found = many(WAITS10, ONE)
 check("the run that works goes before the one that waits", (r["headline"], labels(r), found), ("Speed A", ["Later A", "Later B", "Nightly run"], []))
 r, found = many(TWO, log=LOG, plan=PLAN, programs=[("run_benchmark", T0 - 3595)], cores=0.3)
-check("a run beside an older script's", (r["headline"], r["also"], labels(r), found), ("Memory A", ["Second check"], ["Third check", "Weekend build", "Trial of a test", "Nightly run at 6:00 PM"], []))
+check("a run beside an older script's", (r["headline"], r["also"], labels(r), found), ("Memory A", ["Second check"], ["Third check", "Weekend build", "Trial of a test", "Nightly run at 3:00 AM"], []))
 DONE, HAND = {**rec("Speed", "done", then=["Nightly run"]), "ended": T0 - 900}, rec("By hand", "now", by_hand=True, begun=T0 - 60)
 check("a step by hand after a run", (labels(many(DONE, HAND)[0]), labels(many(DONE, {**HAND, "ended": T0 - 10, "steps": [{**HAND["steps"][0], "state": "done", "end": T0 - 10}]})[0])), (["Nightly run"],) * 2)
 server_of = types.ModuleType("server_of")
@@ -899,6 +970,7 @@ run = steps(w6, "begin", "-", "--pid", me, plan={**own, "name": "Speed checks of
 steps(w6, "start", run, "one")
 check("a name that is cut off at a space", S.records(w6)[0][0]["steps"][0]["state"], "now")
 two = [subprocess.Popen([PY, STEPS, "--work", w6, "do", "Same label", "1", "--", "true"]) for _ in range(6)]
+check("by hand: each has an id of its own", S.fresh(w6, {"name": "x"}, by_hand=True).r["id"].endswith(f"-x-{os.getpid()}"))
 check("by hand, six at once", ([p.wait(20) for p in two], sum(y["name"] == "Same label" for y in S.records(w6)[0])), ([0] * 6, 6))
 x = S.fresh(w6, {"name": "Waits", "only_here": None, "until": None, "then": [], "steps": [{**step("x"), "state": "todo", "from": time.time() + 999}]})
 x.finish("it was stopped")

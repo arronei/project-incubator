@@ -105,7 +105,7 @@ def written_steps(r, log, plan_file, booted, programs, full):
     beside = working and not chain and full   # a whole full build, and the plan says what comes after it
     if working and chain or age(plan_file) < 86400:
         for x in after:
-            if x not in next_up:
+            if x not in next_up and not ((not working or beside) and over_by_now(x, os.stat(plan_file).st_mtime, now)):
                 out.append(("after", f"“Up next” doesn't have what the plan says: {x}"))
     if not lines:
         return out
@@ -210,20 +210,87 @@ def states(r, lines, sections):
     return out
 
 
+def over_by_now(line, since, now):
+    """A line such as "Nightly run at 6:00 PM", when that time has come since it was written."""
+    m = re.search(r" at (\d{1,2})(?::(\d\d))? ?([ap])m\b", line, re.I)
+    if not m:
+        return False
+    begun = datetime.fromtimestamp(since)
+    minutes = (int(m[1]) % 12 + 12 * (m[3].lower() == "p")) * 60 + int(m[2] or 0) - begun.hour * 60 - begun.minute
+    return now > since + (minutes % 1440) * 60 - 60
+
+
+def listed_as(say, up):
+    """Is it under "Up next"? One line can say more than the other: the time, or why it can't move."""
+    plain = lambda s: re.sub(r" (at \d{1,2}(:\d\d)? ?[ap]m|\(only here).*", "", s.lower())
+    time_in = lambda s: re.findall(r" at (\d{1,2})(:\d\d)? ?([ap]m)", s.lower())
+    return any(y.lower() == say.lower() or plain(y) == plain(say) and (not time_in(y) or not time_in(say) or time_in(y) == time_in(say)) or y.lower().endswith(": " + say.lower()) for y in up)
+
+
+def all_records(r, runs, alive, now):
+    """What only shows when all the records are seen together."""
+    out, up = [], [str(y.get("label")) for y in r.get("after") or []]
+    said, working = r.get("note") or "", r.get("state") == "working"
+    live = [x for x in runs if x["begun"] and not x["ended"] and alive(x["owner"])]
+    over = [x for x in runs if x["begun"] and x not in live]
+    waits = [x for x in runs if not x["begun"] and not x["ended"] and now - x["made"] < 13 * 86400]
+    for x in over:
+        since = x["ended"] or max([x["begun"]] + [s.get("end") or s.get("start") or 0 for s in x["steps"]])
+        if working and r.get("log") == x["id"]:
+            out.append(("over", f"It shows a run that is over: {x['name']}"))
+        begun = [s for s in x["steps"] if s.get("start")]
+        badly = not x["ended"] or x.get("result") == "it was stopped" or any(s["state"] == "failed" for s in begun)
+        newest = not any(y["name"] == x["name"] and y["begun"] > x["begun"] for y in runs if y["begun"])
+        on_card = not working and said.startswith(f"Last job: {x['name']}.") and newest
+        if on_card and badly and said.startswith(f"Last job: {x['name']}. It ran to its end."):
+            out.append(("result", "It says that the last job ran to its end, and its record says something else"))
+        if on_card and x["ended"] and abs(x["ended"] - (r.get("ended") or 0)) > 5:
+            out.append(("times", f"It has the wrong end for {x['name']}"))
+        if newest and not on_card and now - since < 85000 and (not x["ended"] or any(s["state"] == "failed" for s in begun)) and x["name"] not in [f.get("name") for f in r.get("failures") or []]:
+            out.append(("failures", f"It doesn't say what went wrong: {x['name']}"))
+    for x in runs:
+        if x.get("result") == "it was taken away" and x["name"] in up and not any(listed_as(x["name"], [y["name"]] + y["then"]) for y in waits + live + over if y is not x):
+            out.append(("after", f"“Up next” has a run that was taken away: {x['name']}"))
+    for x in live:
+        if r.get("log") != x["id"]:
+            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not x.get("by_hand") and not listed_as(s, up)]
+    last = max((x for x in over if x["ended"] and not x.get("by_hand") and x.get("result") != "it was taken away"), key=lambda x: x["ended"], default=None)
+    if not live and last and now - last["ended"] < 85000:
+        out += [("after", f"“Up next” doesn't have what the last run said: {s}") for s in last["then"] if not listed_as(s, up) and not over_by_now(s, last["ended"], now)
+                and all(x["ended"] for x in over)]   # one that was cut off later has its own
+    return out
+
+
 def same_steps(r, x, now):
     """The card's list against the record that it's of. What changed in the last minute doesn't count."""
-    out, shown = [], {s.get("label"): s for s in r.get("steps") or []}
+    out, listed = [], r.get("steps") or []
+    waiting = [s for s in x["steps"] if s["state"] == "todo"]
+    for s in waiting:
+        if any(y.get("label") == s["label"] and y.get("state") != "todo" for y in listed) and sum(y["label"] == s["label"] for y in x["steps"]) == 1:
+            out.append(("state", f"It shows a step as begun that waits: {s['label']}"))
+    order = [y.get("label") for y in listed if y.get("state") == "todo"]
+    if sorted(order) == sorted(s["label"] for s in waiting) and order != [s["label"] for s in waiting]:
+        out.append(("state", "The steps that wait are in another order"))
+    # What still fits before the end that was set, going by the plan's minutes.
+    at = max([now] + [s["start"] + s["minutes"] * 60 for s in x["steps"] if s["state"] == "now"])
+    for s in waiting if x.get("until") else []:
+        ends = max(at, s.get("from") or 0) + s["minutes"] * 60
+        late = s["label"] in [y.get("label") for y in r.get("later") or []]
+        if abs(ends - x["until"]) > 60 and late != (ends > x["until"]):
+            out.append(("fits", f"It's wrong about whether there is time for {s['label']}"))
+        at = ends if ends <= x["until"] else at
+    shown = {(s.get("label"), round(s.get("start") or 0)) if s.get("start") else (s.get("label"), 0): s for s in listed if s.get("state") != "todo"}
     for s in x["steps"]:
         at = s.get("end") or s.get("start") or 0
         if s["state"] in ("todo", "left out") or now - at < 60:
             continue
-        y = shown.pop(s["label"], None)
+        y = shown.pop((s["label"], round(s["start"])), None) or next((shown.pop(k) for k in list(shown) if k[0] == s["label"]), None)
         if not y:
             out.append(("lost", f"It doesn't show a step that ran: {s['label']}"))
         elif y.get("state") != s["state"] or abs((y.get("start") or 0) - s["start"]) > 5 or abs((y.get("end") or 0) - (s.get("end") or 0)) > 5:
             out.append(("state", f"It shows something else than the record for {s['label']}"))
     known = {s["label"] for s in x["steps"]}
-    out += [("state", f"The record doesn't have a step that it shows: {s}") for s, y in shown.items() if s not in known and y.get("state") != "todo"]
+    out += [("state", f"The record doesn't have a step that it shows: {s}") for (s, _), y in shown.items() if s not in known]
     now_on = [s for s in x["steps"] if s["state"] == "now" and now - s["start"] > 60]
     if len(now_on) == 1 and (r.get("headline") != now_on[0]["label"] or abs((r.get("since") or 0) - now_on[0]["start"]) > 5):
         out.append(("step", f"Its headline isn't the step that runs: {r.get('headline')}"))
@@ -232,11 +299,15 @@ def same_steps(r, x, now):
 
 def recorded(r, folder, alive):
     """Work whose record steps.py writes."""
-    out, now = [], time.time()
+    out, now, runs = [], time.time(), []
     up = [str(y.get("label")) for y in r.get("after") or []]
     for path in sorted(glob(os.path.join(folder, "*.json"))):
         try:
             x = json.loads(text(path))
+            if x["ended"] and now - x["ended"] > 2 * 86400:
+                continue
+            x = {"owner": None, **x}   # one that waits has none
+            runs.append(x)
             if not x["ended"] and not x["begun"] and now - x["made"] < 13 * 86400 and not any(y == x["name"] or y.startswith(x["name"] + " (only here") for y in up):
                 out.append(("after", f"“Up next” doesn't have a run that waits: {x['name']}"))
             if x["ended"] and r.get("state") == "idle" and abs(x["ended"] - (r.get("ended") or 0)) < 1 and f"Last job: {x['name']}. It ran to its end." in (r.get("note") or "") and any(s["state"] == "failed" for s in x["steps"]):
@@ -254,12 +325,15 @@ def recorded(r, folder, alive):
             out.append(("idle", f"It says that nothing runs, and a program does its work: {x['name']}"))
         out += [("step", f"It doesn't show the step that runs: {s}") for s in running if r.get("state") == "working" and s not in seen]
         if r.get("log") != x["id"] and r.get("state") == "working":
-            out += [("missing", f"It doesn't show a step of a run that goes on: {s}") for s in waiting if s.lower() not in [y.lower() for y in up]]
+            out += [("missing", f"It doesn't show a step of a run that goes on: {s}") for s in waiting if not x.get("until") and s.lower() not in [y.lower() for y in up] and not any(y.lower().endswith(": " + s.lower()) for y in up)]
         if r.get("log") == x["id"] and not os.path.exists(path[:-5] + ".change"):
             listed = [s.get("label") for s in (r.get("steps") or []) + (r.get("later") or [])]
             out += [("missing", f"It doesn't show a step of the plan: {s}") for s in waiting if s not in listed]
-            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not any(y.lower() == s.lower() or y.lower().startswith((s.lower() + " (only here", s.lower() + " at ")) for y in up)]
-    return out
+            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not listed_as(s, up)]
+    try:
+        return out + all_records(r, runs, alive, now)
+    except (ValueError, KeyError, TypeError):
+        return out
 
 
 def last_done(log):

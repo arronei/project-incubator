@@ -138,6 +138,49 @@ build shows none.
 The parsers in `report.py` expect the lines that this project's own build scripts print. For other logs, add a class
 beside them and name it in `SOURCES`.
 
+### Work that writes its own record
+
+New work goes through `steps.py`. It takes a plan, refuses one that can't be right, does the steps in order and writes down what each one did, so the
+card has nothing to guess. Nobody writes the plan or the log by hand.
+
+```
+python3 dashboard/steps.py --work <work folder> check plan.json
+```
+
+```
+python3 dashboard/steps.py --work <work folder> run plan.json
+```
+
+```
+python3 dashboard/steps.py --work <work folder> do "Look at the disk" 5 -- df -h
+```
+
+The first only looks the plan over. The last is for one command by hand: it always runs, and keeps its exit code, also when the record can't be written.
+`python3 dashboard/steps.py --help` shows a plan and every command: adding a run that waits, changing or dropping it, and how a script notes its own steps.
+The records are in the folder `steps` of the work folder, one file for each run, with each step's output beside it. After 30 days they go to `steps/old`.
+
+### The card's own check
+
+`check.py` compares the card with the raw logs, the plan, the records and the running programs every minute. It shares no code with `report.py`, so
+one mistake can't be in both. A difference that lasts 150 seconds goes on the page: "This card can't be trusted right now", with what differs, and the state is
+"Unclear". When a card is wrong and the check didn't say so, the check needs a new rule as much as `report.py` needs a correction.
+
+### Tests
+
+| Test | What it does |
+| --- | --- |
+| `python3 tools/test-status-page.py` | Cards from many kinds of logs |
+| `python3 tools/test-status-page-days.py` | Plays real days again (`tools/status-page-days/`), cases that reviewers found, `steps.py`, damaged files and restarts. Linux only |
+| `node tools/test-status-page-view.js` | The page in a browser, as wide as a phone and a desktop screen |
+| `python3 tools/test-status-page-system.py` | Processes and files as Linux and Windows have them |
+| `python3 tools/test-status-page-tests.py 1/6` | Puts faults into a copy, and shows that the tests find each one. This is the first sixth of them |
+
+None needs Chromium. `.github/workflows/status-page.yml` runs them all for every change. Only when all pass on main does it write the files' hashes to
+`tested.json`, and the installers refuse any other version. For a card that was wrong: first make a test that fails, then correct it, then add the fault to
+`test-status-page-tests.py`.
+
+### Older scripts: a log and a plan
+
 `steps` shows a bar and a list for a whole chain of work, such as builds, tests and speed checks. The script adds a line to
 the `log` file when each step starts and ends:
 
