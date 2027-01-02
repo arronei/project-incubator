@@ -5,10 +5,12 @@
 #
 # It takes the patches of that build whose page has no speed result for the version that was built, and whose suites are all in
 # -Suites: a patch's check is one result, so one computer measures all of its suites. It's the same check as everywhere else (gates.ps1).
-# -Until     doesn't start a patch that wouldn't be done by then, going by how long its suites took here before.
+# -Until     doesn't start a patch that wouldn't be done by then, going by how long its suites took here before. A time, or a day and a time
+#            such as "2027-01-04 07:00".
 # -Proposals only these, also when the page has a result already.
 # -Hold      patches to leave out, for example one whose results mustn't be sent yet.
-# -DryRun    measures, but sends nothing.
+# -DryRun    measures, but sends nothing. Each result is kept, and no later run measures that version on that Chromium again.
+# -SendKept  sends what was kept and measures nothing: all of it, or what -Proposals names, without what -Hold names.
 #
 # Three things it's strict about. A result isn't sent, and the patch gets its turn again another night:
 # - when something else used the computer during the check (tools/watch-load.py);
@@ -18,7 +20,7 @@
 # runs, that limit is an hour, in the checkout's own copy, which is put back.
 #
 # Settings: as in build-test-send.ps1 ($INCUBATOR_CHROMIUM, $INCUBATOR_REPOS_DIR, $INCUBATOR_RUNS), with steps.log and steps-plan.txt too.
-param([Parameter(Mandatory)][string]$Label, [string]$Until = '07:00', [string]$Suites = 'css,dom', [string]$Proposals, [string]$Hold, [switch]$DryRun,
+param([Parameter(Mandatory)][string]$Label, [string]$Until = '07:00', [string]$Suites = 'css,dom', [string]$Proposals, [string]$Hold, [switch]$DryRun, [switch]$SendKept,
       [string]$Chromium = $env:INCUBATOR_CHROMIUM, [string]$Repos = $env:INCUBATOR_REPOS_DIR, [string]$Runs = ($env:INCUBATOR_RUNS ?? "$HOME/incubator-runs"))
 $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/flaky.ps1"
@@ -28,7 +30,26 @@ if (-not $Chromium -or -not $Repos) { throw 'Set INCUBATOR_CHROMIUM and INCUBATO
 $may = @($Suites -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { "blink_perf.$_" }); $only = @($Proposals -split '[,\s]+' | Where-Object { $_ })
 $held = @($Hold -split '[,\s]+' | Where-Object { $_ })
 foreach ($p in $only + $held) { if ($p -cnotmatch '^(HTML|CSS|JavaScript)/[a-z0-9][a-z0-9-]*$') { throw "$p should be a family and a proposal, such as HTML/toasts" } }
-$end = [datetime]::Today + [timespan]::Parse($Until); if ($end -lt (Get-Date)) { $end = $end.AddDays(1) }
+if ($Until -match '^\d{4}-\d\d-\d\d ') { $end = [datetime]::ParseExact($Until, 'yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture); if ($end -lt (Get-Date)) { throw "$Until is over" } }
+elseif ($Until -match '^\d\d?:\d\d$') { $end = [datetime]::Today + [timespan]::Parse($Until); if ($end -lt (Get-Date)) { $end = $end.AddDays(1) } }
+else { throw '-Until is a time such as 07:00, or a day and a time such as "2027-01-04 07:00"' }
+
+# What was measured, sent or not: one file for each result, with what send-results.py has to know.
+$kept = @(Get-ChildItem "$Runs/speed/*/*.kept.json" -ErrorAction Ignore | Sort-Object FullName | ForEach-Object { Get-Content $_ -Raw | ConvertFrom-Json | Add-Member path $_.FullName -PassThru })
+function Send-Result($k) {
+  $ran = if ($k.ran -is [datetime]) { $k.ran.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') } else { $k.ran }   # read from a file, it's a time
+  python3 "$tools/send-results.py" --family $k.family --proposal $k.proposal --gates $k.gates --patch $k.patch --tested $k.tested --chromium $k.chromium --built-on $Label --ran $ran | Out-Host
+  if ($LASTEXITCODE) { throw 'the result was not sent' }
+  $k.sent = $true; $k | Select-Object * -ExcludeProperty path | ConvertTo-Json | Set-Content $k.path
+}
+if ($SendKept) {
+  $bad = 0; $n = 0
+  foreach ($k in $kept | Where-Object { -not $_.sent }) {
+    $name = "$($k.family)/$($k.proposal)"; if (($only -and $name -cnotin $only) -or $name -cin $held) { continue }
+    try { Send-Result $k; $n++ } catch { $bad++; "=== ${name}: $_" }
+  }
+  "Sent: $n"; exit [int][bool]$bad
+}
 
 $built = Get-ChildItem $Runs -Directory | Sort-Object Name -Descending | Where-Object { (Test-Path "$_/record.json") -and (Get-Content "$_/record.json" -Raw | ConvertFrom-Json).built } | Select-Object -First 1
 if (-not $built) { throw "No build in $Runs" }
@@ -55,6 +76,7 @@ $work = @(foreach ($p in $record.patches) {
   $page = (Read-Git '-C', $repo, 'show', "origin/main:$($p.proposal)/patch/results.json") -join "`n"; $page = if ($page) { $page | ConvertFrom-Json -AsHashtable } else { @{} }
   $there = @($page.gates.performance, $page.attempt.gates.performance | Where-Object { $_ -and $_.patch_version -eq $p.patch_version -and $null -ne $_.ok })
   if ($there -and -not $only) { continue }
+  if (-not $only -and @($kept | Where-Object { $_.family -eq $p.family -and $_.proposal -eq $p.proposal -and $_.patch_version -eq $p.patch_version -and $_.chromium -eq $record.chromium_revision })) { continue }
   [pscustomobject]@{ name = $name; p = $p; suites = $mine; minutes = ($mine | ForEach-Object { $times[$_] ?? 150 } | Measure-Object -Sum).Sum }
 })
 if (-not $work) { 'No speed check to run here.'; exit 0 }
@@ -88,9 +110,10 @@ try {
       $times | ConvertTo-Json | Set-Content $timesFile
       $quiet = python3 "$tools/watch-load.py" --judge $load; if ($LASTEXITCODE) { throw "disturbed: $quiet" }
       "$($w.name): $($g.ok ? 'passed' : 'FAILED'), $($g.detail)"
-      python3 "$tools/send-results.py" --family $w.p.family --proposal $n --gates "$folder/$n.json" --patch "$run/$($w.p.file)" `
-        --tested $record.tested.($w.p.family) --chromium $record.chromium_revision --built-on $Label --ran $ended @(if ($DryRun) { '--dry-run' }) | Out-Host
-      if ($LASTEXITCODE) { throw 'the result was not sent' }
+      $k = [pscustomobject]@{ family = $w.p.family; proposal = $n; patch_version = $w.p.patch_version; gates = "$folder/$n.json"; patch = "$run/$($w.p.file)"
+        tested = $record.tested.($w.p.family); chromium = $record.chromium_revision; ran = $ended; sent = $false; path = "$folder/$n.kept.json" }
+      $k | Select-Object * -ExcludeProperty path | ConvertTo-Json | Set-Content $k.path
+      if (-not $DryRun) { Send-Result $k }
       $rc = 0
     } catch { $bad += $w.name; "=== $($w.name): nothing sent, $_ ($folder/$n.json)" } finally { Write-Step "speed-$n END rc=$rc" }
   }

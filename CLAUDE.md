@@ -276,4 +276,4 @@ system, so each system runs its own again: the nightly run of a computer that se
 
 `daily/speed-checks.ps1` runs the speed checks at night on a Linux computer that sends its results, on the build that `build-test-send.ps1` made last. It only takes
 patches whose suites are all in `-Suites`, since a patch's speed check is one result. It sends nothing when another program disturbed the check (`tools/watch-load.py`) or
-when a story gave no number. Its tests are in `tools/test-build-test-send.ps1`.
+when a story gave no number. With `-DryRun` it keeps the results, and `-SendKept` sends them later; what it kept or sent isn't measured again. Its tests are in `tools/test-build-test-send.ps1`.

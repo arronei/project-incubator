@@ -146,7 +146,7 @@ try {
   git -C $w commit -qam speed; git -C $w push -q origin HEAD:main 2>$null
   Run '-OwnOnly'
   Check 'own tests alone' "$rc $((Last one).gates.PSObject.Properties.Name)" '0 works'
-  function Speed([string[]]$more) { Start-Sleep 1; $n = (Sent).Count; $script:out = pwsh -NoProfile -File "$inc/daily/speed-checks.ps1" -Label linux-1 @(if ('-Until' -notin $more) { '-Until', (Get-Date).AddHours(8).ToString('HH:mm') }) @more 2>&1 | Out-String; "$LASTEXITCODE $((Sent).Count - $n)" }
+  function Speed([string[]]$more, [switch]$After) { Start-Sleep 1; if (-not $After) { Remove-Item "$d/runs/speed/*/*.kept.json" -ErrorAction Ignore }; $n = (Sent).Count; $script:out = pwsh -NoProfile -File "$inc/daily/speed-checks.ps1" -Label linux-1 @(if ('-Until' -notin $more) { '-Until', (Get-Date).AddHours(8).ToString('HH:mm') }) @more 2>&1 | Out-String; "$LASTEXITCODE $((Sent).Count - $n)" }
   Set-Content "$c/tools/perf/benchmarks/blink_perf.py" "wait('testRunner.isDone', timeout=3600)"   # as a killed run leaves it
   Check 'speed: a patch with a layout suite isn''t for this computer' (Speed) '0 1'
   $g = (Last one).gates
@@ -159,6 +159,14 @@ try {
   Check 'speed: no time left' "$(Speed '-Until', (Get-Date).AddMinutes(2).ToString('HH:mm')) $($out -match 'not tonight')" '0 0 True'
   Set-Content "$d/runs/speed-times.json" $was
   Check 'speed: dry run' (Speed '-DryRun') '0 0'
+  Check 'speed: what was kept isn''t measured again' "$(Speed -After) $($out -match 'No speed check to run')" '0 0 True'
+  Check 'speed: what was kept and is held isn''t sent' (Speed -After '-SendKept', '-Hold', 'HTML/one') '0 0'
+  Check 'speed: what was kept is sent' "$(Speed -After '-SendKept') $((Last one).gates.performance.ok)" '0 1 True'
+  Check 'speed: and only once' "$(Speed -After '-SendKept') $($out -match 'Sent: 0')" '0 0 True'
+  Check 'speed: nor measured again before it''s on the page' "$(Speed -After) $($out -match 'No speed check to run')" '0 0 True'
+  Check 'speed: an end some days away' (Speed '-DryRun', '-Until', (Get-Date).AddDays(3).ToString('yyyy-MM-dd HH:mm')) '0 0'
+  Check 'speed: that keeps a result too' ([bool](Get-Item "$d/runs/speed/*/one.kept.json")) True
+  Check 'speed: an end that is over stops it' "$(Speed '-Until', '2026-01-01 07:00') $($out -match 'is over')" '1 0 True'
   Check 'speed: one that is held, also when it is named' "$(Speed '-Hold', 'HTML/one', '-Proposals', 'HTML/one') $($out -match 'No speed check to run')" '0 0 True'
   Check 'speed: a name without its family stops it' "$(Speed '-Hold', 'one') $($out -match 'a family and a proposal')" '1 0 True'
   . "$inc/daily/flaky.ps1"
