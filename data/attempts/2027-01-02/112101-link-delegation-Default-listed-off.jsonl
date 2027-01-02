@@ -1,0 +1,17 @@
+{"time":"2027-01-02T11:21:01Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"link-delegation-Default-listed-off","patch_version":"4f939311df16b629","proposal":"link-delegation","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/events/context-no-deselect.html","attempt":1,"result":"FAIL","seconds":2.36,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":2,"result":"FAIL","seconds":4.77,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":3,"result":"FAIL","seconds":3.46,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":4,"result":"FAIL","seconds":3.77,"failure":"FAIL: image diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":1,"result":"FAIL","seconds":3.39,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":2,"result":"FAIL","seconds":4.56,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":3,"result":"FAIL","seconds":4.52,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":4,"result":"FAIL","seconds":4.06,"failure":"FAIL: text diff"}
+{"test":"fast/events/touch/multi-touch-timestamp.html","attempt":1,"result":"PASS","seconds":3.1,"failure":null}
+{"test":"fast/events/touch/multi-touch-timestamp.html","attempt":2,"result":"PASS","seconds":3.93,"failure":null}
+{"test":"fast/events/touch/multi-touch-timestamp.html","attempt":3,"result":"PASS","seconds":2.41,"failure":null}
+{"test":"fast/events/touch/multi-touch-timestamp.html","attempt":4,"result":"FAIL","seconds":2.15,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":1,"result":"FAIL","seconds":2.76,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":2,"result":"FAIL","seconds":2.99,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":3,"result":"FAIL","seconds":2.85,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":4,"result":"FAIL","seconds":2.51,"failure":"FAIL: asserts failed"}

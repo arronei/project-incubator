@@ -1,18 +1,18 @@
 {
-  "updated": "2027-01-02T10:44:52Z",
+  "updated": "2027-01-02T15:21:09Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
-    "state": "running",
-    "finished": null,
-    "note": "Built on Chromium 37b5b9c89f; checks done for 66 of 66 patches",
+    "state": "ok",
+    "finished": "2027-01-02T13:36:37.4358102Z",
+    "note": "",
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "last": "2027-01-01T06:11:20.5040996Z",
+    "last": "2027-01-02T13:36:37.4358102Z",
     "problems": [],
-    "time": "2027-01-02T10:44:52.236Z",
-    "started": "2027-01-02T02:00:03.9299694Z"
+    "time": "2027-01-02T13:36:37.516Z",
+    "minutes": 697.0
   },
   "stack": {
     "state": "ok",
@@ -731,10 +731,10 @@
           "total": 133
         },
         "memory": {
-          "ok": true,
-          "detail": "1205 tests ran as expected (1176 passed, 29 didn't), 49 didn't: 48 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
-          "minutes": 14.7,
-          "platform": "linux"
+          "ok": false,
+          "detail": "1201 tests ran as expected, 52 didn't: 51 of them also fail without the feature. Unsteady: external/wpt/html/dom/render-blocking/tentative/module-stylesheet-link-error-blocks-until-response.html.",
+          "minutes": null,
+          "platform": "windows"
         },
         "review": {
           "ok": true,
@@ -743,7 +743,7 @@
         },
         "regressions": {
           "ok": false,
-          "detail": "1132 tests ran as expected, 52 didn't: 51 of them also fail without the feature. Unsteady: external/wpt/html/dom/render-blocking/tentative/module-stylesheet-link-error-blocks-until-response.html.",
+          "detail": "1130 tests ran as expected, 54 didn't: 51 of them also fail without the feature. Unsteady: external/wpt/css/css-highlight-api/painting/invalidation/css-highlight-invalidation-001.html, external/wpt/html/dom/documents/resource-metadata-management/document-promises-with-document-open.tentative.html, external/wpt/html/dom/render-blocking/tentative/module-stylesheet-link-error-blocks-until-response.html.",
           "minutes": null,
           "platform": "windows"
         }
@@ -1838,10 +1838,10 @@
           "total": 159
         },
         "memory": {
-          "ok": true,
-          "detail": "1423 tests ran as expected (1401 passed, 22 didn't), 7 didn't: 5 of them also fail without the feature.",
-          "minutes": 18.9,
-          "platform": "linux"
+          "ok": false,
+          "detail": "1418 tests ran as expected, 9 didn't: 6 of them also fail without the feature. Unsteady: fast/events/platform-wheelevent-paging-y-in-scrolling-div.html. New failures: fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html",
+          "minutes": null,
+          "platform": "windows"
         },
         "review": {
           "ok": true,
@@ -1849,10 +1849,10 @@
           "minutes": null
         },
         "regressions": {
-          "ok": true,
-          "detail": "1414 tests ran as expected (1391 passed, 23 didn't), 7 didn't: 6 of them also fail without the feature.",
-          "minutes": 5.7,
-          "platform": "linux"
+          "ok": false,
+          "detail": "1412 tests ran as expected, 7 didn't: 6 of them also fail without the feature. Unsteady: external/wpt/dom/events/non-cancelable-when-passive/non-passive-touchstart-event-listener-on-root.html.",
+          "minutes": null,
+          "platform": "windows"
         }
       },
       "verified": "2027-01-02T02:10:11Z",
@@ -2294,8 +2294,8 @@
           "total": 136
         },
         "regressions": {
-          "ok": false,
-          "detail": "254 tests ran as expected, 3 didn't: 2 of them also fail without the feature. Unsteady: external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html.",
+          "ok": true,
+          "detail": "254 tests ran as expected, 3 didn't: 2 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
           "minutes": null,
           "platform": "windows"
         },
@@ -3238,9 +3238,9 @@
         },
         "regressions": {
           "ok": false,
-          "detail": "5383 tests ran as expected (5308 passed, 75 didn't), 3 didn't: 1 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
-          "minutes": 6.6,
-          "platform": "linux"
+          "detail": "5378 tests ran as expected, 3 didn't: 1 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/target-text-004.html.",
+          "minutes": null,
+          "platform": "windows"
         },
         "memory": {
           "ok": true,
@@ -3889,7 +3889,7 @@
         },
         "memory": {
           "ok": false,
-          "detail": "2583 tests ran as expected, 115 didn't: 95 of them also fail without the feature. New failures: external/wpt/mediacapture-streams/MediaStreamTrack-transfer-to-shared-and-service-workers.https.html, external/wpt/intersection-observer/cross-origin-tall-iframe-rendering.sub.html",
+          "detail": "2583 tests ran as expected, 115 didn't: 96 of them also fail without the feature. New failures: external/wpt/mediacapture-streams/MediaStream-MediaElement-firstframe.https.html",
           "minutes": null,
           "platform": "windows"
         }

@@ -70,7 +70,7 @@ device's setting. Idle is yellow and warnings are orange, so they are easy to te
 Times are in Pacific time. To change that, edit `timeZone` in `page.html`.
 
 `computers.local.json` lists the computers in the order the page shows them. Each `name` must match the `name` in that
-computer's `report.local.json`.
+computer's `report.local.json`. Its optional `alerts` tells somebody else when a card can't be trusted: `alerts.py` says how.
 
 `report.local.json` has these fields:
 
