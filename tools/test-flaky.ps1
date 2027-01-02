@@ -739,6 +739,32 @@ Remove-Item "$pd/*"; Write-Text "$pd/patch.json" '{ "flag": "F" }'
 & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ memory = & $g a } -Revision r1 -Ran 2026-01-02T00:00:00Z
 $r = Get-Content "$pd/results.json" -Raw | ConvertFrom-Json
 Check 'a memory check alone keeps the failed run of the own tests' "$($r.attempt.gates.works.ok) $($r.gates.memory.ok) $($null -eq $r.gates.works)" 'False False True'
+# A next-build patch with other code, published without its memory check, with another patch after it: the count goes on.
+$next = "$d/.tmp/nb-HTML-Additions/none/patch"; New-Item -ItemType Directory -Force $next | Out-Null
+Write-Text "$next/none.patch" ((Get-Content "$d/pub/HTML-Additions/none/patch/none.patch" -Raw) + "+next`n"); $env:INCUBATOR_NEXT = 'none'
+$out = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names "none,three" -Total 2 -OutRoot "$root/fast" -NoAsan 2>&1 | Out-String
+$env:INCUBATOR_NEXT = $null; $r = Get-Content "$d/pub/HTML-Additions/none/patch/results.json" -Raw | ConvertFrom-Json
+Check 'fast: new code without a memory check, and the patch after it' "$LASTEXITCODE $($out -match 'published \[1/2\] none') $($out -match 'published \[2/2\] three') $($r.gates.works.ok) $($null -eq $r.gates.memory)" '0 True True True True'
+# A batch that broke off while it was being published: the second try publishes the first one's results, also a failure that
+# wouldn't come again. In another run its tests run again.
+$page = { (git -C "$d/pub/HTML-Additions.git" show main:three/patch/results.json) -join "`n" | ConvertFrom-Json }; $readme = "$d/project-incubator/daily/fill-readme.ps1"; $was = Get-Content $readme -Raw
+$env:INCUBATOR_RUN = 'night 1'; $y = @{ 'wpt_internal/three/good.html' = @{}; 'external/wpt/y/pass.html' = @{ on = 'FAIL FAIL FAIL FAIL'; off = 'PASS' } }; Write-Text $env:FAKE_SCENARIO ($y | ConvertTo-Json -Depth 5)
+Write-Text $readme 'param($PatchDir, $Proposal, $Family) [Environment]::Exit(1)'; $null = pwsh -NoProfile -File "$d/project-incubator/daily/fast-pass.ps1" -Names three -Total 2 -OutRoot "$root/fast" 2>&1
+$first = "$LASTEXITCODE $((& $page).gates.regressions.ok)"; Write-Text $readme $was; Q -C "$d/pub/HTML-Additions" checkout -q -- .
+$y['external/wpt/y/pass.html'] = @{}; Write-Text $env:FAKE_SCENARIO ($y | ConvertTo-Json -Depth 5); Run-Fast three
+Check 'fast: the second try of a batch only publishes' "$first, $(Test-Path "$env:FAKE_SCENARIO.log") $((& $page).gates.regressions.ok) $((& $page).gates.regressions.items.status) $((& $page).gates.memory.ok)" '1 True, False False failed False'
+Run-Fast three; Check 'fast: a third changes nothing' "$(Test-Path "$env:FAKE_SCENARIO.log") $((& $page).gates.regressions.ok)" 'False False'
+$env:INCUBATOR_RUN = 'night 2'; Run-Fast three; $env:INCUBATOR_RUN = $null
+Check 'fast: in the next run its tests run again' "$(Test-Path "$env:FAKE_SCENARIO.log") $((& $page).gates.regressions.ok)" 'True True'
+# Another system's results from a newer Chromium stay, and say that the checks passed here, so that they don't all run again the next night.
+$file = "$d/pub/HTML-Additions/three/patch/results.json"; $x = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
+$fresh = $base; $ahead = '5' * 40; $dates = "$d/project-incubator/daily/chromium-date.ps1"; $was = Get-Content $dates -Raw
+Write-Text $dates "`$ChromiumDates = @{ '$ahead' = [datetime]'2099-01-01'; '$fresh' = [datetime]'2026-01-01' }`n$was"
+foreach ($k in 'works', 'memory', 'regressions') { $x.gates[$k].platform = 'other'; $x.gates[$k].chromium_revision = $ahead; $x.gates[$k].Remove('passed_on') }
+Write-Text $file ($x | ConvertTo-Json -Depth 12); Q -C "$d/pub/HTML-Additions" commit -q -a -m other; Q -C "$d/pub/HTML-Additions" push -q
+Run-Fast three; $x = & $page; $version = Get-PatchVersion "$d/pub/HTML-Additions/three/patch/three.patch"
+Check 'fast: another system''s newer results stay, and say what passed here' "$($x.gates.works.platform) $($x.gates.memory.chromium_revision -eq $ahead) $($x.gates.memory.passed_on.$here.chromium_revision -eq $base) $(Test-Checked (Split-Path $file) $version $base $src)" 'other True True True'
+Write-Text $dates $was; Q -C "$d/pub/HTML-Additions" checkout -q -- .
 # Not run is never a pass: another Chrome on the runner's port, and a test run that was interrupted.
 $env:FAKE_PORT_HELD = '1'; Run-Fast three -NoPublish; $env:FAKE_PORT_HELD = $null
 $g = Get-Content "$root/fast/three.json" -Raw | ConvertFrom-Json

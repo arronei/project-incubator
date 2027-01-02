@@ -178,130 +178,142 @@ function Proposal-Tests($p) {
   @{ passed = $passed; total = $total; items = @($items) }
 }
 
-Push-Location $src
-$clock = [Diagnostics.Stopwatch]::StartNew(); $finished = $null
-try {
-  # 1. Proposal tests in Chrome, one patch at a time (each starts its own browser).
-  $prop = @{}
-  foreach ($p in $list) { if (Test-Path "$($p.repo)/tools/run-tests.mjs") { "proposal tests $($p.name) $(Get-Date -Format s)"; $p | Add-Member tested (git -C $p.repo rev-parse HEAD); $prop[$p.name] = Proposal-Tests $p } }
-  $tProp = $clock.Elapsed.TotalMinutes
-  # 2. Every patch's own and regression folders, feature on, one call per build.
-  $suites = foreach ($p in $list) {
-    Suite $p.prefix (@($p.own) + $p.regs) @(Get-FeatureArgs $p.meta 'On')
-  }
-  Set-Suites $suites
-  $items = @{}   # "<target>|<name>" -> items
-  $mins = @{}
-  foreach ($target in $targets) {
-    $t0 = $clock.Elapsed.TotalMinutes
-    "=== $target on $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-on" @($list.prefix)
-    foreach ($p in $list) {
-      $items["$target|$($p.name)"] = @(Split-Results "$OutRoot/$target-on" $p.prefix "$OutRoot/$target-on-split/$($p.name)" $p $target 'on')
-      Set-OwnTestVerdicts $items["$target|$($p.name)"] $p.own
-      Set-SharedFeatures $items["$target|$($p.name)"] $p.meta $p.own
-    }
-    # 3. Reruns of tests outside a patch's own folder that failed (gates.ps1: "Also fails with every proposal feature turned off").
-    #    A run_web_tests call for whole suites retries a failure 3 times, but say so: one failure isn't enough to excuse a test.
-    $ownGroups = @{}
-    $off = @(foreach ($p in $list) {
-      $mine = @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" })
-      $others = @($mine | Where-Object status -eq 'failed')
-      if ($others) {
-        Suite "inc-off-$($p.name)" @($others.test) @(Get-FeatureArgs $p.meta 'Off')
-        # Every other proposal off and only this one on: tells this patch's failures from another patch's in the combined build.
-        # A test whose expected file patches edit gets those patches' features too, in a suite with the others like it.
-        $n = 0
-        $ownGroups[$p.name] = @(foreach ($group in Get-OwnGroups $others) {
-          $group | Add-Member -PassThru prefix "inc-own$(if ($group.features) { $n++; $n })-$($p.name)"
-        })
-        foreach ($group in $ownGroups[$p.name]) { Suite $group.prefix @($group.tests) @(Get-FeatureArgs $p.meta 'Own' $group.features) }
-      }
-      # Tests that only timed out in the big run are run again on their own, feature on: a full machine slows ASan
-      # enough to time out tests that pass when run with fewer others (seen in the comparison on 2026-12-24).
-      $slow = @($items["$target|$($p.name)"] | Where-Object { $_.status -in 'failed', 'expected failure' -and -not (@("$($_.actual)" -split ' ') | Where-Object { $_ -ne 'TIMEOUT' }) })
-      if ($slow) { Suite "inc-re-$($p.name)" @($slow.test) @(Get-FeatureArgs $p.meta 'On') }
-    })
-    if ($off) {
-      Set-Suites (@($suites) + $off)
-      "=== $target off $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-off" @($off.prefix) '--num-retries=3' | Out-Null
-      foreach ($p in $list) {
-        if ("inc-re-$($p.name)" -in $off.prefix) {
-          $re = @{}; foreach ($i in (Split-Results "$OutRoot/$target-off" "inc-re-$($p.name)" "$OutRoot/$target-re-split/$($p.name)" $p $target 'on-alone')) { $re[$i.test] = $i }
-          foreach ($i in $items["$target|$($p.name)"]) {
-            $r = $re[$i.test]
-            if (-not $r -or $i.status -notin 'failed', 'expected failure' -or $r.status -notin 'passed', 'expected failure', 'unsteady') { continue }
-            $i.expected = $r.expected; $i.actual = "$($i.actual) (alone: $($r.actual))"
-            if ($i.status -eq 'failed' -and $r.status -ne 'expected failure') {
-              # Passing alone doesn't clear it: the feature may be what makes it too slow. repeat-flaky.ps1 finds out.
-              $i.status = 'unsteady'; $i.recheck = $true
-              $i.reason = 'Timed out in the run of every patch together, and passed when run again with fewer tests at once. Not yet compared with the feature off.'
-            } else { $i.status = $r.status; $i.log = $r.log; $i.reason = $r.reason; $i.listed = $r.listed; $i.recheck = $r.recheck }
-          }
-          Set-OwnTestVerdicts $items["$target|$($p.name)"] $p.own
-        }
-        if ("inc-off-$($p.name)" -notin $off.prefix) { continue }
-        $o = @{}; foreach ($i in (Split-Results "$OutRoot/$target-off" "inc-off-$($p.name)" "$OutRoot/$target-off-split/$($p.name)" $p $target 'off')) { $o[$i.test] = $i }
-        $own = @{}; $ownDir = @{}
-        foreach ($group in $ownGroups[$p.name]) {
-          $split = "$OutRoot/$target-own-split/$($group.prefix)"
-          foreach ($i in (Split-Results "$OutRoot/$target-off" $group.prefix $split $p $target 'own' $group.features)) { $own[$i.test] = $i; $ownDir[$i.test] = $split }
-        }
-        Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot/$target-on-split/$($p.name)" $ownDir "$OutRoot/$target-off-split/$($p.name)" $p.name
-      }
-    }
-    # Tests that Chromium lists as sometimes failing, and that didn't pass: four more runs each with the feature on and off.
-    $listed = @{}
-    foreach ($p in $list) { $l = @($items["$target|$($p.name)"] | Where-Object { $_.listed -and $_.test -notlike "$($p.own)/*" }); if ($l) { $listed[$p.name] = $l } }
-    if ($listed.Count) {
-      $extra = @(foreach ($p in $list | Where-Object { $listed[$_.name] }) {
-        foreach ($side in 'on', 'off') { Suite "inc-l$side-$($p.name)" @($listed[$p.name].test) @(Get-FeatureArgs $p.meta $side) }
-      })
-      Set-Suites (@($suites) + $extra)
-      "=== $target listed $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-listed" @($extra.prefix) '--iterations=4', '--num-retries=0' | Out-Null
-      foreach ($p in $list | Where-Object { $listed[$_.name] }) {
-        $tries = @{}; foreach ($side in 'on', 'off') { $tries[$side] = Save-Slice "$OutRoot/$target-listed" "inc-l$side-$($p.name)" "$OutRoot/$target-listed-split/$($p.name)-$side" $p $target "listed-$side" }
-        Set-ListedVerdicts $listed[$p.name] $tries.on $tries.off
-      }
+# run-full3.ps1 starts a batch again when something went wrong in it. Tests that had run to the end don't run again then: a second run
+# would go over the failures of the first. $INCUBATOR_RUN is the run and its build.
+$testedFile = "$OutRoot/tested.json"
+$which = "$env:INCUBATOR_RUN $rev $($targets -join ',') $OwnOnly $(@($list | ForEach-Object { "$($_.name)=$($_.version)" }) -join ' ')"
+$before = if ($env:INCUBATOR_RUN) { Read-State $testedFile }
+if ($before.which -ceq $which) {
+  "=== tested already in this run: only publishing $(Get-Date -Format s)"
+  $finished = (Get-UtcTime $before.finished).ToString('o'); $all = $before.gates; $items = $before.items; $tested = $before.tested
+} else {
+  Push-Location $src
+  $clock = [Diagnostics.Stopwatch]::StartNew(); $finished = $null; Remove-Item $testedFile -ErrorAction Ignore
+  try {
+    # 1. Proposal tests in Chrome, one patch at a time (each starts its own browser).
+    $prop = @{}; $tested = @{}
+    foreach ($p in $list) { if (Test-Path "$($p.repo)/tools/run-tests.mjs") { "proposal tests $($p.name) $(Get-Date -Format s)"; $tested[$p.name] = git -C $p.repo rev-parse HEAD; $prop[$p.name] = Proposal-Tests $p } }
+    $tProp = $clock.Elapsed.TotalMinutes
+    # 2. Every patch's own and regression folders, feature on, one call per build.
+    $suites = foreach ($p in $list) {
+      Suite $p.prefix (@($p.own) + $p.regs) @(Get-FeatureArgs $p.meta 'On')
     }
     Set-Suites $suites
-    foreach ($p in $list) { Set-ConfirmedVerdicts $items["$target|$($p.name)"] $p.name $p.version $target $rev (Read-Confirmed) }
-    $mins[$target] = [math]::Round($clock.Elapsed.TotalMinutes - $t0, 1)
-  }
-  $finished = (Get-Date).ToUniversalTime().ToString('o')   # when the tests ended: publishing can come much later
-  "=== timing: proposal tests $([math]::Round($tProp,1)) min, Default $($mins.Default) min, Asan $($mins.Asan) min"
-
-  # 4. Each patch's gates, in gates.ps1's shape.
-  $all = [ordered]@{}
-  foreach ($p in $list) {
-    $g = [ordered]@{}
-    $def = @($items["Default|$($p.name)"])
-    $ownItems = @($def | Where-Object { $_.test -like "$($p.own)/*" })
-    $regItems = @($def | Where-Object { $_.test -notlike "$($p.own)/*" })
-    $own = Gate-Result $ownItems
-    if (-not (Test-Path "$($p.repo)/tools/run-tests.mjs")) {
-      $ran = @($own.items | Where-Object { $_.status -ne 'skipped' }); $ok = @($ran | Where-Object { $_.status -in 'passed', 'expected failure' })
-      $g.works = @{ ok = ($ran.Count -gt 0 -and $own.ok); detail = "web_tests (the proposal's tests and the patch's own): $($own.detail)"; passed = $ok.Count; total = $ran.Count; items = $own.items }
-    } else {
-      $r = $prop[$p.name]
-      if ($r.crashed) {
-        $g.works = @{ ok = $false; detail = "The page crashed while running the proposal's tests. web_tests: $($own.detail)"; passed = 0; total = 0
-                      items = @([ordered]@{ test = "$($p.name)/tests"; status = 'failed'; actual = 'CRASH'; reason = 'The renderer crashed.'; log = $r.log }) + @($own.items) }
-      } elseif ($r.error) { $g.works = @{ ok = $null; detail = "Couldn't run: $($r.error)" } }
-      else { $g.works = @{ ok = ($r.total -gt 0 -and $r.passed -eq $r.total -and $own.ok); detail = "$($r.passed)/$($r.total) proposal tests; web_tests: $($own.detail)"; passed = $r.passed; total = $r.total; items = @($r.items) + @($own.items) } }
+    $items = @{}   # "<target>|<name>" -> items
+    $mins = @{}
+    foreach ($target in $targets) {
+      $t0 = $clock.Elapsed.TotalMinutes
+      "=== $target on $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-on" @($list.prefix)
+      foreach ($p in $list) {
+        $items["$target|$($p.name)"] = @(Split-Results "$OutRoot/$target-on" $p.prefix "$OutRoot/$target-on-split/$($p.name)" $p $target 'on')
+        Set-OwnTestVerdicts $items["$target|$($p.name)"] $p.own
+        Set-SharedFeatures $items["$target|$($p.name)"] $p.meta $p.own
+      }
+      # 3. Reruns of tests outside a patch's own folder that failed (gates.ps1: "Also fails with every proposal feature turned off").
+      #    A run_web_tests call for whole suites retries a failure 3 times, but say so: one failure isn't enough to excuse a test.
+      $ownGroups = @{}
+      $off = @(foreach ($p in $list) {
+        $mine = @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" })
+        $others = @($mine | Where-Object status -eq 'failed')
+        if ($others) {
+          Suite "inc-off-$($p.name)" @($others.test) @(Get-FeatureArgs $p.meta 'Off')
+          # Every other proposal off and only this one on: tells this patch's failures from another patch's in the combined build.
+          # A test whose expected file patches edit gets those patches' features too, in a suite with the others like it.
+          $n = 0
+          $ownGroups[$p.name] = @(foreach ($group in Get-OwnGroups $others) {
+            $group | Add-Member -PassThru prefix "inc-own$(if ($group.features) { $n++; $n })-$($p.name)"
+          })
+          foreach ($group in $ownGroups[$p.name]) { Suite $group.prefix @($group.tests) @(Get-FeatureArgs $p.meta 'Own' $group.features) }
+        }
+        # Tests that only timed out in the big run are run again on their own, feature on: a full machine slows ASan
+        # enough to time out tests that pass when run with fewer others (seen in the comparison on 2026-12-24).
+        $slow = @($items["$target|$($p.name)"] | Where-Object { $_.status -in 'failed', 'expected failure' -and -not (@("$($_.actual)" -split ' ') | Where-Object { $_ -ne 'TIMEOUT' }) })
+        if ($slow) { Suite "inc-re-$($p.name)" @($slow.test) @(Get-FeatureArgs $p.meta 'On') }
+      })
+      if ($off) {
+        Set-Suites (@($suites) + $off)
+        "=== $target off $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-off" @($off.prefix) '--num-retries=3' | Out-Null
+        foreach ($p in $list) {
+          if ("inc-re-$($p.name)" -in $off.prefix) {
+            $re = @{}; foreach ($i in (Split-Results "$OutRoot/$target-off" "inc-re-$($p.name)" "$OutRoot/$target-re-split/$($p.name)" $p $target 'on-alone')) { $re[$i.test] = $i }
+            foreach ($i in $items["$target|$($p.name)"]) {
+              $r = $re[$i.test]
+              if (-not $r -or $i.status -notin 'failed', 'expected failure' -or $r.status -notin 'passed', 'expected failure', 'unsteady') { continue }
+              $i.expected = $r.expected; $i.actual = "$($i.actual) (alone: $($r.actual))"
+              if ($i.status -eq 'failed' -and $r.status -ne 'expected failure') {
+                # Passing alone doesn't clear it: the feature may be what makes it too slow. repeat-flaky.ps1 finds out.
+                $i.status = 'unsteady'; $i.recheck = $true
+                $i.reason = 'Timed out in the run of every patch together, and passed when run again with fewer tests at once. Not yet compared with the feature off.'
+              } else { $i.status = $r.status; $i.log = $r.log; $i.reason = $r.reason; $i.listed = $r.listed; $i.recheck = $r.recheck }
+            }
+            Set-OwnTestVerdicts $items["$target|$($p.name)"] $p.own
+          }
+          if ("inc-off-$($p.name)" -notin $off.prefix) { continue }
+          $o = @{}; foreach ($i in (Split-Results "$OutRoot/$target-off" "inc-off-$($p.name)" "$OutRoot/$target-off-split/$($p.name)" $p $target 'off')) { $o[$i.test] = $i }
+          $own = @{}; $ownDir = @{}
+          foreach ($group in $ownGroups[$p.name]) {
+            $split = "$OutRoot/$target-own-split/$($group.prefix)"
+            foreach ($i in (Split-Results "$OutRoot/$target-off" $group.prefix $split $p $target 'own' $group.features)) { $own[$i.test] = $i; $ownDir[$i.test] = $split }
+          }
+          Set-RerunVerdicts @($items["$target|$($p.name)"] | Where-Object { $_.test -notlike "$($p.own)/*" }) $o $own "$OutRoot/$target-on-split/$($p.name)" $ownDir "$OutRoot/$target-off-split/$($p.name)" $p.name
+        }
+      }
+      # Tests that Chromium lists as sometimes failing, and that didn't pass: four more runs each with the feature on and off.
+      $listed = @{}
+      foreach ($p in $list) { $l = @($items["$target|$($p.name)"] | Where-Object { $_.listed -and $_.test -notlike "$($p.own)/*" }); if ($l) { $listed[$p.name] = $l } }
+      if ($listed.Count) {
+        $extra = @(foreach ($p in $list | Where-Object { $listed[$_.name] }) {
+          foreach ($side in 'on', 'off') { Suite "inc-l$side-$($p.name)" @($listed[$p.name].test) @(Get-FeatureArgs $p.meta $side) }
+        })
+        Set-Suites (@($suites) + $extra)
+        "=== $target listed $(Get-Date -Format s)"; Run-WebTests $target "$OutRoot/$target-listed" @($extra.prefix) '--iterations=4', '--num-retries=0' | Out-Null
+        foreach ($p in $list | Where-Object { $listed[$_.name] }) {
+          $tries = @{}; foreach ($side in 'on', 'off') { $tries[$side] = Save-Slice "$OutRoot/$target-listed" "inc-l$side-$($p.name)" "$OutRoot/$target-listed-split/$($p.name)-$side" $p $target "listed-$side" }
+          Set-ListedVerdicts $listed[$p.name] $tries.on $tries.off
+        }
+      }
+      Set-Suites $suites
+      foreach ($p in $list) { Set-ConfirmedVerdicts $items["$target|$($p.name)"] $p.name $p.version $target $rev (Read-Confirmed) }
+      $mins[$target] = [math]::Round($clock.Elapsed.TotalMinutes - $t0, 1)
     }
-    if ('Asan' -in $targets) { $g.memory = Gate-Result @($items["Asan|$($p.name)"]) }
-    if (-not $OwnOnly) { $g.regressions = if (-not $p.regs) { @{ ok = $false; detail = 'patch.json lists no regression_tests' } } else { Gate-Result $regItems } }
-    $rv = $p.meta.security_review
-    $g.review = @{ ok = [bool]$rv.ok; detail = if ($rv) { $rv.notes } else { 'No security review recorded' } }
-    foreach ($gate in $g.Values) { $gate.patch_version = $p.version }
-    $all[$p.name] = $g
-    [IO.File]::WriteAllText("$OutRoot/$($p.name).json", ($g | ConvertTo-Json -Depth 8))
+    $finished = (Get-Date).ToUniversalTime().ToString('o')   # when the tests ended: publishing can come much later
+    "=== timing: proposal tests $([math]::Round($tProp,1)) min, Default $($mins.Default) min, Asan $($mins.Asan) min"
+
+    # 4. Each patch's gates, in gates.ps1's shape.
+    $all = [ordered]@{}
+    foreach ($p in $list) {
+      $g = [ordered]@{}
+      $def = @($items["Default|$($p.name)"])
+      $ownItems = @($def | Where-Object { $_.test -like "$($p.own)/*" })
+      $regItems = @($def | Where-Object { $_.test -notlike "$($p.own)/*" })
+      $own = Gate-Result $ownItems
+      if (-not (Test-Path "$($p.repo)/tools/run-tests.mjs")) {
+        $ran = @($own.items | Where-Object { $_.status -ne 'skipped' }); $ok = @($ran | Where-Object { $_.status -in 'passed', 'expected failure' })
+        $g.works = @{ ok = ($ran.Count -gt 0 -and $own.ok); detail = "web_tests (the proposal's tests and the patch's own): $($own.detail)"; passed = $ok.Count; total = $ran.Count; items = $own.items }
+      } else {
+        $r = $prop[$p.name]
+        if ($r.crashed) {
+          $g.works = @{ ok = $false; detail = "The page crashed while running the proposal's tests. web_tests: $($own.detail)"; passed = 0; total = 0
+                        items = @([ordered]@{ test = "$($p.name)/tests"; status = 'failed'; actual = 'CRASH'; reason = 'The renderer crashed.'; log = $r.log }) + @($own.items) }
+        } elseif ($r.error) { $g.works = @{ ok = $null; detail = "Couldn't run: $($r.error)" } }
+        else { $g.works = @{ ok = ($r.total -gt 0 -and $r.passed -eq $r.total -and $own.ok); detail = "$($r.passed)/$($r.total) proposal tests; web_tests: $($own.detail)"; passed = $r.passed; total = $r.total; items = @($r.items) + @($own.items) } }
+      }
+      if ('Asan' -in $targets) { $g.memory = Gate-Result @($items["Asan|$($p.name)"]) }
+      if (-not $OwnOnly) { $g.regressions = if (-not $p.regs) { @{ ok = $false; detail = 'patch.json lists no regression_tests' } } else { Gate-Result $regItems } }
+      $rv = $p.meta.security_review
+      $g.review = @{ ok = [bool]$rv.ok; detail = if ($rv) { $rv.notes } else { 'No security review recorded' } }
+      foreach ($gate in $g.Values) { $gate.patch_version = $p.version }
+      $all[$p.name] = $g
+      [IO.File]::WriteAllText("$OutRoot/$($p.name).json", ($g | ConvertTo-Json -Depth 8))
+    }
+    if ($env:INCUBATOR_RUN) { Save-State $testedFile @{ which = $which; finished = $finished; gates = $all; items = $items; tested = $tested } }
+  } finally {
+    [IO.File]::WriteAllText($vts, $original, [Text.UTF8Encoding]::new($false))
+    Pop-Location
   }
-} finally {
-  [IO.File]::WriteAllText($vts, $original, [Text.UTF8Encoding]::new($false))
-  Pop-Location
 }
 if (-not $finished) { throw "The tests didn't run to the end, so nothing is published." }
+foreach ($p in $list) { $p | Add-Member tested $tested[$p.name] }
 if ($NoPublish) { "=== done (not published) $(Get-Date -Format s)"; return }
 
 if ($env:INCUBATOR_SEND) {
@@ -336,6 +348,7 @@ $short = $rev.Substring(0, 10)
 $k = $Offset
 foreach ($p in $list) {
   $k++; $gates = $all[$p.name]; $patchDir = $p.dir; $newCode = $false
+  $mine = [ordered]@{}; foreach ($gate in 'works', 'memory', 'regressions') { if ($null -ne $gates[$gate].ok) { $mine[$gate] = $gates[$gate] } }
   try {
     for ($try = 1; $try -le 3; $try++) {
       git -C $p.repo pull -q --rebase --autostash
@@ -348,50 +361,54 @@ foreach ($p in $list) {
       if ($there -ne $p.version -and ($there -ne $p.published -or -not $p.cand -or (Get-PatchVersion $p.cand) -ne $p.version)) {
         "FAILED $($p.name): left out, because main has another version now than the one built and tested here"; break
       }
-      # Another computer may have tested this version on a newer Chromium: its results stay.
-      if ($there -eq $p.version -and -not (Remove-Older $gates $patchDir $p.version $rev $src)) {
-        "left out: $($p.name)'s results on its page are from a newer Chromium"; break
-      }
-      $ranWorks = $gates.Contains('works')
-      if ($p.cand) {
-        # A next-build patch is published together with its results only once it built and its own tests pass;
-        # otherwise main keeps its published patch and gets only the failed attempt (or nothing, if it has none).
-        if ($gates.works.ok) {
-          New-Item -ItemType Directory -Force $patchDir | Out-Null
-          $old = if (Test-Path "$patchDir/$($p.name).patch") { [IO.File]::ReadAllText("$patchDir/$($p.name).patch") } else { '' }
-          $newCode = (Get-PatchCode $old) -ne (Get-PatchCode ([IO.File]::ReadAllText($p.cand)))
-          Copy-Item $p.cand "$patchDir/$($p.name).patch" -Force
-          $base = if (Test-Path "$patchDir/patch.json") { Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
-          if ($p.draft) {
-            # $there is main's version now, just pulled: with the same patch, main's newer facts stay.
-            Merge-Draft $base (Get-Content $p.draft -Raw | ConvertFrom-Json -AsHashtable) ($there -eq (Get-PatchVersion $p.cand))
+      # Another computer may have tested this version on a newer Chromium: its results stay. What ran here is noted in them
+      # (Join-Check), or the next night would run every check again, and a failure here would never be settled.
+      $left = $there -ne $p.version -or (Remove-Older $gates $patchDir $p.version $rev $src)
+      $older = [ordered]@{}; foreach ($gate in $mine.Keys) { if (-not $gates.Contains($gate)) { $older[$gate] = $mine[$gate] } }
+      if ($older.Count) { & "$inc/daily/save-results.ps1" -PatchDir $patchDir -Gates $older -Revision $rev -Ran $finished -Compare }
+      if (-not $left) { "left out: $($p.name)'s results on its page are from a newer Chromium" }
+      if ($left) {
+        $ranWorks = $gates.Contains('works')
+        if ($p.cand) {
+          # A next-build patch is published together with its results only once it built and its own tests pass;
+          # otherwise main keeps its published patch and gets only the failed attempt (or nothing, if it has none).
+          if ($gates.works.ok) {
+            New-Item -ItemType Directory -Force $patchDir | Out-Null
+            $old = if (Test-Path "$patchDir/$($p.name).patch") { [IO.File]::ReadAllText("$patchDir/$($p.name).patch") } else { '' }
+            $newCode = (Get-PatchCode $old) -ne (Get-PatchCode ([IO.File]::ReadAllText($p.cand)))
+            Copy-Item $p.cand "$patchDir/$($p.name).patch" -Force
+            $base = if (Test-Path "$patchDir/patch.json") { Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable } else { [ordered]@{} }
+            if ($p.draft) {
+              # $there is main's version now, just pulled: with the same patch, main's newer facts stay.
+              Merge-Draft $base (Get-Content $p.draft -Raw | ConvertFrom-Json -AsHashtable) ($there -eq (Get-PatchVersion $p.cand))
+            }
+            if ($newCode) {
+              # Checks that didn't run now ran on the older code: they're pending again until they run on this one.
+              $saved = if (Test-Path "$patchDir/results.json") { Get-Content "$patchDir/results.json" -Raw | ConvertFrom-Json -AsHashtable }
+              foreach ($gate in 'memory', 'regressions') { if (-not $gates.Contains($gate)) { if ($base.gates) { $base.gates.Remove($gate) }; if ($saved.gates) { $saved.gates.Remove($gate) } } }
+              if ($saved) { [IO.File]::WriteAllText("$patchDir/results.json", (($saved | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false)) }
+            }
+            [IO.File]::WriteAllText("$patchDir/patch.json", (($base | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+          } elseif (-not (Test-Path "$patchDir/patch.json")) {
+            ($gates | ConvertTo-Json -Depth 8) | Set-Content "$OutRoot/$($p.name)-unpublished.json"
+            "not published: $($p.name) has no published patch and its own tests didn't pass"; break
           }
-          if ($newCode) {
-            # Checks that didn't run now ran on the older code: they're pending again until they run on this one.
-            $saved = if (Test-Path "$patchDir/results.json") { Get-Content "$patchDir/results.json" -Raw | ConvertFrom-Json -AsHashtable }
-            foreach ($k in 'memory', 'regressions') { if (-not $gates.Contains($k)) { if ($base.gates) { $base.gates.Remove($k) }; if ($saved.gates) { $saved.gates.Remove($k) } } }
-            if ($saved) { [IO.File]::WriteAllText("$patchDir/results.json", (($saved | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false)) }
-          }
-          [IO.File]::WriteAllText("$patchDir/patch.json", (($base | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
-        } elseif (-not (Test-Path "$patchDir/patch.json")) {
-          ($gates | ConvertTo-Json -Depth 8) | Set-Content "$OutRoot/$($p.name)-unpublished.json"
-          "not published: $($p.name) has no published patch and its own tests didn't pass"; break
         }
+        $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
+        $now = $finished
+        $meta.regression_tests = @(Get-RegressionTests $p.name $meta)   # what ran, also from the version on next-build
+        if ($ranWorks) { $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local' }   # facts of the last run of its own tests
+        if ($gates.works.total) { $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total } }
+        if ($gates.works.ok) {
+          $meta.verified = $now
+          # Clears the page's "Spec changed" and "Tests changed" marks when this version matches them.
+          if ($p.tested) { & "$inc/daily/record-spec-version.ps1" -Repo $p.repo -Proposal $p.name -Meta $meta -Tested $p.tested -Candidate $(if ($newCode) { $p.cand }) }
+        }
+        [IO.File]::WriteAllText("$patchDir/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+        & "$inc/daily/save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:($ranWorks -and -not $gates.works.ok)
       }
-      $meta = Get-Content "$patchDir/patch.json" -Raw | ConvertFrom-Json -AsHashtable
-      $now = $finished
-      $meta.regression_tests = @(Get-RegressionTests $p.name $meta)   # what ran, also from the version on next-build
-      if ($ranWorks) { $meta.applies = $true; $meta.builds = $true; $meta.chromium_revision = $rev; $meta.built_on = 'Local' }   # facts of the last run of its own tests
-      if ($gates.works.total) { $meta.tests = [ordered]@{ passed = $gates.works.passed; total = $gates.works.total } }
-      if ($gates.works.ok) {
-        $meta.verified = $now
-        # Clears the page's "Spec changed" and "Tests changed" marks when this version matches them.
-        if ($p.tested) { & "$inc/daily/record-spec-version.ps1" -Repo $p.repo -Proposal $p.name -Meta $meta -Tested $p.tested -Candidate $(if ($newCode) { $p.cand }) }
-      }
-      [IO.File]::WriteAllText("$patchDir/patch.json", (($meta | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
-      & "$inc/daily/save-results.ps1" -PatchDir $patchDir -Gates $gates -Revision $rev -Ran $now -Attempt:($ranWorks -and -not $gates.works.ok)
       & "$inc/daily/fill-readme.ps1" -PatchDir $patchDir -Proposal $p.name -Family $p.family
-      $gates.Keys | % { "{0,-12} {1,-6} {2}" -f $_, $gates[$_].ok, ("$($gates[$_].detail)" -replace '\s+',' ').Substring(0, [Math]::Min(200, "$($gates[$_].detail)".Length)) }
+      if ($left) { $gates.Keys | % { "{0,-12} {1,-6} {2}" -f $_, $gates[$_].ok, ("$($gates[$_].detail)" -replace '\s+',' ').Substring(0, [Math]::Min(200, "$($gates[$_].detail)".Length)) } }
       git -C $p.repo add "$($p.name)/patch/*" README.md
       git -C $p.repo commit -q -m "$(if ($OwnOnly) { 'Daily tests' } else { 'Full build and checks' }): $($p.name)" -- "$($p.name)/patch" README.md; $committed = -not $LASTEXITCODE
       git -C $p.repo pull -q --rebase --autostash

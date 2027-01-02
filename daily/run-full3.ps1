@@ -306,6 +306,7 @@ try {
 if ($run.paused) { $run.idle = $run.idle + ([datetime]::UtcNow - (Get-UtcTime $run.paused)).TotalMinutes; $run.paused = $null; Save-Run }
 Set-Health 'running' "Built on Chromium $short; running each patch's checks" "$($run.count) patches applied together"
 # Each batch gets two tries; the second comes after all the others.
+$env:INCUBATOR_RUN = "$($started.ToString('o')) $($run.commit)"
 foreach ($round in 1, 2) {
   for ($b = 0; $b -lt $run.plan.Count; $b++) {
     $part = $run.plan[$b]
@@ -319,7 +320,9 @@ foreach ($round in 1, 2) {
     }
     $offset = 0; for ($i = 0; $i -lt $b; $i++) { $offset += $run.plan[$i].names.Count }
     $options = @(if ($part.own) { '-OwnOnly' }; if (-not $run.asan) { '-NoAsan' })
-    $began = Get-Date; $folder = Join-Path $tmp "fast-run3/b$($b + 1)"
+    # Its second try doesn't run tests again that had run to the end (fast-pass.ps1), so its time counts from the first.
+    $part.began ??= [datetime]::UtcNow.ToString('o'); Save-Run
+    $began = (Get-UtcTime $part.began).ToLocalTime(); $folder = Join-Path $tmp "fast-run3/b$($b + 1)"
     pwsh -NoProfile -File "$inc/daily/fast-pass.ps1" -Names ($part.names -join ',') -OutRoot $folder -Offset $offset -Total $run.count @options | Tee-Object -Variable said
     # Counted after it ended: a batch that was cut off with the computer isn't a failed try.
     $part.tries = $round; $part.done = -not $LASTEXITCODE

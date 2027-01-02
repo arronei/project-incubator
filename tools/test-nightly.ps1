@@ -92,7 +92,7 @@ Text "$inc/status.json" (@{ updated = 'x'; proposals = @(); attention = @(); chr
 Text "$inc/daily/fast-pass.ps1" @'
 param([string]$Names, [string]$OutRoot, [string]$Total, [int]$Offset, [switch]$OwnOnly, [switch]$NoAsan)
 $d = $env:INCUBATOR_ROOT; . "$PSScriptRoot/run-state.ps1"
-Add-Content "$d/tests.txt" "$Names$(if ($OwnOnly) { ' own' })$(if ($NoAsan) { ' no-asan' }) $Offset/$Total next=$env:INCUBATOR_NEXT"
+Add-Content "$d/runs.txt" "$env:INCUBATOR_RUN"; Add-Content "$d/tests.txt" "$Names$(if ($OwnOnly) { ' own' })$(if ($NoAsan) { ' no-asan' }) $Offset/$Total next=$env:INCUBATOR_NEXT"
 if (Test-Path "$d/power-cut") { Remove-Item "$d/power-cut"; pkill -9 -f "$d/wpi/daily/" }
 if (Test-Path "$d/slow") { Start-Sleep 12 }
 $stack = Get-Content $env:INCUBATOR_STACK -Raw | ConvertFrom-Json -AsHashtable
@@ -308,6 +308,8 @@ try {
   # Batches that fail: a second try after the others, then the page says so.
   Set-Content "$d/one.fails" 1; Push-Patch one (Code one v6); Night 13
   Check 'a batch that failed gets a second try' "$tests|[$($b.problems)]" 'one 0/4 next=; two,three,four own 1/4 next=; one 0/4 next=|[]'
+  $ids = @(Get-Content "$d/runs.txt" -Tail 4)   # fast-pass.ps1 knows by it that the second try is the same run, and the night before another
+  Check 'and is told that it''s the same run' "$(@($ids[1..3] | Select-Object -Unique).Count) $($ids[0] -eq $ids[1]) $($ids[1] -match '^\d{4}-\S+Z [0-9a-f]{40}$')" '1 False True'
   Set-Content "$d/one.fails" 2; Push-Patch one (Code one v7); Night 14 '18:00' '-Plan'
   Check 'a week after the last new Chromium' $said 'Starting the weekly run, on a new Chromium.'
   Set-Full 14
