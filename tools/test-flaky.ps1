@@ -744,7 +744,7 @@ $j = Join-Check @{ ok = $false; platform = 'other'; ran = '2026-12-29T00:00:00Z'
 Check 'a pass without a system doesn''t settle two systems' "$($j.gate.ok) $($j.gate.passed_on.Contains('unknown'))" 'False True'
 # A failure behind another system's keeps its items, so that it can be repeated. Once they're settled, it's a pass of the same run.
 $win = @{ ok = $false; platform = 'one'; ran = '2026-12-29T00:00:00Z'; chromium_revision = 'r'; summary = 's'; patch_version = 'v'; items = @(@{ test = 'a'; status = 'failed'; leaked = @{ n = 1 } }, @{ test = 'b'; status = 'passed' }) }
-$lin = @{ ok = $false; platform = 'two'; ran = '2026-12-30T00:00:00Z'; chromium_revision = 'r'; items = @(@{ test = 'c'; status = 'failed' }) }
+$lin = @{ ok = $false; platform = 'two'; summary = 's'; ran = '2026-12-30T00:00:00Z'; chromium_revision = 'r'; items = @(@{ test = 'c'; status = 'failed' }) }
 $j = (Join-Check $win $lin).gate; $f = $j.failed_on.one
 Check 'a failure behind another one keeps its tests' "$($j.items.test) $($f.items.test) $($f.items[0].leaked.n) $($f.summary) $($f.patch_version) $($f.Contains('judged'))" 'c a 1 s v False'
 $j = (Join-Check $j @{ ok = $true; platform = 'two'; ran = '2026-12-31T00:00:00Z'; chromium_revision = 'r' }).gate
@@ -763,6 +763,30 @@ foreach ($c in @($mine, $other), @($other, $mine)) {
   $g = (Merge-Results (& $page $open) (& $page $c[0]) (& $page $c[1])).results.gates.memory
   Check 'settled here while the other result was judged elsewhere' "$($g.ok) $($g.platform) failed: $($g.failed_on.Keys) passed: $($g.passed_on.Keys)" 'False two failed:  passed: one'
 }
+# One side judged the shown run, the other knows a newer run of the system behind it. Whoever merges, that newer one counts.
+$run = { param($test, $at, $ok = $false, $on = 'one') @{ ok = $ok; platform = $on; ran = $at; chromium_revision = 'r'; summary = 's'; patch_version = 'v'; items = @($(if (-not $ok) { @{ test = $test; status = 'failed' } })) } }
+$copyOf = { param($g) ConvertTo-Json $g -Depth 9 | ConvertFrom-Json -AsHashtable }
+$base2 = (Join-Check $win $lin).gate; $ours = & $copyOf $base2; $ours.items[0].status = 'flaky in Chromium'; $ours.judged = '2026-12-31T01:00:00Z'; $ours.detail = 's Not settled on one yet.'
+foreach ($c in @('failed in another test', $false, 'False failed: one z passed: two'), @('passed', $true, 'True failed:  passed: one')) {
+  $theirs = (Join-Check $base2 (& $run z '2026-12-29T12:00:00Z' $c[1])).gate
+  foreach ($turn in @($ours, $theirs), @($theirs, $ours)) {
+    $g = (Merge-Results (& $page $base2) (& $page (& $copyOf $turn[0])) (& $page (& $copyOf $turn[1]))).results.gates.memory
+    Check "the newest run behind counts: it $($c[0])" "$($g.ok) failed: $($g.failed_on.Keys)$(if ($g.failed_on) { " $($g.failed_on.one.items.test)" }) passed: $($g.passed_on.Keys)" $c[2]
+    $g = (Join-Check (& $copyOf $turn[0]) (& $copyOf $turn[1])).gate
+    Check "and in one check: it $($c[0])" "$($g.ok) failed: $($g.failed_on.Keys)$(if ($g.failed_on) { " $($g.failed_on.one.items.test)" }) passed: $($g.passed_on.Keys)" $c[2]
+  }
+}
+# The shown result is settled on its own system and only red because of the other one: a whole pass there clears it, a pass elsewhere doesn't.
+foreach ($c in @('there', 'one', $true, 'one', 'True one failed:  passed: two'), @('on a third system', 'three', $true, 'one', 'False two failed: one passed: three two'), @('there, earlier', 'one', $true, 'before', 'True two failed:  passed: one'),
+         @('there, before the failure', 'one', $true, 'old', 'False two failed: one passed: two'), @('there, but it failed again', 'one', $false, 'one', 'False one failed:  passed: two')) {
+  $at = @{ one = '2027-01-01T00:00:00Z'; before = '2026-12-29T12:00:00Z'; old = '2026-12-28T00:00:00Z' }[$c[3]]
+  $g = (Join-Check (& $copyOf $ours) (& $run z $at $c[2] $c[1])).gate
+  Check "only red because of another system, and a run $($c[0])" "$($g.ok) $($g.platform) failed: $($g.failed_on.Keys) passed: $($g.passed_on.Keys)" $c[4]
+  if ($g.ok -and $g.platform -eq 'two') { Check 'and it no longer says that something is open' $g.detail 's' }
+}
+# Still red when a test of its own counts.
+$red = & $copyOf $base2; $red.judged = '2026-12-31T01:00:00Z'
+$g = (Join-Check $red (& $run z '2027-01-01T00:00:00Z' $true)).gate; Check 'its own failure still counts' "$($g.ok) $($g.platform) passed: $($g.passed_on.Keys)" 'False two passed: one'
 # After a failed run, its other checks stay in the attempt while the patch and Chromium are the same.
 $pd = "$root/attempt"; New-Item -ItemType Directory $pd | Out-Null; $g = { param($v) @{ ok = $false; patch_version = $v } }
 & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran 2026-01-01T00:00:00Z -Attempt
