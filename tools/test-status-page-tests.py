@@ -177,6 +177,7 @@ FAULTS = [   # what, the test that has to find it, file, the text there, what it
     ("alerts without an end", DAYS, "alerts.py", " or len(self.pushes) >= MOST", ""),
     ("the alerts use the clone's own index", DAYS, "alerts.py", 'own = {"GIT_INDEX_FILE": os.path.join(folder, "index")}', "own = {}"),
     ("a computer that's off gives alerts", DAYS, "alerts.py", 'not r.get("off")', "True"),
+    ("a build in another folder has no bar", "test-status-page-system.py", "report.py", "live.elsewhere = tools.build_folders()", "pass"),
     ("old cards look new", VIEW, "page.html", "now - c.received > 75", "false"),
     ("the warning isn't shown", VIEW, "page.html", "if (c.doubt?.length) box.append(", "if (false) box.append("),
     ("a doubtful card says Working", VIEW, "page.html", 'if (c.doubt?.length) return ["warn", "Unclear", "warn"];', ""),
