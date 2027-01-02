@@ -202,4 +202,14 @@ if __name__ == "__main__":
     except OSError:   # no IPv6 here
         Server.address_family = socket.AF_INET
         server = Server(("0.0.0.0", port), Handler)
+    if settings.get("alerts"):   # it runs beside the page, which works without it
+        try:
+            import alerts
+
+            def reports():
+                with lock:
+                    return json.loads(json.dumps(latest))
+            threading.Thread(target=alerts.run, args=(settings["alerts"], reports), daemon=True).start()
+        except Exception as e:
+            print(f"no alerts: {type(e).__name__}", file=sys.stderr, flush=True)
     server.serve_forever()

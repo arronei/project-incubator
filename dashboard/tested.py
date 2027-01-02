@@ -7,7 +7,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = ("check.py", "page.html", "report.py", "server.py", "steps.py")
+FILES = ("alerts.py", "check.py", "page.html", "report.py", "server.py", "steps.py")
 
 
 def fingerprints(folder=HERE):
