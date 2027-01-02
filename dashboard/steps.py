@@ -175,7 +175,7 @@ def shared(path):
     handle = k.CreateFileW(path, 0x80000000, 7, None, 3, 0x80, None)
     if handle in (None, ctypes.c_void_p(-1).value):
         raise ctypes.WinError(ctypes.get_last_error())
-    return os.fdopen(msvcrt.open_osfhandle(handle, os.O_RDONLY), "rb")
+    return os.fdopen(msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY), "rb")
 
 
 def read(path):
