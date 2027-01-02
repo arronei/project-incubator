@@ -702,6 +702,51 @@ check("a run that was taken away isn't to come, also when another one names it",
 r, found = tries(TRY("Main", 16, ("x", "done"), then=["Queue one"]), GONE)
 check("unless that one came later", (labels(r), found), (["Queue one"], []))
 
+# ---- what the tenth round of reviewers found: work that is started by hand beside what is planned
+class Built:
+    """A build that answers for itself (siso), as report.Steps would have it."""
+    def __init__(self, since):
+        self.since = since
+
+    def add(self, r, out):
+        if r["state"] == "working" and r.get("progress", {}).get("unit", "build steps") != "build steps":
+            return r
+        return {"state": "working", "headline": "Building Chromium in out/Default", "since": self.since, "log": "", "active": clock.now, "recent": r.get("recent", []), "next": [], "proven": True,
+                "progress": {"done": 9000, "total": 20000, "unit": "build steps"}, "eta": clock.now + 1800}
+
+
+def building(since, by=None, log="", plan="", then=T0, more={}):
+    """The card while a build runs that the process by started."""
+    with tempfile.TemporaryDirectory() as folder:
+        clock.now = then
+        put(folder, "steps.log", log, then - 60), put(folder, "steps-plan.txt", plan, at("16:00:00"))
+        for name, x in more.items():
+            put(folder, name, x, then - 60)
+        sources, chain = R.standard(folder)
+        tools = NoTools([("siso", since + 2)], 3).p
+        tools.line_up = lambda pid: [(900, ["siso"], since + 2), (by or 901, ["bash"], since)]
+        source = R.Sources(sources, {}, tools)
+        source.out = "somewhere"
+        r = R.card(source, R.Chain(chain), Built(since), tools, R.Records(folder, chain))
+        r.update(name="One", hand={})
+        return r, C.differences(r, folder, tools.now, 3, 0, alive=S.lives)
+
+
+QUEUE = "# new run: Checks\na = Own tests ~10 min\n# new run: All night\nb = Speed check: lines ~120 min\n# after: Turns off\n"
+r, found = building(T0 - 3000, log=logged(line("a", "18:00", "18:10")), plan=QUEUE)
+check("a build by hand doesn't empty “Up next”", (r["headline"], labels(r), found), ("Building Chromium in out/Default", ["All night", "Turns off"], []))
+QUICK = {**HAND, "id": "20270101-190500-quick", "name": "Quick build", "steps": [{**HAND["steps"][0], "label": "Quick build"}]}
+r, found = building(T0 - 2990, by=S.me()["pid"], log=logged(line("a", "18:00", "18:10")), plan=QUEUE, more={f"steps/{QUICK['id']}.json": QUICK})
+check("a step by hand that builds is one job", (r["headline"], r["part"]["total"], r.get("also"), labels(r), found), ("Quick build", 20000, None, ["All night", "Turns off"], []))
+CHECKS = {**QUICK, "id": "20270101-190501-speed", "name": "Night", "by_hand": False, "steps": [{**QUICK["steps"][0], "label": "Lines"}]}
+r, found = building(T0 - 600, more={f"steps/{CHECKS['id']}.json": CHECKS})
+check("a build by hand beside a run isn't its step's", (r["headline"], (r["part"] or {}).get("total"), r["part"]["eta"], r["also"], found), ("Lines", None, T0 - 3000 + 5400, ["Building Chromium in out/Default"], []))
+BACK = "# new run: Quick fixes\nebuild = Rest of the build ~300 min\n# new run: Try it\nwtry = Try it on toasts ~30 min\n"
+r, found = building(at("17:00:00"), log=logged(line("ebuild", "17:00"), line("wtry", "19:50")), plan=BACK)
+check("a build that an earlier step started isn't the later one's", (r["headline"], (r["part"] or {}).get("total"), r["part"]["eta"], found), ("Try it on toasts", None, at("20:20:00"), []))
+r, found = building(at("19:50:00"), log=logged(line("sp", "19:00")), plan="sp = lines: speed check ~120 min\n")
+check("nor is it a speed check's", ((r["part"] or {}).get("total"), r["part"]["eta"], found), (None, at("21:00:00"), []))
+
 # One reporter that runs on: a script's record is from its step's start, and it was killed hours later.
 with tempfile.TemporaryDirectory() as folder:
     script = {**DOES, "steps": DOES["steps"][1:]}

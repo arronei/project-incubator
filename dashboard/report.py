@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2027-01-02.9"
+VERSION = "2027-01-02.10"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:   # the page says so when one is missing
@@ -440,6 +440,17 @@ class Programs:
                 if not owners & {x[0] for x in lines}:
                     return True
         return False
+
+    def ours(self, owner, kind):
+        """Did this process start the programs of a kind that run? None: can't tell."""
+        found = []
+        for pid, (name, start, _) in (self.now or {}).items():
+            if not name.startswith("other: ") and re.search(kind, name) and self.counts(name, start):
+                try:
+                    found.append({x[0] for x in self.line_up(pid)})
+                except (OSError, AttributeError, ValueError, TypeError, ctypes.ArgumentError):
+                    found.append(set())
+        return any(owner in x for x in found) or (None if not found or set() in found else False)
 
     def line_up(self, pid):
         return family(pid)
@@ -1062,6 +1073,9 @@ class Chain:
         begin = now["start"] if now else 0
         if not inner.get("proven") and inner.get("progress", {}).get("unit") != "build steps" and ((inner.get("since") or begin) < begin - 120 or (inner.get("touched") or begin) < begin):
             inner = {}
+        # A build or test that an earlier step started, and that goes on beside this one, isn't this one's. A speed check never builds.
+        if inner.get("progress", {}).get("unit") == "build steps" and now and re.search(r"\bspeed check", now["label"], re.I) or (inner.get("since") or begin) < begin - 60 and any(x["state"] == "now" and x is not now and x["start"] <= inner["since"] + 60 for x in begun):
+            inner = {}
         r["part"] = None
         if inner.get("progress", {}).get("unit", "steps") != "steps":
             r["part"] = {**inner["progress"], **{k: inner[k] for k in ("eta", "eta_from", "eta_note") if inner.get(k) and not inner.get("eta_kind")}}
@@ -1238,7 +1252,10 @@ class Records(Chain):
                 rest.append({**y, "label": f"{x['name']}: {y['label']}"} if same and y["label"] not in x["then"] else y)
         says = run if not run.get("by_hand") else self.last(over)   # a step by hand doesn't change what comes next
         others = [y for x in going if x is not run for y in works(x)]
-        if r["state"] == "working" and (r.get("whole_run") and not r.get("job") or run.get("by_hand") or not works(run)):
+        # Is the work that has a log or a count of its own what this run does, or something else beside it?
+        apart = r["state"] == "working" and not any(y.get("name") for y in r.get("steps") or []) and not (r.get("whole_run") and not r.get("job"))
+        own = self.programs.ours(run["owner"]["pid"], BUILD if r.get("progress", {}).get("unit") == "build steps" else r.get("proof") or "") if apart and self.programs else None
+        if r["state"] == "working" and (r.get("whole_run") and not r.get("job") or run.get("by_hand") and not own or not works(run)):
             # None of these takes the place of a whole full build, or of other work.
             r["after"] = self.joined(self.rest_of(run)[:-len(run["then"]) or None], rest, self.next_up(says, waiting), r.get("after"))
             if mine := list(dict.fromkeys(works(run) + others + r.get("also", []))):
@@ -1257,7 +1274,9 @@ class Records(Chain):
         _, late = self.fits(run, [x for x in steps if x["state"] == "todo"], self.free(run))
         steps = [x for x in steps if x not in late]
         late = [{"label": x["label"], "about": x["about"]} for x in late]
-        inner = {**r} if r["state"] == "working" and step else {**{k: v for k, v in r.items() if k not in WORKING}, "state": "idle"}
+        if own is False:
+            others.append(r["headline"])
+        inner = {**r} if r["state"] == "working" and step and own is not False else {**{k: v for k, v in r.items() if k not in WORKING}, "state": "idle"}
         r = self.present(inner, steps, begun, step)
         if not step:
             r.update(headline="Waits for the time of its next step" if (next((x for x in steps if x["state"] == "todo"), {}).get("from") or 0) > now else "Between steps")
@@ -2385,8 +2404,8 @@ def card(source, chain, live, tools, records=None):
             chain.programs = tools
             chain.broke = []
             r = chain.add(r)
-            # Other work, such as a full build, has steps of its own, and the plan says what comes after it.
-            if "after" not in r and (r["state"] != "working" or r.get("whole_run")):
+            # Other work, such as a full build or one that was started by hand, doesn't change what the plan still has.
+            if "after" not in r:
                 r["after"] = chain.upcoming(r.get("whole_run") if r["state"] == "working" else None)
         if records:
             records.programs = tools

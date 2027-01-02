@@ -102,7 +102,7 @@ def written_steps(r, log, plan_file, booted, programs, full):
     next_up += [re.sub(r" at \d.*| \(only here.*", "", str(x)) for x in next_up]   # a record can say more about it than the plan
     working = r.get("state") == "working"
     chain = bool(steps) and all(x.get("name") for x in steps)   # the card is of steps.log
-    beside = working and not chain and full   # a whole full build, and the plan says what comes after it
+    beside = working and not chain   # a full build, or work that was started by hand: the plan says what comes after it
     if working and chain or age(plan_file) < 86400:
         for x in after:
             if x not in next_up and not ((not working or beside) and over_by_now(x, os.stat(plan_file).st_mtime, now)):
