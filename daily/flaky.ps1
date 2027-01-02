@@ -558,7 +558,7 @@ function Measure-Attempts($Attempts) {
   $bad = @($a | Where-Object type -ne 'PASS')
   [pscustomobject]@{ runs = $a.Count; failed = $bad.Count; signatures = @($bad.signature | Where-Object { $_ } | Select-Object -Unique)
                      crashed = [bool]@($bad | Where-Object { $_.type -eq 'CRASH' -or $_.leak }).Count
-                     leaks = @($bad | Where-Object leak).Count; leaked = @($bad.leaked | Where-Object { $_ } | Sort-Object -Unique)
+                     leaks = @($bad | Where-Object leak).Count; unmeasured = @($bad | Where-Object { $_.type -eq 'TIMEOUT' -and -not $_.leak }).Count; leaked = @($bad.leaked | Where-Object { $_ } | Sort-Object -Unique)
                      grown = @($bad | Where-Object leak | ForEach-Object { $_.grown ?? @{} }); largest = Get-LargestLeak $bad; times = $(Get-Times $bad.signature) }
 }
 # How many attempts failed in each way.
@@ -582,21 +582,26 @@ function Measure-Records($Records, [switch]$On) {
 #   more      leaks clearly more often than plain Chromium, or an amount isn't known
 #   unclear   more runs could settle it
 function Compare-Leaks($On, $Plain) {
-  if (-not $On.runs -or -not $Plain.runs -or $On.leaks -ne @($On.grown | Where-Object { $_.Count }).Count) { return 'more' }
+  $onRuns = Get-LeakRuns $On; $plainRuns = Get-LeakRuns $Plain
+  if (-not $onRuns -or -not $plainRuns -or $On.leaks -ne @($On.grown | Where-Object { $_.Count }).Count) { return 'more' }
   # Something that plain Chromium never leaves behind, or a leak that's more common than there.
-  if ((Get-RateDifference $On.leaks $On.runs $Plain.leaks $Plain.runs).low -gt 0) { return 'more' }
+  if ((Get-RateDifference $On.leaks $onRuns $Plain.leaks $plainRuns).low -gt 0) { return 'more' }
   $same = $Plain.leaks -ge $FlakyMinFailures
   foreach ($what in $On.leaked) {
     $mine = @($On.grown | ForEach-Object { $_[$what] } | Where-Object { $_ })
     if (-not $mine.Count) { return 'more' }
     $theirs = @($Plain.grown | ForEach-Object { $_[$what] } | Where-Object { $_ })
     foreach ($amount in $mine | Sort-Object -Unique) {
-      $d = Get-RateDifference @($mine -ge $amount).Count $On.runs @($theirs -ge $amount).Count $Plain.runs
+      $d = Get-RateDifference @($mine -ge $amount).Count $onRuns @($theirs -ge $amount).Count $plainRuns
       if ($d.high -ge $FlakyMargin) { $same = $false }
     }
   }
   if ($same) { 'same' } else { 'unclear' }
 }
+
+# How many runs show whether a test leaks. One that timed out was ended before anyone looked, so it isn't a run without a leak.
+# It still is a failure: with the feature on, a test that leaks and also times out is never excused.
+function Get-LeakRuns($Side) { $Side.runs - [int]$Side.unmeasured }
 
 # The verdict on a repeated test, from Measure-Attempts of each side ($Plain is $null when there's no plain Chromium
 # build to compare with). Only "flaky" excuses a test.
@@ -634,7 +639,8 @@ function Get-FlakyVerdict($On, $Off, $Plain, [scriptblock]$LeakRecord, $PlainLea
       return $(if ($On.runs -lt $FlakyRepeatsLong) { 'undecided' } else { 'crash' })
     }
     if (-not $LeakRecord -or $On.leaks -ne $On.failed -or -not $On.leaked -or @($On.leaked | Where-Object { $_ -notin $Off.leaked -and $Off.leaks }).Count) { return 'crash' }
-    $d = Get-RateDifference $On.leaks $On.runs $Off.leaks $Off.runs
+    if (-not (Get-LeakRuns $Off)) { return 'crash' }
+    $d = Get-RateDifference $On.leaks (Get-LeakRuns $On) $Off.leaks (Get-LeakRuns $Off)
     if ($d.low -gt 0) { return 'crash' }
     if ($Off.leaks -lt $FlakyMinFailures -or $d.high -ge $FlakyMargin) { return $(if ($On.runs -lt $FlakyRepeatsMax) { 'undecided' } else { 'crash' }) }
     if (Test-LeakRecord (& $LeakRecord)) { return 'leaks in Chromium' }

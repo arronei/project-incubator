@@ -106,6 +106,18 @@ Check 'plain leak: something else too' (Get-FlakyVerdict (P 1000 (, @{ numberOfL
 Check 'plain leak: less than there' (Get-FlakyVerdict $all $all $null $never (P 100 (, $two * 100))) 'leaks in plain Chromium'
 Check 'plain leak: amounts not known' (Get-FlakyVerdict (P 100 (, @{} * 100)) $all $null $never $all) 'crash'
 Check 'plain leak: a crash too' (Get-FlakyVerdict (P 100 (, $doc * 99) 100) $all $null $never $all) 'crash'
+# A run that timed out was never looked at for leaks (T: how many of the runs). It's no run without a leak, but it stays a failure.
+function T($side, $n) { $side | Add-Member unmeasured $n -PassThru }
+$most = P 100 (, $doc * 96) 100
+Check 'leak and timeouts: counted as runs without a leak' (Get-FlakyVerdict $all $all $null $never $most) 'crash'
+Check 'leak and timeouts: in plain Chromium' (Get-FlakyVerdict $all $all $null $never (T (P 100 (, $doc * 96) 100) 4)) 'leaks in plain Chromium'
+Check 'leak and timeouts: with the features off' (Get-FlakyVerdict $all (T (P 100 (, $doc * 96) 100) 4) $null $never $all) 'leaks in plain Chromium'
+Check 'leak and timeouts: with the feature on' (Get-FlakyVerdict (T (P 100 (, $doc * 96) 100) 4) $all $null $never $all) 'crash'
+Check 'leak and timeouts: plain Chromium only timed out' (Get-FlakyVerdict $all $all $null $never (T (P 100 @() 100) 100)) 'crash'
+Check 'leak and timeouts: too few other runs' (Get-FlakyVerdict $all $all $null $never (T (P 100 (, $doc * 5) 100) 95)) 'undecided'
+Check 'leak and timeouts: larger with the patch' (Get-FlakyVerdict (P 1000 (, $two * 1000)) (P 1000 (, $two * 1000)) $null $never (T (P 1000 (, $doc * 960) 1000) 40)) 'crash'
+$made = Measure-Attempts @(@{ type = 'TIMEOUT'; signature = 't' }, @{ type = 'TIMEOUT'; leak = $true; grown = $doc; signature = 'l' }, @{ type = 'CRASH'; signature = 'c' }, @{ type = 'PASS' })
+Check 'leak and timeouts: which runs count' "$($made.runs) $($made.failed) $($made.unmeasured) $(Get-LeakRuns $made)" '4 3 1 3'
 $vary = { param($k) P 1000 (1..1000 | ForEach-Object { @{ numberOfLiveNodes = 5 + ($_ * $k) % 7 } }) }
 Check 'plain leak: amounts that vary' (Get-FlakyVerdict (& $vary 1) (& $vary 1) $null $never (& $vary 3)) 'leaks in plain Chromium'
 Check 'leaks only' "$(Test-LeakOnly @('LEAK: leak detected')) $(Test-LeakOnly @('LEAK: leak detected', 'FAIL: a')) $(Test-LeakOnly @())" 'True False False'
