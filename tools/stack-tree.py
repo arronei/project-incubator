@@ -48,7 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NEXT = 'refs/incubator/next'
 TEST_FIXES = os.path.join(HERE, '..', 'config', 'test-tree')
 BUG_FIXES = os.path.join(HERE, '..', 'config', 'chromium-fixes')
-WEB_TESTS = 'third_party/blink/web_tests/'
+WEB_TESTS, TEST_BROWSER = 'third_party/blink/web_tests/', 'content/test/'
 STACK = 'refs/incubator/stack'   # the last stack, one commit per patch, holding only the files they touch
 CORE = 'third_party/blink/renderer/core/'
 BLINK = 'third_party/blink/renderer/'
@@ -250,8 +250,8 @@ def make(args):
     fixes = diffs_in(TEST_FIXES)
     bug_fixes = [] if args.no_fixes else diffs_in(BUG_FIXES)
     for fix in fixes:
-        if any(not path.startswith(WEB_TESTS) or path.startswith(WEB_TESTS + 'wpt_internal/') for path, _ in split_patch(read(fix))[1]):
-            sys.exit(f'{fix} may only change Chromium\'s own web tests.')
+        if any(not path.startswith((WEB_TESTS, TEST_BROWSER)) or path.startswith(WEB_TESTS + 'wpt_internal/') for path, _ in split_patch(read(fix))[1]):
+            sys.exit(f'{fix} may only change Chromium\'s own web tests and its test browser.')
     files = {path for p in everything + local + fixes + bug_fixes for path, _ in split_patch(read(p))[1]}
     with tempfile.TemporaryDirectory() as tmp:
         tree, small = scratch(base, files, tmp)

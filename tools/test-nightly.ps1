@@ -367,6 +367,12 @@ try {
   Text "$inc/daily/nightly.local.json" '{ "busy_hours": "off" }'; Set-Full 15; Remove-Item "$d/two.unsteady"; Night 21
   Check 'busy: every check again the next night, though nothing changed' "$tests|[$($b.problems)]" 'two 0/4 next=; one,three,four own 1/4 next=|[]'
   Set-Full 16; Night 22; Check 'busy: once' "$tests|$($b.state)" '|skipped'
+  # A new corrected Chromium test has to get into the build, also when no patch changed. Once, and a note about it changes nothing.
+  $push = { git -C $inc add -A config/test-tree; git -C $inc commit -q -m fix; git -C $inc push -q origin main }
+  Text "$inc/config/test-tree/new.diff" "diff --git a/third_party/blink/web_tests/new.html b/third_party/blink/web_tests/new.html`nnew file mode 100644`n--- /dev/null`n+++ b/third_party/blink/web_tests/new.html`n@@ -0,0 +1 @@`n+x`n"; & $push
+  Set-Full 16; Night 22 '19:00' '-Now'; Check 'corrected test: built, though no patch changed' "$($b.state)|$($builds -match 'Default')|$(Test-Path "$c/third_party/blink/web_tests/new.html")" 'ok|True|True'
+  Text "$inc/config/test-tree/README.md" x; & $push
+  Set-Full 16; Night 22 '19:30' '-Now'; Check 'corrected test: once' "$builds|$($b.state)" '|skipped'
   . "$here/daily/run-state.ps1"; $busy = { Test-Busy ([datetime]$args[0]) ([datetime]$args[1]) '08:00-18:00' }
   Check 'busy: the hours' "$(& $busy '2026-03-01 06:00' '2026-03-01 07:59') $(& $busy '2026-03-01 07:00' '2026-03-01 08:30') $(& $busy '2026-03-01 18:00' '2026-03-02 07:00') $(& $busy '2026-03-01 17:00' '2026-03-01 19:00') $(& $busy '2026-03-01 19:00' '2026-03-02 09:00') $(Test-Busy '2026-03-01 09:00' '2026-03-01 10:00' 'off')" 'False True False True True False'
   $one = { Test-MaybeBusy @{ works = @{ items = @(@{ status = 'passed'; actual = 'PASS' }) }; memory = @{ items = @(@{ status = $args[0]; actual = $args[1]; signatures = @($args[2]) }) } } }

@@ -1,0 +1,19 @@
+Tests that this corrects, so that earlier results of theirs do not count any more:
+Corrects: external/wpt/clipboard-apis/async-write-html-read-html.https.html
+Corrects: external/wpt/clipboard-apis/async-svg-read-write.tentative.https.html
+Corrects: external/wpt/clipboard-apis/async-write-image-read-image.https.html
+Corrects: external/wpt/clipboard-apis/async-html-script-removal.https.html
+Corrects: external/wpt/clipboard-apis/async-write-blobs-read-blobs.https.html
+
+diff --git a/content/test/mock_clipboard_host.cc b/content/test/mock_clipboard_host.cc
+index eea7805176a69be31e66aa1c938390c5067be289..43474d863a6ee2c9dcc1b05645fe38fbd8b8597e 100644
+--- a/content/test/mock_clipboard_host.cc
++++ b/content/test/mock_clipboard_host.cc
+@@ -37,6 +37,7 @@ void MockClipboardHost::Reset() {
+   url_ = GURL();
+   png_.clear();
+   custom_data_.clear();
++  unsanitized_custom_data_map_.clear();
+   write_smart_paste_ = false;
+   needs_reset_ = false;
+   ResetReadTracking();

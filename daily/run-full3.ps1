@@ -210,8 +210,9 @@ try {
       # A patch that needs another one builds without it, but isn't tested then, so no other patch's failure is left to it either.
       $waiting = [ordered]@{}
       foreach ($p in $list) { if ($missing = @(Get-MissingPatches $versions[$p.name].depends_on $versions)) { $waiting[$p.name] = $missing; $versions[$p.name].regression_tests = @() } }
-      # What a night's result depends on: Chromium, our fixes for its bugs, the patches in the build, and their tests. The same as last time: nothing to do.
-      $key = (@($rev) + @((Get-ChromiumFixes).id | Where-Object { $_ }) + @(foreach ($p in $list) {
+      # What a night's result depends on: Chromium, the patches in the build, their tests, and what we correct in Chromium itself. The same as last time: nothing to do.
+      $ours = (Get-ChildItem "$inc/config/test-tree/*.diff", "$inc/config/chromium-fixes/*.diff", "$inc/config/local-tree/no-cursor-warp.diff" -ErrorAction Ignore | Sort-Object Name | ForEach-Object { "$($_.Name) $((Get-FileHash $_).Hash)" }) -join ' '
+      $key = (@($rev, $ours) + @(foreach ($p in $list) {
         $repo = Split-Path (Split-Path (Split-Path ($p.main ?? $p.file)))
         "$($p.name) $($versions[$p.name].built) $(git -C $repo rev-parse -q --verify "HEAD:$($p.name)/tests" 2>$null)" })) -join '|'
       if ($Daily) {
