@@ -532,8 +532,28 @@ function Get-ChromiumFixes([string]$Dir = (Join-Path (Split-Path $PSScriptRoot) 
 function Get-BuiltFixes([string]$Chromium) {
   if ((Read-Git '-C', $Chromium, 'log', '-1', '--format=%B', 'HEAD') -join "`n" -match '(?m)^Chromium fixes: (.+)$') { @($Matches[1].Trim() -split ', ') }
 }
+# A test's text, with that of the scripts and pages in Chromium's web_tests folder that it names, and that they name. Nothing if the test can't be read.
+function Get-TestText([string]$File, [string]$WebTests) {
+  $seen = @{}; $queue = [Collections.Generic.Queue[string]]::new()
+  foreach ($p in $File, ($File -replace '\.any(\.[\w-]+)*\.html$', '.any.js'), ($File -replace '\.(window|worker)\.html$', '.$1.js')) { if (Test-Path -LiteralPath "$WebTests/$p" -PathType Leaf) { $queue.Enqueue($p); break } }
+  while ($queue.Count) {
+    $at = $queue.Dequeue(); if ($seen[$at]) { continue }; $seen[$at] = $true
+    $part = [IO.File]::ReadAllText("$WebTests/$at"); $part
+    $folder = $at -replace '[^/]*$'
+    foreach ($m in [regex]::Matches($part, '[\w./-]+\.(?:m?js|x?html?)\b')) {
+      $name = $m.Value
+      if ($name -match '(^|/)(testharness|testharnessreport|testdriver[\w-]*)\.js$') { continue }   # every shared test has them
+      # A name from the root is the server's: the shared tests', http/tests', or for a plain file web_tests itself.
+      $places = if ($name -match '^/') { 'external/wpt', 'http/tests', '.' | ForEach-Object { "$_$name" } } else { "$folder$name" }
+      foreach ($p in $places) {
+        $full = [IO.Path]::GetFullPath($p, [IO.Path]::GetFullPath($WebTests)); $near = [IO.Path]::GetRelativePath([IO.Path]::GetFullPath($WebTests), $full) -replace '\\', '/'
+        if ($near -notmatch '^\.\.' -and -not $seen[$near] -and (Test-Path -LiteralPath $full -PathType Leaf)) { $queue.Enqueue($near) }
+      }
+    }
+  }
+}
 # The fixed bugs that a failure can be. A leak doesn't say what leaked, so without -WebTests (Chromium's web_tests folder) every leak can be one of them.
-# With it, the test's name or its text has to match; a test that can't be read does.
+# With it, the test's name or its text has to match, or a script or page that it names; a test that can't be read does.
 function Get-FixedBugs([string]$Test, $Signatures, [string]$WebTests) {
   $file = $Test -replace '^virtual/[^/]+/' -replace '[?#].*$'; $signs = @($Signatures | Where-Object { $_ }); $text = $null
   foreach ($f in Get-ChromiumFixes) {
@@ -541,7 +561,7 @@ function Get-FixedBugs([string]$Test, $Signatures, [string]$WebTests) {
     if ($f.crash -and @($signs | Where-Object { $_ -match '^CRASH: (\S+?), line ' -and $Matches[1] -match $f.crash }).Count) { $f; continue }
     if (-not $f.leak -or -not @($signs -match '^LEAK\b').Count) { continue }
     if ($WebTests -and $file -notmatch $f.leak) {
-      if ($null -eq $text) { $text = "$(foreach ($p in $file, ($file -replace '\.any(\.[\w-]+)*\.html$', '.any.js'), ($file -replace '\.(window|worker)\.html$', '.$1.js')) { if (Test-Path -LiteralPath "$WebTests/$p" -PathType Leaf) { [IO.File]::ReadAllText("$WebTests/$p"); break } })" }
+      if ($null -eq $text) { $text = "$(Get-TestText $file $WebTests)" }
       if ($text -and $text -notmatch $f.leak) { continue }
     }
     $f

@@ -41,6 +41,10 @@ with open(os.environ['FAKE_SCENARIO'] + '.log', 'a') as f: f.write(json.dumps(sy
 
 pattern = eval(re.search(r"FATAL_MESSAGE_RE = re.compile\(\s*(r'.*'),", open('third_party/blink/tools/blinkpy/web_tests/models/test_failures.py').read())[1])
 experimental = re.findall(r'name: "(\w+)"', open('third_party/blink/renderer/platform/runtime_enabled_features.json5').read())
+def snake(name):
+    return re.sub('([A-Z])', r'_\1', name).lower()[1:]
+
+
 def on_now(flags):
     off = ([f.split('=', 1)[1].split(',') for f in flags if f.startswith('--disable-blink-features=')] or [[]])[-1]
     return [] if a.t.startswith('Plain') else [f for f in experimental if f not in off]
@@ -142,7 +146,7 @@ if wpt:
             message = r.get('failures', [{}])[0].get('message', '')
             if message.startswith('leak'):
                 kinds.append('CRASH'); file(n, 'crash_log', '-crash-log.txt', 'a message')
-                file(n, 'leak_log', '-leak-log.txt', 'Some DOM objects are still alive:\n' + ''.join(f'  {re.sub("([A-Z])", r"_\1", k[8:]).lower()[1:]}: Expected {v[0]}, got {v[1]}\n' for k, v in json.loads(message[15:]).items()))
+                file(n, 'leak_log', '-leak-log.txt', 'Some DOM objects are still alive:\n' + ''.join(f'  {snake(k[8:])}: Expected {v[0]}, got {v[1]}\n' for k, v in json.loads(message[15:]).items()))
             else:
                 kinds.append(r['type'])
                 if r['type'] == 'FAIL': file(n, 'actual_text', '-actual.txt', '[PASS] another\n' + r['failure_reason']['primary_error_message'] + '\n')

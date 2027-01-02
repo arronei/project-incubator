@@ -334,8 +334,13 @@ $bugs = Get-ChromiumFixes "$root/bugs"; $id = @{}; foreach ($b in $bugs) { $id[$
 Check 'Chromium fixes: read' "$($bugs.name -join ',') $(@($bugs.id -match '^\w+@[0-9a-f]{12}$').Count) $($bugs[0].tests)" 'foo,keep 2 wpt_internal/foo.html'
 $foo = 'CRASH: content/foo.cc, line 12: DCHECK failed: a.'; $gone = 'LEAK: leak detected'; New-Item -ItemType Directory "$root/bugs/t" | Out-Null
 Write-Text "$root/bugs/t/a.html" '<script src="/CLIPBOARD-apis/x.js">'; Write-Text "$root/bugs/t/b.html" 'x'; Write-Text "$root/bugs/t/c.any.js" 'x'
+# e's page names a frame, whose script writes to the clipboard; f names only files without it, the shared harness, itself, and one outside.
+Write-Text "$root/bugs/t/e.html" '<iframe src="s/frame.html?1">'; Write-Text "$root/bugs/t/s/frame.html" '<script src="../../r/copy.js"></script>'; Write-Text "$root/bugs/r/copy.js" 'navigator.clipboard.write(x)'
+Write-Text "$root/bugs/t/f.html" '<script src="/resources/testharness.js"></script><script src="/r/none.js"></script> f.html ../../../outside.js gone.js'
+Write-Text "$root/bugs/external/wpt/resources/testharness.js" 'clipboard'; Write-Text "$root/bugs/external/wpt/r/none.js" 'x'; Write-Text "$root/bugs/t/g.window.js" '// META: script=/r/served.js'; Write-Text "$root/bugs/external/wpt/r/served.js" 'clipboard'
 foreach ($c in @('its file', 't/b.html', $foo, 'foo'), @('another file', 't/b.html', 'CRASH: content/afoo.cc, line 12: DCHECK failed: a.', ''), @('no crash', 't/b.html', 'FAIL: foo.cc', ''), @('its own test', 'wpt_internal/foo.html', 'FAIL: a', 'foo'),
-         @('a leak, by its text', 't/a.html', $gone, 'keep'), @('a leak, by its name', 'clipboard/b.html', $gone, 'keep'), @('another leak', 'virtual/v/t/b.html?x', $gone, ''), @('another leak, .any', 't/c.any.worker.html', $gone, ''), @('a leak in a test that can''t be read', 't/d.html', $gone, 'keep')) {
+         @('a leak, by its text', 't/a.html', $gone, 'keep'), @('a leak, by its name', 'clipboard/b.html', $gone, 'keep'), @('another leak', 'virtual/v/t/b.html?x', $gone, ''), @('another leak, .any', 't/c.any.worker.html', $gone, ''), @('a leak through a shared script of its frame', 't/e.html', $gone, 'keep'),
+         @('a leak through a script from the root', 't/g.window.html', $gone, 'keep'), @('another leak, with scripts', 't/f.html', $gone, ''), @('a leak in a test that can''t be read', 't/d.html', $gone, 'keep')) {
   Check "Chromium fixes: $($c[0])" "$(@(Get-FixedBugs $c[1] $c[2] "$root/bugs").name)" $c[3] }
 foreach ($c in @('a crash from before', $foo, '', 'failed'), @('another text of the fix', $foo, 'foo@000000000000', 'failed'), @('a crash since', $foo, $id.foo, 'known failure'), @('a leak from before', $gone, '', 'failed'), @('a leak since', $gone, $id.keep, 'known failure'),
          @('another crash', 'CRASH: content/bar.cc, line 1: a', '', 'known failure')) {

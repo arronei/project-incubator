@@ -7,7 +7,7 @@ Decided on January 2, 2027, with a note on the health page.
 - Each diff has an entry of the same name in `fixes.json`:
   - `note`: the bug, as the health page's note says it. The note shows once published results come from a build with the fix, and goes away with the diff.
   - `crash`: the Chromium file where the bug crashes, as a pattern.
-  - `leak`: for a memory leak, a pattern for the tests that can show it, looked for in the test's name and its text.
+  - `leak`: for a memory leak, a pattern for the tests that can show it, looked for in the test's name, its text, and the scripts and pages that it names.
 - With the fix in our build, a failure like that is new. So Chromium without the fix (Google's builds and its public test history) never excuses it, and neither does
   a confirmed entry from before the fix. Without `crash` or `leak`, an entry counts for every crash and leak; so does a diff without an entry.
 - The commit of a stack names the fixes in it, and so do the results from that build (`chromium_fixes`).

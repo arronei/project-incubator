@@ -234,7 +234,8 @@ def diffs_in(folder):
 def fix_name(path):
     """name@hash, as Get-ChromiumFixes in daily/flaky.ps1 has it."""
     with open(path, 'rb') as f:
-        return f"{os.path.basename(path)[:-len('.diff')]}@{hashlib.sha256(f.read().replace(b'\r', b'')).hexdigest()[:12]}"
+        digest = hashlib.sha256(f.read().replace(b'\r', b'')).hexdigest()   # not inside the f-string: Python before 3.12 refuses a backslash there
+    return f"{os.path.basename(path)[:-len('.diff')]}@{digest[:12]}"
 
 
 def make(args):
