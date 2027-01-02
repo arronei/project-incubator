@@ -503,15 +503,18 @@ function Read-Confirmed([string]$File = $ConfirmedFile) {
 # Which corrected text of a Chromium test the builds have (config/test-tree): part of the hash of its diff, or nothing.
 function Get-TestFix([string]$Test, [string]$Dir = (Join-Path (Split-Path $PSScriptRoot) 'config/test-tree')) {
   if (-not $script:testFixes) {
-    $script:testFixes = @{}
+    $script:testFixes = @{}; $script:browserFixed = @{}
     foreach ($f in Get-ChildItem "$Dir/*.diff" -ErrorAction Ignore) {
       $text = [IO.File]::ReadAllText($f.FullName) -replace "`r"
       $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($text))).Substring(0, 12).ToLower()
-      foreach ($m in [regex]::Matches($text, '(?m)^(?:\+\+\+ b/third_party/blink/web_tests/|Corrects: )(\S+)$')) { $script:testFixes[$m.Groups[1].Value] = $hash }
+      foreach ($m in [regex]::Matches($text, '(?m)^(?:\+\+\+ b/third_party/blink/web_tests/|Corrects: )(\S+)$')) { $script:testFixes[$m.Groups[1].Value] = $hash; if ($m.Value -like 'Corrects:*') { $script:browserFixed[$m.Groups[1].Value] = $true } }
     }
   }
   "$($script:testFixes[($Test -replace '^virtual/[^/]+/' -replace '[?#].*$')])"
 }
+# Whether that correction is in the test browser and not in the test. A build of plain Chromium made elsewhere still has the
+# fault then, so that it fails there proves nothing.
+function Test-BrowserFixed([string]$Test) { (Get-TestFix $Test) -and [bool]$script:browserFixed[($Test -replace '^virtual/[^/]+/' -replace '[?#].*$')] }
 # An entry ends with its time, with another Chromium, and when the test itself was corrected since.
 function Test-Live($entry, [string]$Revision, [datetime]$Now = [datetime]::UtcNow) {
   $ends = if ($entry.expires -is [datetime]) { $entry.expires.ToUniversalTime() } else { [datetime]::Parse($entry.expires, [cultureinfo]::InvariantCulture, 'AdjustToUniversal,AssumeUniversal') }

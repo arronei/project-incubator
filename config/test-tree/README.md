@@ -12,4 +12,8 @@ combined marker gets another width when the font is there first. Now the test ha
 comparison page of the same order, and both must pass. Approved on January 1, 2027.
 
 `mock-clipboard-reset.diff`: the test browser's stand-in clipboard kept custom formats after a new write and between tests, unlike a real one, so later tests in
-the same browser counted too many formats. A prebuilt test browser from Google doesn't have this correction, so a comparison with it says nothing for these tests.
+the same browser counted too many formats. A prebuilt test browser from Google doesn't have this correction, so these tests are never compared with it (`Test-BrowserFixed`): they
+count until they pass.
+
+`pointerlock-rawupdate.diff`: `pointerevent_pointerrawupdate_in_pointerlock.https.html` sent its clicks and moves without waiting for the page, so on a slow
+build the pointer moved before the browser knew about the listener, also without any patch. Now each move waits for the listeners. It checks the same as before.

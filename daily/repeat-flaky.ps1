@@ -178,7 +178,8 @@ function Invoke-Turn([string]$target, $suites, [int]$times, [int]$jobs, [switch]
 # Which build of plain Chromium a test runs in too, or none. What stays alive doesn't depend on ASan, so a leak has no need of the ASan one.
 # A test that Chromium lists as sometimes failing is unsteady here only because it failed on every try ("listed"), and in the ASan build that always counts.
 function Test-AlwaysFailed($w) { $w.build -eq 'Asan' -and $w.item.listed -and -not $w.leaks }
-function Get-PlainTarget($w) { if ($w.own -or (Test-AlwaysFailed $w)) { '' } elseif ($w.crash) { $PlainAsanTarget } elseif ($w.build -eq 'Default' -or $w.leaks) { $PlainTarget } else { $PlainAsanTarget } }
+# A test that our builds correct in the test browser has none: it's never excused by a browser that still has the fault, and counts until it passes.
+function Get-PlainTarget($w) { if ($w.own -or (Test-AlwaysFailed $w) -or (Test-BrowserFixed $w.test)) { '' } elseif ($w.crash) { $PlainAsanTarget } elseif ($w.build -eq 'Default' -or $w.leaks) { $PlainTarget } else { $PlainAsanTarget } }
 # What the later checks may find in memory after a test whose leak is explained: what these runs left on both sides.
 function Get-AllowedLeak($w) {
   $other = if ($w.verdict -eq 'leaks in plain Chromium') { $w.plain } else { $w.off }
@@ -208,7 +209,7 @@ function Measure-Work($w) {
   if ($w.crash -and -not (Measure-Attempts $w.on).crashed) { return $(if ($w.on.Count -lt $FlakyRepeatsMax) { 'undecided' } else { 'crash not seen' }) }
   # With other features on, a leak on the other side may be another patch's.
   $record = if (-not $w.item.features) { { $w.asked = $true; $w.record = Get-LeakRecord $w.test; $w.record } }
-  $plainLeaks = if ($PlainTarget -and $w.leaks) { Measure-Attempts $w.plain }
+  $plainLeaks = if ((Get-PlainTarget $w) -and $w.leaks) { Measure-Attempts $w.plain }
   if (-not $w.own) { return Get-FlakyVerdict (Measure-Attempts $w.on) (Measure-Attempts $w.off) $plain $record $plainLeaks }
   $on = Measure-Attempts $w.on
   if ($on.crashed) { 'crash' } elseif ($on.failed) { 'own' } elseif ($on.runs -lt $FlakyRepeats) { 'undecided' } else { 'own clean' }
@@ -267,7 +268,7 @@ try {
     foreach ($name in @($patches.Keys)) { if ($name -notin $work.proposal) { $patches.Remove($name) } }
   }
   # A leak that was larger in the checks: compare it among its neighbours too.
-  $larger = @($work | Where-Object { $_.leaks -and $PlainTarget -and -not $_.own -and $_.verdict -in 'leaks in Chromium', 'leaks in plain Chromium' -and (Get-ItemLeak $_.item).Count -and -not (Test-LeakWithin $_.item (Get-AllowedLeak $_)) })
+  $larger = @($work | Where-Object { $_.leaks -and (Get-PlainTarget $_) -and -not $_.own -and $_.verdict -in 'leaks in Chromium', 'leaks in plain Chromium' -and (Get-ItemLeak $_.item).Count -and -not (Test-LeakWithin $_.item (Get-AllowedLeak $_)) })
   # A failure that the checks saw and these runs didn't: what ran before the test may cause it. All three sides, because it isn't explained yet.
   $unseen = @($work | Where-Object { $_.verdict -eq 'not seen' -and -not $_.own -and -not $_.leaks -and -not $_.item.features -and (Get-PlainTarget $_) })
   foreach ($w in $larger + $unseen) {
@@ -422,6 +423,9 @@ foreach ($w in $work) {
     'needs plain' { $i.reason = "About as unsteady with the feature on and off: $rates. Not yet compared with plain Chromium, so it still counts. $checked"; $i.recheck = $true }
     'not seen' { $i.reason = "Failed, then passed when run again. It didn't fail again: $rates. It counts until the next full run passes. $checked" }
     default { $i.reason = "Unsteady, and the runs don't show why: $rates. $checked"; $i.recheck = $true }
+  }
+  if ($w.verdict -eq 'needs plain' -and (Test-BrowserFixed $w.test)) {
+    $i.reason = "About as unsteady with the feature on and off: $rates. Our test browser has a correction for this test that plain Chromium's doesn't have, so they can't be compared, and it counts. $checked"; $i.recheck = $false
   }
   if ($w.near.verdict -eq 'no time') { $i.recheck = $true }
   if ($PlainAsanTarget -and $w.verdict -in 'needs plain', 'undecided', 'unclear' -and (Test-AlwaysFailed $w)) {

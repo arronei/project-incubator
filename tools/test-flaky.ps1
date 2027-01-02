@@ -321,6 +321,7 @@ foreach ($c in @(@{}, 'unsteady'), @(@{ test_fix = 'other' }, 'unsteady'), @(@{ 
 }
 $testFixes = $null; Write-Text "$root/fixes/b.diff" "Corrects: u/v.html`n`n--- a/content/test/c.cc`n+++ b/content/test/c.cc`n@@ -1 +1 @@`n-a`n+b`n"
 Check 'corrected test browser: the tests it names' "$((Get-TestFix u/v.html "$root/fixes") -match '^[0-9a-f]{12}$') $(Get-TestFix content/test/c.cc)" 'True '
+Check 'corrected test browser: not the corrected tests themselves' "$(Test-BrowserFixed 'virtual/y/u/v.html?2') $(Test-BrowserFixed x/t) $(Test-BrowserFixed other.html)" 'True False False'
 $testFixes = $null
 
 # A leak only up to the kinds and amounts that the repeat runs left in memory.
@@ -458,12 +459,16 @@ Check 'plain ASan: its runs have their own name in the records' ([bool]@(Get-Chi
   Check 'killed run: someone''s own change still stops it' "$LASTEXITCODE $($out -match 'uncommitted changes') $((Get-Content $runnerFile -Raw) -match 'mine')" '1 True True'
   git checkout -q -- $runnerFile; Pop-Location
   # As often with the feature on as off, and clearly less often in plain Chromium: still flaky, and the page says so.
-  Write-Text $env:FAKE_SCENARIO (@{ "$x/lower.html" = @{ on = '50%'; off = '50%'; plain = '20%' }; "$x/equal.html" = @{ on = '50%'; off = '50%'; plain = '50%' } } | ConvertTo-Json -Depth 5)
-  $items = @(foreach ($n in 'lower', 'equal') { @{ test = "$x/$n.html"; status = 'unsteady'; expected = 'PASS'; actual = 'FAIL PASS'; signatures = @(); recheck = $true } })
+  Write-Text $env:FAKE_SCENARIO (@{ "$x/lower.html" = @{ on = '50%'; off = '50%'; plain = '20%' }; "$x/equal.html" = @{ on = '50%'; off = '50%'; plain = '50%' }; "$x/browser.html" = @{ on = '50%'; off = '50%'; plain = '50%' } } | ConvertTo-Json -Depth 5)
+  Write-Text "$copy/config/test-tree/zz.diff" "Corrects: $x/browser.html`n"   # the third one is corrected in the test browser
+  $items = @(foreach ($n in 'lower', 'equal', 'browser') { @{ test = "$x/$n.html"; status = 'unsteady'; expected = 'PASS'; actual = 'FAIL PASS'; signatures = @(); recheck = $true } })
   Write-Text $file (@{ gates = @{ regressions = @{ ok = $false; chromium_revision = $base; patch_version = $version; items = $items } } } | ConvertTo-Json -Depth 8)
   Copy-Item "$root/crash-list.json" "$root/crash-list.kept"; & $repeat 'PlainAsanOwn' | Out-Host; Copy-Item "$root/crash-list.kept" "$root/crash-list.json" -Force
   $after = (Get-Content $file -Raw | ConvertFrom-Json).gates.regressions.items
   Check 'flaky: says when plain Chromium does better' (@(foreach ($n in 'lower', 'equal') { $r = ($after | Where-Object { $_.test -like "*/$n.html" }).reason; "$($r -match '^Fails now and then') $($r -match 'less often in plain Chromium')" }) -join ', ') 'True True, True False'
+  $r = $after | Where-Object { $_.test -like '*/browser.html' }
+  Check 'flaky: corrected in our test browser only, so never excused' "$($r.status) $($r.recheck) $($r.reason -match 'so they can''t be compared, and it counts') $([bool]((Get-Content "$root/repeat-crash/turns/*-Plain*.json" -Raw) -match 'browser\.html'))" 'unsteady False True False'
+  Remove-Item "$copy/config/test-tree/zz.diff"
   $list = Read-Confirmed "$root/crash-list.json"
   foreach ($c in @('the same again', @($time, $here), 'known failure'), @('at another line', @($here.Replace('12', '13')), 'failed'), @('and another one', @($here, 'CRASH'), 'failed'), @('and a leak', @($here, 'LEAK: leak detected'), 'failed')) {
     $i = [ordered]@{ test = "$x/same.html"; status = 'failed'; signatures = $c[1]; actual = 'CRASH' }

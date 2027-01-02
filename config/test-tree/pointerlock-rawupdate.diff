@@ -1,0 +1,53 @@
+diff --git a/third_party/blink/web_tests/external/wpt/pointerevents/pointerlock/pointerevent_pointerrawupdate_in_pointerlock.https.html b/third_party/blink/web_tests/external/wpt/pointerevents/pointerlock/pointerevent_pointerrawupdate_in_pointerlock.https.html
+index 73aa4e5a58a2f86ac99ceed3525d03589dc36dbd..c647552536fab69978aa14e7d720e1b3351d6c19 100644
+--- a/third_party/blink/web_tests/external/wpt/pointerevents/pointerlock/pointerevent_pointerrawupdate_in_pointerlock.https.html
++++ b/third_party/blink/web_tests/external/wpt/pointerevents/pointerlock/pointerevent_pointerrawupdate_in_pointerlock.https.html
+@@ -31,6 +31,14 @@
+             var outerframe_pointerrawupdateReceived = false;
+             var innerframe_pointerrawupdateReceived = false;
+ 
++            // The browser has to know about a new pointerrawupdate listener before the pointer moves, so each move waits
++            // until the listeners are there and two frames have passed.
++            const two_frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
++            let outerframe_listening, outerframe_moved, innerframe_listening;
++            const outerframe_ready = new Promise(resolve => { outerframe_listening = resolve; }).then(two_frames);
++            const outerframe_done = new Promise(resolve => { outerframe_moved = resolve; }).then(two_frames);
++            const innerframe_ready = new Promise(resolve => { innerframe_listening = resolve; }).then(two_frames);
++
+             async function run() {
+                 var target0 = document.getElementById("target0");
+                 var innerframe = document.getElementById('innerframe');
+@@ -74,10 +82,13 @@
+                             innerframe.contentDocument.exitPointerLock();
+                             test_pointerrawupdate.done();
+                           });
++                          innerframe_listening();
+                         }
+                       });
++                      outerframe_moved();
+ 
+                     });
++                    outerframe_listening();
+                   }
+                 });
+                 on_event(target0, "click", function(event) {
+@@ -93,10 +104,19 @@
+                                  .pointerMove(0, 0, {origin: target0})
+                                  .pointerDown()
+                                  .pointerUp()
++                                 .send();
++                await outerframe_ready;
++                await new test_driver.Actions()
+                                  .pointerMove(10, 0, {origin: target0})
++                                 .send();
++                await outerframe_done;
++                await new test_driver.Actions()
+                                  .pointerMove(center_x, center_y)
+                                  .pointerDown()
+                                  .pointerUp()
++                                 .send();
++                await innerframe_ready;
++                await new test_driver.Actions()
+                                  .pointerMove(center_x + 10, center_y)
+                                  .send();
+             }
