@@ -302,7 +302,7 @@
     const say = c.state === "failed" ? `Its last work failed: ${c.headline}.`
       : c.busy ? `Still running then, without a log: ${(c.unlogged || []).map(x => x.what).join(", ") || "a build or test"}.`
       : !working && noted(c) ? `Its last note, from ${at(c.hand.at)}: ${c.hand.now.replace(/\.$/, "")}.`
-      : !working && /stopped|error|cut off|without an end|finish line|time was up/i.test(c.note || "") ? c.note
+      : !working && /paused|goes on|stopped|error|cut off|without an end|finish line|time was up/i.test(c.note || "") ? c.note
       : !working ? "Its work was done."
       : now.length ? `It was still working: ${names(now)}.`
       : !steps.length ? `It was still working: ${c.headline}.`
@@ -348,7 +348,13 @@
     const focus = document.activeElement?.closest?.("details");
     const kept = focus && focus.closest("section").dataset.name + focus.dataset.key;
     newest = data.computers.map(c => order(c.version)).sort().at(-1);
-    const boxes = data.computers.map(computer);
+    const boxes = data.computers.map(c => {
+      try { return computer(c); } catch (e) {   // one strange card mustn't stop the others
+        const box = el("section", "warn", el("div", "top", el("h2", "", c.name), el("span", "state is-warn", "● Unclear")), el("p", "is-warn", "This card can’t be shown: its report has something that this page doesn’t know."));
+        box.dataset.name = c.name;
+        return box;
+      }
+    });
     for (const b of boxes) for (const d of b.querySelectorAll("details")) d.open = open.has(b.dataset.name + d.dataset.key);
     const html = boxes.map(b => b.outerHTML).join("");
     if (html === drawn) return;

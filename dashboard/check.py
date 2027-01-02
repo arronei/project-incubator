@@ -35,11 +35,11 @@ def moment(stamp):
 
 
 def unfinished(label):
-    return not isinstance(label, str) or len(re.findall(r"\w", label)) < 2 or re.search(r"[:,(~-]\s*$|~ ?min|\bNone\b|\bundefined\b|\$\{?\w|%s", label)
+    return not isinstance(label, str) or len(re.findall(r"\w", label)) < 2 or re.search(r"[:,(~-]\s*$|~ ?min\b|\bNone\b|\bundefined\b|\$\{?\w|%s", label)
 
 
-def shape(r):
-    """What is wrong with the card on its own."""
+def shape(r, written=False):
+    """What is wrong with the card on its own. written: its steps are of a plan that can have a line more than once."""
     out, now = [], time.time()
     steps, working = r.get("steps") or [], r.get("state") == "working"
     if r.get("state") not in ("working", "idle", "failed", "unknown"):
@@ -47,11 +47,10 @@ def shape(r):
     for x in [{"label": r.get("headline")}, *steps, *(r.get("after") or []), *(r.get("later") or [])]:
         if unfinished(x.get("label")):
             out.append(("label", f"One of its texts is unfinished: “{x.get('label') or ''}”"))
-    if re.search(r"~ ?min|:\s*\.(\s|$)|:  ", r.get("note") or ""):
+    if re.search(r"~ ?min\b|:\s*\.(\s|$)|:  ", r.get("note") or ""):
         out.append(("label", f"Its note is unfinished: “{r['note']}”"))
-    for key, where in (("steps", "a step"), ("after", "a line of what comes next")):
-        labels = [x.get("label") for x in r.get(key) or []]
-        if working and (twice := next((x for x in labels if labels.count(x) > 1 and (key == "after" or sum(s.get("label") == x and s.get("state") == "todo" for s in steps))), None)):
+    for where, labels in (("a step that waits", [x.get("label") for x in steps if x.get("state") == "todo"] if not written else []), ("a line of what comes next", [x.get("label") for x in r.get("after") or []])):
+        if twice := next((x for x in labels if labels.count(x) > 1), None):
             out.append(("twice", f"It has {where} twice: {twice}"))
     bar = r.get("progress") or {}
     if working and bar.get("unit") == "steps" and steps:
@@ -116,6 +115,8 @@ def written_steps(r, log, plan_file, booted, programs, full):
         line = last.get(x["name"])
         if x["state"] == "now" and (not line or line[1] == "END"):
             out.append(("ended", f"It shows a step that has ended: {x['label']}"))
+        if x["state"] == "todo" and sum(y["label"] == x["label"] and y["state"] == "todo" for y in steps) > max(1, sum(y[1] == x["label"] for y in plan)):
+            out.append(("twice", f"It has a step twice: {x['label']}"))
         if x["state"] == "todo" and sum(y[0] == x["name"] for y in plan) < 2 and line and line[1] == "END" and re.search(r"rc=0$", line[2]) and line[3] > ((r.get("ran") or [now])[0] or now):
             out.append(("done", f"It shows a step as waiting that has run: {x['label']}"))
     name, kind, _, begun = next(x for x in reversed(lines) if x[1] == "START")
@@ -179,8 +180,10 @@ def recorded(r, folder, alive):
         if r.get("state") != "working":
             out.append(("idle", f"It says that nothing runs, and a program does its work: {x['name']}"))
         out += [("step", f"It doesn't show the step that runs: {s}") for s in running if r.get("state") == "working" and s not in seen]
+        if r.get("log") != x["id"] and r.get("state") == "working":
+            out += [("missing", f"It doesn't show a step of a run that goes on: {s}") for s in waiting if s.lower() not in [y.lower() for y in up]]
         if r.get("log") == x["id"] and not os.path.exists(path[:-5] + ".change"):
-            listed = [s.get("label") for s in r.get("steps") or []]
+            listed = [s.get("label") for s in (r.get("steps") or []) + (r.get("later") or [])]
             out += [("missing", f"It doesn't show a step of the plan: {s}") for s in waiting if s not in listed]
             out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not any(y.lower() == s.lower() or y.lower().startswith(s.lower() + " (only here") for y in up)]
     return out
@@ -229,7 +232,7 @@ def programs_say(r, programs, cores, watched):
 def differences(r, work, programs, cores=0, booted=0, log=None, plan=None, watch=(), alive=lambda owner: False):
     """All that's wrong with a card, as (kind, sentence)."""
     at = lambda *names: os.path.join(os.path.expanduser(work), *names)
-    out = shape(r)
+    out = shape(r, r.get("log") == "steps.log")
     if r.get("state") == "unknown":
         return out   # it says itself that it couldn't read the logs
     logs = [f for f in glob(at("full*.log")) if text(f)[:4000].find("=== full build ") >= 0]

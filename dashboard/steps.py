@@ -90,7 +90,7 @@ def text_wrong(text, what):
     """Why a text can't go on the page, or None."""
     if not isinstance(text, str) or len(re.findall(r"\w", text)) < 3:
         return f"{what} has no text that says what it is"
-    if text != text.strip() or "  " in text or re.search(r"[:,(~-]$", text) or "\n" in text or re.search(r"\$|\{\}|%s|\bNone\b|\bundefined\b", text):
+    if text != text.strip() or "  " in text or re.search(r"[:,(~-]$", text) or "\n" in text or re.search(r"\$|\{\}|%s|~ ?min\b|\bNone\b|\bundefined\b", text):
         return f"{what} looks unfinished: {text!r}"
     if len(text) > 140:
         return f"{what} is longer than 140 characters"
@@ -149,6 +149,8 @@ def look_over(plan, can_run=True, begun=()):
         if can_run and not (isinstance(command, list) and command and all(isinstance(y, str) for y in command)):
             wrong.append(f'{here} needs "run", the command and its arguments as a list of texts')
         begins = moment(x.get("from"), f'{here}: "from"', wrong)
+        if until and not begins and isinstance(minutes, (int, float)) and time.time() + minutes * 60 > until:
+            wrong.append(f'{here} takes longer than there is before "until"')
         if until and begins and isinstance(minutes, (int, float)) and begins + minutes * 60 > until:
             wrong.append(f'{here} waits for a time that leaves too little of it before "until"')
         if x.get("if_failed", "stop") not in ("stop", "go on"):
@@ -224,7 +226,8 @@ def changed(r, path):
     new = read(path[:-5] + ".change")
     if not new or new["id"] != r["id"] or r.get("ended"):
         return r
-    begun = [x for x in r["steps"] if x["state"] != "todo"]
+    again = {x["name"] for x in new["steps"]}
+    begun = [x for x in r["steps"] if x["state"] != "todo" and not (x["state"] == "left out" and x["name"] in again)]
     names = {x["name"] for x in begun}
     return {**r, **{k: new.get(k) for k in ("until", "then", "only_here")}, "steps": begun + [x for x in new["steps"] if x["name"] not in names]}
 
@@ -273,7 +276,7 @@ class Record:
             return True
         except OSError as e:
             if not self.said:
-                print(f"steps.py: the record couldn't be written, and the work goes on: {e}", file=sys.stderr, flush=True)
+                say(f"steps.py: the record couldn't be written, and the work goes on: {e}", error=True)
             self.said = True
             return False
 
@@ -359,7 +362,58 @@ def own_code(rc):
 
 
 def halt(*_):
+    for s in (signal.SIGTERM, signal.SIGINT):   # once is enough: a second one would interrupt the stopping
+        signal.signal(s, signal.SIG_IGN)
     raise Stopped
+
+
+def family(pid):
+    """A process and all that it started, as far as they still belong to it."""
+    parents = {}
+    for n in os.listdir("/proc"):
+        if n.isdigit():
+            try:
+                with open(f"/proc/{n}/stat") as f:
+                    parents.setdefault(int(f.read().rsplit(")", 1)[1].split()[1]), []).append(int(n))
+            except (OSError, IndexError, ValueError):
+                pass
+    out = [pid]
+    for x in out:
+        out += parents.get(x, [])
+    return {x: mark(x) for x in out}
+
+
+def stop(p):
+    """Ends a command and what it started. Only asks at first, so that each can tidy up."""
+    if WINDOWS:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return p.wait(30)
+    ours = family(p.pid)
+    for how, seconds in ((signal.SIGTERM, 30), (signal.SIGKILL, 10)):
+        for pid, was in ours.items():
+            if was and mark(pid) == was:
+                try:
+                    os.kill(pid, how)
+                except OSError:
+                    pass
+        end = time.time() + seconds
+        while time.time() < end:
+            if p.poll() is not None and not any(was and mark(pid) == was for pid, was in ours.items()):
+                return p.returncode
+            time.sleep(0.05)
+    return p.poll()
+
+
+def say(*words, error=False):
+    """A message that can't be written, because the disk is full or nobody reads it, mustn't stop the work."""
+    stream = sys.stderr if error else sys.stdout
+    try:
+        print(*words, file=stream, flush=True)
+    except (OSError, ValueError):
+        try:   # and Python tries again at its end
+            os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+        except (OSError, ValueError):
+            pass
 
 
 def execute(command, output=None, alive=lambda: None):
@@ -367,7 +421,7 @@ def execute(command, output=None, alive=lambda: None):
     try:
         p = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT if output else None, stdin=subprocess.DEVNULL if output else None)
     except (OSError, ValueError) as e:
-        print(f"steps.py: {command[0]} couldn't be started: {e}", file=sys.stderr, flush=True)
+        say(f"steps.py: {command[0]} couldn't be started: {e}", error=True)
         return 127
     try:
         while True:
@@ -376,19 +430,13 @@ def execute(command, output=None, alive=lambda: None):
             except subprocess.TimeoutExpired:
                 alive()
     except (Stopped, KeyboardInterrupt):
-        p.terminate()
-        try:
-            p.wait(30)
-        except subprocess.TimeoutExpired:
-            p.kill()
-            p.wait()
-        e = Stopped()
-        e.rc = own_code(p.returncode)
+        e, rc = Stopped(), stop(p)
+        e.rc = None if rc is None else own_code(rc)
         raise e from None
 
 
 def work_through(rec):
-    """Does the steps in order. Returns the exit code: 0 when all of them were done and ended well."""
+    """Does the steps in order. Returns the exit code: 0 when every one that began ended well."""
     for s in (signal.SIGTERM, signal.SIGINT):
         signal.signal(s, halt)
     rec.r.update(begun=time.time(), owner=me())
@@ -408,9 +456,9 @@ def work_through(rec):
             if begins > time.time():
                 time.sleep(min(20, begins - time.time()))   # and look for a change of the plan
                 continue
-            print(f"{datetime.now():%F %T} {x['label']}", flush=True)
+            say(f"{datetime.now():%F %T} {x['label']}")
             try:
-                output = open(f"{rec.path[:-5]}.{x['name'].replace('/', '_')}.log", "wb")
+                output = open(f"{rec.path[:-5]}.{rec.r['steps'].index(x) + 1}-{x['name'].replace('/', '_')}.log", "wb")
             except OSError:
                 output = None
             rec.start(x)
@@ -418,7 +466,7 @@ def work_through(rec):
             if output:
                 output.close()
             rec.end(x, rc)
-            print(f"{datetime.now():%F %T} ended with exit code {rc}", flush=True)
+            say(f"{datetime.now():%F %T} ended with exit code {rc}")
             if rc:
                 good = False
                 if x["if_failed"] == "stop":
@@ -468,7 +516,7 @@ class Lock:
 
 
 def refuse(wrong):
-    print("steps.py: this plan can't be used:\n" + "\n".join(f"- {x}" for x in wrong), file=sys.stderr)
+    say("steps.py: this plan can't be used:\n" + "\n".join(f"- {x}" for x in wrong), error=True)
     return 2
 
 
@@ -484,7 +532,7 @@ def noted(action, args, work):
         if not rec.r["owner"]["mark"]:
             return refuse([f"no process {pid} runs, so nothing could tell when the work is over"])
         if rec.save():
-            print(rec.r["id"])
+            say(rec.r["id"])
         return 0
     with Lock(work, args[0]):
         rec = find(work, args[0])
@@ -547,13 +595,13 @@ def main(argv):
             rec.end(x, None, "stopped")
             rec.finish("it was stopped")
         return rc
-    if not work:
-        return refuse(["no work folder: use --work or $INCUBATOR_STEPS"])
+    if not work:   # a script's own work goes on
+        return refuse(["no work folder: use --work or $INCUBATOR_STEPS"]) * (action not in ("begin", "start", "end", "finish"))
     if action in ("begin", "start", "end", "finish"):
         try:
             noted(action, args, work)
         except Exception as e:   # whatever it is, the script's work goes on
-            print(f"steps.py: the step couldn't be noted: {type(e).__name__}: {e}", file=sys.stderr)
+            say(f"steps.py: the step couldn't be noted: {type(e).__name__}: {e}", error=True)
         return 0
     if action in ("run", "add"):
         fields, wrong = look_over(read_plan(args[0]))
@@ -571,7 +619,7 @@ def main(argv):
         if action == "run":
             return work_through(rec)
         if rec.save():
-            print(rec.r["id"])
+            say(rec.r["id"])
             return 0
         return 1
     if action == "show":
@@ -582,11 +630,13 @@ def main(argv):
                 print(f"  {x['state']:9} {x['name']}: {x['label']}, ~{x['minutes']:g} min")
         return 0
     rec = find(work, args[0]) if args else None
+    if action == "change" and rec and rec.r["begun"] and not rec.r["ended"] and not lives(rec.r.get("owner")):
+        return refuse([f"{args[0]} was cut off, so nothing would do these steps. Run them as a new plan"])
     if action in ("change", "drop") and (not rec or rec.r["ended"]):
         return refuse([f"no run {args[0] if args else ''} waits or goes on"])
     if action == "change":
         # The names of steps that were begun can't come back: that's how old and new steps got mixed up before.
-        fields, wrong = look_over(read_plan(args[1]), can_run="run" in rec.r["steps"][0], begun={x["name"] for x in rec.r["steps"] if x["state"] != "todo"})
+        fields, wrong = look_over(read_plan(args[1]), can_run="run" in rec.r["steps"][0], begun={x["name"] for x in rec.r["steps"] if x["state"] not in ("todo", "left out")})
         if wrong:
             return refuse(wrong)
         write(rec.path[:-5] + ".change", {**rec.r, **fields, "name": rec.r["name"]})

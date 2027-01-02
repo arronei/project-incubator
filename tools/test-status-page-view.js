@@ -27,6 +27,9 @@ const cards = [
   { ...working, name: "Off", off: now - 60, received: now - 90 },
   { ...base, name: "Failed", state: "failed", headline: "The nightly run stopped with an error", note: "A script stopped.", ended: now - h },
   { ...working, name: "Long words", headline: "x".repeat(140), steps: [step("<img src=x onerror=document.title='broken'>", "now", { start: now - 60 }), step("averyveryverylongnamewithoutanyspaces".repeat(4), "todo")], progress: { done: 0, total: 2, unit: "steps" } },
+  { ...working, name: "Strange", steps: 5 },
+  { ...working, name: "Late", part: { eta: now - 2 * h }, eta: now + h },
+  { ...base, name: "Paused, off", state: "idle", headline: "The nightly run is paused for the day", note: "10 of 66 patches tested. It goes on with the others at its next start.", ended: now - h, off: now - 60, received: now - 90 },
   { name: "New", about: "" },
   { ...base, name: "Older", version: "2026-12-20.1", state: "working", headline: "Building", since: now - 60 },
 ];
@@ -68,6 +71,9 @@ const server = http.createServer((q, a) => {
       await has("Silent", "Last heard from at 7:53 PM", "may be off, asleep or offline");
       check(`${size}: an old card doesn't show its steps as if they were new`, await box("Silent").locator("ul.steps").count(), 0);
       await has("Off", "Turned off at 7:59 PM", "It was still working: hidden-visually: speed check", "Not begun: iframe-poster: speed check");
+      await has("Strange", "can’t be shown");
+      await has("Late", "Step ends: ~6:00 PM, running late");
+      await has("Paused, off", "10 of 66 patches tested");
       await has("Older", "Building", "older version");
       await has("Long words", "<img src=x");
       check(`${size}: a text is never markup`, [await page.title() === "broken", await page.locator("section img").count()], [false, 0]);

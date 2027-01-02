@@ -445,8 +445,8 @@ r, found = real(work)
 check("run: the card when it's over", (r["state"], r["note"], [y["label"] for y in r["after"]], found), ("idle", "Last job: A good run. Stopped with an error: Test of bad.", ["Nightly run at 6:00 PM"], []))
 x = steps(work, "run", "-", plan={**good, "steps": [step("bad", run=["false"]), step("never")]})
 check("run: a failure ends it", [y["state"] for y in S.records(work)[0][-1]["steps"]], ["failed", "left out"])
-x = steps(work, "run", "-", plan={**good, "until": datetime.fromtimestamp(time.time() + 600).isoformat(), "steps": [step("long", 30), step("short", 1)]})
-check("run: a step that doesn't fit", ([y["state"] for y in S.records(work)[0][-1]["steps"]], x.returncode), (["left out", "done"], 0))
+x = steps(work, "run", "-", plan={**good, "until": datetime.fromtimestamp(time.time() + 602).isoformat(), "steps": [step("first", 1, ["sleep", "2.5"]), step("long", 10), step("short", 1)]})
+check("run: a step that doesn't fit", ([y["state"] for y in S.records(work)[0][-1]["steps"]], x.returncode), (["done", "left out", "done"], 0))
 check("run: a program that isn't there", steps(work, "run", "-", plan={**good, "steps": [step("gone", run=["/no/such/program"])]}).returncode, 1)
 
 # While it runs: the card, a second run that waits, a changed plan, a step by hand beside it, and an end without a word.
@@ -557,6 +557,104 @@ wait_for(lambda: S.records(w2)[0][-1].get("by_hand"))
 r, found = real(w2)
 check("by hand beside an older script's step", (r["headline"], r["also"], [y["label"] for y in r["after"]], found), ("Speed check", ["Quick look at a log"], ["Nightly run"], []))
 p.terminate(), p.wait()
+
+# What the second round of reviewers found: several runs at once, ends, and how work is stopped.
+def rec(name, *states, then=(), **more):
+    """A record of a run that goes on (its program is this one)."""
+    begun = T0 - 1800
+    return {"format": 1, "id": f"20270101-1{len(name):02}000-{name.lower().replace(' ', '-')}", "name": name, "only_here": None, "until": None, "then": list(then), "made": begun, "begun": begun, "ended": None, "owner": S.me(),
+            "steps": [{"name": f"s{i}", "label": f"{name} {'ABCDE'[i]}", "minutes": 60, "from": None, "state": s, **({"start": begun + i, "end": None} if s != "todo" else {}), **({"end": T0 - 900} if s in ("done", "failed") else {})} for i, s in enumerate(states)], **more}
+
+
+def many(*recs, **more):
+    return small(**{"log": "", "plan": "", "programs": (), "cores": 0, **more, "more": {**more.get("more", {}), **{f"steps/{x['id']}.json": x for x in recs}}})
+
+
+R.time = C.time = fake
+ONE, TWO, NIGHT = rec("Speed", "now", "todo", then=["Nightly run"]), rec("Memory", "now", "todo", then=["Weekend build"], begun=T0 - 600), T0 + 7200
+r, found = many(ONE, TWO)
+check("two runs at once", (r["headline"], r["also"], sorted(labels(r)), found), ("Memory A", ["Speed A"], ["Nightly run", "Speed B", "Weekend build"], []))
+check("two runs at once, one's rest is lost: found", "missing" in kinds(many(ONE, TWO, break_=lambda r: r.update(after=[x for x in r["after"] if x["label"] != "Speed B"]))[1]))
+build = dict(programs=[("run-full3.ps1", T0 - 7200)], cores=5, more={"full-20270101-180003.log": FULL})
+r, found = many(ONE, **build)
+check("a run beside a full build", (r["also"], labels(r), found), (["Speed A"], ["Speed B", "Nightly run"], []))
+WAITS10 = rec("Later", "todo", "todo")
+WAITS10["steps"][0]["from"] = NIGHT
+r, found = many(WAITS10, **build)
+check("a run that waits for its time, beside a full build", (labels(r), r["after"][0]["from"], found), (["Later A", "Later B"], NIGHT, []))
+r, found = many(WAITS10, programs=[("siso", T0 - 500)], cores=4, more={"build-full-1.log": "=== full build\n", "logs/one-off-toasts.log": "[100/5000] 2m10.00s S CXX a.o\n"})
+check("a run that waits, beside another build", (r["headline"], labels(r), found), ("Building and testing toasts", ["Later A", "Later B"], []))
+r, found = many(WAITS10, ONE)
+check("the run that works goes before the one that waits", (r["headline"], labels(r), found), ("Speed A", ["Later A", "Later B", "Nightly run"], []))
+r, found = many(TWO, log=LOG, plan=PLAN, programs=[("run_benchmark", T0 - 3595)], cores=0.3)
+check("a run beside an older script's", (r["headline"], r["also"], labels(r), found), ("Memory A", ["Second check"], ["Third check", "Weekend build", "Trial of a test", "Nightly run at 6:00 PM"], []))
+DONE, HAND = {**rec("Speed", "done", then=["Nightly run"]), "ended": T0 - 900}, rec("By hand", "now", by_hand=True, begun=T0 - 60)
+check("a step by hand after a run", (labels(many(DONE, HAND)[0]), labels(many(DONE, {**HAND, "ended": T0 - 10, "steps": [{**HAND["steps"][0], "state": "done", "end": T0 - 10}]})[0])), (["Nightly run"],) * 2)
+server_of = types.ModuleType("server_of")
+text = open(os.path.join(HERE, "server.py"), encoding="utf-8").read()
+exec("import time\ndef overall" + text.split("def overall")[1].split("class Handler")[0], server_of.__dict__)
+UNTIL = rec("Speed", "now", "todo", "todo", until=T0 + 6000)
+r, found = many(UNTIL)
+server_of.overall(r, T0)
+check("a set end: what doesn't fit isn't to come", ([x["label"] for x in r["steps"]], [x["label"] for x in r["later"]], r["eta"], r.get("eta_kind"), found), (["Speed A", "Speed B"], ["Speed C"], T0 + 5400, None, []))
+r, found = many({**UNTIL, "steps": UNTIL["steps"][:1], "until": T0 + 50000})
+server_of.overall(r, T0)
+check("a set end far away: the run ends with its last step", (r["eta"], r.get("eta_kind")), (T0 + 1800, None))
+r, found = gone("STEP build START 2027-01-02T04:00:00Z\n", "23:59:00", "build = Build ~600 min\nspeed = Speed check from 10 PM ~45 min\n")
+early = r["steps"][1]["from"]
+r, found = small(log="STEP build START 2027-01-02T04:00:00Z\n", plan="build = Build ~600 min\nspeed = Speed check from 10 PM ~45 min\n", programs=[("siso", utc("2027-01-02T04:00:02Z"))], cores=3, at=pacific("2027-01-02T04:30:00"))
+check("10 PM passed while the step before it runs", (early, r["steps"][1]["from"]), (at("22:00:00"),) * 2)
+ERROR = FULL + "=== fast pass: 10 patches 2027-01-01T20:00:00\nException: D:\\x\\gates.ps1:212\n|      | There is not enough space on the disk.\n"
+for minutes in (12, 400):
+    r, found = gone("", "20:00:00", "", more={"full-20270101-180003.log": ERROR}) if minutes < 0 else (None, None)
+    with tempfile.TemporaryDirectory() as folder:
+        clock.now = T0 + minutes * 60
+        put(folder, "full-20270101-180003.log", ERROR, T0 + 20)
+        r, found = card(folder)
+    check(f"a full build's script that stopped with an error, {minutes} minutes later", (r["state"], "not enough space" in r["note"]), ("failed", True))
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = pacific("2027-01-01T19:35:00")
+    put(folder, "full-20270101-180003.log", FULL[:FULL.index("=== published")], clock.now - 20)
+    r, found = card(folder, [("run-full3.ps1", T0 - 7200)], 5)
+check("the whole never ends before its part", r["eta"] >= r["part"]["eta"])
+
+R.time = C.time = time
+for odd in ("Speed check ~ min", "Fuzz the ~minimal page set", "Speed check:", "a -", "Run of ${x}", "None", "Copy (", "All 20 tests, twice", "10 min of noise", "See: the log", "A ~ B", "Wait ~5 min", "~20 min of fuzzing"):
+    if not S.text_wrong(odd, "x"):
+        check(f"a text that steps.py takes is fine for the check: {odd}", bool(C.unfinished(odd)), False)
+check("and it takes ordinary ones", [S.text_wrong(x, "x") for x in ("Fuzz the ~minimal page set", "All 20 tests, twice", "Toasts: speed check (repeat)")], [None] * 3)
+w3 = tempfile.mkdtemp()
+p = subprocess.Popen([PY, STEPS, "--work", w3, "run", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+p.stdin.write(json.dumps({**good, "steps": [step("a", run=["false"], if_failed="go on"), step("w", run=["sh", "-c", f"while [ ! -e {w3}/go ]; do sleep 0.05; done"])]})), p.stdin.close()
+wait_for(lambda: any(y["name"] == "w" and y["state"] == "now" for y in S.records(w3)[0][0]["steps"]))
+run = S.records(w3)[0][0]["id"]
+check("change: a failed step's name can't come again", steps(w3, "change", run, "-", plan={**good, "steps": [step("a")]}).returncode, 2)
+put(w3, "go", ""), p.wait(10)
+r = S.fresh(w3, {"name": "Left", "only_here": None, "until": None, "then": [], "steps": [{**step("x"), "state": "left out", "from": None}, {**step("y"), "state": "now", "start": time.time(), "from": None}]}, owner=S.me())
+r.r["begun"] = time.time()
+r.save()
+check("change: one that was left out can", (steps(w3, "change", r.r["id"], "-", plan={**good, "steps": [step("x")]}).returncode, [(y["name"], y["state"]) for y in S.changed(r.r, r.path)["steps"]]), (0, [("y", "now"), ("x", "todo")]))
+r.r["owner"] = {"pid": 1, "mark": "x"}
+r.save()
+check("change: not for a run that was cut off", steps(w3, "change", r.r["id"], "-", plan=good).returncode, 2)
+with open("/dev/full", "w") as full_disk:
+    check("a full disk for its messages", subprocess.run([PY, STEPS, "--work", w3, "run", "-"], input=json.dumps(good), stdout=full_disk, stderr=full_disk, text=True, timeout=30).returncode, 0)
+    check("and by hand, also without a record", subprocess.run([PY, STEPS, "--work", "/proc/nope", "do", "Simple thing", "1", "--", "touch", f"{w3}/made"], stdout=full_disk, stderr=full_disk, timeout=30).returncode, 0)
+check("the command ran", os.path.exists(f"{w3}/made"))
+env = {k: v for k, v in os.environ.items() if k != "INCUBATOR_STEPS"}
+check("a script's steps without a work folder", [subprocess.run([PY, STEPS, *a], capture_output=True, env=env, timeout=30).returncode for a in (["start", "x", "y"], ["finish", "x"], ["end", "x", "y", "0"])], [0, 0, 0])
+run = steps(w3, "begin", "-", "--pid", me, plan=own).stdout.strip()
+steps(w3, "start", run, "one"), steps(w3, "finish", run)
+check("a script that quits in the middle of a step", [y["state"] for y in S.find(w3, run).r["steps"]], ["stopped", "left out"])
+x = steps(w3, "run", "-", plan={**good, "steps": [step("a/b", run=["echo", "FIRST"]), step("a_b", run=["echo", "SECOND"])]})
+run = S.records(w3)[0][-1]["id"]
+check("each step has its own output", sorted(open(os.path.join(w3, "steps", n)).read() for n in os.listdir(os.path.join(w3, "steps")) if n.startswith(run) and n.endswith(".log")), ["FIRST\n", "SECOND\n"])
+check("plan, refused: longer than there is time", any("longer than there is" in y for y in S.look_over({**good, "until": soon(10), "steps": [step("one", 60)]})[1]))
+p = subprocess.Popen([PY, STEPS, "--work", w3, "do", "Wrapped command", "5", "--", "sh", "-c", 'trap "sleep 1" TERM; sleep 61.25; true'])
+wait_for(lambda: subprocess.run(["pgrep", "-f", "^sleep 61.25"], capture_output=True).returncode == 0)
+p.terminate(), time.sleep(0.3), p.terminate(), p.wait(40)
+check("stopped twice: nothing that it started goes on", subprocess.run(["pgrep", "-f", "^sleep 61.25"], capture_output=True).returncode, 1)
+check("and the record says so", S.records(w3)[0][-1]["steps"][0]["state"], "stopped")
 
 # ---------------------------------------------------------------- stability
 R.time = C.time = fake

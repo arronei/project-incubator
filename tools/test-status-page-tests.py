@@ -2,9 +2,10 @@
 """Shows that the status page's tests can fail: breaks dashboard/ in one place after the other, in a copy, and runs the tests on it.
 Each fault has to be found.
 
-  python3 tools/test-status-page-tests.py [part of a fault's name]
+  python3 tools/test-status-page-tests.py [part of a fault's name, or 1/3 for the first third]
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -62,6 +63,22 @@ FAULTS = [   # what, the test that has to find it, file, the text there, what it
     ("a script's changed plan isn't taken", DAYS, "steps.py", "        rec.take_change()\n        x = rec", "        x = rec"),
     ("the check misses a run that waits", DAYS, "check.py", 'if not x["ended"] and not x["begun"] and now', "if False and now"),
     ("the check misses what was planned on an idle card", DAYS, "check.py", "if not working and places and age(plan_file) < 86400:", "if False:"),
+    ("a stopped step of a later run isn't to come", DAYS, "report.py", 'if x["run"] > current and x["state"] == "done"}', 'if x["run"] > current and x.get("start")}'),
+    ("a wait for a time ends the list", DAYS, "report.py", "or found[i][0] in begins)", "or False)"),
+    ("another run's steps are lost", DAYS, "report.py", "rest = [y for x in going if x is not run for y in self.rest_of(x)]", "rest = []"),
+    ("a run that waits hides other work", DAYS, "report.py", 'or run.get("by_hand") or not works(run)):', 'or run.get("by_hand")):'),
+    ("a step by hand loses what comes next", DAYS, "report.py", "else self.last(over)   #", "else None   #"),
+    ("a passed time is the next night's", DAYS, "report.py", 'time.time() - 12 * 3600) if any(', 'time.time()) if any('),
+    ("an error in a batch isn't shown", DAYS, "report.py", 'if r.get("error"):', "if False:"),
+    ("a set end is the end of everything", DAYS, "server.py", 'and not rest.get("exact") and', "and"),
+    ("what doesn't fit is to come", DAYS, "report.py", 'if run.get("until") and ends > run["until"]:', "if False:"),
+    ("the check doesn't see programs beside an idle card", DAYS, "check.py", "cores >= 0.5 and any(now - start > 600", "cores >= 5 and any(now - start > 600"),
+    ("the check misses another run's steps", DAYS, "check.py", 'if r.get("log") != x["id"] and r.get("state") == "working":', "if False:"),
+    ("a step that was running is done", DAYS, "steps.py", 'if x["state"] == "now":\n                x.update(state="stopped"', 'if x["state"] == "now":\n                x.update(state="done"'),
+    ("what a command started goes on", DAYS, "steps.py", "ours = family(p.pid)", "ours = {p.pid: mark(p.pid)}"),
+    ("a full disk stops the work", DAYS, "steps.py", "    except (OSError, ValueError):\n        try:   # and", "    except ZeroDivisionError:\n        try:   # and"),
+    ("a strange card stops the page", VIEW, "page.html", "try { return computer(c); } catch (e) {", "return computer(c); try {} catch (e) {"),
+    ("late isn't said", VIEW, "page.html", "now - 300,", "now - 30000,"),
     ("old cards look new", VIEW, "page.html", "now - c.received > 75", "false"),
     ("the warning isn't shown", VIEW, "page.html", "if (c.doubt?.length) box.append(", "if (false) box.append("),
     ("a doubtful card says Working", VIEW, "page.html", 'if (c.doubt?.length) return ["warn", "Unclear", "warn"];', ""),
@@ -91,7 +108,8 @@ def try_one(fault):
         return what, "" if x.returncode else "no test noticed it"
 
 
-chosen = [f for f in FAULTS if len(sys.argv) < 2 or sys.argv[1] in f[0]]
+part = re.fullmatch(r"(\d+)/(\d+)", sys.argv[1] if len(sys.argv) > 1 else "")
+chosen = FAULTS[int(part[1]) - 1::int(part[2])] if part else [f for f in FAULTS if len(sys.argv) < 2 or sys.argv[1] in f[0]]
 with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
     missed = [(what, why) for what, why in pool.map(try_one, chosen) if why]
 for what, why in missed:
