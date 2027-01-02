@@ -164,11 +164,25 @@ def folder(work):
     return os.path.join(os.path.expanduser(work), "steps")
 
 
+def shared(path):
+    """On Windows, a file that is open the usual way can't be replaced. This lets the writer go on."""
+    if not WINDOWS:
+        return open(path, "rb")
+    import msvcrt
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateFileW.restype = ctypes.c_void_p
+    k.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
+    handle = k.CreateFileW(path, 0x80000000, 7, None, 3, 0x80, None)
+    if handle in (None, ctypes.c_void_p(-1).value):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return os.fdopen(msvcrt.open_osfhandle(handle, os.O_RDONLY), "rb")
+
+
 def read(path):
     for _ in range(3):   # another program may be replacing it right now
         try:
-            with open(path, encoding="utf-8") as f:
-                r = json.load(f)
+            with shared(path) as f:
+                r = json.loads(f.read().decode("utf-8"))
             return r if sound(r) else None
         except FileNotFoundError:
             return None
@@ -191,13 +205,13 @@ def write(path, r):
     new = f"{path}.{os.getpid()}.new"
     with open(new, "w", encoding="utf-8") as f:
         json.dump(r, f, indent=1)
-    for i in range(50):
+    for i in range(100):
         try:
             return os.replace(new, path)
         except PermissionError:
-            if i == 49:
+            if i == 99:
                 raise
-            time.sleep(0.05)
+            time.sleep(0.01 * (i % 7 + 1))
 
 
 def changed(r, path):

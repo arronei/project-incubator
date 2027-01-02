@@ -80,6 +80,7 @@ def reader():
     while not stop:
         if os.path.exists(rec.path) and not S.read(rec.path):
             half.append(1)
+        time.sleep(0.003)   # the reporter reads it every 15 seconds
 
 
 rec.save()
