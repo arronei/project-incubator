@@ -1,0 +1,55 @@
+diff --git a/third_party/blink/web_tests/fast/events/pointerevents/resources/synthesized-middle-click-target.html b/third_party/blink/web_tests/fast/events/pointerevents/resources/synthesized-middle-click-target.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..77e856fa50b20feae5717b72f0a50d4d9c65ddbd
+--- /dev/null
++++ b/third_party/blink/web_tests/fast/events/pointerevents/resources/synthesized-middle-click-target.html
+@@ -0,0 +1,2 @@
++<!DOCTYPE html>
++<title>Opened by a synthesized middle click</title>
+diff --git a/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-area-use-counter.html b/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-area-use-counter.html
+index d148cad19fc722a8cd36db543610338684ae2208..bb46525f4a79bb406bcab847b258f89515acc9c9 100644
+--- a/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-area-use-counter.html
++++ b/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-area-use-counter.html
+@@ -4,7 +4,7 @@
+ 
+ <body>
+   <map id="m" name="m">
+-    <area href="" shape="default">
++    <area href="resources/synthesized-middle-click-target.html" shape="default">
+   </map>
+   <img src="" usemap="#m" id="image">
+   <script>
+diff --git a/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html b/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html
+index 35969102c605ba2c3a7be46a57f6b729fdbc447a..a8227dcf9c3e0ca08fba92829326228e74c144e2 100644
+--- a/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html
++++ b/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-svg-anchor-use-counter.html
+@@ -4,7 +4,7 @@
+ 
+ <body>
+   <svg xmlns="http://www.w3.org/2000/svg">
+-    <a href="" id="svglink"><text>link</text></a>
++    <a href="resources/synthesized-middle-click-target.html" id="svglink"><text>link</text></a>
+   </svg>
+   <script>
+     const kSynthesizedMiddleClickSVGAnchor = 5821;
+diff --git a/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-use-counter.html b/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-use-counter.html
+index cf05a372a1fa53a55a47931f40d25150d87e56f0..9930b1845a7245c2df6d6f972989720fee0a1438 100644
+--- a/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-use-counter.html
++++ b/third_party/blink/web_tests/fast/events/pointerevents/synthesized-middle-click-use-counter.html
+@@ -12,6 +12,8 @@
+ 
+       internals.clearUseCounter(document, kSynthesizedMiddleClickAnchor);
+       assert_false(internals.isUseCounted(document, kSynthesizedMiddleClickAnchor), "Should not be counted initially");
++      // Not this page: it would run this test again in each new window.
++      link.href = 'resources/synthesized-middle-click-target.html';
+       const event = new MouseEvent('click', {
+         button: 1 // Middle button
+       });
+@@ -23,6 +25,7 @@
+       const link = document.getElementById('link');
+ 
+       internals.clearUseCounter(document, kSynthesizedMiddleClickAnchor);
++      link.href = '#';
+       const event = new MouseEvent('click', {
+         button: 0 // Left button
+       });

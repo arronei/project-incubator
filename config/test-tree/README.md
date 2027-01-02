@@ -17,3 +17,7 @@ count until they pass.
 
 `pointerlock-rawupdate.diff`: `pointerevent_pointerrawupdate_in_pointerlock.https.html` sent its clicks and moves without waiting for the page, so on a slow
 build the pointer moved before the browser knew about the listener, also without any patch. Now each move waits for the listeners. It checks the same as before.
+
+`middle-click-windows.diff`: the three `synthesized-middle-click-*` tests opened themselves in a new window, which ran the test again and opened the next one.
+One that was still there at the end counted as a leak, in Chromium without any patch too: 63 of 1,200 runs on Linux, and none of 1,200 with this correction. Now the click opens an
+empty page. What they check is the same, and a window that really leaks is still found.
