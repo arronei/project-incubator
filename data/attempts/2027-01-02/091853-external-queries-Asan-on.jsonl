@@ -1,0 +1,16 @@
+{"time":"2027-01-02T09:18:53Z","platform":"windows","at_once":4,"first_try_passes":963,"build":"Asan","feature":"on","label":"external-queries-Asan-on","patch_version":"6ca222e42bf072dc","proposal":"external-queries","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-conditional/at-supports-namespace-001.html","attempt":1,"result":"FAIL","seconds":1.06,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/css-conditional/container-queries/container-for-cue.html","attempt":1,"result":"TIMEOUT","seconds":49.18,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/css/css-conditional/container-queries/container-for-cue.html","attempt":2,"result":"PASS","seconds":3.94,"failure":null}
+{"test":"external/wpt/css/css-conditional/container-queries/query-style-color.html","attempt":1,"result":"FAIL","seconds":1.13,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-base-url.html","attempt":1,"result":"FAIL","seconds":0.51,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/dynamic-import/code-cache-nonce.html","attempt":1,"result":"FAIL","seconds":0.7,"failure":"FAIL: text diff"}
+{"test":"external/wpt/html/semantics/scripting-1/the-script-element/module/module-in-xhtml.xhtml","attempt":1,"result":"FAIL","seconds":0.44,"failure":"FAIL: asserts failed"}
+{"test":"webexposed/global-interface-listing.html","attempt":1,"result":"FAIL","seconds":12.61,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":2,"result":"FAIL","seconds":13.33,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":3,"result":"FAIL","seconds":13.06,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"webexposed/global-interface-listing.html","attempt":4,"result":"FAIL","seconds":13.18,"failure":"FAIL: Unexpected Diff (+got, -want): +interface BeforeFilterEvent : Event + attribute @@toStringTag"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":1,"result":"FAIL","seconds":1.72,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":2,"result":"FAIL","seconds":3.81,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":3,"result":"FAIL","seconds":3.84,"failure":"FAIL: asserts failed"}
+{"test":"wpt_internal/external-queries/evaluation.https.html","attempt":4,"result":"FAIL","seconds":3.83,"failure":"FAIL: asserts failed"}

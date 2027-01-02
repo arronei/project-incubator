@@ -1,0 +1,5 @@
+{"time":"2027-01-02T08:04:12Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Default","feature":"own","label":"grid-decoration-Default-own","patch_version":"323fb49ed5509e22","proposal":"grid-decoration","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/compositing/mix-blend-mode/mix-blend-mode-filter.html","attempt":1,"result":"FAIL","seconds":3.83,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/compositing/mix-blend-mode/mix-blend-mode-filter.html","attempt":2,"result":"FAIL","seconds":2.7,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/compositing/mix-blend-mode/mix-blend-mode-filter.html","attempt":3,"result":"FAIL","seconds":4.61,"failure":"FAIL: reference mismatch"}
+{"test":"external/wpt/css/compositing/mix-blend-mode/mix-blend-mode-filter.html","attempt":4,"result":"FAIL","seconds":2.85,"failure":"FAIL: reference mismatch"}
