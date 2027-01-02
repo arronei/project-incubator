@@ -747,12 +747,12 @@ $win = @{ ok = $false; platform = 'one'; ran = '2026-12-29T00:00:00Z'; chromium_
 $lin = @{ ok = $false; platform = 'two'; summary = 's'; ran = '2026-12-30T00:00:00Z'; chromium_revision = 'r'; items = @(@{ test = 'c'; status = 'failed' }) }
 $j = (Join-Check $win $lin).gate; $f = $j.failed_on.one
 Check 'a failure behind another one keeps its tests' "$($j.items.test) $($f.items.test) $($f.items[0].leaked.n) $($f.summary) $($f.patch_version) $($f.Contains('judged'))" 'c a 1 s v False'
-$j = (Join-Check $j @{ ok = $true; platform = 'two'; ran = '2026-12-31T00:00:00Z'; chromium_revision = 'r' }).gate
-Check 'and after that one passed' "$($j.ok) $($j.platform) $($j.failed_on.one.items.test) $($j.passed_on.Keys)" 'False two a two'
+$g = (Join-Check $j @{ ok = $true; platform = 'two'; ran = '2026-12-31T00:00:00Z'; chromium_revision = 'r' }); $f = $g.gate
+Check 'and after that one passed, the page shows it' "$($g.from) $($f.ok) $($f.platform) $($f.items.test) $($f.ran.Day) $($f.detail) failed: $($f.failed_on.Keys) passed: $($f.passed_on.Keys)" 'Built False one a 29 s New failures: a failed:  passed: two'
 foreach ($c in @('settled', '2026-12-29T09:00:00Z', $null, 'True'), @('not judged', $null, $null, 'False'), @('judged again since', '2026-12-29T09:00:00Z', '2026-12-29T10:00:00Z', 'False'), @('judged before that', '2026-12-29T11:00:00Z', '2026-12-29T10:00:00Z', 'True')) {
   $there = ConvertTo-Json $j -Depth 9 | ConvertFrom-Json -AsHashtable; if ($c[2]) { $there.failed_on.one.judged = $c[2] }
   $new = $win.Clone(); $new.ok = $true; if ($c[1]) { $new.judged = $c[1] }
-  Check "the same run's pass counts only when judged: $($c[0])" (Join-Check $there $new).gate.ok $c[3]
+  Check "the same run's pass counts only when judged: $($c[0])" ($null -eq (Join-Check $there $new).gate.failed_on) $c[3]
 }
 # Two computers at once: one settled the failure behind, the other judged the shown one.
 $open = ConvertTo-Json (Join-Check $win $lin).gate -Depth 9 | ConvertFrom-Json -AsHashtable
@@ -767,23 +767,31 @@ foreach ($c in @($mine, $other), @($other, $mine)) {
 $run = { param($test, $at, $ok = $false, $on = 'one') @{ ok = $ok; platform = $on; ran = $at; chromium_revision = 'r'; summary = 's'; patch_version = 'v'; items = @($(if (-not $ok) { @{ test = $test; status = 'failed' } })) } }
 $copyOf = { param($g) ConvertTo-Json $g -Depth 9 | ConvertFrom-Json -AsHashtable }
 $base2 = (Join-Check $win $lin).gate; $ours = & $copyOf $base2; $ours.items[0].status = 'flaky in Chromium'; $ours.judged = '2026-12-31T01:00:00Z'; $ours.detail = 's Not settled on one yet.'
-foreach ($c in @('failed in another test', $false, 'False failed: one z passed: two'), @('passed', $true, 'True failed:  passed: one')) {
+foreach ($c in @('failed in another test', $false, 'False one z failed:  passed: two'), @('passed', $true, 'True two c failed:  passed: one')) {
   $theirs = (Join-Check $base2 (& $run z '2026-12-29T12:00:00Z' $c[1])).gate
   foreach ($turn in @($ours, $theirs), @($theirs, $ours)) {
     $g = (Merge-Results (& $page $base2) (& $page (& $copyOf $turn[0])) (& $page (& $copyOf $turn[1]))).results.gates.memory
-    Check "the newest run behind counts: it $($c[0])" "$($g.ok) failed: $($g.failed_on.Keys)$(if ($g.failed_on) { " $($g.failed_on.one.items.test)" }) passed: $($g.passed_on.Keys)" $c[2]
+    Check "the newest run behind counts: it $($c[0])" "$($g.ok) $($g.platform) $($g.items.test) failed: $($g.failed_on.Keys) passed: $($g.passed_on.Keys)" $c[2]
     $g = (Join-Check (& $copyOf $turn[0]) (& $copyOf $turn[1])).gate
-    Check "and in one check: it $($c[0])" "$($g.ok) failed: $($g.failed_on.Keys)$(if ($g.failed_on) { " $($g.failed_on.one.items.test)" }) passed: $($g.passed_on.Keys)" $c[2]
+    Check "and in one check: it $($c[0])" "$($g.ok) $($g.platform) $($g.items.test) failed: $($g.failed_on.Keys) passed: $($g.passed_on.Keys)" $c[2]
   }
 }
 # The shown result is settled on its own system and only red because of the other one: a whole pass there clears it, a pass elsewhere doesn't.
-foreach ($c in @('there', 'one', $true, 'one', 'True one failed:  passed: two'), @('on a third system', 'three', $true, 'one', 'False two failed: one passed: three two'), @('there, earlier', 'one', $true, 'before', 'True two failed:  passed: one'),
-         @('there, before the failure', 'one', $true, 'old', 'False two failed: one passed: two'), @('there, but it failed again', 'one', $false, 'one', 'False one failed:  passed: two')) {
+foreach ($c in @('there', 'one', $true, 'one', 'True one failed:  passed: two'), @('on a third system', 'three', $true, 'one', 'False one failed:  passed: three two'), @('there, earlier', 'one', $true, 'before', 'True two failed:  passed: one'),
+         @('there, before the failure', 'one', $true, 'old', 'False one failed:  passed: two'), @('there, but it failed again', 'one', $false, 'one', 'False one failed:  passed: two')) {
   $at = @{ one = '2027-01-01T00:00:00Z'; before = '2026-12-29T12:00:00Z'; old = '2026-12-28T00:00:00Z' }[$c[3]]
   $g = (Join-Check (& $copyOf $ours) (& $run z $at $c[2] $c[1])).gate
   Check "only red because of another system, and a run $($c[0])" "$($g.ok) $($g.platform) failed: $($g.failed_on.Keys) passed: $($g.passed_on.Keys)" $c[4]
   if ($g.ok -and $g.platform -eq 'two') { Check 'and it no longer says that something is open' $g.detail 's' }
 }
+# An older result of a system never hides its newer failure that only the other side knows, behind a settled one (found 2027-01-02).
+$newer = (Join-Check (& $run z '2026-12-30T06:00:00Z') (& $run c '2026-12-30T12:00:00Z' $false 'two')).gate; $newer.items[0].status = 'flaky in Chromium'; $newer.judged = '2026-12-31T00:00:00Z'
+foreach ($turn in @((& $run a '2026-12-30T00:00:00Z'), $newer), @($newer, (& $run a '2026-12-30T00:00:00Z'))) {
+  $g = (Join-Check (& $copyOf $turn[0]) (& $copyOf $turn[1])).gate; Check 'an older failure doesn''t hide a newer one' "$($g.ok) $($g.platform) $($g.items.test) passed: $($g.passed_on.Keys)" 'False one z passed: two'
+}
+# A failure without a system was Windows'. Once it's settled it's a pass there, not wherever the next result comes from.
+$g = (Join-Check @{ ok = $true; judged = '2026-12-31T00:00:00Z'; ran = '2026-12-30T00:00:00Z'; chromium_revision = 'r' } (& $run a '2026-12-29T00:00:00Z' $false 'linux')).gate
+Check 'a settled failure without a system doesn''t pass for another one' "$($g.ok) $($g.platform) passed: $($g.passed_on.Keys)" 'False linux passed: windows'
 # Still red when a test of its own counts.
 $red = & $copyOf $base2; $red.judged = '2026-12-31T01:00:00Z'
 $g = (Join-Check $red (& $run z '2027-01-01T00:00:00Z' $true)).gate; Check 'its own failure still counts' "$($g.ok) $($g.platform) passed: $($g.passed_on.Keys)" 'False two passed: one'

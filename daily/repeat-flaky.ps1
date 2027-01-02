@@ -463,23 +463,8 @@ foreach ($p in $patches.Values) {
     $g.judged = $now.ToString('yyyy-MM-ddTHH:mm:ssZ')
     if ($place.at) {
       # The page shows another system's failure. This one stays with its items, or it's a pass of the same run now.
-      if (-not $new.ok) { continue }
-      $shown = $place.in[$gate]; $clean = Test-OwnPass $shown   # the repeats had settled the shown result before, and only the others counted
-      $shown.failed_on.Remove($place.at); if (-not $shown.failed_on.Count) { $shown.Remove('failed_on') }
-      $pass = [ordered]@{ ran = $g.ran; chromium_revision = $g.chromium_revision; judged = $g.judged }
-      if ($clean) {
-        Set-Passed $shown
-        if ($shown.failed_on) { $shown.ok = $false; $shown.detail += " Not settled on $(@($shown.failed_on.Keys | Sort-Object) -join ' and ') yet." }
-      }
-      if (-not $shown.ok -and -not $shown.failed_on -and $shown.passed_on."$($shown.platform)") {
-        # The shown failure's system passed since, so nothing is open any more: this pass takes its place.
-        $shown.passed_on.Remove($place.at)
-        $place.in[$gate] = [ordered]@{ ok = $true; detail = $new.detail; summary = $g.summary; patch_version = $g.patch_version ?? $shown.patch_version; platform = $place.at; ran = $g.ran
-          chromium_revision = $g.chromium_revision; judged = $g.judged; items = $g.items; passed_on = $shown.passed_on }
-      } else {
-        if (-not $shown.passed_on) { $shown.passed_on = [ordered]@{} }
-        $shown.passed_on[$place.at] = $pass; if ($shown.ok -and $shown.platform) { $shown.passed_on.Remove($shown.platform) }
-      }
+      $g.detail = $new.detail; if (-not $new.ok) { continue }
+      $place.in[$gate] = Set-HiddenPass $place.in[$gate] $place.at $g.judged
       if ($place.page) { $meta.gates[$gate] = Get-PageGate $place.in[$gate] }
       continue
     }

@@ -272,7 +272,8 @@ such a computer: it stacks and builds the patches it's given, tests each with `g
 it, `gates.ps1` or `web-tests.ps1`, run `pwsh tools/test-build-test-send.ps1` on Linux. With `INCUBATOR_PLAIN_TARGET` set, a run repeats its own unsteady tests before it sends the results. After changing any of the others, run `pwsh tools/test-publish-results.ps1`. It needs no Chromium.
 
 When two computers published results for the same patch, `daily/sync-repo.ps1` puts them together check by check; the rules are in
-`daily/merge-results.ps1`, which `publish-results.ps1` uses too. After changing either one, run `pwsh tools/test-sync-repo.ps1`
+`daily/merge-results.ps1`, which `publish-results.ps1` uses too. After changing either one, run `pwsh tools/test-sync-repo.ps1`,
+`pwsh tools/test-merge.ps1` (made-up stories of runs, repeats and merges; also with another `-Seed`)
 and `pwsh tools/test-publish-results.ps1` (toy repos, no Chromium). A failure counts until the check passes on the same
 system, so each system runs its own again: the nightly run of a computer that sends its results does so by itself, and
 `daily/build-test-send.ps1 -Proposals open` does it on one without a nightly run.

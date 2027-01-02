@@ -51,14 +51,15 @@ if ($Attempt) {
   $version = @($Gates.Values.patch_version | Where-Object { $_ })[0]
   foreach ($g in @($run.Keys)) {
     if ($g -eq 'review') { $results.gates[$g] = $run[$g]; continue }
-    $j = Join $results.gates[$g] $run[$g]; $kept = $j.from -eq 'There'
+    $j = Join $results.gates[$g] $run[$g]; $kept = $j.from -eq 'There'; $built = $j.from -eq 'Built'
     if ($last.gates.$g -and $last.gates.$g.ok -eq $false -and $version) {
       $again = Join $last.gates[$g] $j.gate -Strict
-      if ($again.from -eq 'There') { $moved[$g] = $again.gate; $kept = $false }
+      if ($again.from -ne 'New') { $built = $true }
       $j = $again
     }
     $results.gates[$g] = $j.gate
-    if ($kept) { $moved[$g] = $null }   # patch.json keeps what it has
+    if ($built) { $moved[$g] = $j.gate }   # neither the run nor what patch.json has
+    elseif ($kept) { $moved[$g] = $null }   # patch.json keeps what it has
   }
   # Other checks of the last failed run stay too, when its own tests now pass: the same patch version, on the same Chromium or failed.
   if ($last -and $Gates.works.ok -and $version) {
