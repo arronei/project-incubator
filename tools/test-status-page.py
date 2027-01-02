@@ -278,6 +278,15 @@ build = {"build-full.log": ("== 2026-03-10T17:00:00Z build-full 0123456789, 30 p
          "steps.log": ("STEP a START 2026-03-10T17:20:00Z\n", D + "10:20:00"), "steps-plan.txt": ("a = A\n", D + "09:00:00")}
 r = look(D + "10:31:10", build)
 check("a build that began before the step", (r["headline"], bar(r["part"])), ("A", (20000, 50000, "build steps")))
+with tempfile.TemporaryDirectory() as folder:   # its last file takes long, so its count hasn't moved since before the step
+    NOW[0] = R.when(D + "10:31:10")
+    for name, (text, changed) in build.items():
+        if name != "build-full.log":
+            with open(os.path.join(folder, name), "w") as f:
+                f.write(text)
+            os.utime(os.path.join(folder, name), (R.when(changed),) * 2)
+    live = {"state": "working", "headline": "Building", "since": R.when(D + "10:01:00"), "active": R.when(D + "10:15:00"), "recent": [], "proven": True, "progress": {"done": 49999, "total": 50000, "unit": "build steps"}}
+    check("a build that answers for itself goes on", bar(R.Chain(R.standard(folder)[1]).add(live)["part"]), (49999, 50000, "build steps"))
 R.running = lambda: True
 old_log = {"results/pt/one.txt": ("FILES 10\n" + "ok   a.html   3/3\n" * 3, D + "10:18:00"), "steps.log": ("STEP a START 2026-03-10T17:20:00Z\n", D + "10:20:00"), "steps-plan.txt": ("a = A\n", D + "09:00:00")}
 check("a test log from before the step isn't the step's", look(D + "10:21:00", old_log)["part"], None)

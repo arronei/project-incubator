@@ -174,7 +174,7 @@
     if (c.state === "failed" && !c.busy) return ["bad", "Failed", "bad"];
     if (c.state === "unknown") return ["warn", "Unclear", "warn"];
     if (c.state === "working" && c.trouble) return ["warn", "Check this", "warn"];
-    if (c.state === "working") return c.active && now - c.active > (c.alive === false ? 300 : 1200) ? ["warn", "Gone quiet", "warn"] : ["ok", "Working", ""];
+    if (c.state === "working") return c.active && now - c.active > (c.alive === false && !c.steps?.some(s => s.state === "now" && s.about && now < s.start + s.about[1]) ? 300 : 1200) ? ["warn", "Gone quiet", "warn"] : ["ok", "Working", ""];
     if (!c.busy && noted(c) && c.alive === false && now - c.hand.at > 1200) return ["warn", "Unclear", "warn"];   // only a note says so
     return c.busy || noted(c) ? ["ok", "Working", ""] : ["idle", "Idle", "idle"];
   }

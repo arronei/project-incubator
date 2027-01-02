@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2027-01-02.7"
+VERSION = "2027-01-02.8"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:   # the page says so when one is missing
@@ -782,6 +782,14 @@ class Chain:
                 if going:   # a short check beside a longer step: go on from there
                     place = steps.index(going[-1])
             last = now if kind == "END" and now else steps[place]
+        # What failed in the last day and wasn't done again, in whatever run: under the same name, with a number after it, or with the same text.
+        tries = {}
+        for name, kind, rest, at in reversed(everything):
+            if kind == "END" and "stopped" not in rest:
+                tries[name] = (at, bool(re.search(r"rc=0\s*$", rest)))
+        same = lambda a, b: a == b or re.fullmatch(re.escape(a) + r"-\d+", b) or labels.get(a, a) == labels.get(b, b)
+        self.broke = [{"name": labels.get(name, name), "at": at, "note": f"Stopped with an error at {day_clock(at)}."} for name, (at, good) in tries.items()
+                      if not good and time.time() - at < 86400 and not any(x[0] > at and same(name, other) for other, x in tries.items())]
         # The present run is the one whose step runs now, or else ended last. What a later run has done already stays done. What was
         # stopped there comes again, because the plan still has it.
         current = going[-1]["run"] if going else last["run"] if found else 0
@@ -821,7 +829,7 @@ class Chain:
                 x["group"] = groups[x["label"]]
         self.began = min((x["start"] for x in steps if x.get("start")), default=None)
         for x in steps:
-            del x["run"]
+            x["apart"] = x.pop("run") != current   # of a run beside the present one
             x.pop("again", None)
         # One that was cut off and then began again, as when a rented computer is taken away, is still one step.
         for x, y in zip(steps[:], steps[1:]):
@@ -971,19 +979,21 @@ class Chain:
         time, to say when all the work ends."""
         left = [x for x in steps if x["state"] == "todo"]
         about = [x["about"] for x in left if x["about"]]
+        long = [(x.pop("apart", False), [x["start"] + x["about"][1], 0, 0]) for x in steps if x["state"] == "now" and x is not now and x.get("about")]   # one beside it can take longer
         r["rest"] = {"low": sum(x[0] for x in about), "high": sum(x[1] for x in about), "steps": len(left), "unknown": len(left) - len(about),
                      "running": bool(now), "until": self.until(),
-                     "legs": [[x["start"] + x["about"][1], 0, 0] for x in steps if x["state"] == "now" and x is not now and x.get("about")] +   # one beside it can take longer
-                             [[x.get("from") or 0, *(x["about"] or [0, 0])] for x in left]}   # one after the other, each not before its time
+                     "legs": [x for apart, x in long if not apart] + [[x.get("from") or 0, *(x["about"] or [0, 0])] for x in left] +   # one after the other, each not before its time
+                             [x for apart, x in long if apart]}   # the steps that wait don't wait for another run's
+        for x in steps:
+            x.pop("apart", None)
 
     def add(self, r):
         """Put the steps on the card, and a bar for them unless a build has its own."""
         steps = self.read()
         begun = [x for x in steps if x.get("start")]
-        self.broke = [{"name": x["label"], "at": x["end"], "note": f"Stopped with an error at {day_clock(x['end'])}."} for x in begun if x["state"] == "failed" and time.time() - x["end"] < 86400]
         if not begun:
             return r
-        now = next((x for x in reversed(begun) if x["state"] == "now"), None)
+        now = max((x for x in reversed(begun) if x["state"] == "now"), key=lambda x: not x.get("apart"), default=None)   # the present run's
         left = [x for x in steps if x["state"] == "todo"] or self.queued(steps)[1] or any(x.get("about") for x in self.after)
         last = max(x["end"] or x["start"] for x in begun)
         # A job's own log can't tell that the job was stopped, but the script said so, or went on with its next step.

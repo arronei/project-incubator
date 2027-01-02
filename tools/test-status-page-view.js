@@ -23,6 +23,8 @@ const cards = [
   { ...working, name: "Doubtful", doubt: ["“Up next” doesn't have what the plan says: Trial", "It counts 2 of 3 steps, and its list has 1 of 3"] },
   { ...base, name: "Idle, doubtful", state: "idle", headline: "Nothing running", alive: false, doubt: ["It says that nothing runs, and build or test programs are at work"] },
   { ...working, name: "Quiet", active: now - 2 * h },
+  { ...working, name: "Copying", active: now - 600, alive: false, steps: [{ name: "c", label: "Copy the files", state: "now", start: now - 600, about: [5400, 5400] }] },
+  { ...working, name: "Copying too long", active: now - 600, alive: false, steps: [{ name: "c", label: "Copy the files", state: "now", start: now - 600, about: [300, 300] }] },
   { ...working, name: "Silent", received: now - 400, sent: now - 400 },
   { ...working, name: "Off", off: now - 60, received: now - 90 },
   { ...base, name: "Failed", state: "failed", headline: "The nightly run stopped with an error", note: "A script stopped.", ended: now - h },
@@ -70,7 +72,7 @@ const server = http.createServer((q, a) => {
       const has = async (name, ...words) => { const t = (await text(name)).toLowerCase(); for (const w of words) check(`${size}, ${name}: “${w}”`, t.includes(w.toLowerCase())); };
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(`${size}: every computer has a card`, await page.locator("section").count(), cards.length);
-      for (const [name, want] of [["Working", "Working"], ["Full build", "Working"], ["Idle", "Idle"], ["Doubtful", "Unclear"], ["Idle, doubtful", "Unclear"], ["Quiet", "Gone quiet"], ["Silent", "Not reporting"], ["Off", "Off"], ["Failed", "Failed"], ["New", "Not set up yet"], ["Two minutes", "Not reporting"], ["By hand", "Working"], ["Done by hand", "Idle"]])
+      for (const [name, want] of [["Working", "Working"], ["Full build", "Working"], ["Idle", "Idle"], ["Doubtful", "Unclear"], ["Idle, doubtful", "Unclear"], ["Quiet", "Gone quiet"], ["Copying", "Working"], ["Copying too long", "Gone quiet"], ["Silent", "Not reporting"], ["Off", "Off"], ["Failed", "Failed"], ["New", "Not set up yet"], ["Two minutes", "Not reporting"], ["By hand", "Working"], ["Done by hand", "Idle"]])
         check(`${size}, ${name}: its state`, await state(name), want);
       await has("Working", "hidden-visually: speed check", "Started 7:00 PM, 1 h ago", "1 of 3 steps", "33%", "Step ends: ~10:00 PM", "All steps end: ~Jan 2, 4:00 PM".replace("~Jan 2, ", "Jan 2, ~"), "Beside it: A test by hand",
         "toasts: speed check", "iframe-poster: speed check", "~4 h", "Up next", "Trial of two more kinds, ~10 h", "Nightly run at 6:00 PM", "Latest results", "41% busy", "169 GB free");

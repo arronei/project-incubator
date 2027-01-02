@@ -660,6 +660,17 @@ check("two runs of one name at once", (r["note"], [x["name"] for x in r["failure
 r, found = small(log="", plan="", programs=(), cores=0, more={f"steps/{x['id']}.json": x for x in ({**LONG, "ended": None, "owner": S.me(), "steps": [{**LONG["steps"][0], "state": "now", "end": None}]}, SHORT)})
 check("and while the longer one goes on", (r["state"], [x["name"] for x in r["failures"]], found), ("working", ["Web tests"], []))
 
+# ---- what the eighth round of reviewers found
+RUNS = "# new run: Evening tests\naa = Web tests of toasts ~30 min\n# new run: Morning build\nbb = Get Chromium ~60 min\n"
+for what, more, left in (("the next run goes on", [line("bb", "18:31")], ["Web tests of toasts"]), ("the next run is over", [line("bb", "17:31", "18:31")], ["Web tests of toasts"]),
+                         ("it was done again with a number", [line("aa-2", "17:31", "18:31")], []), ("it failed once more", [line("aa", "17:31", "18:31", "1"), line("bb", "18:32", "19:00")], ["Web tests of toasts"])):
+    r, found = small(log=logged(line("aa", "17:00", "17:30", "1"), *more), plan=RUNS, programs=progs("18:31") if "goes on" in what else (), cores=1)
+    check(f"what failed in an earlier run, when {what}", ([x["name"] for x in r["failures"]], found), (left, []))
+check("found: it's gone", "failures" in wrong(lambda r: r.update(failures=[]), log=logged(line("aa", "17:00", "17:30", "1"), line("bb", "18:31")), plan=RUNS, programs=progs("18:31")))
+TWO = "# new run: Tests\naa = A ~30 min\nbb = B ~30 min\ncc = C ~60 min\n# new run: Build\nff = F ~300 min\n"
+r = small(log=logged(line("ff", "17:00"), line("aa", "17:10", "17:40"), line("bb", "17:40")), plan=TWO, programs=[("siso", at("17:00:02")), ("content_shell", at("17:40:02"))], cores=3, at=at("17:45:00"))[0]
+check("steps don't wait for the long one beside them", (r["headline"], sorted(x["label"] for x in r["steps"] if x["state"] == "now"), r["rest"]["legs"], "apart" in r["steps"][0]), ("B", ["B", "F"], [[0, 3600, 3600], [at("22:00:00"), 0, 0]], False))
+
 # One reporter that runs on: a script's record is from its step's start, and it was killed hours later.
 with tempfile.TemporaryDirectory() as folder:
     script = {**DOES, "steps": DOES["steps"][1:]}
@@ -996,10 +1007,11 @@ x = steps(w3, "run", "-", plan={**good, "steps": [step("a/b", run=["echo", "FIRS
 run = S.records(w3)[0][-1]["id"]
 check("each step has its own output", sorted(open(os.path.join(w3, "steps", n)).read() for n in os.listdir(os.path.join(w3, "steps")) if n.startswith(run) and n.endswith(".log")), ["FIRST\n", "SECOND\n"])
 check("plan, refused: longer than there is time", any("longer than there is" in y for y in S.look_over({**good, "until": soon(10), "steps": [step("one", 60)]})[1]))
-p = subprocess.Popen([PY, STEPS, "--work", w3, "do", "Wrapped command", "5", "--", "sh", "-c", 'trap "sleep 1" TERM; sleep 61.25; true'])
-wait_for(lambda: subprocess.run(["pgrep", "-f", "^sleep 61.25"], capture_output=True).returncode == 0)
+NAP = f"61.{os.getpid()}1"   # its own, because other copies of this test can run at the same time
+p = subprocess.Popen([PY, STEPS, "--work", w3, "do", "Wrapped command", "5", "--", "sh", "-c", 'trap "sleep 1" TERM; sleep '+NAP+'; true'])
+wait_for(lambda: subprocess.run(["pgrep", "-f", "^sleep " + NAP], capture_output=True).returncode == 0)
 p.terminate(), time.sleep(0.3), p.terminate(), p.wait(40)
-check("stopped twice: nothing that it started goes on", subprocess.run(["pgrep", "-f", "^sleep 61.25"], capture_output=True).returncode, 1)
+check("stopped twice: nothing that it started goes on", subprocess.run(["pgrep", "-f", "^sleep "+NAP], capture_output=True).returncode, 1)
 check("and the record says so", S.records(w3)[0][-1]["steps"][0]["state"], "stopped")
 
 # What the last rounds of reviewers found, with real programs.
@@ -1027,10 +1039,10 @@ check("a change during a step that fails", ([(y["name"], y["state"]) for y in S.
 for closed in (">&-", "2>&-", ">&- 2>&-", "<&- >&- 2>&-"):
     rc = subprocess.run(["bash", "-c", f"rm -f {w4}/ran; {PY} {STEPS} --work {w4} do 'By hand' 1 -- sh -c 'echo x; touch {w4}/ran; exit 4' {closed}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode
     check(f"a closed screen: {closed}", (rc, os.path.exists(f"{w4}/ran"), S.records(w4)[1]), (4, True, []))
-p = subprocess.Popen([PY, STEPS, "--work", w4, "do", "Closed terminal", "1", "--", "sleep", "62.5"])
-wait_for(lambda: subprocess.run(["pgrep", "-f", "^sleep 62.5"], capture_output=True).returncode == 0)
+p = subprocess.Popen([PY, STEPS, "--work", w4, "do", "Closed terminal", "1", "--", "sleep", NAP + "5"])
+wait_for(lambda: subprocess.run(["pgrep", "-f", "^sleep " + NAP+"5"], capture_output=True).returncode == 0)
 p.send_signal(signal.SIGHUP), p.wait(40)
-check("its terminal is closed", (subprocess.run(["pgrep", "-f", "^sleep 62.5"], capture_output=True).returncode, S.records(w4)[0][-1]["steps"][0]["state"]), (1, "stopped"))
+check("its terminal is closed", (subprocess.run(["pgrep", "-f", "^sleep "+NAP+"5"], capture_output=True).returncode, S.records(w4)[0][-1]["steps"][0]["state"]), (1, "stopped"))
 check("the example in the documentation", [y for y in S.look_over(json.loads(S.__doc__[S.__doc__.index('  {"name"'):S.__doc__.index('\n\n"then" says')].replace("2027-", "2099-")))[1]], [])
 w5 = tempfile.mkdtemp()
 for i in range(42):
