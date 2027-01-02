@@ -1,0 +1,2 @@
+{"time":"2027-01-02T15:18:12Z","platform":"windows","at_once":4,"first_try_passes":0,"build":"plain-asan","feature":"plain","label":"image-fallback-PlainAsan-repeat-plain","patch_version":"23edddcb522d0de3","proposal":"image-fallback","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/embedded-content/the-img-element/invisible-image.html","runs":25,"failed":4,"seconds":2.35,"failures":["FAIL: asserts failed"],"times":{"FAIL: asserts failed":4}}

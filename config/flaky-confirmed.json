@@ -79,6 +79,32 @@
       "reason": "Fails now and then with or without this patch: 96 of 100 runs with the feature on, 96 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026."
     },
     {
+      "test": "external/wpt/html/semantics/embedded-content/the-img-element/invisible-image.html",
+      "build": "Asan",
+      "platform": "windows",
+      "proposal": "image-fallback",
+      "patch_version": "23edddcb522d0de3",
+      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "signatures": [
+        "FAIL: asserts failed"
+      ],
+      "on": {
+        "failed": 96,
+        "runs": 100
+      },
+      "off": {
+        "failed": 94,
+        "runs": 100
+      },
+      "plain": {
+        "failed": 4,
+        "runs": 100
+      },
+      "confirmed": "2027-01-02T15:22:42Z",
+      "expires": "2027-01-16T15:22:42Z",
+      "reason": "Fails now and then with or without this patch: 96 of 100 runs with the feature on, 94 of 100 with it off, 4 of 100 in plain Chromium. Checked January 2, 2027. It fails less often in plain Chromium. That can come from the build, which has no debug checks when it's Google's, or from patch code that also runs with the features off."
+    },
+    {
       "test": "external/wpt/html/semantics/forms/the-input-element/input-type-checkbox-switch-drag.optional.window.html",
       "build": "Default",
       "platform": "windows",
