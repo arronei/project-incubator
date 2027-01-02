@@ -1287,9 +1287,9 @@ with socket.socket() as free:
     free.bind(("127.0.0.1", 0))
     port = free.getsockname()[1]
 home = tempfile.mkdtemp()
-for n in ("server.py", "page.html"):
+for n in ("server.py", "alerts.py", "page.html"):
     shutil.copy(os.path.join(HERE, n), home)
-put(home, "c.json", {"port": port, "computers": [{"name": "New"}, {"name": "Old"}]})
+put(home, "c.json", {"port": port, "computers": [{"name": "New"}, {"name": "Old"}], "alerts": {"repo": os.path.join(home, "nowhere"), "as": {"New": "linux-1"}}})
 host = None
 atexit.register(lambda: host and host.kill())
 web = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -1350,6 +1350,40 @@ for gone in ("steps.py", "check.py"):   # an install that left a file out: the p
 x = subprocess.run([PY, os.path.join(home, "report.py"), os.path.join(home, "r.json"), "--once"], capture_output=True, text=True, timeout=30)
 check("reporter: without its two other files", json.loads(x.stdout)["doubt"], ["The check of this card is missing"])
 server.kill(), server.wait()
+
+# ---- the alerts: what leaves the computer, when, and that they don't touch the clone they use
+import alerts as ALERTS
+SAID = ["It doesn't show a step that runs beside it: Secret website", "“Up next” doesn't have what the plan says: Secret", "It looks as if nothing goes on, and siso is at work", "It has 3 steps (Secret)"]
+CARD = lambda **more: {"One": {"received": T0, "doubt": SAID[:1], **more}, "Two": {"received": T0}}
+check("an alert has no names in it", [ALERTS.kind(x) for x in SAID], ["It doesn't show a step that runs beside it", "", "It looks as if nothing goes on, and siso is at work", "It has steps"])
+check("which cards it names", ALERTS.wrong(CARD(), {"One": "linux-1", "Two": "linux-2"}, T0), {"linux-1": ["It doesn't show a step that runs beside it"]})
+check("not one that's off, old, or that has no neutral name", [ALERTS.wrong(CARD(**x), names, T0) for x, names in (({"off": T0}, {"One": "a"}), ({"received": T0 - 400}, {"One": "a"}), ({}, {"Two": "b"}))], [{}, {}, {}])
+out = []
+A = ALERTS.Alerts("x", {"One": "linux-1"}, send=lambda says, now: out.append((int(now - T0), says)))
+for t in range(0, 3000, 30):
+    A.look({"One": {"received": T0 + t, "doubt": SAID[:1] if 60 <= t < 300 or 500 <= t < 700 else None}}, T0 + t)
+check("an alert comes at once, and its end after ten quiet minutes", out, [(0, {}), (60, {"linux-1": ["It doesn't show a step that runs beside it"]}), (1290, {})])
+out.clear()
+A = ALERTS.Alerts("x", {"One": "linux-1"}, send=lambda says, now: out.append(now))
+for t in range(0, 86000, 30):
+    A.look({"One": {"received": T0 + t, "doubt": SAID[:1] if t % 1400 < 60 else None}}, T0 + t)
+check("no more than so many in a day", len(out), ALERTS.MOST)
+with tempfile.TemporaryDirectory() as folder:
+    G = lambda *a, at=folder: subprocess.run(["git", "-C", at, *a], capture_output=True, text=True, env={**os.environ, **ALERTS.WHO}, check=True).stdout.strip()
+    host, clone = os.path.join(folder, "host.git"), os.path.join(folder, "clone")
+    G("init", "-q", "--bare", "-b", "main", host), G("clone", "-q", host, clone)
+    put(clone, "a.txt", "one\n", T0), G("add", "a.txt", at=clone), G("commit", "-qm", "one", at=clone), G("push", "-q", "origin", "HEAD:main", "HEAD:status-alerts", at=clone)
+    put(clone, "b.txt", "not added\n", T0), put(clone, "a.txt", "changed\n", T0), G("add", "a.txt", at=clone)
+    before = G("status", "--porcelain", at=clone), G("rev-parse", "HEAD", at=clone)
+    A = ALERTS.Alerts(clone, {"One": "linux-1"})
+    A.look(CARD(), T0)
+    sent = json.loads(G("show", "status-alerts:alerts/now.json", at=host))
+    check("the alert arrives", (sent["wrong"], G("log", "-1", "--format=%s", "status-alerts", at=host), G("show", "status-alerts:a.txt", at=host)), ({"linux-1": ["It doesn't show a step that runs beside it"]}, "Cards to look at: linux-1", "one"))
+    check("the clone stays as it was", (G("status", "--porcelain", at=clone), G("rev-parse", "HEAD", at=clone)), before)
+    ALERTS.Alerts(clone, {"One": "linux-1"}).look(CARD(), T0 + 5)
+    check("not again after a restart", G("rev-list", "--count", "status-alerts", at=host), "2")
+    ALERTS.Alerts(clone, {"One": "linux-1"}).look({}, T0 + 9)
+    check("but that it's over", json.loads(G("show", "status-alerts:alerts/now.json", at=host))["wrong"], {})
 
 print(f"{count - bad} of {count} checks passed")
 sys.exit(bool(bad))

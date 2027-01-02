@@ -17,7 +17,7 @@ mkdir -p "$dir"
 cp "$here"/{check.py,steps.py,report.py} "$dir/"
 cp "$report" "$dir/report.local.json"
 if [[ -n $computers ]]; then
-  cp "$here"/{server.py,page.html} "$dir/"
+  cp "$here"/{server.py,alerts.py,page.html} "$dir/"
   cp "$here/../design/logo/logo-on-teal.svg" "$dir/logo.svg"
   cp "$computers" "$dir/computers.local.json"
 fi
