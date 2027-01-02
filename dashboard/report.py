@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2027-01-02.10"
+VERSION = "2027-01-02.11"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:   # the page says so when one is missing
@@ -398,7 +398,7 @@ class Programs:
     """Which build and test programs run now. now is None when that can't be told."""
 
     def __init__(self):
-        self.now, self.at, self.cores, self.last, self.shown = None, 0, 0, {}, {}
+        self.now, self.at, self.cores, self.last, self.shown, self.owners = None, 0, 0, {}, {}, set()
 
     def look(self):
         before, at = self.now or {}, time.time()
@@ -427,30 +427,56 @@ class Programs:
     def fits(self, name, start, kind, by, since, others):
         return bool((others if name.startswith("other: ") else re.search(kind, name)) and (by is None or start <= by + 300) and (since is None or start >= since - 5))
 
-    def apart(self, since, owners):
-        """Does a program run that began with a step or later, and that none of these other processes started?"""
-        if self.now is None:
-            return None
-        for pid, (name, start, _) in self.now.items():
-            if self.fits(name, start, "", None, since, True) and self.counts(name, start):
-                try:
-                    lines = self.line_up(pid)
-                except (OSError, AttributeError, ValueError, TypeError, ctypes.ArgumentError):
-                    lines = []
-                if not owners & {x[0] for x in lines}:
-                    return True
-        return False
+    def lines(self, pid):
+        """What started a program, or nothing when that can't be told."""
+        try:
+            found = self.line_up(pid)
+        except (OSError, AttributeError, ValueError, TypeError, ctypes.ArgumentError):
+            return []
+        return found if len(found) > 1 else []   # alone: what started it is gone
 
-    def ours(self, owner, kind):
-        """Did this process start the programs of a kind that run? None: can't tell."""
-        found = []
+    def mine(self, kind="", owner=None, began=None, others=False, only=False):
+        """Who started the programs of this kind that run: did that process (owner), or else the script's step that began then, start any
+        of them? None: can't tell. The programs of steps.py's runs (self.owners) are never an older script's. only: did it start all of them?"""
+        unknown, found = False, []
         for pid, (name, start, _) in (self.now or {}).items():
-            if not name.startswith("other: ") and re.search(kind, name) and self.counts(name, start):
-                try:
-                    found.append({x[0] for x in self.line_up(pid)})
-                except (OSError, AttributeError, ValueError, TypeError, ctypes.ArgumentError):
-                    found.append(set())
-        return any(owner in x for x in found) or (None if not found or set() in found else False)
+            if not self.fits(name, start, kind, None, None, others) or not self.counts(name, start):
+                continue
+            if re.match(r"run-full|nightly", name):
+                found.append(False)
+            elif not (lines := self.lines(pid)):
+                unknown = True
+            else:
+                started = {x[0] for x in lines}
+                found.append(owner in started if owner else not self.owners & started and self.step_did(lines, began))
+        if only and False in found or not only and True in found:
+            return not only
+        return None if unknown or self.now is None or only and not found else only
+
+    def only_theirs(self, kind):
+        """Are all the programs of this kind those of steps.py's runs?"""
+        found = [self.lines(pid) for pid, (name, start, _) in (self.now or {}).items() if self.fits(name, start, kind, None, None, False) and self.counts(name, start)]
+        return bool(found) and all(self.owners & {x[0] for x in lines} for lines in found)
+
+    @staticmethod
+    def step_did(lines, began):
+        """A script's step began then. Is this one of its programs? Its script is older than the step; what is typed by hand isn't under a script that is."""
+        top = max(i for i, x in enumerate(lines) if i == 0 or known(x[1]))
+        runs = lambda argv: started_by([(0, argv, 0)]) or INTERPRETERS.match(re.split(r"[\\/]", argv[0])[-1]) and any(re.match(r"-(l?c|command|file|f)$", x, re.I) for x in argv[1:])
+        if any(re.search(r"run-full|nightly", started_by([x])) for x in lines):
+            return False
+        return began - 5 <= lines[top][2] <= began + 60 or any(x[2] <= began + 5 and runs(x[1]) for x in lines[1:])
+
+    def strays(self, claimed):
+        """Work that nothing on the card shows, by what it does. claimed: says of a program, by what started it, whether the card shows it."""
+        jobs = {}
+        for pid, (name, start, _) in (self.now or {}).items():
+            if name.startswith("other: ") or not self.counts(name, start) or not (lines := self.lines(pid)) or self.owners & {x[0] for x in lines} or claimed(lines):
+                continue
+            top = max(i for i, x in enumerate(lines) if i == 0 or known(x[1]))
+            if time.time() - lines[top][2] > 60 and len(lines) > jobs.get(lines[top][0], (0, ""))[0]:
+                jobs[lines[top][0]] = (len(lines), describe(lines))
+        return list(dict.fromkeys(what for _, what in jobs.values()))
 
     def line_up(self, pid):
         return family(pid)
@@ -661,6 +687,7 @@ class Chain:
     page goes by how long the same step, or similar ones, took before.
     """
 
+    by_record = False
     LINE = re.compile(r"^STEP (.+?) (START|END)\b(.*?)(\d{4}-\d\d-\d\dT)?(\d\d:\d\d:\d\dZ)$", re.M)
 
     def __init__(self, cfg):
@@ -1018,6 +1045,7 @@ class Chain:
         begun = [x for x in steps if x.get("start")]
         if not begun:
             return r
+        self.going = [x["start"] for x in begun if x["state"] == "now"] or ([begun[-1]["start"]] if time.time() - (begun[-1]["end"] or 0) < 300 else [])
         now = max((x for x in reversed(begun) if x["state"] == "now"), key=lambda x: not x.get("apart"), default=None)   # the present run's
         left = [x for x in steps if x["state"] == "todo"] or self.queued(steps)[1] or any(x.get("about") for x in self.after)
         last = max(x["end"] or x["start"] for x in begun)
@@ -1039,7 +1067,7 @@ class Chain:
                 r["ran"], r["after"] = [self.began, last], self.upcoming()
             return r
         # Something that a step started, and that still runs, proves it.
-        proven = now and self.programs and self.programs.any(since=now["start"], by=(r["whole_run"] - 300) if (r.get("whole_run") or 0) > now["start"] else None, others=True)
+        proven = now and self.programs and self.programs.any(since=now["start"], by=(r["whole_run"] - 300) if (r.get("whole_run") or 0) > now["start"] else None, others=True) and self.programs.mine(began=now["start"], others=True) is not False
         if now and time.time() - now["start"] > max(86400, 1.5 * (now["about"] or [0, 0])[1]) and not proven:
             if r["state"] == "idle" and now["start"] > (r.get("ended") or 0):
                 now.update(state="stopped", end=max(mtime(self.log), now["start"]), note="was cut off")
@@ -1064,7 +1092,14 @@ class Chain:
             return r   # a step by hand beside a full build doesn't take its place
         if r["state"] == "working" and r.get("steps") and (r.get("since") or 0) >= begun[0]["start"] - 300:
             return r   # the run's own log says more, such as each batch of tests
+        # Work of another kind that somebody started stays on the card when the step is long over and nothing of it runs.
+        if r["state"] == "working" and now and not proven and time.time() - now["start"] > (1.5 * now["about"][1] if now["about"] else 3600) and self.others_do(r, now["start"]):
+            return r
         return self.present(r, steps, begun, now)
+
+    def others_do(self, r, began):
+        """Is the work that has a log or a count of its own somebody else's than this step's, or can't it be told whose, because both do such work?"""
+        return bool(self.programs) and self.programs.mine(BUILD if r.get("progress", {}).get("unit") == "build steps" else r.get("proof") or "", began=began, only=True) is False
 
     def present(self, r, steps, begun, now):
         """The card of a script's work that goes on."""
@@ -1076,6 +1111,8 @@ class Chain:
         # A build or test that an earlier step started, and that goes on beside this one, isn't this one's. A speed check never builds.
         if inner.get("progress", {}).get("unit") == "build steps" and now and re.search(r"\bspeed check", now["label"], re.I) or (inner.get("since") or begin) < begin - 60 and any(x["state"] == "now" and x is not now and x["start"] <= inner["since"] + 60 for x in begun):
             inner = {}
+        if inner and not self.by_record and self.others_do(inner, begin or self.began):
+            inner = {}
         r["part"] = None
         if inner.get("progress", {}).get("unit", "steps") != "steps":
             r["part"] = {**inner["progress"], **{k: inner[k] for k in ("eta", "eta_from", "eta_note") if inner.get(k) and not inner.get("eta_kind")}}
@@ -1086,7 +1123,7 @@ class Chain:
         r["steps"], r["log"] = steps, os.path.basename(self.log)
         r["ran"], r["after"] = [self.began, None], self.after
         r["since"] = now["start"] if now else None   # the headline names the step
-        r["active"] = max([r.get("active") or 0, mtime(self.log)] + [mtime(f) for w in self.watch + self.runs for f in glob(w)])
+        r["active"] = max([inner.get("active") or 0, mtime(self.log)] + [mtime(f) for w in self.watch + self.runs for f in glob(w)])
         for key in ("eta", "eta_from", "eta_note", "ended", "whole_run", "main", "job"):   # the card is the step's now
             r.pop(key, None)
         detail = r.pop("turn", None) or detail
@@ -1111,6 +1148,8 @@ class Chain:
 class Records(Chain):
     """Work that steps.py does, or that a script notes with it. Its record says what ran, what runs and what comes, and the process that
     does the work proves that it goes on, so nothing here has to be worked out from names, gaps or the order of a log."""
+
+    by_record = True
 
     def __init__(self, work, cfg):
         super().__init__(cfg)
@@ -1239,13 +1278,13 @@ class Records(Chain):
             r["failures"] = (r.get("failures") or []) + bad
         return r
 
-    def beside(self, r, going, waiting, over):
+    def beside(self, r, going, waiting, over, more=()):
         """The card while at least one of the runs goes on."""
         now = time.time()
         # One that works goes before one that waits for its time, and a script's run before a step by hand.
         works = lambda x: [y["label"] for y in x["steps"] if y["state"] == "now"]
         self.r = run = max(going, key=lambda x: (bool(works(x)), not x.get("by_hand"), x["begun"]))
-        rest = []
+        rest, going = [], [*going, *more]
         for x in [x for x in going if x is not run]:
             for y in self.rest_of(x):   # two runs can have a step of the same name
                 same = any(z["label"].lower() == y["label"].lower() for z in rest + [{"label": w["name"]} for w in waiting])
@@ -1254,7 +1293,12 @@ class Records(Chain):
         others = [y for x in going if x is not run for y in works(x)]
         # Is the work that has a log or a count of its own what this run does, or something else beside it?
         apart = r["state"] == "working" and not any(y.get("name") for y in r.get("steps") or []) and not (r.get("whole_run") and not r.get("job"))
-        own = self.programs.ours(run["owner"]["pid"], BUILD if r.get("progress", {}).get("unit") == "build steps" else r.get("proof") or "") if apart and self.programs else None
+        own, whose, kind = None, True, BUILD if r.get("progress", {}).get("unit") == "build steps" else r.get("proof") or ""
+        if apart and self.programs and run.get("by_hand") and (does := [x for x in going if works(x) and self.programs.mine(kind, owner=x["owner"]["pid"])]) and run not in does:
+            return self.beside(r, [x for x in going if x in does], waiting, over, [x for x in going if x not in does])   # the card is of the one whose log or count this is
+        if apart and self.programs:
+            own = self.programs.mine(kind, owner=run["owner"]["pid"])
+            whose = self.programs.mine(kind, owner=run["owner"]["pid"], only=True) is not False   # with two at once, its bar could be either's
         if r["state"] == "working" and (r.get("whole_run") and not r.get("job") or run.get("by_hand") and not own or not works(run)):
             # None of these takes the place of a whole full build, or of other work.
             r["after"] = self.joined(self.rest_of(run)[:-len(run["then"]) or None], rest, self.next_up(says, waiting), r.get("after"))
@@ -1274,9 +1318,7 @@ class Records(Chain):
         _, late = self.fits(run, [x for x in steps if x["state"] == "todo"], self.free(run))
         steps = [x for x in steps if x not in late]
         late = [{"label": x["label"], "about": x["about"]} for x in late]
-        if own is False:
-            others.append(r["headline"])
-        inner = {**r} if r["state"] == "working" and step and own is not False else {**{k: v for k, v in r.items() if k not in WORKING}, "state": "idle"}
+        inner = {**r} if r["state"] == "working" and step and whose else {**{k: v for k, v in r.items() if k not in WORKING}, "state": "idle"}
         r = self.present(inner, steps, begun, step)
         if not step:
             r.update(headline="Waits for the time of its next step" if (next((x for x in steps if x["state"] == "todo"), {}).get("from") or 0) > now else "Between steps")
@@ -2286,7 +2328,8 @@ def settle(r, programs):
     grew = r.get("touched") or r.get("active") or 0
     kind = r.get("proof", "")
     if grew >= started_up():
-        if not programs or programs.any(kind, by=grew) is not False or time.time() - max(grew, programs.last_seen(kind, by=grew)) <= 300:
+        theirs = lambda: r.get("whole_run") and programs.owners and programs.only_theirs(kind)   # only steps.py's runs do such work now
+        if not programs or programs.any(kind, by=grew) is not False and not theirs() or time.time() - max(grew, programs.last_seen(kind, by=grew)) <= 300:
             return r
         why = f"Its log stops at {clock(grew)} without an end, and none of its programs run."
     else:
@@ -2393,16 +2436,33 @@ def note_file(path):
     return out
 
 
+def shows(r, chain):
+    """Which programs are those of the work on the card, going by what started them? For Programs.strays()."""
+    starts = [x["start"] for x in r.get("steps") or [] if x["state"] == "now" and x.get("start")] if not r.get("recorded") else []
+    starts += chain.going if chain else []
+    whole = r.get("whole_run") and not r.get("job")
+    script = any(x.get("name") for x in r.get("steps") or []) and not whole
+    kind = None if script or whole else BUILD if r.get("progress", {}).get("unit") == "build steps" else r.get("proof") or ""
+
+    def claimed(lines):
+        names = [known(argv) or "" for _, argv, _ in lines]
+        if re.search(r"run-full|nightly|fast-pass", " ".join(names + [started_by([x]) for x in lines])):
+            return True
+        return kind is not None and any(re.search(kind, x) for x in names if x) or any(Programs.step_did(lines, at) for at in starts)
+    return claimed
+
+
 def card(source, chain, live, tools, records=None):
     """What the logs and programs say now."""
     tools.look()
     try:
+        tools.owners = records.owners() if records and worker else set()
         r = source.report()
         if not r.pop("live", False) and source.out:
             r = live.add(r, source.out)
         if chain:
             chain.programs = tools
-            chain.broke = []
+            chain.broke, chain.going = [], []
             r = chain.add(r)
             # Other work, such as a full build or one that was started by hand, doesn't change what the plan still has.
             if "after" not in r:
@@ -2410,12 +2470,14 @@ def card(source, chain, live, tools, records=None):
         if records:
             records.programs = tools
             # An older script's step that is long over mustn't look alive because a record's run is at work.
-            if worker and r["state"] == "working" and r.get("log") == os.path.basename(chain.log if chain else "") and (owners := records.owners()):
-                r["alive"] = tools.apart(r.get("since"), owners)
+            if worker and r["state"] == "working" and r.get("log") == os.path.basename(chain.log if chain else "") and tools.owners:
+                r["alive"] = tools.any(since=r.get("since"), others=True) and tools.mine(began=r.get("since") or 0, others=True) is not False
                 unproven(r)
                 r.pop("alive", None)
             r = records.add(r)
         # A script's step that failed stays to look at, unless the card says so elsewhere: later steps and other work mustn't hide it.
+        if r["state"] == "working" and (more := [x for x in tools.strays(shows(r, chain)) if x not in (r.get("also") or [])]):
+            r["also"] = (r.get("also") or []) + more
         listed = {x["label"] for x in r.get("steps") or [] if x["state"] == "failed"} if r["state"] == "working" else set()
         if chain and (broke := [x for x in chain.broke if x["name"] not in listed and not (r.get("note") or "").startswith(f"Last job: {x['name']}. ")]):
             r["failures"] = (r.get("failures") or []) + broke

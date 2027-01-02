@@ -740,12 +740,62 @@ r, found = building(T0 - 2990, by=S.me()["pid"], log=logged(line("a", "18:00", "
 check("a step by hand that builds is one job", (r["headline"], r["part"]["total"], r.get("also"), labels(r), found), ("Quick build", 20000, None, ["All night", "Turns off"], []))
 CHECKS = {**QUICK, "id": "20270101-190501-speed", "name": "Night", "by_hand": False, "steps": [{**QUICK["steps"][0], "label": "Lines"}]}
 r, found = building(T0 - 600, more={f"steps/{CHECKS['id']}.json": CHECKS})
-check("a build by hand beside a run isn't its step's", (r["headline"], (r["part"] or {}).get("total"), r["part"]["eta"], r["also"], found), ("Lines", None, T0 - 3000 + 5400, ["Building Chromium in out/Default"], []))
+check("a build by hand beside a run isn't its step's", (r["headline"], (r["part"] or {}).get("total"), r["part"]["eta"], r["also"], found), ("Lines", None, T0 - 3000 + 5400, ["Building"], []))
 BACK = "# new run: Quick fixes\nebuild = Rest of the build ~300 min\n# new run: Try it\nwtry = Try it on toasts ~30 min\n"
 r, found = building(at("17:00:00"), log=logged(line("ebuild", "17:00"), line("wtry", "19:50")), plan=BACK)
 check("a build that an earlier step started isn't the later one's", (r["headline"], (r["part"] or {}).get("total"), r["part"]["eta"], found), ("Try it on toasts", None, at("20:20:00"), []))
 r, found = building(at("19:50:00"), log=logged(line("sp", "19:00")), plan="sp = lines: speed check ~120 min\n")
 check("nor is it a speed check's", ((r["part"] or {}).get("total"), r["part"]["eta"], found), (None, at("21:00:00"), []))
+
+# ---- what the eleventh round of reviewers found: who started which program
+HANDS = (4, ["-bash"], T0 - 90000)   # the shell that somebody types in
+
+
+def among(programs, log="", plan="", siso=None, more={}, then=T0, times={}):
+    """The card while these programs run: (name, when it started, its command line, [what started it])."""
+    with tempfile.TemporaryDirectory() as folder:
+        clock.now = then
+        put(folder, "steps.log", log, then - 60), put(folder, "steps-plan.txt", plan, at("16:00:00"))
+        for name, x in more.items():
+            put(folder, name, x, times.get(name, then - 20))
+        sources, chain = R.standard(folder)
+        tools = NoTools([(name, start) for name, start, _, _ in programs], 3).p
+        tools.line_up = lambda pid: [(1000 + pid, programs[pid][2], programs[pid][1]), *programs[pid][3]]
+        source = R.Sources(sources, {}, tools)
+        source.out = "somewhere" if siso else ""
+        r = R.card(source, R.Chain(chain), Built(siso), tools, R.Records(folder, chain))
+        r.update(name="One", hand={})
+        return r, C.differences(r, folder, tools.now, 3, 0, alive=S.lives)
+
+
+TESTING = lambda start, *by: ("run_web_tests.py", start, ["python3", "run_web_tests.py", "external/wpt/x"], list(by))
+SISO = lambda start, *by: ("siso", start, ["siso", "ninja", "-C", "out/Default"], list(by))
+SPEEDS = lambda start, *by: ("run_benchmark", start, ["run_benchmark", "blink_perf.css"], list(by))
+SCRIPT = lambda start: (5, ["bash", "night.sh"], start)
+WT = {"results/wt/lines/log.txt": "Found 400 tests\n[200/400] external/wpt/x/a.html passed\n"}
+bar_of = lambda r: (r["part"] or {}).get("total")
+r, found = among([SPEEDS(at("19:00:02"), SCRIPT(at("18:59:00"))), TESTING(at("19:30:00"), HANDS)], logged(line("sp", "19:00")), "sp = lines: pages ~120 min\n", more=WT)
+check("tests by hand beside an older script's step", (r["headline"], bar_of(r), r["part"]["eta"], r["also"], found), ("lines: pages", None, at("21:00:00"), ["Web tests: wpt/x"], []))
+r, found = among([TESTING(at("19:00:02"), SCRIPT(at("18:59:00")))], logged(line("sp", "19:00")), "sp = lines: its tests ~120 min\n", more=WT)
+check("the step's own tests", (r["headline"], bar_of(r), r.get("also"), found), ("lines: its tests", 400, None, []))
+r, found = among([SPEEDS(at("19:50:02"), SCRIPT(at("18:59:00"))), SISO(at("19:53:00"), HANDS)], logged(line("a", "19:00", "19:50"), line("b", "19:50")), "a = Tests ~50 min\nb = Memory ~15 min\n", siso=at("19:53:00"))
+check("a build by hand beside an older script's step", (r["headline"], bar_of(r), r["also"], found), ("Memory", None, ["Building in out/Default"], []))
+r, found = among([SISO(at("18:30:00"), HANDS)], logged(line("a", "18:00")), "a = Speed ~30 min\n", siso=at("18:30:00"))
+check("a step that was killed doesn't hide a build by hand", (r["state"], r["headline"]), ("working", "Building Chromium in out/Default"))
+ME = (S.me()["pid"], ["python3", "steps.py", "do"], T0 - 3000)
+r, found = among([TESTING(T0 - 2990, ME)], logged(line("a", "19:00")), "a = Lines ~120 min\n", more={**WT, f"steps/{HAND['id']}.json": HAND})
+check("tests of a step by hand are one job", (r["headline"], bar_of(r), r["also"]), ("Lines", None, ["Repair the disk list"]))
+NIGHTLY = ("run-full", at("18:00:03"), ["pwsh", "-File", "run-full3.ps1"], [])
+WHOLE = (6, ["pwsh", "-File", "run-full3.ps1"], at("18:00:03"))
+r, found = among([NIGHTLY, SISO(at("18:10:00"), WHOLE), TESTING(at("19:00:00"), HANDS)], more={"full-20270101-180003.log": FULL})
+check("tests by hand beside a full build", (r["state"], r.get("also"), found), ("working", ["Web tests: wpt/x"], []))
+r, found = among([NIGHTLY, SISO(at("18:10:00"), WHOLE)], logged(line("a", "18:20")), "a = Speed ~30 min\n", more={"full-20270101-180003.log": FULL})
+check("a step that was killed isn't beside a full build for hours", (r["state"], r.get("also")), ("working", None))
+OTHER = subprocess.Popen(["sleep", "60"])
+TWODO = {**HAND, "id": "20270101-191500-two", "name": "Speed by hand", "begun": T0 - 1800, "owner": S.me(OTHER.pid), "steps": [{**HAND["steps"][0], "label": "Speed by hand", "start": T0 - 1800}]}
+r, found = among([SISO(T0 - 2990, ME), SPEEDS(T0 - 1790, (OTHER.pid, ["python3", "steps.py", "do"], T0 - 1800))], siso=T0 - 2990, more={f"steps/{x['id']}.json": x for x in (HAND, TWODO)})
+check("two steps by hand: the card is the build's", (r["headline"], bar_of(r), r["also"], found), ("Repair the disk list", 20000, ["Speed by hand"], []))
+OTHER.kill(), OTHER.wait()
 
 # One reporter that runs on: a script's record is from its step's start, and it was killed hours later.
 with tempfile.TemporaryDirectory() as folder:
