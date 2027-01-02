@@ -1,0 +1,41 @@
+{"time":"2027-01-02T05:28:56Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"image-rendering-Default-listed-off","patch_version":"b735e99791d08d45","proposal":"image-rendering","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"images/color-profile-background-image-cross-fade.html","attempt":1,"result":"FAIL","seconds":1.36,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-background-image-cross-fade.html","attempt":2,"result":"FAIL","seconds":1.07,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-background-image-cross-fade.html","attempt":3,"result":"FAIL","seconds":0.89,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-background-image-cross-fade.html","attempt":4,"result":"FAIL","seconds":0.92,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-background-image-space.html","attempt":1,"result":"FAIL","seconds":1.11,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-background-image-space.html","attempt":2,"result":"FAIL","seconds":0.94,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-background-image-space.html","attempt":3,"result":"FAIL","seconds":0.88,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-background-image-space.html","attempt":4,"result":"FAIL","seconds":0.9,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-group.html","attempt":1,"result":"FAIL","seconds":1.2,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-group.html","attempt":2,"result":"FAIL","seconds":0.91,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-group.html","attempt":3,"result":"FAIL","seconds":0.91,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-group.html","attempt":4,"result":"FAIL","seconds":0.93,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-image-canvas-pattern.html","attempt":1,"result":"FAIL","seconds":1.35,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-image-canvas-pattern.html","attempt":2,"result":"FAIL","seconds":1.1,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-image-canvas-pattern.html","attempt":3,"result":"FAIL","seconds":0.94,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-image-canvas-pattern.html","attempt":4,"result":"FAIL","seconds":1.0,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-image-object-fit.html","attempt":1,"result":"PASS","seconds":1.0,"failure":null}
+{"test":"images/color-profile-image-object-fit.html","attempt":2,"result":"PASS","seconds":0.81,"failure":null}
+{"test":"images/color-profile-image-object-fit.html","attempt":3,"result":"PASS","seconds":0.78,"failure":null}
+{"test":"images/color-profile-image-object-fit.html","attempt":4,"result":"PASS","seconds":0.78,"failure":null}
+{"test":"images/color-profile-mask-image-svg.html","attempt":1,"result":"FAIL","seconds":1.4,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-mask-image-svg.html","attempt":2,"result":"FAIL","seconds":1.08,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-mask-image-svg.html","attempt":3,"result":"FAIL","seconds":0.9,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-mask-image-svg.html","attempt":4,"result":"FAIL","seconds":0.96,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-svg-fill-text.html","attempt":1,"result":"FAIL","seconds":1.41,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-svg-fill-text.html","attempt":2,"result":"FAIL","seconds":1.06,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-svg-fill-text.html","attempt":3,"result":"FAIL","seconds":0.87,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-svg-fill-text.html","attempt":4,"result":"FAIL","seconds":0.87,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-svg-foreign-object.html","attempt":1,"result":"PASS","seconds":1.28,"failure":null}
+{"test":"images/color-profile-svg-foreign-object.html","attempt":2,"result":"PASS","seconds":1.12,"failure":null}
+{"test":"images/color-profile-svg-foreign-object.html","attempt":3,"result":"PASS","seconds":0.89,"failure":null}
+{"test":"images/color-profile-svg-foreign-object.html","attempt":4,"result":"PASS","seconds":0.87,"failure":null}
+{"test":"images/color-profile-svg.html","attempt":1,"result":"FAIL","seconds":1.39,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-svg.html","attempt":2,"result":"FAIL","seconds":1.13,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-svg.html","attempt":3,"result":"FAIL","seconds":0.87,"failure":"FAIL: image diff"}
+{"test":"images/color-profile-svg.html","attempt":4,"result":"FAIL","seconds":0.89,"failure":"FAIL: image diff"}
+{"test":"images/jpeg-with-color-profile.html","attempt":1,"result":"FAIL","seconds":1.32,"failure":"FAIL: image diff"}
+{"test":"images/jpeg-with-color-profile.html","attempt":2,"result":"FAIL","seconds":1.07,"failure":"FAIL: image diff"}
+{"test":"images/jpeg-with-color-profile.html","attempt":3,"result":"FAIL","seconds":0.87,"failure":"FAIL: image diff"}
+{"test":"images/jpeg-with-color-profile.html","attempt":4,"result":"FAIL","seconds":0.85,"failure":"FAIL: image diff"}
