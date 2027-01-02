@@ -9,7 +9,8 @@ the proposal repos: its results go to the private results repo, and GitHub's job
    private. If tonight's run isn't done and the month is below its limit, it writes `runs/<label>.json` there and starts the machine.
 2. **Run.** The machine's timer (`night.sh`) finds that file and runs `daily/nightly.ps1`, the same scripts as everywhere else.
    Meanwhile `cores.py` notes each minute how busy the cores are and in which step, and sends the night's sums to `cores/` in the results repo.
-3. **Off.** The machine turns itself off. One that someone started by hand is never turned off by a run that ended.
+3. **Off.** Each group of patches is sent as soon as its checks are done, and the repeats at their end, which is before Google's time limit. The
+   machine turns itself off only when nothing waits to be sent. One that someone started by hand is never turned off by a run that ended.
 
 When Google takes the machine away, the next look starts it again and the run goes on. When none is free, it tries until midnight, after an
 hour also with the smaller size, and then the night is skipped. After three skipped nights in a row there's an issue in the results repo.
@@ -47,6 +48,9 @@ At 80% and at the limit, an issue in the results repo asks how to go on. Only th
 ```
 TESTS=<proposal> ~/GitHub/wpi/cloud/build-one.sh <chromium-commit> [<patch-file-or-https-url>]
 ```
+
+Results of work by hand are only on the machine's disk until someone copies or sends them. Do that after each step, and turn the machine off
+only when everything has arrived. `build-one.sh` turns it off 2 minutes after its end, unless `KEEP_RUNNING=1` is set.
 
 To keep the machine on after a nightly run, make an empty file `~/keep-on`, and delete it later. The 4 hours still count.
 
