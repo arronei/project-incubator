@@ -78,7 +78,7 @@ FAULTS = [   # what, the test that has to find it, file, the text there, what it
     ("what a command started goes on", DAYS, "steps.py", "ours = family(p.pid)", "ours = {p.pid: mark(p.pid)}"),
     ("a full disk stops the work", DAYS, "steps.py", "    except (OSError, ValueError):\n        try:   # and", "    except ZeroDivisionError:\n        try:   # and"),
     ("a strange card stops the page", VIEW, "page.html", "try { return computer(c); } catch (e) {", "return computer(c); try {} catch (e) {"),
-    ("late isn't said", VIEW, "page.html", "now - 300,", "now - 30000,"),
+    ("late isn't said", VIEW, "page.html", "e.eta < now - 300;", "false;"),
     ("old cards look new", VIEW, "page.html", "now - c.received > 75", "false"),
     ("the warning isn't shown", VIEW, "page.html", "if (c.doubt?.length) box.append(", "if (false) box.append("),
     ("a doubtful card says Working", VIEW, "page.html", 'if (c.doubt?.length) return ["warn", "Unclear", "warn"];', ""),

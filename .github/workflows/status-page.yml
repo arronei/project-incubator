@@ -39,6 +39,7 @@ jobs:
           node tools/test-status-page-view.js
   system:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -48,6 +49,7 @@ jobs:
       - run: python tools/test-status-page-system.py
   can-fail:   # breaks the page in many places, one after the other: a test has to notice each
     strategy:
+      fail-fast: false
       matrix:
         part: [1/4, 2/4, 3/4, 4/4]
     runs-on: ubuntu-latest
