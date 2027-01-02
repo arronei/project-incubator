@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-02T10:27:10Z",
+  "updated": "2027-01-02T10:31:51Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -11,7 +11,7 @@
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "last": "2027-01-01T06:11:20.5040996Z",
     "problems": [],
-    "time": "2027-01-02T10:27:10.050Z",
+    "time": "2027-01-02T10:27:10.05Z",
     "started": "2027-01-02T02:00:03.9299694Z"
   },
   "stack": {
@@ -3125,9 +3125,9 @@
       "gates": {
         "works": {
           "ok": true,
-          "detail": "599/599 proposal tests; web_tests: All 28 tests ran as expected.",
-          "minutes": null,
-          "platform": "windows",
+          "detail": "599/599 proposal tests; web_tests: 28 tests ran as expected, 1 didn't:",
+          "minutes": 4.1,
+          "platform": "linux",
           "passed": 599,
           "total": 599
         },
@@ -3144,12 +3144,12 @@
         },
         "regressions": {
           "ok": true,
-          "detail": "941 tests ran as expected, 1 didn't: 1 of them also fail without the feature.",
-          "minutes": null,
-          "platform": "windows"
+          "detail": "942 tests ran as expected (937 passed, 5 didn't), 1 didn't: 1 of them also fail without the feature.",
+          "minutes": 2.1,
+          "platform": "linux"
         }
       },
-      "verified": "2027-01-02T10:21:44.0306501Z",
+      "verified": "2027-01-01T22:51:02Z",
       "flag": "ExternalQueries",
       "needs": null,
       "changed": null,
@@ -3157,10 +3157,10 @@
       "separate": false,
       "spec": "external-queries/spec/",
       "demo": "external-queries/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
+      "revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
+      "built_on": "linux-2",
       "written": "2026-12-31T13:15:24Z",
-      "tested": "2027-01-02T10:21:44.0306501Z"
+      "tested": "2027-01-01T22:51:02Z"
     },
     {
       "family": "CSS",
@@ -3878,9 +3878,9 @@
         },
         "regressions": {
           "ok": false,
-          "detail": "2521 tests ran as expected, 115 didn't: 95 of them also fail without the feature. Unsteady: external/wpt/intersection-observer/v2/content-visibility-changes.html, external/wpt/focus/focus-element-crash.html.",
-          "minutes": null,
-          "platform": "windows"
+          "detail": "2538 tests ran as expected (2456 passed, 82 didn't), 101 didn't: 84 of them also fail without the feature. New failures: external/wpt/mediacapture-streams/MediaStream-MediaElement-firstframe.https.html",
+          "minutes": 8.8,
+          "platform": "linux"
         },
         "review": {
           "ok": true,
