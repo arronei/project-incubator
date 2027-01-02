@@ -569,6 +569,31 @@ Check 'recorded: the same rates' (($judged.gates.regressions.items | Where-Objec
 Check 'recorded: the rest unchanged' (@($judged.gates.regressions.items.status) -join ' ') (@($after.gates.regressions.items.status) -join ' ')
 Check 'recorded: confirmed list' @(Read-Confirmed "$copy/config/flaky-confirmed.json").Count $list.Count
 
+# Every failure that counts for this system is found, also when the last failed run didn't run that check or the page shows another
+# system's failure. What another system found is settled there. Judged from the same records, so without new runs.
+$hereNow = Get-TestPlatform; $item = $i | ConvertTo-Json -Depth 5; $v = Get-PatchVersion "$dir/one.patch"; $keptMeta = Get-Content "$dir/patch.json" -Raw; $run1 = '2026-12-20T00:00:00Z'; $run2 = '2026-12-21T00:00:00Z'
+$fail = { param($more = @{}) $g = [ordered]@{ ok = $false; detail = '5 tests ran as expected, 1 didn''t:'; summary = '5 tests ran as expected, 1 didn''t:'; patch_version = $v; platform = $hereNow; ran = $run1; chromium_revision = $base; items = @($item | ConvertFrom-Json -AsHashtable) }
+  foreach ($k in $more.Keys) { $g[$k] = $more[$k] }; $g }
+$broken = [ordered]@{ test = "$w/other.html"; status = 'failed'; reason = 'r' }; $hidden = & $fail; $hidden.Remove('ok'); $hidden.Remove('platform')
+$also = & $fail @{ items = @($hidden.items + $broken) }
+foreach ($c in @(
+    @('the last failed run ran only the own tests', @{ attempt = @{ ran = $run2; chromium_revision = $base; gates = @{ works = (& $fail @{ items = @() }) } }; gates = @{ regressions = (& $fail) } }, "True/True $hereNow failed:  passed:  flaky in Chromium"),
+    @('the last failed run was of another version', @{ attempt = @{ ran = $run2; chromium_revision = $base; gates = @{ works = (& $fail @{ items = @(); patch_version = 'w' }) } }; gates = @{ regressions = (& $fail) } }, "False/False $hereNow failed:  passed:  less steady"),
+    @('found by another system', @{ gates = @{ regressions = (& $fail @{ platform = 'other' }) } }, 'False/False other failed:  passed:  less steady'),
+    @('behind another system''s failure', @{ gates = @{ regressions = (& $fail @{ platform = 'other'; items = @($broken); ran = $run2; failed_on = @{ $hereNow = $hidden } }) } }, "False/False other failed:  passed: $hereNow failed"),
+    @('behind one, with another failure', @{ gates = @{ regressions = (& $fail @{ platform = 'other'; items = @($broken); ran = $run2; failed_on = @{ $hereNow = $also } }) } }, "False/False other failed: $hereNow passed:  failed / flaky in Chromium failed"),
+    @('behind one that passed since', @{ gates = @{ regressions = (& $fail @{ platform = 'other'; items = @($broken); ran = $run2; failed_on = @{ $hereNow = $hidden }; passed_on = @{ other = @{ ran = '2026-12-22T00:00:00Z'; chromium_revision = $base } } }) } }, "True/True $hereNow failed:  passed: other flaky in Chromium"),
+    @('behind one that''s settled', @{ gates = @{ regressions = (& $fail @{ platform = 'other'; items = @(@{ test = 'x'; status = 'flaky in Chromium' }); judged = $run2; detail = "5 tests ran. Not settled on $hereNow yet."; failed_on = @{ $hereNow = $hidden } }) } }, "True/True other failed:  passed: $hereNow flaky in Chromium"),
+    @('behind one, with a third system', @{ gates = @{ regressions = (& $fail @{ platform = 'other'; items = @(@{ test = 'x'; status = 'flaky in Chromium' }); judged = $run2; detail = "5 tests ran. Not settled on $hereNow and third yet."; failed_on = @{ $hereNow = $hidden; third = @{ ran = $run1 } } }) } }, "False/False other failed: third passed: $hereNow flaky in Chromium"),
+    @('behind one, in the last failed run', @{ attempt = @{ ran = $run2; chromium_revision = $base; gates = @{ works = (& $fail @{ items = @() }); regressions = (& $fail @{ platform = 'other'; items = @($broken); failed_on = @{ $hereNow = $hidden } }) } }; gates = @{} }, "False/False other failed:  passed: $hereNow failed"))) {
+  Write-Text "$dir/results.json" ($c[1] | ConvertTo-Json -Depth 8); Write-Text "$dir/patch.json" $keptMeta
+  $m = $keptMeta | ConvertFrom-Json -AsHashtable; $m.gates.regressions = @{ ok = $false; detail = 'x' }; Write-Text "$dir/patch.json" ($m | ConvertTo-Json -Depth 8)
+  & "$copy/daily/repeat-flaky.ps1" -Chromium $src -ProposalRepos $repo -Recorded -OutRoot "$root/repeat" -NoPush | Out-Null
+  $r = Get-Content "$dir/results.json" -Raw | ConvertFrom-Json -AsHashtable; $g = $r.attempt.gates.regressions ?? $r.gates.regressions; $m = Get-Content "$dir/patch.json" -Raw | ConvertFrom-Json
+  Check "finds a failure $($c[0])" "$($g.ok)/$($m.gates.regressions.ok) $($g.platform) failed: $($g.failed_on.Keys | Sort-Object) passed: $($g.passed_on.Keys) $($g.items.status)$(if ($g.failed_on.$hereNow) { " / $($g.failed_on.$hereNow.items.status)" })" $c[2]
+}
+Write-Text "$dir/results.json" ($judged | ConvertTo-Json -Depth 8); Write-Text "$dir/patch.json" $keptMeta
+
 # 4. Nothing wrong anywhere: no reruns, empty lists, and everything passes.
 $clean = [ordered]@{ 'wpt_internal/two/good.html' = @{}; "$w/pass.html" = @{} }
 Write-Text $env:FAKE_SCENARIO ($clean | ConvertTo-Json -Depth 5); Remove-Item "$env:FAKE_SCENARIO.log", "$env:FAKE_SCENARIO.counts"
@@ -717,6 +742,27 @@ foreach ($c in @('by name', $here, $newer, $true, 'True True False'), @('without
 . "$inc/daily/received.ps1"; . "$inc/daily/merge-results.ps1"
 $j = Join-Check @{ ok = $false; platform = 'other'; ran = '2026-12-29T00:00:00Z'; failed_on = @{ third = @{ ran = '2026-12-29T00:00:00Z' } } } @{ ok = $true; ran = '2026-12-30T00:00:00Z' }
 Check 'a pass without a system doesn''t settle two systems' "$($j.gate.ok) $($j.gate.passed_on.Contains('unknown'))" 'False True'
+# A failure behind another system's keeps its items, so that it can be repeated. Once they're settled, it's a pass of the same run.
+$win = @{ ok = $false; platform = 'one'; ran = '2026-12-29T00:00:00Z'; chromium_revision = 'r'; summary = 's'; patch_version = 'v'; items = @(@{ test = 'a'; status = 'failed'; leaked = @{ n = 1 } }, @{ test = 'b'; status = 'passed' }) }
+$lin = @{ ok = $false; platform = 'two'; ran = '2026-12-30T00:00:00Z'; chromium_revision = 'r'; items = @(@{ test = 'c'; status = 'failed' }) }
+$j = (Join-Check $win $lin).gate; $f = $j.failed_on.one
+Check 'a failure behind another one keeps its tests' "$($j.items.test) $($f.items.test) $($f.items[0].leaked.n) $($f.summary) $($f.patch_version) $($f.Contains('judged'))" 'c a 1 s v False'
+$j = (Join-Check $j @{ ok = $true; platform = 'two'; ran = '2026-12-31T00:00:00Z'; chromium_revision = 'r' }).gate
+Check 'and after that one passed' "$($j.ok) $($j.platform) $($j.failed_on.one.items.test) $($j.passed_on.Keys)" 'False two a two'
+foreach ($c in @('settled', '2026-12-29T09:00:00Z', $null, 'True'), @('not judged', $null, $null, 'False'), @('judged again since', '2026-12-29T09:00:00Z', '2026-12-29T10:00:00Z', 'False'), @('judged before that', '2026-12-29T11:00:00Z', '2026-12-29T10:00:00Z', 'True')) {
+  $there = ConvertTo-Json $j -Depth 9 | ConvertFrom-Json -AsHashtable; if ($c[2]) { $there.failed_on.one.judged = $c[2] }
+  $new = $win.Clone(); $new.ok = $true; if ($c[1]) { $new.judged = $c[1] }
+  Check "the same run's pass counts only when judged: $($c[0])" (Join-Check $there $new).gate.ok $c[3]
+}
+# Two computers at once: one settled the failure behind, the other judged the shown one.
+$open = ConvertTo-Json (Join-Check $win $lin).gate -Depth 9 | ConvertFrom-Json -AsHashtable
+$mine = ConvertTo-Json $open -Depth 9 | ConvertFrom-Json -AsHashtable; $mine.Remove('failed_on'); $mine.passed_on = @{ one = @{ ran = $win.ran; chromium_revision = 'r'; judged = '2026-12-31T00:00:00Z' } }
+$other = ConvertTo-Json $open -Depth 9 | ConvertFrom-Json -AsHashtable; $other.detail = 'judged'; $other.judged = '2026-12-31T01:00:00Z'
+foreach ($c in @($mine, $other), @($other, $mine)) {
+  $page = { param($g) @{ version = 'v'; meta = @{ gates = @{ memory = @{ ok = $false; detail = 'd' } } }; results = @{ gates = @{ memory = $g } } } }
+  $g = (Merge-Results (& $page $open) (& $page $c[0]) (& $page $c[1])).results.gates.memory
+  Check 'settled here while the other result was judged elsewhere' "$($g.ok) $($g.platform) failed: $($g.failed_on.Keys) passed: $($g.passed_on.Keys)" 'False two failed:  passed: one'
+}
 # After a failed run, its other checks stay in the attempt while the patch and Chromium are the same.
 $pd = "$root/attempt"; New-Item -ItemType Directory $pd | Out-Null; $g = { param($v) @{ ok = $false; patch_version = $v } }
 & "$inc/daily/save-results.ps1" -PatchDir $pd -Gates @{ works = & $g a; memory = & $g a } -Revision r1 -Ran 2026-01-01T00:00:00Z -Attempt

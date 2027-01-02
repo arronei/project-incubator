@@ -231,6 +231,8 @@ can be why it only passes sometimes. The rules are in `daily/flaky.ps1`, used by
   Chromium's runner can't read its own crash messages at present, so `web-tests.ps1` corrects one line of it while our tests run (`Use-CrashMessages`).
 - On Linux, a test browser sometimes can't reach the screen as it starts ("Missing X server"), before it loads a page. `repeat-flaky.ps1` runs such a turn
   again, at most 3 times, if that explains every crash in it and nothing leaked. It keeps every turn's log and results in `turns/` in its output folder.
+- `repeat-flaky.ps1` takes each check's newest result on its own system: from the last failed run (`attempt`), from the page, or from `failed_on`, where a failure that
+  another system's result hides keeps the tests that didn't pass. What another system found is settled only there. Once everything in a hidden failure is settled, it's a pass of that same run on that system.
 - `repeat-flaky.ps1 -Recorded` judges **less steady** tests again from the runs in `data/attempts`, after a change to these rules. It runs no tests.
 - Confirmed tests are in `config/flaky-confirmed.json`, for one patch version, build, platform and Chromium revision, for 14 days
   at most. The scripts write it: don't add to it by hand.

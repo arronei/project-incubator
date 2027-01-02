@@ -57,6 +57,8 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/archived.ps1"
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/web-tests.ps1"
+. "$PSScriptRoot/received.ps1"
+. "$PSScriptRoot/merge-results.ps1"
 Enter-BatchJob $PSCommandPath   # nothing this run starts outlives it
 if ($ConfirmedList) { $ConfirmedFile = $ConfirmedList }
 $incubator = Split-Path $PSScriptRoot
@@ -72,6 +74,25 @@ $plainAsanKind = if ($PlainAsanTarget -and (Test-Path "$Chromium/out/$PlainAsanT
 $gateBuild = [ordered]@{ works = 'Default'; regressions = 'Default'; memory = 'Asan' }
 
 # 1. What to check. A result from another Chromium revision, or an older version of the patch, isn't in this build.
+# A check's newest result on this system, or nothing: @{ gate; in; at; page }. "gate" has the items, "in" is the gates that it's from, and
+# "page" says that they're the page's own, not the last failed run's. A failure here that another system's result hides is in
+# failed_on ("at"; Join-Check in merge-results.ps1). What another system found has to be settled there.
+function Get-ResultHere($Results, [string]$Gate, [string]$Version) {
+  $here = Get-TestPlatform; $best = $null
+  $failed = @($Results.attempt.gates.Values.patch_version | Where-Object { $_ })[0]
+  foreach ($page in $false, $true) {
+    # A failed run of another version: that one is in this build, and the page's results aren't for it.
+    if ($page -and $Results.attempt -and $failed -ne $Version) { continue }
+    $in = $page ? $Results.gates : $Results.attempt.gates; $shown = $in.$Gate
+    foreach ($at in '', $here) {
+      $g = if ($at) { $shown.failed_on.$at } elseif (-not $shown.platform -or $shown.platform -eq $here) { $shown }
+      if (-not $g -or -not $g.items -or $g.chromium_revision -ne $revision) { continue }
+      if ($page -and $g.patch_version -and $g.patch_version -ne $Version) { continue }
+      if (-not $best -or ($g.ran -and $best.gate.ran -and (Get-Time $g.ran) -gt (Get-Time $best.gate.ran))) { $best = @{ gate = $g; in = $in; at = $at; page = $page } }
+    }
+  }
+  $best
+}
 $work = [Collections.Generic.List[object]]::new(); $patches = [ordered]@{}
 foreach ($repo in $ProposalRepos) {
   foreach ($file in Get-ChildItem "$repo/*/patch/results.json" -ErrorAction SilentlyContinue) {
@@ -80,12 +101,10 @@ foreach ($repo in $ProposalRepos) {
     # Not in this build, or without a patch it needs: its tests would only fail. They wait for a build that has both.
     if ($stack -and -not $Recorded -and @(Get-MissingPatches @($name) $stack)) { continue }
     $results = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
-    $latest = if ($results.attempt) { $results.attempt.gates } else { $results.gates }   # the attempt is the newer run
-    $found = $false; $foundVersion = $null; $version = Get-PatchVersion "$dir/$name.patch"
+    $found = @{}; $foundVersion = $null; $version = Get-PatchVersion "$dir/$name.patch"
     foreach ($gate in $gateBuild.Keys) {
-      $g = $latest[$gate]
-      if (-not $g -or $g.chromium_revision -ne $revision) { continue }
-      if (-not $results.attempt -and $g.patch_version -and $g.patch_version -ne $version) { continue }
+      $place = Get-ResultHere $results $gate $version; $g = $place.gate
+      if (-not $g) { continue }
       foreach ($i in $g.items) {
         # Results saved before the flaky test rules (2026-12-25) call every test that passed on a retry flaky.
         if ($i.status -eq 'flaky') {
@@ -103,13 +122,13 @@ foreach ($repo in $ProposalRepos) {
         $was = $Recorded -and $i.status -eq 'less steady' -and -not $i.features -and $gate -eq 'regressions'
         if ($Recorded -and (-not $was -or (Get-TestFix $i.test))) { continue }   # the records don't say which text of a corrected test ran
         if (-not $was -and -not $i.recheck -and -not $again -and -not $steady -and -not $crash -and $i.status -ne 'unsteady proposal test') { continue }
-        $found = $true; $foundVersion = $g.patch_version
+        $found[$gate] = $place; $foundVersion = $g.patch_version
         $work.Add([pscustomobject]@{ proposal = $name; build = $gateBuild[$gate]; gate = $g; item = $i; test = $i.test; own = $i.test -like "wpt_internal/$name/*"
                                      on = [Collections.Generic.List[object]]::new(); off = [Collections.Generic.List[object]]::new(); plain = [Collections.Generic.List[object]]::new(); verdict = 'undecided'; steady = $steady; crash = $crash; leaks = -not $i.features -and (Test-LeakOnly $i.signatures); alone = ''; record = $null; asked = $false; near = $null })
       }
     }
-    if ($found) {
-      $patches[$name] = [pscustomobject]@{ name = $name; repo = $repo; dir = $dir; file = $file.FullName; results = $results; family = (Split-Path $repo -Leaf) -replace '-Additions$'
+    if ($found.Count) {
+      $patches[$name] = [pscustomobject]@{ name = $name; repo = $repo; dir = $dir; file = $file.FullName; results = $results; found = $found; family = (Split-Path $repo -Leaf) -replace '-Additions$'
                                            meta = Get-Content "$dir/patch.json" -Raw | ConvertFrom-Json; version = ($foundVersion ?? $version) }
     }
   }
@@ -436,16 +455,38 @@ foreach ($w in $work) { $w.item.Remove('legacy') }
 foreach ($p in $patches.Values) {
   $meta = Get-Content "$($p.dir)/patch.json" -Raw | ConvertFrom-Json -AsHashtable
   foreach ($gate in $gateBuild.Keys) {
-    $g = ($p.results.attempt ? $p.results.attempt.gates : $p.results.gates)[$gate]
+    $place = $p.found[$gate]; $g = $place.gate
     if (-not @($work | Where-Object { [object]::ReferenceEquals($_.gate, $g) }).Count -or $gate -eq 'works') { continue }   # works never excuses a test
     # Results from before 2026-12-25 have no summary, but their detail starts with it.
     $summary = $g.summary ?? $(if ("$($g.detail)" -match "^(All \d+ tests ran as expected\.|\d+ tests? ran as expected, \d+ didn't[^:]*:)") { $Matches[1] })
     $new = Get-GateResult $g.items "$summary"
+    $g.judged = $now.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    if ($place.at) {
+      # The page shows another system's failure. This one stays with its items, or it's a pass of the same run now.
+      if (-not $new.ok) { continue }
+      $shown = $place.in[$gate]; $shown.failed_on.Remove($place.at); if (-not $shown.failed_on.Count) { $shown.Remove('failed_on') }
+      $pass = [ordered]@{ ran = $g.ran; chromium_revision = $g.chromium_revision; judged = $g.judged }
+      if ($shown.detail -match '^(.*) Not settled on [\w ]+ yet\.$') {   # the repeats had settled the shown result before, and only the others counted
+        $shown.detail = $Matches[1]
+        if ($shown.failed_on) { $shown.detail += " Not settled on $(@($shown.failed_on.Keys | Sort-Object) -join ' and ') yet." }
+        else { $shown.ok = (Get-GateResult $shown.items "$($shown.summary)").ok }
+      }
+      if (-not $shown.ok -and -not $shown.failed_on -and $shown.passed_on."$($shown.platform)") {
+        # The shown failure's system passed since, so nothing is open any more: this pass takes its place.
+        $shown.passed_on.Remove($place.at)
+        $place.in[$gate] = [ordered]@{ ok = $true; detail = $new.detail; summary = $g.summary; patch_version = $g.patch_version ?? $shown.patch_version; platform = $place.at; ran = $g.ran
+          chromium_revision = $g.chromium_revision; judged = $g.judged; items = $g.items; passed_on = $shown.passed_on }
+      } else {
+        if (-not $shown.passed_on) { $shown.passed_on = [ordered]@{} }
+        $shown.passed_on[$place.at] = $pass
+      }
+      if ($place.page) { $meta.gates[$gate] = Get-PageGate $place.in[$gate] }
+      continue
+    }
     # What another system found isn't settled here (Join-Check in merge-results.ps1).
     if ($g.failed_on) { $new.ok = $false; $new.detail += " Not settled on $(@($g.failed_on.Keys | Sort-Object) -join ' and ') yet." }
-    if ($new.ok -ne $g.ok -or $new.detail -cne $g.detail -or @($work | Where-Object { [object]::ReferenceEquals($_.gate, $g) }).Count) { $g.judged = $now.ToString('yyyy-MM-ddTHH:mm:ssZ') }
     $g.ok = $new.ok; $g.detail = $new.detail
-    if (-not $p.results.attempt -and $meta.gates[$gate]) { $meta.gates[$gate].ok = $new.ok; $meta.gates[$gate].detail = $new.detail }
+    if ($place.page -and $meta.gates[$gate]) { $meta.gates[$gate].ok = $new.ok; $meta.gates[$gate].detail = $new.detail }
   }
   [IO.File]::WriteAllText($p.file, (($p.results | ConvertTo-Json -Depth 8) -replace "`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
   if ($ResultsOnly) { continue }

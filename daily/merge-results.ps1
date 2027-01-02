@@ -19,13 +19,21 @@ function Get-Published($meta, $saved, [string]$check) {
      chromium_revision = $a.chromium_revision ?? $b.chromium_revision ?? $meta.chromium_revision; patch_version = $a.patch_version; corrected = $a.corrected }
 }
 
+# Whether $a is the same run as $b, looked at again later: after the repeats.
+function Test-Rejudged($a, $b) {
+  [bool]($a.judged -and $a.ran -and $b.ran -and (Get-Time $a.ran) -eq (Get-Time $b.ran) -and $a.chromium_revision -eq $b.chromium_revision -and
+    (-not $b.judged -or (Get-Time $a.judged) -gt (Get-Time $b.judged)))
+}
+
 # Puts two results of one check, for the same version of the patch, together: @{ gate; from = 'There' or 'New' }, where the
 # gate is a copy in results.json's form. A failure counts until the check passes later on the same system: Linux can't
 # settle a failure on Windows, or the other way around. So a gate also says what happened on the other systems:
 #   failed_on   where it failed too, and didn't pass since;
 #   passed_on   where it passed (when the gate itself failed, also its own system: then only the others still count);
 #               "unknown" is a pass from before 2026-12-31, as long as nothing is known from Windows. It settles nothing.
-# Both are system -> ran, chromium_revision. -Latest: the new run comes after everything that's there, without comparing.
+# Both are system -> ran, chromium_revision. failed_on also has that run's summary, patch_version, judged and the items that didn't
+# pass, so that repeat-flaky.ps1 can repeat them there. Once they're all settled it's a pass of that run, with the time it was
+# judged, and that counts over the same run's failure. -Latest: the new run comes after everything that's there, without comparing.
 function Join-Check($There, $New, [switch]$Latest) {
   function Copy-Gate($g) { ConvertTo-Json $g -Depth 20 | ConvertFrom-Json -AsHashtable }
   if (-not $There) { return @{ gate = Copy-Gate $New; from = 'New' } }
@@ -46,10 +54,10 @@ function Join-Check($There, $New, [switch]$Latest) {
     return @{ gate = $one; from = $from }
   }
   $later = { param($x, $y) if ($x.new -ne $y.new -and $Latest) { $x.new } else { Test-Newer $x $y } }
-  $fails = @{}; $passes = @{}
+  $fails = @{}; $passes = @{}; $kept = 'summary', 'patch_version', 'judged'
   $note = { param($list, $system, $run, $new)
-    $x = @{ ran = $run.ran; chromium_revision = $run.chromium_revision; new = $new }
-    if (-not $list[$system] -or (& $later $x $list[$system])) { $list[$system] = $x } }
+    $x = @{ ran = $run.ran; chromium_revision = $run.chromium_revision; judged = $run.judged; run = $run; new = $new }
+    if (-not $list[$system] -or (& $later $x $list[$system]) -or (Test-Rejudged $x $list[$system])) { $list[$system] = $x } }
   foreach ($g in @($There, $onThere, $false), @($New, $onNew, $true)) {
     & $note $(if ($g[0].ok) { $passes } else { $fails }) $g[1] $g[0] $g[2]
     foreach ($s in @($g[0].failed_on.Keys)) { if ($s) { & $note $fails $s $g[0].failed_on[$s] $g[2] } }
@@ -59,7 +67,7 @@ function Join-Check($There, $New, [switch]$Latest) {
   # that Test-Checked (chromium-date.ps1) still finds it when another system's result takes its place.
   foreach ($g in @($There, $false), @($New, $true)) { if ($g[0].ok -and -not $g[0].platform) { & $note $passes 'unknown' $g[0] $g[1] } }
   if ($passes.windows -or $fails.windows) { $passes.Remove('unknown') }
-  $open = @($fails.Keys | Where-Object { -not $passes[$_] -or -not (& $later $passes[$_] $fails[$_]) })
+  $open = @($fails.Keys | Where-Object { -not $passes[$_] -or -not ((& $later $passes[$_] $fails[$_]) -or (Test-Rejudged $passes[$_] $fails[$_])) })
   # The one that's shown: the latest failure that counts, or the latest pass.
   $both = @(@{ gate = $There; on = $onThere; from = 'There'; ran = $There.ran; chromium_revision = $There.chromium_revision; new = $false }
             @{ gate = $New; on = $onNew; from = 'New'; ran = $New.ran; chromium_revision = $New.chromium_revision; new = $true })
@@ -67,7 +75,15 @@ function Join-Check($There, $New, [switch]$Latest) {
   if ($open) { $counts = @($can | Where-Object { $_.on -in $open }); if ($counts) { $can = $counts } }
   $shown = if ($can.Count -eq 2 -and (& $later $can[1] $can[0])) { $can[1] } else { $can[0] }
   $gate = Copy-Gate $shown.gate; $gate.platform = $shown.on
-  $keep = { param($list, $systems) $r = [ordered]@{}; foreach ($s in $systems | Sort-Object) { $r[$s] = [ordered]@{ ran = $list[$s].ran; chromium_revision = $list[$s].chromium_revision } }; $r }
+  $keep = { param($list, $systems) $r = [ordered]@{}
+    foreach ($s in $systems | Sort-Object) {
+      $run = $list[$s].run; $r[$s] = [ordered]@{ ran = $run.ran; chromium_revision = $run.chromium_revision }
+      if ($list -eq $passes) { if ($run.judged) { $r[$s].judged = $run.judged }; continue }
+      $open = @($run.items | Where-Object { $_ -and $_.status -ne 'passed' }); if (-not $open) { continue }
+      foreach ($k in $kept) { if ($run.$k) { $r[$s][$k] = $run.$k } }
+      $r[$s].items = @($open | ForEach-Object { Copy-Gate $_ })
+    }
+    $r }
   $f = & $keep $fails @($open | Where-Object { $_ -ne $shown.on }); $p = & $keep $passes @($passes.Keys | Where-Object { $_ -notin $open -and -not ($gate.ok -and $_ -eq $shown.on) })
   foreach ($x in @('failed_on', $f), @('passed_on', $p)) { if ($x[1].Count) { $gate[$x[0]] = $x[1] } else { $gate.Remove($x[0]) } }
   @{ gate = $gate; from = $shown.from }
@@ -142,8 +158,10 @@ function Merge-Results($Base, $Ours, $Theirs) {
       elseif (-not $o.ran -or -not $t.ran) { $won[$k] = if ($t.ok -eq $false) { 'Theirs' } elseif ($o.ok -eq $false -or $o.ran) { 'Ours' } else { 'Theirs' } }
       elseif ((Get-Time $o.ran) -eq (Get-Time $t.ran) -and $o.chromium_revision -eq $t.chromium_revision -and ($o.platform ?? $t.platform) -eq ($t.platform ?? $o.platform)) {
         $won[$k] = if ($o.ok -eq $false -and $t.ok) { 'Ours' } else { 'Theirs' }; $joined = Join-Judged $Base.results.gates.$k $o $t
-        $fo, $fp = ($o.failed_on ?? $t.failed_on), ($o.passed_on ?? $t.passed_on)
-        if ($fo) { $joined.failed_on = $fo; $joined.ok = $false }; if ($fp) { $joined.passed_on = $fp }
+        # A system that one side settled by repeats isn't open any more because the other side didn't know that yet.
+        $fo = Copy-Data ($o.failed_on ?? $t.failed_on); $fp = Copy-Data ($o.passed_on ?? $t.passed_on)
+        foreach ($s in @($fo.Keys)) { foreach ($x in $o, $t) { if (Test-Rejudged $x.passed_on.$s $fo[$s]) { $fo.Remove($s); $fp[$s] = $x.passed_on.$s; break } } }
+        if ($fo.Count) { $joined.failed_on = $fo; $joined.ok = $false } else { $joined.Remove('failed_on') }; if ($fp.Count) { $joined.passed_on = $fp }
       } else { $j = Join-Check $t $o; $won[$k] = if ($j.from -eq 'New') { 'Ours' } else { 'Theirs' }; $joined = $j.gate }
     }
     foreach ($pair in @($meta, 'meta'), @($results, 'results')) {
