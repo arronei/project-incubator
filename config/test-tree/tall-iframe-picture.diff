@@ -1,0 +1,19 @@
+diff --git a/third_party/blink/web_tests/external/wpt/intersection-observer/cross-origin-tall-iframe-rendering.sub.html b/third_party/blink/web_tests/external/wpt/intersection-observer/cross-origin-tall-iframe-rendering.sub.html
+index f940af99dd1569a391530d071e17e5ec7e7e5761..ddaf0a2e0bd67a1659ef38147fcd1a716e398523 100644
+--- a/third_party/blink/web_tests/external/wpt/intersection-observer/cross-origin-tall-iframe-rendering.sub.html
++++ b/third_party/blink/web_tests/external/wpt/intersection-observer/cross-origin-tall-iframe-rendering.sub.html
+@@ -42,9 +42,11 @@ iframe {
+     await loadFrame();
+ 
+     document.querySelector("iframe").scrollIntoView({ block: "end" });
+-    await waitForAtLeastOneFrame();
+-    await waitForAtLeastOneFrame();
+-    await waitForAtLeastOneFrame();
++    // The nested iframes can be in other processes, so their first picture can
++    // arrive a few frames after this page's own.
++    for (let i = 0; i < 30; i++) {
++      await waitForAtLeastOneFrame();
++    }
+ 
+     takeScreenshot();
+   };
