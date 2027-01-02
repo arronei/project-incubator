@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-02T00:36:51Z",
+  "updated": "2027-01-02T00:52:51Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T12:22:34+00:00"
@@ -1049,7 +1049,8 @@
         "works": {
           "ok": true,
           "detail": "148/148 proposal tests; web_tests: All 48 tests ran as expected.",
-          "minutes": null,
+          "minutes": 0.7,
+          "platform": "linux",
           "passed": 148,
           "total": 148
         },
@@ -1060,18 +1061,18 @@
         },
         "regressions": {
           "ok": true,
-          "detail": "2308 tests ran as expected (2148 passed, 160 didn't), 84 didn't: 68 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
-          "platform": "linux",
-          "minutes": 2.4
+          "detail": "2312 tests ran as expected (2152 passed, 160 didn't), 83 didn't: 68 of them also fail without the feature.",
+          "minutes": 4.7,
+          "platform": "linux"
         },
         "memory": {
-          "ok": false,
-          "detail": "2356 tests ran as expected (2196 passed, 160 didn't), 84 didn't: 68 of them also fail without the feature. Unsteady: external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html.",
-          "platform": "linux",
-          "minutes": 6.5
+          "ok": true,
+          "detail": "2361 tests ran as expected (2201 passed, 160 didn't), 83 didn't: 68 of them also fail without the feature.",
+          "minutes": 14.8,
+          "platform": "linux"
         }
       },
-      "verified": "2027-01-01T05:57:31.1379966Z",
+      "verified": "2027-01-01T22:19:46Z",
       "flag": "LineNumbers",
       "needs": null,
       "changed": null,
@@ -1079,10 +1080,10 @@
       "separate": false,
       "spec": "line-numbers/spec/",
       "demo": "line-numbers/demo/",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "built_on": "Local",
+      "revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
+      "built_on": "linux-2",
       "written": "2026-12-30T14:01:45Z",
-      "tested": "2027-01-01T05:57:31.1379966Z"
+      "tested": "2027-01-01T22:19:46Z"
     },
     {
       "family": "HTML",
