@@ -47,6 +47,8 @@ def shape(r):
     for x in [{"label": r.get("headline")}, *steps, *(r.get("after") or []), *(r.get("later") or [])]:
         if unfinished(x.get("label")):
             out.append(("label", f"One of its texts is unfinished: “{x.get('label') or ''}”"))
+    if re.search(r"~ ?min|:\s*\.(\s|$)|:  ", r.get("note") or ""):
+        out.append(("label", f"Its note is unfinished: “{r['note']}”"))
     for key, where in (("steps", "a step"), ("after", "a line of what comes next")):
         labels = [x.get("label") for x in r.get(key) or []]
         if working and (twice := next((x for x in labels if labels.count(x) > 1 and (key == "after" or sum(s.get("label") == x and s.get("state") == "todo" for s in steps))), None)):
@@ -99,7 +101,8 @@ def written_steps(r, log, plan_file, booted, programs, full):
     (plan, after), steps = plan_lines(plan_file), r.get("steps") or []
     next_up = [x.get("label") for x in r.get("after") or []]
     working = r.get("state") == "working"
-    if working and age(plan_file) < 12 * 3600 and (lines or plan):
+    chain = bool(steps) and all(x.get("name") for x in steps)   # the card is of steps.log
+    if working and chain or age(plan_file) < 86400:
         for x in after:
             if x not in next_up:
                 out.append(("after", f"“Up next” doesn't have what the plan says: {x}"))
@@ -109,14 +112,18 @@ def written_steps(r, log, plan_file, booted, programs, full):
     for x in lines:
         last[x[0]] = x
     shown = {x.get("name") for x in steps if x.get("state") == "now"}
-    chain = bool(steps) and all(x.get("name") for x in steps)   # the card is of steps.log
     for x in steps if chain and working else ():
         line = last.get(x["name"])
         if x["state"] == "now" and (not line or line[1] == "END"):
             out.append(("ended", f"It shows a step that has ended: {x['label']}"))
-        if x["state"] == "todo" and line and line[1] == "END" and re.search(r"rc=0$", line[2]) and line[3] > ((r.get("ran") or [now])[0] or now):
+        if x["state"] == "todo" and sum(y[0] == x["name"] for y in plan) < 2 and line and line[1] == "END" and re.search(r"rc=0$", line[2]) and line[3] > ((r.get("ran") or [now])[0] or now):
             out.append(("done", f"It shows a step as waiting that has run: {x['label']}"))
     name, kind, _, begun = next(x for x in reversed(lines) if x[1] == "START")
+    places = [i for i, x in enumerate(plan) if x[0] == name]
+    if not working and places and age(plan_file) < 86400:   # nothing that the plan still has may be lost
+        for n, label, title, section in plan[places[-1] + 1:]:
+            if n not in last and (title if section > plan[places[-1]][3] and title else label) not in next_up:
+                out.append(("after", f"“Up next” doesn't have what the plan says: {title or label}"))
     if last[name][1] == "END" or begun < booted or now - begun > 86400 or full and full > begun:
         return out
     # A step runs, by the log's last start.
@@ -131,18 +138,19 @@ def written_steps(r, log, plan_file, booted, programs, full):
         out.append(("step", f"It doesn't show the step that runs: {name}"))
     elif (r.get("since") or 0) and abs(next(x for x in steps if x["name"] == name and x["state"] == "now")["start"] - begun) > 90:
         out.append(("since", f"It has the wrong start for {name}"))
-    places = [i for i, x in enumerate(plan) if x[0] == name]
     if not places:
         out.append(("plan", f"The step that runs isn't in the plan: {name}"))
         return out
     here = plan[places[-1]]
     later, listed = [x.get("label") for x in r.get("later") or []], {x.get("name") for x in steps}
     for i, (n, label, title, section) in enumerate(plan):
+        if section < here[3] and title and not any(x[0] in last for x in plan if x[3] == section):
+            if title not in next_up:   # a run above the present one, and nothing of it has run
+                out.append(("after", f"“Up next” doesn't have what the plan says: {title}"))
+            continue
         if i <= places[-1] and section <= here[3]:
             continue
-        if sum(x[0] == n for x in plan) > 1:
-            out.append(("plan", f"The plan has one name twice: {n}"))
-        elif n in shown or n in last and last[n][3] > begun or n in last and re.search(r"rc=0$", last[n][2]):
+        if n in shown or n in last and last[n][3] > begun or n in last and re.search(r"rc=0$", last[n][2]):
             continue   # it has run
         elif section == here[3]:
             if n not in listed and label not in later:
@@ -155,9 +163,12 @@ def written_steps(r, log, plan_file, booted, programs, full):
 def recorded(r, folder, alive):
     """Work whose record steps.py writes."""
     out, now = [], time.time()
-    for path in sorted(glob(os.path.join(folder, "*.json")))[-40:]:
+    up = [str(y.get("label")) for y in r.get("after") or []]
+    for path in sorted(glob(os.path.join(folder, "*.json"))):
         try:
             x = json.loads(text(path))
+            if not x["ended"] and not x["begun"] and now - x["made"] < 13 * 86400 and not any(y == x["name"] or y.startswith(x["name"] + " (only here") for y in up):
+                out.append(("after", f"“Up next” doesn't have a run that waits: {x['name']}"))
             if x["ended"] or not x["begun"] or not alive(x["owner"]):
                 continue
             running = [s["label"] for s in x["steps"] if s["state"] == "now" and now - s["start"] > 60]
@@ -171,7 +182,7 @@ def recorded(r, folder, alive):
         if r.get("log") == x["id"] and not os.path.exists(path[:-5] + ".change"):
             listed = [s.get("label") for s in r.get("steps") or []]
             out += [("missing", f"It doesn't show a step of the plan: {s}") for s in waiting if s not in listed]
-            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if s not in [y.get("label") for y in r.get("after") or []]]
+            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not any(y.lower() == s.lower() or y.lower().startswith(s.lower() + " (only here") for y in up)]
     return out
 
 
@@ -225,15 +236,21 @@ def differences(r, work, programs, cores=0, booted=0, log=None, plan=None, watch
     found, full = full_build(r, max(logs, key=lambda f: -age(f)), programs) if logs else ([], None)
     records = recorded(r, at("steps"), alive)
     out += found + records
-    if not re.fullmatch(r"\d{8}-\d{6}-.*", r.get("log") or ""):   # else the card is of a record, and the old log is only for other programs
-        out += written_steps(r, log or at("steps.log"), plan or at("steps-plan.txt"), booted, programs, full)
+    log, plan = log or at("steps.log"), plan or at("steps-plan.txt")
+    if not re.fullmatch(r"\d{8}-\d{6}-.*", r.get("log") or ""):
+        out += written_steps(r, log, plan, booted, programs, full)
+    elif (lines := steps_log(log)) and lines[-1][1] == "START" and not full and any(not p[0].startswith("other: ") and abs(p[1] - lines[-1][3]) < 60 for p in (programs or {}).values()):
+        # The card is of a record, and an older script's step goes on beside it.
+        label = next((x[1] for x in reversed(plan_lines(plan)[0]) if x[0] == lines[-1][0]), lines[-1][0])
+        if label not in [x.get("label") for x in r.get("steps") or []] + list(r.get("also") or []):
+            out.append(("step", f"It doesn't show a step that runs beside it: {label}"))
     out += programs_say(r, programs, cores, [f for g in watch for f in glob(os.path.expanduser(g))])
     return list(dict.fromkeys(out))
 
 
 class Watcher:
     def __init__(self, cfg):
-        self.cfg, self.at, self.since, self.said = cfg, 0, {}, []
+        self.cfg, self.at, self.since, self.said, self.plan = cfg, 0, {}, [], []
 
     def look(self, r, tools, booted=0, alive=None):
         now = time.time()
@@ -245,6 +262,10 @@ class Watcher:
             # The same kind of difference, not the same words: a count or a name in it can change meanwhile.
             self.since = {kind: self.since.get(kind, now) for kind, _ in found}
             self.said = [(kind, say) for kind, say in found if now - self.since[kind] >= LASTS]
+            # A step that the plan doesn't have is shown right, only without its text. Who wrote the plan should know, and the card is fine.
+            self.plan, self.said = [say for kind, say in self.said if kind == "plan"], [x for x in self.said if x[0] != "plan"]
         r["checked"] = self.at
+        if self.plan:
+            r["plan_notes"] = self.plan
         if self.said:
             r["doubt"], r["doubt_kinds"] = [say for _, say in self.said], sorted({kind for kind, _ in self.said})

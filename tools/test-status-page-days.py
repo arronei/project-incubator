@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 os.environ["TZ"] = "America/Los_Angeles"
 time.tzset()
 sys.dont_write_bytecode = True
-faulthandler.dump_traceback_later(150, exit=True)   # it says where it hangs
+faulthandler.dump_traceback_later(40 if os.environ.get("FIRST") else 150, exit=True)   # it says where it hangs
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 HERE = os.environ.get("STATUS_PAGE_DIR") or os.path.join(TOOLS, "..", "dashboard")   # another folder: test-status-page-tests.py breaks a copy
 DAYS = os.path.join(TOOLS, "status-page-days")
@@ -54,6 +54,9 @@ def check(what, got, want=True):
     count += 1
     if got != want:
         bad += 1
+        if os.environ.get("FIRST"):   # test-status-page-tests.py only asks whether something fails
+            print(f"FAILED {what}", flush=True)
+            sys.exit(1)
         if bad <= 25:
             print(f"FAILED {what}\n   got  {got!r}\n   want {want!r}", flush=True)
 
@@ -294,10 +297,55 @@ r, found = small(log=LOG.replace("STEP two START", "STEP perf- START"), plan=PLA
 check("found: a loop that had no names", "label" in kinds(found))
 r, found = small(log=LOG.replace("STEP two", "STEP new"))
 check("found: a step that the plan doesn't have", kinds(found), ["plan"])
-r, found = small(plan=PLAN.replace("trial =", "three ="))
-check("found: a name twice in the plan", "plan" in kinds(found))
+
 FULL = "=== full build 2027-01-01T18:00:04\n=== stack 20 patches on 0123456789 (attempt 1) 2027-01-01T18:02:00\n=== build Default 2027-01-01T18:04:00\n=== build Asan 2027-01-01T19:00:00\n=== fast pass: 10 patches 2027-01-01T19:30:00\n" \
     "=== published [1/20] aa 2027-01-01T19:58:00\n=== published [2/20] bb 2027-01-01T19:59:00\n"
+# ---- what independent reviewers found on January 1, each one as they ran it
+END1 = "STEP one START 2027-01-02T02:00:00Z\nSTEP one END rc={} 2027-01-02T02:30:00Z\nSTEP two START 2027-01-02T02:30:05Z\n"
+for rc in ("1", "9", "10", "137", "255", "-1", "-9", ""):
+    check(f"exit code {rc}: not done", small(log=END1.format(rc))[0]["steps"][0]["state"], "failed")
+at = lambda text: pacific("2027-01-01T" + text)
+gone = lambda log, when_, plan=PLAN, **more: small(log=log, plan=plan, programs=(), cores=0, at=at(when_), **more)
+labels = lambda r: [x["label"] for x in r.get("after") or []]
+r, found = gone(END1.format("0")[:END1.index("STEP two") - 1], "18:34:10")
+check("four minutes between two steps", (r["state"], [x["state"] for x in r["steps"]], found), ("working", ["done", "todo", "todo"], []))
+r, found = gone(END1.format("0")[:END1.index("STEP two") - 1], "18:50:00")
+check("nothing runs any more: what was planned isn't lost", (r["state"], labels(r), found), ("idle", ["Second check", "Third check", "Trial of a test", "Nightly run at 6:00 PM"], []))
+check("nothing runs any more, and it's lost: found", "after" in kinds(small(log=END1[:END1.index("STEP two")].format("0"), programs=(), cores=0, at=at("18:50:00"), break_=lambda r: r.update(after=r["after"][1:]))[1]))
+WAITS = "one = First check ~30 min\ntwo = Second check from 10 PM ~45 min\nthree = Third check ~60 min\n"
+r, found = gone(END1.format("0")[:END1.index("STEP two") - 1], "19:00:00", WAITS)
+check("waiting for 10 PM", (r["state"], labels(r), r["after"][0]["from"], found), ("idle", ["Second check", "Third check"], at("22:00:00"), []))
+r, found = gone(END1.format("0").replace("02:30:05Z", "06:00:00Z"), "22:10:00", WAITS)
+check("the step before the wait stays", [x["state"] for x in r["steps"]], ["done", "now", "todo"])
+r, found = gone("STEP one START 2027-01-02T02:00:00Z\n", "19:10:00", "one = Copy a build to another disk ~180 min\ntwo = Second check ~5 min\n")
+check("a step without a program that we know isn't over before its time", (r["state"], len(r["steps"])), ("working", 2))
+r, found = gone("STEP one START 2027-01-02T02:00:00Z\n", "23:10:00", "one = Copy a build to another disk ~180 min\ntwo = Second check ~5 min\n")
+check("long after its time it is, and the next step isn't lost", (r["state"], labels(r)), ("idle", ["Second check"]))
+for label in ("Waits for the 3 PM backup", "Waiting for a build", "Backup pause until 3 PM"):
+    r, found = gone("STEP one START 2027-01-02T02:00:00Z\n", "19:20:00", f"one = {label} ~100 min\ntwo = Second check ~5 min\n")
+    check(f"{label}: it isn't quiet", (r["state"], clock.now - r["active"] < 60, found), ("working", True, []))
+B = read("b-plan.txt")
+log = "".join(x for x in read("b-steps.log.txt").splitlines(True) if x.strip().endswith("Z") and x.split()[-1] <= "2027-01-01T21:33:00Z" and x.startswith("STEP"))
+clock.now = pacific("2027-01-01T13:34:00")
+with tempfile.TemporaryDirectory() as folder:
+    put(folder, "steps.log", log, clock.now - 90), put(folder, "steps-plan.txt", B, clock.now - 3600)
+    r, found = card(folder, [("siso", clock.now - 90)], 3)
+check("the last run of a plan goes first", (r["headline"], labels(r), found), ("Rest of the build", ["Move our files", "Try a faster browser", "Speed checks"], []))
+WAITING = {"format": 1, "id": "20270101-170000-later", "name": "Later run", "only_here": None, "until": None, "then": ["Turns off"], "made": T0 - 10800, "begun": None, "ended": None,
+           "steps": [{"name": "x", "label": "Something later", "minutes": 30, "from": None, "state": "todo"}]}
+later = {"steps/20270101-170000-later.json": WAITING}
+for what, more in (("an older script's step", {}), ("a full build", dict(log="", plan="", programs=[("run-full3.ps1", T0 - 7200)], cores=5, more={"full-20270101-180003.log": FULL})), ("nothing", dict(log="", plan="", programs=(), cores=0)),
+                   ("nothing, after older work", dict(log=END1[:END1.index("STEP two")].format("0"), programs=(), cores=0))):
+    r, found = small(**{**more, "more": {**more.get("more", {}), **later}})
+    check(f"a run that waits, beside {what}", ("Later run" in labels(r), found), (True, []))
+    check(f"a run that waits, beside {what}, left out: found", "after" in kinds(small(**{**more, "more": {**more.get("more", {}), **later}}, break_=lambda r: r.update(after=[x for x in r["after"] if x["label"] != "Later run"]))[1]))
+r, found = small(at=T0 + 50000, programs=[("run_benchmark", T0 - 3595)], plan=PLAN.replace("~90 min", "~900 min"), break_=lambda r: r["after"].pop())
+check("a plan of yesterday still counts while its work goes on", "after" in kinds(found))
+r, found = small(more={"flaky-out/x": ""}, plan="one = First check\nsame = Same\ntwo = Second check\none = First check again\n")
+check("a name that comes again is no false alarm", (r["steps"][-1]["label"], found), ("First check again", []))
+r, found = gone("STEP one START 2027-01-02T02:00:00Z\nSTEP one END rc=0 2027-01-02T02:30:00Z\n", "19:00:00", "one = Speed check:  ~ min\n")
+check("a note without its text", "label" in kinds(found))
+
 for what, kind, change in [("fewer patches than its log", "count", lambda r: r["progress"].update(done=0)), ("building while it tests", "step", lambda r: r.update(headline="Building Asan with 20 patches")),
                            ("idle during a full build", "idle", gone_idle), ("what comes after it", "after", lambda r: r.pop("after"))]:
     f = dict(log="", programs=[("run-full3.ps1", T0 - 7200)], cores=5, more={"full-20270101-180003.log": FULL})
@@ -431,7 +479,7 @@ check("by hand: it begins", wait_for(lambda: len(S.records(work)[0]) == 3))
 r, found = real(work)
 check("by hand: it doesn't take the run's place", (r["headline"], r["also"], found), ("Test of waits", ["A test by hand"], []))
 hand.send_signal(signal.SIGTERM)
-check("by hand: stopped", hand.wait(10), 130)
+check("by hand: stopped, with the command's own code", hand.wait(10), 143)
 put(work, "go", "")
 check("change: the new step runs, not the old one", wait_for(going("new")))
 os.killpg(p.pid, signal.SIGKILL)   # as when the computer loses power
@@ -462,6 +510,53 @@ check("nor does a bad description", steps(work, "do", "x", "soon", "--", "sh", "
 check("nor for a script", steps(blocked, "begin", "-", plan=own).returncode, 0)
 x = steps(blocked, "run", "-", plan={**good, "steps": [step("write", run=["sh", "-c", f"echo x > {work}/written"])]})
 check("nor for a run", (x.returncode, os.path.exists(f"{work}/written")), (0, True))
+
+# More of what the reviewers found, with real programs.
+x = steps(work, "do", "A command that is killed", "1", "--", "sh", "-c", "kill -9 $$")
+check("a killed command has the code that a shell gives it", x.returncode, 137)
+x = subprocess.run([PY, STEPS, "--work", work, "run", "-"], input=json.dumps({**good, "steps": [{**step("one"), "label": "Copy the logs → share"}]}), capture_output=True, text=True, env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+check("a sign that the screen doesn't know", (x.returncode, S.records(work)[0][-1]["steps"][0]["state"]), (0, "done"))
+me = str(os.getpid())
+run = steps(work, "begin", "-", "--pid", me, plan=own).stdout.strip()
+[steps(work, a, run, n, *c) for n in ("one", "HTML/two") for a, c in (("start", ()), ("end", ("0",)))]
+steps(work, "finish", run)
+check("a script that did it all ran to its end", real(work)[0]["note"], "Last job: A good run. It ran to its end.")
+run = steps(work, "begin", "-", "--pid", me, plan=own).stdout.strip()
+steps(work, "start", run, "one"), steps(work, "end", run, "one", "0")
+steps(work, "change", run, "-", plan={**own, "steps": [{"name": "new", "label": "A new step", "minutes": 5}]})
+steps(work, "start", run, "new")
+check("a script's run takes a changed plan", [(y["name"], y["state"]) for y in S.find(work, run).r["steps"]], [("one", "done"), ("new", "now")])
+r, found = real(work)
+check("a then line that is a run which waits", (steps(work, "add", "-", plan={**good, "name": "Something else", "then": []}).returncode,), (0,))
+steps(work, "change", run, "-", plan={**own, "then": ["Something else"], "steps": [{"name": "last", "label": "The last step", "minutes": 5}]})
+r, found = real(work)
+check("it's there once", ([y["label"] for y in r["after"]], found), (["Something else"], []))
+for i in range(45):   # many short checks by hand, newer than the run
+    rec = {"format": 1, "id": f"2099010{i % 9 + 1}-0000{i:02}-hand", "name": f"Hand {i}", "only_here": None, "until": None, "then": [], "made": time.time() + i, "begun": time.time(), "ended": time.time(), "by_hand": True, "steps": []}
+    put(work, f"steps/{rec['id']}.json", rec)
+r, found = real(work)
+check("a run isn't lost behind many newer ones", (r["state"], r["headline"], found), ("working", "A new step", []))
+steps(work, "finish", run)
+w2 = tempfile.mkdtemp()
+waits = steps(w2, "add", "-", plan={**good, "steps": [step("first")]}).stdout.strip()
+steps(w2, "change", waits, "-", plan={**good, "steps": [step("second")]})
+steps(w2, "run", "-", plan={**good, "steps": [step("third")]})
+check("the plan that is run wins over an older change", [(y["name"], y["state"]) for y in S.records(w2)[0][-1]["steps"]], [("third", "done")])
+soon = lambda m: datetime.fromtimestamp(time.time() + m * 60).isoformat()
+check("plan, refused: a time after its end", any("too little" in y for y in S.look_over({**good, "until": soon(60), "steps": [step("one", 5, **{"from": soon(58)})]})[1]))
+check("plan, refused: a line of what comes next twice", any("line twice" in y for y in S.look_over({**good, "then": ["The same", "The same"]})[1]))
+check("another program with the same number isn't the run", S.lives({"pid": os.getpid(), "mark": "another"}), False)
+old = put(w2, "steps/20200101-000000-old.json", {**WAITING, "id": "20200101-000000-old", "begun": 1, "ended": 2}, 1e9)
+steps(w2, "run", "-", plan=good)
+check("old records are put away, not deleted", (os.path.exists(old), os.path.exists(os.path.join(w2, "steps", "old", "20200101-000000-old.json"))), (False, True))
+# A step by hand beside an older script's run, which then stays the card.
+stamp = datetime.fromtimestamp(time.time() - 3600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+put(w2, "steps.log", f"STEP sp1 START {stamp}\n"), put(w2, "steps-plan.txt", "sp1 = Speed check ~120 min\nsp2 = Another check ~60 min\n# after: Nightly run\n")
+p = subprocess.Popen([PY, STEPS, "--work", w2, "do", "Quick look at a log", "5", "--", "sleep", "60"])
+wait_for(lambda: S.records(w2)[0][-1].get("by_hand"))
+r, found = real(w2)
+check("by hand beside an older script's step", (r["headline"], r["also"], [y["label"] for y in r["after"]], found), ("Speed check", ["Quick look at a log"], ["Nightly run"], []))
+p.terminate(), p.wait()
 
 # ---------------------------------------------------------------- stability
 R.time = C.time = fake

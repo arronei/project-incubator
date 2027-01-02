@@ -111,6 +111,8 @@ def look_over(plan, can_run=True, begun=()):
         wrong.append('"then" has to say what comes after this run: a list of texts, or [] when nothing is planned')
         then = []
     wrong += filter(None, [text_wrong(x, 'a line of "then"') for x in then])
+    if len({str(x).lower() for x in then}) < len(then):
+        wrong.append('"then" has a line twice')
     until = moment(plan.get("until"), '"until"', wrong)
     if until and until < time.time():
         wrong.append('"until" is over already')
@@ -146,9 +148,12 @@ def look_over(plan, can_run=True, begun=()):
         command = x.get("run")
         if can_run and not (isinstance(command, list) and command and all(isinstance(y, str) for y in command)):
             wrong.append(f'{here} needs "run", the command and its arguments as a list of texts')
+        begins = moment(x.get("from"), f'{here}: "from"', wrong)
+        if until and begins and isinstance(minutes, (int, float)) and begins + minutes * 60 > until:
+            wrong.append(f'{here} waits for a time that leaves too little of it before "until"')
         if x.get("if_failed", "stop") not in ("stop", "go on"):
             wrong.append(f'{here}: "if_failed" is "stop" or "go on"')
-        steps.append({"name": name, "label": label, "minutes": minutes, "from": moment(x.get("from"), f'{here}: "from"', wrong), "state": "todo",
+        steps.append({"name": name, "label": label, "minutes": minutes, "from": begins, "state": "todo",
                       **({"run": command, "if_failed": x.get("if_failed", "stop")} if can_run else {})})
     return {"name": plan.get("name"), "only_here": plan.get("only_here"), "until": until, "then": then, "steps": steps}, wrong
 
@@ -224,20 +229,33 @@ def changed(r, path):
     return {**r, **{k: new.get(k) for k in ("until", "then", "only_here")}, "steps": begun + [x for x in new["steps"] if x["name"] not in names]}
 
 
+KNOWN = {}   # {path: (its time and size, the record)}: an ended run is read once
+
+
 def records(work, count=40):
-    """The latest records, the oldest first, and the names of files there that can't be read."""
+    """Every run that goes on or waits, and the latest others, the oldest first. And the names of files there that can't be read."""
     here, found, broken = folder(work), [], []
     try:
         names = sorted(n for n in os.listdir(here) if n.endswith(".json"))
     except OSError:
         return [], []
-    for n in names[-count:]:
+    for n in names:
         path = os.path.join(here, n)
-        r = read(path)
+        try:
+            s = os.stat(path)
+        except OSError:   # moved away right now
+            continue
+        r = KNOWN[path][1] if KNOWN.get(path, (0,))[0] == (s.st_mtime_ns, s.st_size) else read(path)
         if r and r["id"] + ".json" == n:
-            found.append(changed(r, path))
+            if r["ended"]:
+                KNOWN[path] = ((s.st_mtime_ns, s.st_size), r)
+            found.append({**changed(r, path), "touched": s.st_mtime})
         else:
             broken.append(n)
+    for path in [p for p in KNOWN if os.path.dirname(p) == here and os.path.basename(p) not in names]:
+        del KNOWN[path]
+    over = [x["id"] for x in found if x["ended"]][:-count]
+    found, broken = [x for x in found if x["id"] not in over], broken[-count:]
     return sorted(found, key=lambda r: r["made"] or 0), broken   # two can begin in one second
 
 
@@ -258,6 +276,13 @@ class Record:
                 print(f"steps.py: the record couldn't be written, and the work goes on: {e}", file=sys.stderr, flush=True)
             self.said = True
             return False
+
+    def alive(self):
+        """The file's time says when the run was last seen, for the page if the computer loses power."""
+        try:
+            os.utime(self.path)
+        except OSError:
+            pass
 
     def take_change(self):
         new = changed(self.r, self.path)
@@ -283,6 +308,7 @@ class Record:
         self.save()
 
     def finish(self, result):
+        result = result if any(x["state"] in OPEN for x in self.r["steps"]) or result == "it was stopped" else ""
         for x in self.r["steps"]:
             if x["state"] == "now":
                 x.update(state="stopped", end=time.time())
@@ -292,7 +318,21 @@ class Record:
         self.save()
 
 
+def put_away(work):
+    """Runs that ended more than 30 days ago go to the folder "old", so that looking at the others stays quick."""
+    try:
+        for n in os.listdir(folder(work)):
+            path = os.path.join(folder(work), n)
+            if re.match(r"\d{8}-\d{6}-", n) and os.path.isfile(path) and time.time() - os.stat(path).st_mtime > 30 * 86400 and \
+                    (not n.endswith(".json") or (read(path) or {}).get("ended")):
+                os.makedirs(os.path.join(folder(work), "old"), exist_ok=True)
+                os.replace(path, os.path.join(folder(work), "old", n))
+    except OSError:
+        pass
+
+
 def fresh(work, fields, **more):
+    put_away(work)
     now = time.time()
     base = datetime.fromtimestamp(now).strftime("%Y%m%d-%H%M%S-") + (re.sub(r"[^a-z0-9]+", "-", str(fields["name"]).lower()).strip("-")[:40] or "run")
     name, n = base, 2
@@ -309,29 +349,42 @@ def me(pid=None):
 # ---------------------------------------------------------------- doing the work
 
 class Stopped(Exception):
-    pass
+    """rc: what the command that ran ended with when it was told to stop."""
+    rc = None
+
+
+def own_code(rc):
+    """A command that a signal ended has the number that a shell gives it."""
+    return 128 - rc if rc < 0 and not WINDOWS else rc
 
 
 def halt(*_):
     raise Stopped
 
 
-def execute(command, output=None):
-    """Runs a command and returns its own exit code. When this program is stopped, so is the command."""
+def execute(command, output=None, alive=lambda: None):
+    """Runs a command and returns its own exit code. When this program is stopped, so is the command. alive is called every minute."""
     try:
         p = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT if output else None, stdin=subprocess.DEVNULL if output else None)
     except (OSError, ValueError) as e:
         print(f"steps.py: {command[0]} couldn't be started: {e}", file=sys.stderr, flush=True)
         return 127
     try:
-        return p.wait()
+        while True:
+            try:
+                return own_code(p.wait(60))
+            except subprocess.TimeoutExpired:
+                alive()
     except (Stopped, KeyboardInterrupt):
         p.terminate()
         try:
             p.wait(30)
         except subprocess.TimeoutExpired:
             p.kill()
-        raise
+            p.wait()
+        e = Stopped()
+        e.rc = own_code(p.returncode)
+        raise e from None
 
 
 def work_through(rec):
@@ -361,7 +414,7 @@ def work_through(rec):
             except OSError:
                 output = None
             rec.start(x)
-            rc = execute(x["run"], output)
+            rc = execute(x["run"], output, rec.alive)
             if output:
                 output.close()
             rec.end(x, rc)
@@ -440,14 +493,14 @@ def noted(action, args, work):
         if action == "finish":
             rec.finish("the script ended before it")
             return 0
+        rec.take_change()
         x = rec.step(args[1])
         if not x:
             return refuse([f"{args[1]} isn't a step of {args[0]}"])
         if action == "start":
             if x["state"] != "todo":
                 return refuse([f"{args[1]} has begun before. A step that goes on later needs a name of its own"])
-            rec.take_change()
-            rec.start(rec.step(args[1]))
+            rec.start(x)
         else:
             if x["state"] != "now":
                 return refuse([f"{args[1]} doesn't run now"])
@@ -456,6 +509,8 @@ def noted(action, args, work):
 
 
 def main(argv):
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="replace")   # a sign that this screen or log doesn't know mustn't stop the work
     work = os.environ.get("INCUBATOR_STEPS", "")
     if "--work" in argv[:argv.index("--")] if "--" in argv else "--work" in argv:
         i = argv.index("--work")
@@ -483,11 +538,12 @@ def main(argv):
         rec.r["begun"], x = time.time(), rec.r["steps"][0]
         rec.start(x)
         try:
-            rc = execute(command)
+            rc = execute(command, alive=rec.alive)
             rec.end(x, rc)
             rec.finish("")
-        except (Stopped, KeyboardInterrupt):
-            rc = 130
+        except (Stopped, KeyboardInterrupt) as e:
+            rc = getattr(e, "rc", None)
+            rc = 130 if rc is None else rc
             rec.end(x, None, "stopped")
             rec.finish("it was stopped")
         return rc
@@ -507,6 +563,11 @@ def main(argv):
         if action == "add" and waiting:
             return refuse([f"a run with the name {fields['name']!r} waits already: {waiting['id']}"])
         rec = Record(work, {**waiting, **fields}) if waiting else fresh(work, fields)
+        if waiting:   # this plan is newer than a change that was made to it while it waited
+            try:
+                os.remove(rec.path[:-5] + ".change")
+            except OSError:
+                pass
         if action == "run":
             return work_through(rec)
         if rec.save():

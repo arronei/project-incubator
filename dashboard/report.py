@@ -629,6 +629,7 @@ class Chain:
         self.runs = [os.path.expanduser(w) for w in cfg.get("runs", [])]
         self.queue = os.path.expanduser(cfg.get("queue", ""))
         self.programs = None
+        self.waiting, self.runs_after, self.after = [], [], []
         self.before = []   # (name, how long it took) of each step that ran to its end on this many CPUs, the latest last
 
     def within(self, step):
@@ -704,7 +705,10 @@ class Chain:
         section = {name: n for (name, _), n in zip(plan, runs)}
         for i in range(len(found) - 1, 0, -1):
             quiet = 3600 if found[i - 1][1] == "END" else 86400   # one that never ended was cut off, or can take long
-            together = section.get(found[i][0]) and section.get(found[i][0]) == section.get(found[i - 1][0])   # a break inside a run that the plan names
+            # A break inside one run: the plan names the run, or the plan was there before both of them, or the later one waited for its time.
+            one, two = (section.get(f[0]) for f in (found[i - 1], found[i]))
+            before = max((f[3] for f in found[:i] if f[:2] == (found[i - 1][0], "START")), default=0)
+            together = one is not None and one == two and (one or mtime(self.plan) <= before or found[i][0] in begins)
             if found[i][1] == "START" and found[i][3] - found[i - 1][3] > quiet and not together:
                 found = found[i:]
                 break
@@ -740,7 +744,7 @@ class Chain:
                 going.append(steps[i])
             elif now := next((x for x in going if x["name"] == name), None):
                 # The exit code only says whether the step ran to its end, not whether its tests passed.
-                state = "stopped" if "stopped" in rest else "failed" if re.search(r"rc=[1-9]", rest) else "done"
+                state = "stopped" if "stopped" in rest else "done" if re.search(r"rc=0\s*$", rest) else "failed"
                 now.update(state=state, end=at, note={"stopped": "stopped before its end", "failed": "stopped with an error"}.get(state, ""))
                 going.remove(now)
                 if going:   # a short check beside a longer step: go on from there
@@ -763,6 +767,11 @@ class Chain:
         steps = [x for i, x in enumerate(steps) if x["state"] != "todo" or i > place]
         # Unrelated work that the plan calls a new run has a list of its own, as soon as its first step begins.
         later = [x for x in steps if x["run"] > current and x["state"] != "now"]
+        # Runs can take turns. One above the present one that nothing of has ever run is still to come, as long as the plan has it.
+        ever = {f[0] for f in everything if f[1] == "START"}
+        earlier = [x for n in range(1, current) if titles[n] and (mine := [{"name": name, "label": label, "state": "todo", "run": n, **({"said": times[name]} if name in times else {})}
+                                                                          for (name, label), k in zip(plan, runs) if k == n]) and not any(x["name"] in ever for x in mine) for x in mine] if current else []
+        later = earlier + later
         steps = [x for x in steps if x["run"] == current or x["state"] == "now"]
         for x in steps + later:
             if x["label"] in groups:
@@ -798,6 +807,8 @@ class Chain:
                 known = all(x["about"] for x in run)
                 run = [{"label": titles[n], "from": run[0].get("from"), "about": [sum(x["about"][i] for x in run) for i in (0, 1)] if known else None}]
             self.after += [{k: x[k] for k in ("label", "about", "from") if x.get(k)} for x in run]
+        self.runs_after = [x for x in self.after if x["label"] in titles]
+        self.waiting = [{"label": x["label"], **{k: x[k] for k in ("about", "from") if x.get(k)}} for x in steps if x["state"] == "todo"]
         self.after += [{"label": m.strip()} for m in re.findall(r"^#\s*after\s*:\s*(\S.*)$", read_text(self.plan), re.M | re.I)]
         return steps
 
@@ -855,6 +866,11 @@ class Chain:
         if turn:
             r["turn"] = f"Repeating unsteady tests: {turn[1]} runs each way so far, " + (
                 f"{plural(int(turn[2]), 'result')} still unclear" if turn[2] != "0" else "finishing up")
+
+    def upcoming(self):
+        """What the plan still has, for a card that doesn't list its steps. The older a plan is, the less it says about today."""
+        age = time.time() - mtime(self.plan)
+        return self.waiting + self.after if age < 86400 else self.waiting + self.runs_after if age < 4 * 86400 else []
 
     def until(self):
         """When the script stops, however much is left, if its plan says so:  # until 2026-03-10T17:30:00"""
@@ -917,7 +933,7 @@ class Chain:
         if r["state"] == "working" and not r.get("proven") and (r.get("job") or not r.get("whole_run") or r.get("main") is False and now) and (grew < now["start"] if now else ours):
             r = {k: v for k, v in r.items() if k not in WORKING} | {"state": "idle", "note": "", "ended": None}
         final = max(begun, key=lambda x: x["end"] or x["start"])
-        if not now and not (left and time.time() - last < 120 and last >= started_up() and final["state"] != "stopped"):   # finished, or it stopped between two steps
+        if not now and not (left and time.time() - last < 300 and last >= started_up() and final["state"] != "stopped"):   # finished, or it stopped between two steps
             if (r["state"] == "idle" or r["state"] == "failed" and final["state"] == "done") and last > (r.get("ended") or 0) - 10:   # a job can still write a line as its script notes the end
                 end = max(begun, key=lambda x: x["end"] or 0)
                 self.only_this_run(r, begun)
@@ -925,9 +941,7 @@ class Chain:
                          note=f"Last job: {end['label']}. " + (f"It {end['note']}." if end["note"] else "It ran to its end."))
                 for key in ("turn", "steps", "since"):   # those of the work before it
                     r.pop(key, None)
-                r["ran"] = [self.began, last]
-                if time.time() - last < 12 * 3600:   # an old plan says nothing about today
-                    r["after"] = self.after
+                r["ran"], r["after"] = [self.began, last], self.upcoming()
             return r
         # Something that a step started, and that still runs, proves it.
         proven = now and self.programs and self.programs.any(since=now["start"], by=(r["whole_run"] - 300) if (r.get("whole_run") or 0) > now["start"] else None, others=True)
@@ -993,7 +1007,7 @@ class Records(Chain):
 
     def __init__(self, work, cfg):
         super().__init__(cfg)
-        self.work, self.queue, self.r, self.after = work, "", None, []
+        self.work, self.queue, self.r, self.after, self.seen = work, "", None, [], {}
 
     def until(self):
         at = self.r.get("until") or 0
@@ -1009,6 +1023,11 @@ class Records(Chain):
         return {"label": run["name"] + (f" (only here: {run['only_here']})" if run.get("only_here") else ""), "about": [sum(x.get("minutes") or 0 for x in left) * 60] * 2,
                 **({"from": left[0]["from"]} if left and left[0].get("from") else {})}
 
+    def next_up(self, run, waiting):
+        """The runs that wait, and what the present one says about afterwards. That can be one of them by name."""
+        names = {x["name"].lower() for x in waiting}
+        return [self.line(x) for x in waiting] + [{"label": x} for x in (run or {}).get("then", []) if x.lower() not in names]
+
     @staticmethod
     def shown(x):
         out = {k: x[k] for k in ("name", "label", "start", "end", "from") if x.get(k)}
@@ -1023,20 +1042,20 @@ class Records(Chain):
         if broken:
             r.setdefault("warnings", []).append(f"{plural(len(broken), 'record')} of its work can't be read, so something may be missing here.")
         going = [x for x in runs if x["begun"] and not x["ended"] and worker.lives(x.get("owner"))]
+        self.seen = {x["id"]: now for x in going} | {k: v for k, v in self.seen.items() if now - v < 86400}
         waiting = [x for x in runs if not x["begun"] and not x["ended"] and now - (x["made"] or 0) < 14 * 86400]
         if not going:
             over = [x for x in runs if x["begun"]]
-            if over:
-                self.finished(r, over, waiting)
-            elif waiting and r["state"] != "working":
-                r["after"] = [self.line(x) for x in waiting]
+            if not (over and self.finished(r, over, waiting)):
+                r["after"] = [self.line(x) for x in waiting] + (r.get("after") or [])
             return r
         # A step by hand beside a script's run doesn't take its place, and neither takes the place of a whole full build.
         self.r = run = max(going, key=lambda x: (not x.get("by_hand"), x["begun"]))
-        self.after = [self.line(x) for x in waiting] + [{"label": x} for x in run["then"]]
+        self.after = self.next_up(run, waiting)
         others = [y["label"] for x in going if x is not run for y in x["steps"] if y["state"] == "now"]
-        if r["state"] == "working" and r.get("whole_run") and not r.get("job"):
-            r["after"] = self.after
+        if r["state"] == "working" and (r.get("whole_run") and not r.get("job") or run.get("by_hand")):
+            known = {x["label"] for x in self.after}
+            r["after"] = self.after + [x for x in r.get("after") or [] if x["label"] not in known]
             if mine := [y["label"] for y in run["steps"] if y["state"] == "now"] + others:
                 r["also"] = mine
             return r
@@ -1046,6 +1065,8 @@ class Records(Chain):
         self.began = run["begun"]
         if not begun:   # it waits for the time of its first step
             begun = [{"start": run["begun"], "end": None, "state": "todo", "label": ""}]
+        if r["state"] == "working" and (written := next((x for x in r.get("steps") or [] if x["state"] == "now" and x.get("name")), None)) and written["label"] not in {x["label"] for x in steps}:
+            others.append(written["label"])   # an older script's step
         inner = {**r} if r["state"] == "working" and step else {**{k: v for k, v in r.items() if k not in WORKING}, "state": "idle"}
         r = self.present(inner, steps, begun, step)
         if not step:
@@ -1061,11 +1082,11 @@ class Records(Chain):
 
     def finished(self, r, over, waiting):
         """The run that ended last, unless other work began or ended after it."""
-        ended = lambda x: x["ended"] or max([x["begun"]] + [y.get("end") or y.get("start") or 0 for y in x["steps"]])
+        ended = lambda x: x["ended"] or max([x["begun"], x.get("touched") or 0, self.seen.get(x["id"], 0)] + [y.get("end") or y.get("start") or 0 for y in x["steps"]])
         run = self.r = max(over, key=ended)
         at, now = ended(run), time.time()
         if now - at > 30 * 86400 or r["state"] == "working" or (r.get("ended") or 0) > at + 60:
-            return
+            return False
         steps = [self.shown(x) for x in run["steps"]]
         begun, cut = [x for x in steps if x.get("start")], not run["ended"]
         for x in begun:
@@ -1080,7 +1101,8 @@ class Records(Chain):
         for key in WORKING:
             r.pop(key, None)
         r.update(state="idle", headline="Nothing running", ended=at, note=f"Last job: {run['name']}. {say}" + (f" {plural(left, 'step')} didn't begin." if left else ""),
-                 ran=[run["begun"], at], after=[self.line(x) for x in waiting] + ([{"label": x} for x in run["then"]] if now - at < 12 * 3600 else []))
+                 ran=[run["begun"], at], after=self.next_up(run if now - at < 86400 else None, waiting) + [x for x in r.get("after") or [] if x["label"] not in run["then"]])
+        return True
 
 
 # ---------------------------------------------------------------- the all-patches build and its test batches
@@ -2163,9 +2185,9 @@ def card(source, chain, live, tools, records=None):
         if chain:
             chain.programs = tools
             r = chain.add(r)
-            # A full build has steps of its own, and the plan says what comes after it. An old plan says nothing about today.
-            if r["state"] == "working" and r.get("whole_run") and time.time() - mtime(chain.plan) < 12 * 3600:
-                r.setdefault("after", chain.after)
+            # Other work, such as a full build, has steps of its own, and the plan says what comes after it.
+            if "after" not in r and (r["state"] != "working" or r.get("whole_run")):
+                r["after"] = chain.upcoming()
         if records:
             records.programs = tools
             r = records.add(r)
@@ -2187,13 +2209,20 @@ def beside(r, tools):
     if r["state"] == "working":
         # Some steps write nothing to their log for a long time. One whose own program runs isn't quiet while that does something, or
         # until the step has taken half as long again as it should.
-        step = next((x for x in r.get("steps") or [] if x.get("state") == "now" and x.get("start")), None)
-        long = (step or {}).get("about") and time.time() > step["start"] + 1.5 * step["about"][1]
-        if busy or r["alive"] and step and (tools.cores >= 0.05 or step.get("about") and not long):
+        # One that only waits has no program at all.
+        soon, waits = expected(r)
+        if busy or r["alive"] and (tools.cores >= 0.05 or soon) or waits and soon is not False:
             r["active"] = time.time()
         return
     r["unlogged"] = tools.unlogged(r.get("ended"), busy)
     r["busy"] = bool(r["unlogged"])
+
+
+def expected(r):
+    """Should the step that runs still take a while, going by its planned time? Or None without one. And does it only wait?"""
+    step = next((x for x in r.get("steps") or [] if x.get("state") == "now" and x.get("start")), None) if (r.get("progress") or {}).get("unit") == "steps" else None
+    about = (step or {}).get("about")
+    return about and time.time() < step["start"] + 1.5 * about[1], bool(step and re.match(r"(\w+ )?(waits?|waiting|pauses?|paused|break)\b", step["label"], re.I))
 
 
 def unproven(r):
@@ -2202,12 +2231,14 @@ def unproven(r):
     if r["state"] != "working" or r.get("alive") is not False:
         return
     quiet, hand = time.time() - (r.get("active") or 0), r.get("hand") or {}
+    soon, waits = expected(r)
     said = re.match(r"(nothing|none|idle)\b", hand.get("now") or "", re.I) and hand["at"] >= (r.get("active") or 0) - 60
-    if said or quiet > 3600 and not re.match(r"wait", r["headline"], re.I):
+    if said or quiet > 3600 and not soon and not (waits and soon is None):   # until its time is over, the page says that it's quiet
         note = f"Last job: {r['headline']}. " + ("A note written after it says that nothing runs." if said else f"Its log stops at {clock(r.get('active') or 0)} without an end, and no build or test program runs.")
+        next_up = [{k: x[k] for k in ("label", "about", "from") if x.get(k)} for x in r.get("steps") or [] if x["state"] == "todo"] + (r.get("after") or [])
         for key in WORKING:
             r.pop(key, None)
-        r.update(state="idle", headline="Nothing running", note=note, ended=r.get("active"))
+        r.update(state="idle", headline="Nothing running", note=note, ended=r.get("active"), after=next_up)
 
 
 def main():
