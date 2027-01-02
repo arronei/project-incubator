@@ -439,7 +439,7 @@ def differences(r, work, programs, cores=0, booted=0, log=None, plan=None, watch
         out += lost_failures(r, steps_log(log), plan_lines(plan)[0])
     if not re.fullmatch(r"\d{8}-\d{6}-.*", r.get("log") or ""):
         pass
-    elif (lines := steps_log(log)) and lines[-1][1] == "START" and not full and any(not p[0].startswith("other: ") and abs(p[1] - lines[-1][3]) < 60 for p in (programs or {}).values()):
+    elif (lines := steps_log(log)) and lines[-1][1] == "START" and not full and any(not p[0].startswith("other: ") and abs(p[1] - lines[-1][3]) < 15 for p in (programs or {}).values()):
         # The card is of a record, and an older script's step goes on beside it.
         label = next((x[1] for x in reversed(plan_lines(plan)[0]) if x[0] == lines[-1][0]), lines[-1][0])
         if label not in [x.get("label") for x in r.get("steps") or []] + list(r.get("also") or []):

@@ -755,7 +755,7 @@ def among(programs, log="", plan="", siso=None, more={}, then=T0, times={}):
     """The card while these programs run: (name, when it started, its command line, [what started it])."""
     with tempfile.TemporaryDirectory() as folder:
         clock.now = then
-        put(folder, "steps.log", log, then - 60), put(folder, "steps-plan.txt", plan, at("16:00:00"))
+        put(folder, "steps.log", log, times.get("steps.log", then - 60)), put(folder, "steps-plan.txt", plan, at("16:00:00"))
         for name, x in more.items():
             put(folder, name, x, times.get(name, then - 20))
         sources, chain = R.standard(folder)
@@ -792,8 +792,28 @@ check("tests by hand beside a full build", (r["state"], r.get("also"), found), (
 r, found = among([NIGHTLY, SISO(at("18:10:00"), WHOLE)], logged(line("a", "18:20")), "a = Speed ~30 min\n", more={"full-20270101-180003.log": FULL})
 check("a step that was killed isn't beside a full build for hours", (r["state"], r.get("also")), ("working", None))
 EARLY = {**HAND, "begun": at("18:00:00"), "steps": [{**HAND["steps"][0], "minutes": 240, "start": at("18:00:00")}]}
-r, found = among([SPEEDS(at("18:30:20"), (S.me()["pid"], ["python3", "steps.py", "do"], at("18:00:00")))], logged(line("a", "18:30")), "a = Lines ~30 min\n", more={f"steps/{EARLY['id']}.json": EARLY})
+r, found = among([SPEEDS(at("18:30:20"), (S.me()["pid"], ["python3", "steps.py", "do"], at("18:00:00")))], logged(line("a", "18:30")), "a = Lines ~30 min\n", more={f"steps/{EARLY['id']}.json": EARLY}, times={"steps.log": at("18:30:00")})
 check("a record's program isn't an older script's, also when it began with its step", (r["headline"], r.get("also"), found), ("Repair the disk list", None, []))
+# ---- what the twelfth round of reviewers found: a script that is typed in an open window, and ones that only name the full build
+WINDOW, WAITED = (7, ["pwsh.exe"], T0 - 90000), (8, ["bash", "-c", "while pgrep -f run-full3.ps1; do sleep 60; done; python3 run_web_tests.py"], at("17:00:00"))
+for what, by, hands in (("in an open window", WINDOW, ["Web tests: wpt/x"]), ("after waiting for the full build", WAITED, ["Web tests: wpt/x"]), ("without an ending", (9, ["bash", "/x/night"], at("17:00:00")), ["Web tests: wpt/x"])):
+    r, found = among([TESTING(at("19:30:00"), by)], logged(line("sp", "18:00")), "sp = lines: its tests ~60 min\n", more=WT)
+    check(f"a script {what}, whose programs begin again", (r["headline"], bar_of(r), r.get("also"), found), ("lines: its tests", 400, None, []))
+P = R.Programs()
+P.line_up = lambda pid: [(1000 + pid, ["python3", "run_web_tests.py"], P.now[pid][1]), {1: WINDOW, 2: HANDS, 3: (9, ["bash", "recheck.sh"], at("17:00:00"))}[pid % 10]]
+P.now = {2: ("run_web_tests.py", at("18:00:05"), 1.0)}
+check("also a shell that somebody typed in", P.home(at("18:00:00")), {HANDS[0]})
+P.homes, P.families = {}, {}
+P.now = {1: ("run_web_tests.py", at("18:00:05"), 1.0)}
+check("what a step works under is remembered", (P.mine(began=at("18:00:00")), P.home(at("18:00:00"))), (True, {7}))
+P.now = {n: ("run_web_tests.py", at("19:00:00"), 1.0) for n in (11, 12, 13)}
+P.families = {}
+check("also when its programs are others now", [P.step_did(P.lines(n), at("18:00:00")) for n in (11, 12, 13)], [True, False, False])
+r, found = building(at("17:00:00"), by=7, log=logged(line("eb", "17:00"), line("wc", "18:00", "18:01")), plan="# new run: Small build\neb = Rest of the build ~300 min\n# new run: Faster\nwc = Copy a file ~2 min\n")
+check("a long step beside a short one", (r["state"], r["headline"], found), ("working", "Rest of the build", []))
+ALONE = [("run_web_tests.py", T0 - 2990, ["python3", "run_web_tests.py"], [])]
+r, found = among(ALONE, more={**WT, f"steps/{HAND['id']}.json": HAND})
+check("a step by hand whose program doesn't say who started it is one job", (r["headline"], bar_of(r), r.get("also"), found), ("Repair the disk list", 400, None, []))
 OTHER = subprocess.Popen(["sleep", "60"])
 TWODO = {**HAND, "id": "20270101-191500-two", "name": "Speed by hand", "begun": T0 - 1800, "owner": S.me(OTHER.pid), "steps": [{**HAND["steps"][0], "label": "Speed by hand", "start": T0 - 1800}]}
 r, found = among([SISO(T0 - 2990, ME), SPEEDS(T0 - 1790, (OTHER.pid, ["python3", "steps.py", "do"], T0 - 1800))], siso=T0 - 2990, more={f"steps/{x['id']}.json": x for x in (HAND, TWODO)})
