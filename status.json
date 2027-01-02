@@ -1,8 +1,8 @@
 {
-  "updated": "2027-01-02T13:36:37Z",
+  "updated": "2027-01-02T13:43:43Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-    "date": "2026-12-26T04:22:34-08:00"
+    "date": "2026-12-26T12:22:34+00:00"
   },
   "build": {
     "state": "ok",
@@ -3137,8 +3137,8 @@
           "minutes": null
         },
         "memory": {
-          "ok": true,
-          "detail": "969 tests ran as expected, 1 didn't: 1 of them also fail without the feature.",
+          "ok": false,
+          "detail": "968 tests ran as expected, 2 didn't: 1 of them also fail without the feature. Unsteady: external/wpt/css/css-conditional/container-queries/container-for-cue.html.",
           "minutes": null,
           "platform": "windows"
         },
