@@ -319,6 +319,8 @@ Check 'corrected test: its text has a name' "$($fix -match '^[0-9a-f]{12}$') $(G
 foreach ($c in @(@{}, 'unsteady'), @(@{ test_fix = 'other' }, 'unsteady'), @(@{ test_fix = $fix }, 'flaky in Chromium')) {
   $i = @(& $items); Set-ConfirmedVerdicts $i 'one' 'v' 'Asan' 'r' @(& $entry $c[0]); Check "corrected test, confirmed list: $($c[0].Values)" $i[0].status $c[1]
 }
+$testFixes = $null; Write-Text "$root/fixes/b.diff" "Corrects: u/v.html`n`n--- a/content/test/c.cc`n+++ b/content/test/c.cc`n@@ -1 +1 @@`n-a`n+b`n"
+Check 'corrected test browser: the tests it names' "$((Get-TestFix u/v.html "$root/fixes") -match '^[0-9a-f]{12}$') $(Get-TestFix content/test/c.cc)" 'True '
 $testFixes = $null
 
 # A leak only up to the kinds and amounts that the repeat runs left in memory.

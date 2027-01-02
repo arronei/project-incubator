@@ -507,7 +507,7 @@ function Get-TestFix([string]$Test, [string]$Dir = (Join-Path (Split-Path $PSScr
     foreach ($f in Get-ChildItem "$Dir/*.diff" -ErrorAction Ignore) {
       $text = [IO.File]::ReadAllText($f.FullName) -replace "`r"
       $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($text))).Substring(0, 12).ToLower()
-      foreach ($m in [regex]::Matches($text, '(?m)^\+\+\+ b/third_party/blink/web_tests/(\S+)$')) { $script:testFixes[$m.Groups[1].Value] = $hash }
+      foreach ($m in [regex]::Matches($text, '(?m)^(?:\+\+\+ b/third_party/blink/web_tests/|Corrects: )(\S+)$')) { $script:testFixes[$m.Groups[1].Value] = $hash }
     }
   }
   "$($script:testFixes[($Test -replace '^virtual/[^/]+/' -replace '[?#].*$')])"
