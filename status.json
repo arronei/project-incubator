@@ -5,13 +5,14 @@
     "date": "2026-12-26T04:22:34-08:00"
   },
   "build": {
-    "state": "ok",
-    "finished": "2027-01-01T06:11:20.5040996Z",
-    "note": "",
+    "state": "running",
+    "finished": null,
+    "note": "Building 66 patches together on Chromium 37b5b9c89f, started 2027-01-02 02:00:03Z",
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "last": "2027-01-01T06:11:20.5040996Z",
     "problems": [],
-    "minutes": 251.0
+    "time": "2027-01-02T02:04:33.354Z",
+    "started": "2027-01-02T02:00:03.9299694Z"
   },
   "stack": {
     "state": "ok",
