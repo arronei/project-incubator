@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-02T10:40:03Z",
+  "updated": "2027-01-02T10:44:52Z",
   "chromium": {
     "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
     "date": "2026-12-26T04:22:34-08:00"
@@ -3972,6 +3972,7 @@
           "ok": true,
           "detail": "75/75 proposal tests; web_tests: All 11 tests ran as expected.",
           "minutes": null,
+          "platform": "windows",
           "passed": 75,
           "total": 75
         },
@@ -3993,7 +3994,7 @@
           "platform": "windows"
         }
       },
-      "verified": "2027-01-01T05:43:26.9858257Z",
+      "verified": "2027-01-02T10:44:38.2722163Z",
       "flag": "TruncatedTextCopy",
       "needs": null,
       "changed": null,
@@ -4004,7 +4005,7 @@
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "built_on": "Local",
       "written": "2026-12-29T20:00:00Z",
-      "tested": "2027-01-01T05:43:26.9858257Z"
+      "tested": "2027-01-02T10:44:38.2722163Z"
     },
     {
       "family": "CSS",
