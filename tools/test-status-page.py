@@ -457,7 +457,7 @@ if not R.WINDOWS:   # a real program, found through its parents
                     break
                 R.time.sleep(0.1)
             check("no log: a real program", [(R.describe(x), abs(x[0][2] - time.time()) < 10) for x in mine], [("Web tests, Asan build: wpt/dom", True)])
-            check("no log: a script's own tests", [x["what"] for x in tools.unlogged(None) if "own tests" in x["what"]], ["Our scripts' own tests: test-status-page.py"])
+            check("no log: a script's own tests", [x["what"] for x in tools.unlogged(None) if "own tests: test-status-page.py" in x["what"]], ["Our scripts' own tests: test-status-page.py"])
         finally:
             R.time.time = clock
             os.killpg(p.pid, signal.SIGKILL)

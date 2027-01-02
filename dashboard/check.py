@@ -62,7 +62,7 @@ def shape(r, written=False):
             out.append(("count", f"It counts {b.get('done')} of {b['total']}"))
     for x in steps:
         start, end = x.get("start"), x.get("end")
-        if x.get("state") == "now" and not start and bar.get("unit") == "steps" or start and start > now + 90 or end and (end > now + 90 or start and end < start - 1):
+        if x.get("state") == "now" and not start and x.get("name") and bar.get("unit") == "steps" or start and start > now + 90 or end and (end > now + 90 or start and end < start - 1):
             out.append(("times", f"The times of a step can't be right: {x.get('label')}"))
     if working and (r.get("since") or 0) > now + 90 or any((e or 0) > now + 60 * 86400 for e in (r.get("eta"), (r.get("part") or {}).get("eta"))):
         out.append(("times", "Its times can't be right"))
@@ -99,6 +99,7 @@ def written_steps(r, log, plan_file, booted, programs, full):
     out, now, lines = [], time.time(), steps_log(log)
     (plan, after), steps = plan_lines(plan_file), r.get("steps") or []
     next_up = [x.get("label") for x in r.get("after") or []]
+    next_up += [re.sub(r" at \d.*| \(only here.*", "", str(x)) for x in next_up]   # a record can say more about it than the plan
     working = r.get("state") == "working"
     chain = bool(steps) and all(x.get("name") for x in steps)   # the card is of steps.log
     beside = working and not chain and full   # a whole full build, and the plan says what comes after it
@@ -148,6 +149,13 @@ def written_steps(r, log, plan_file, booted, programs, full):
         out.append(("step", f"It doesn't show the step that runs: {name}"))
     elif (r.get("since") or 0) and abs(next(x for x in steps if x["name"] == name and x["state"] == "now")["start"] - begun) > 90:
         out.append(("since", f"It has the wrong start for {name}"))
+    if name in shown and (abs((r.get("since") or begun) - begun) > 90 and sum(x.get("state") == "now" for x in steps) == 1):
+        out.append(("since", f"It says the wrong start for {name}"))
+    now_on = [x["label"] for x in steps if x.get("state") == "now"]
+    if now_on and r.get("headline") not in now_on:
+        out.append(("step", f"Its headline isn't the step that runs: {r.get('headline')}"))
+    if name in shown and places and not any(x.get("label") == y[1] for x in steps if x["name"] == name for y in plan if y[0] == name):
+        out.append(("step", f"It has another text for {name}"))
     if not places:
         out.append(("plan", f"The step that runs isn't in the plan: {name}"))
         return out
@@ -192,13 +200,33 @@ def states(r, lines, sections):
             out.append(("state", f"The log doesn't have a step that it shows as over: {x['label']}"))
         elif ran[1] and (x["state"] != ran[2] or abs((x.get("end") or 0) - ran[1]) > 5) and not (x["state"] == "stopped" and x.get("end", 0) < ran[1]):
             out.append(("state", f"It shows a wrong end for {x['label']}"))
-    here = {sections.get(x["name"]) for x in steps if x.get("state") == "now"}   # the others are of a run that takes turns with this one
+    here = {sections.get(max((x for x in steps if x.get("state") == "now"), key=lambda x: x.get("start") or 0, default={}).get("name") or next(x[0] for x in reversed(lines) if x[1] == "START"))}   # the others are of a run that takes turns with this one
     for name, all_ in tries.items():
         if sections.get(name) not in here:
             continue
         good = [y for y in all_ if y[2] == "done" and y[0] >= since - 1]
         if since and good and not any(x["name"] == name for x in steps):
             out.append(("lost", f"It doesn't show a step that ran: {name}"))
+    return out
+
+
+def same_steps(r, x, now):
+    """The card's list against the record that it's of. What changed in the last minute doesn't count."""
+    out, shown = [], {s.get("label"): s for s in r.get("steps") or []}
+    for s in x["steps"]:
+        at = s.get("end") or s.get("start") or 0
+        if s["state"] in ("todo", "left out") or now - at < 60:
+            continue
+        y = shown.pop(s["label"], None)
+        if not y:
+            out.append(("lost", f"It doesn't show a step that ran: {s['label']}"))
+        elif y.get("state") != s["state"] or abs((y.get("start") or 0) - s["start"]) > 5 or abs((y.get("end") or 0) - (s.get("end") or 0)) > 5:
+            out.append(("state", f"It shows something else than the record for {s['label']}"))
+    known = {s["label"] for s in x["steps"]}
+    out += [("state", f"The record doesn't have a step that it shows: {s}") for s, y in shown.items() if s not in known and y.get("state") != "todo"]
+    now_on = [s for s in x["steps"] if s["state"] == "now" and now - s["start"] > 60]
+    if len(now_on) == 1 and (r.get("headline") != now_on[0]["label"] or abs((r.get("since") or 0) - now_on[0]["start"]) > 5):
+        out.append(("step", f"Its headline isn't the step that runs: {r.get('headline')}"))
     return out
 
 
@@ -211,8 +239,12 @@ def recorded(r, folder, alive):
             x = json.loads(text(path))
             if not x["ended"] and not x["begun"] and now - x["made"] < 13 * 86400 and not any(y == x["name"] or y.startswith(x["name"] + " (only here") for y in up):
                 out.append(("after", f"“Up next” doesn't have a run that waits: {x['name']}"))
+            if x["ended"] and r.get("state") == "idle" and abs(x["ended"] - (r.get("ended") or 0)) < 1 and f"Last job: {x['name']}. It ran to its end." in (r.get("note") or "") and any(s["state"] == "failed" for s in x["steps"]):
+                out.append(("result", "It says that the last job ran to its end, and its record has an error"))
             if x["ended"] or not x["begun"] or not alive(x["owner"]):
                 continue
+            if r.get("log") == x["id"] and r.get("state") == "working":
+                out += same_steps(r, x, now)
             running = [s["label"] for s in x["steps"] if s["state"] == "now" and now - s["start"] > 60]
             waiting = [s["label"] for s in x["steps"] if s["state"] == "todo"]
         except (ValueError, KeyError, TypeError):
@@ -226,7 +258,7 @@ def recorded(r, folder, alive):
         if r.get("log") == x["id"] and not os.path.exists(path[:-5] + ".change"):
             listed = [s.get("label") for s in (r.get("steps") or []) + (r.get("later") or [])]
             out += [("missing", f"It doesn't show a step of the plan: {s}") for s in waiting if s not in listed]
-            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not any(y.lower() == s.lower() or y.lower().startswith(s.lower() + " (only here") for y in up)]
+            out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not any(y.lower() == s.lower() or y.lower().startswith((s.lower() + " (only here", s.lower() + " at ")) for y in up)]
     return out
 
 
@@ -249,13 +281,17 @@ def full_build(r, path, programs):
     last, out = marks[-1] if marks else "", []
     runs = any(re.match(r"run-full", p[0]) for p in (programs or {}).values())
     grows = age(path) < 240 and last not in ("done", "paused", "nothing") and "nothing was started" not in log
-    if (runs or grows) and r.get("state") not in ("working", "failed"):
+    resumed = "=== going on with the run" in log   # then the tested ones before it are in an earlier log
+    if (runs and last not in ("done", "paused", "nothing") and "nothing was started" not in log or grows) and r.get("state") not in ("working", "failed"):
         out.append(("idle", "It says that nothing runs, and a full build goes on"))
     if r.get("state") == "working" and r.get("log") == os.path.basename(path):
         bar, tested = r.get("progress") or {}, len(set(re.findall(r"^=== published \[\S+\] (\S+)", log, re.M)))
         if bar.get("unit") == "patches tested" and bar["done"] < tested:
             out.append(("count", f"It counts {bar['done']} tested patches, and the log has {tested}"))
-        if bar.get("unit") == "patches tested" and bar["done"] > tested + 25:   # the batch that runs can have some that aren't published yet
+        total = re.search(r"^=== stack (\d+) patches", log, re.M)
+        if bar.get("unit") == "patches tested" and total and not resumed and bar.get("total") != int(total[1]):
+            out.append(("count", f"It has {bar.get('total')} patches, and the log {total[1]}"))
+        if bar.get("unit") == "patches tested" and not resumed and bar["done"] > tested + 12:   # the batch that runs can have some that aren't published yet
             out.append(("count", f"It counts {bar['done']} tested patches, and the log has {tested}"))
         wide = re.findall(r"^=== build (\w+)", log, re.M)
         if wide and (m := re.match(r"Building (Default|Asan)\b", r["headline"])) and m[1].lower() != wide[-1].lower():
@@ -272,7 +308,7 @@ def programs_say(r, programs, cores, watched):
     """The programs that run, and the files that grow."""
     out, now = [], time.time()
     ours = [(name, start) for name, start, _ in (programs or {}).values() if not name.startswith("other: ")]
-    if r.get("state") == "working" and now - (r.get("active") or now) > 1200 and ours and cores >= 0.05:
+    if r.get("state") == "working" and now - (r.get("active") or now) > 1200 and ours and cores >= 0.05 and not all(re.search(r"content_shell|headless_shell|unittests", x[0]) and now - x[1] > 180 for x in ours):   # an old test browser hangs
         out.append(("quiet", f"It looks as if nothing goes on, and {ours[0][0].split('/')[-1]} is at work"))
     step = next((x for x in r.get("steps") or [] if x.get("state") == "now" and x.get("start") and x.get("name")), None)
     if r.get("state") == "working" and r.get("log") == "steps.log" and step and programs == {} and now - (r.get("active") or 0) < 300 and cores < 0.05:

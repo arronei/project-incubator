@@ -32,6 +32,15 @@ const cards = [
   { ...base, name: "Paused, off", state: "idle", headline: "The nightly run is paused for the day", note: "10 of 66 patches tested. It goes on with the others at its next start.", ended: now - h, off: now - 60, received: now - 90 },
   { ...base, name: "Yesterday", state: "idle", headline: "Nothing running", note: "Last job.", ended: now - 21 * h },
   { ...working, name: "Lengths", steps: [step("toasts: speed check", "now", { start: now - 60, end: null, about: [1200, 3500] })] },
+  { ...working, name: "Two minutes", received: now - 120 },
+  { ...base, state: "idle", headline: "Nothing running", ended: now - h, off: now - 60, received: now - 90, name: "Off, work done", note: "Last job: Speed checks. It ran to its end." },
+  { ...base, state: "idle", headline: "Nothing running", ended: now - h, off: now - 60, received: now - 90, name: "Off, to look at", note: "20 patches tested. 2 patches need a look." },
+  { ...base, state: "idle", headline: "Nothing running", ended: now - h, off: now - 60, received: now - 90, name: "Off, nothing done", note: "GitHub or Chromium’s server couldn’t be reached." },
+  { ...working, name: "Off, one failed", off: now - 60, received: now - 90, steps: [step("First", "failed", { start: now - 3 * h, end: now - 2 * h }), step("Second", "done", { start: now - 2 * h, end: now - h })] },
+  { ...working, name: "Off, not begun", off: now - 60, received: now - 90, steps: [step("First", "todo"), step("Second", "todo")] },
+  { ...base, name: "By hand", state: "idle", headline: "Nothing running", ended: now - h, alive: false, hand: { at: now - 60, now: "Builds are done. Running the comparison by hand", next: [] } },
+  { ...base, name: "Done by hand", state: "idle", headline: "Nothing running", ended: now - h, alive: false, hand: { at: now - 60, now: "Everything is done, turning off", next: [] } },
+  { ...working, name: "Long path", warnings: ["external/wpt/" + "averylongfoldername/".repeat(8) + "test.html"] },
   { name: "New", about: "" },
   { ...base, name: "Older", version: "2026-12-20.1", state: "working", headline: "Building", since: now - 60 },
 ];
@@ -59,7 +68,7 @@ const server = http.createServer((q, a) => {
       const has = async (name, ...words) => { const t = (await text(name)).toLowerCase(); for (const w of words) check(`${size}, ${name}: “${w}”`, t.includes(w.toLowerCase())); };
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(`${size}: every computer has a card`, await page.locator("section").count(), cards.length);
-      for (const [name, want] of [["Working", "Working"], ["Full build", "Working"], ["Idle", "Idle"], ["Doubtful", "Unclear"], ["Idle, doubtful", "Unclear"], ["Quiet", "Gone quiet"], ["Silent", "Not reporting"], ["Off", "Off"], ["Failed", "Failed"], ["New", "Not set up yet"]])
+      for (const [name, want] of [["Working", "Working"], ["Full build", "Working"], ["Idle", "Idle"], ["Doubtful", "Unclear"], ["Idle, doubtful", "Unclear"], ["Quiet", "Gone quiet"], ["Silent", "Not reporting"], ["Off", "Off"], ["Failed", "Failed"], ["New", "Not set up yet"], ["Two minutes", "Not reporting"], ["By hand", "Working"], ["Done by hand", "Idle"]])
         check(`${size}, ${name}: its state`, await state(name), want);
       await has("Working", "hidden-visually: speed check", "Started 7:00 PM, 1 h ago", "1 of 3 steps", "33%", "Step ends: ~10:00 PM", "All steps end: ~Jan 2, 4:00 PM".replace("~Jan 2, ", "Jan 2, ~"), "Beside it: A test by hand",
         "toasts: speed check", "iframe-poster: speed check", "~4 h", "Up next", "Trial of two more kinds, ~10 h", "Nightly run at 6:00 PM", "Latest results", "41% busy", "169 GB free");
@@ -76,6 +85,12 @@ const server = http.createServer((q, a) => {
       await has("Strange", "can’t be shown");
       await has("Late", "Step ends: ~6:00 PM, running late");
       await has("Paused, off", "10 of 66 patches tested");
+      await has("Off, work done", "Its work was done.");
+      await has("Off, to look at", "2 patches need a look.");
+      await has("Off, nothing done", "couldn’t be reached");
+      await has("Off, one failed", "This didn’t run to its end: First.");
+      await has("Off, not begun", "turned off before its first step", "Not begun: First; Second.");
+      await has("By hand", "Running the comparison by hand");
       await has("Lengths", "20 min to 1 h");
       await has("Yesterday", "Dec 31,");
       await has("Older", "Building", "older version");

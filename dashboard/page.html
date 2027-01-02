@@ -53,7 +53,7 @@
   .is-ok { color: var(--ok); } .is-bad { color: var(--bad); } .is-warn { color: var(--warn); } .is-soft { color: var(--soft); } .is-idle { color: var(--idle); } .is-idle i { color: var(--idle-dot); }
   .state i { font-style: normal; }
   .headline { margin: 10px 0 0; font-size: 18px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
-  p { margin: 4px 0 0; } .soft { color: var(--soft); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+  p { margin: 4px 0 0; overflow-wrap: anywhere; } .soft { color: var(--soft); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
   .bar { height: 14px; margin: 16px 0 6px; background: var(--tab); border-radius: 3px; overflow: hidden; }
   .bar.thin { height: 6px; }
   .bar i { display: block; height: 100%; background: var(--link); }
@@ -81,7 +81,7 @@
   :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
   .cost div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; }
   .cost a { color: var(--link); display: inline-block; padding-block: 10px; font-weight: 600; font-size: 15px; }
-  .foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+  .foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
   @media (max-width: 900px) { #computers { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 480px) {
@@ -163,7 +163,8 @@
   // A note counts only until the next piece of work ends. After that it describes something that is over.
   const fresh = c => c.hand?.at && (c.state === "working" ? !(c.steps || []).some(s => s.end > c.hand.at) : c.hand.at > (c.ended || 0));
   const over = /^(idle|nothing|none|paused|on hold|waiting|stopped|finished|ended|done|cancell?ed)\b|\b(everything|all|work|run|steps?|tests?|builds?) (is|are|was|were)?\s*(now )?(done|finished|complete)(?=\s*([.,;!]|$))|\b(turn|power|switch|shutt)ing (itself |the (machine|computer) )?(off|down)\b/i;
-  const noted = c => fresh(c) && c.hand.now && !over.test(c.hand.now);
+  const goesOn = /[.,;]\s*(?!turn|power|switch|shut|wait)\w+ing\b/i;   // "The builds are done. Running the comparison"
+  const noted = c => fresh(c) && c.hand.now && (!over.test(c.hand.now) || goesOn.test(c.hand.now));
 
   function status(c) {
     if (!c.received && !c.off) return ["soft", "Not set up yet", "off"];
@@ -302,13 +303,15 @@
     const say = c.state === "failed" ? `Its last work failed: ${c.headline}.`
       : c.busy ? `Still running then, without a log: ${(c.unlogged || []).map(x => x.what).join(", ") || "a build or test"}.`
       : !working && noted(c) ? `Its last note, from ${at(c.hand.at)}: ${c.hand.now.replace(/\.$/, "")}.`
-      : !working && /paused|goes on|stopped|error|cut off|without an end|finish line|time was up/i.test(c.note || "") ? c.note
+      : !working && c.note && !/^(Last job: [^]*(It ran to its end|Finished)\.|Finished\b[^]*|Everything\b[^]*|[^]*Nothing failed\.)$/.test(c.note) ? c.note
       : !working ? "Its work was done."
       : now.length ? `It was still working: ${names(now)}.`
       : !steps.length ? `It was still working: ${c.headline}.`
+      : !begun.length ? "It was turned off before its first step."
       : todo.length ? "It was turned off between two steps."
-      : last?.state === "failed" ? `Its last step stopped with an error: ${last.label}.` : "Its work was done.";
-    const out = [el("p", working && (now.length || !steps.length || todo.length) || !/^Its (work was done|last note)/.test(say) ? "is-warn" : "", say)];
+      : last?.state === "failed" ? `Its last step stopped with an error: ${last.label}.`
+      : begun.some(s => s.state !== "done") ? `Its work was over. This didn’t run to its end: ${names(begun.filter(s => s.state !== "done"))}.` : "Its work was done.";
+    const out = [el("p", working && (now.length || !steps.length || todo.length) || /^(Its last work failed|Its last step stopped|Its work was over)|paused|goes on|stopped|error|cut off|without an end|finish line|time was up|ran out|weren’t|n['’]t\b|needs? a look/i.test(say) ? "is-warn" : "", say)];
     if (working && todo.length) out.push(el("p", "soft", `Not begun: ${names(todo)}.`));
     out.push(...list("To look at", "fails", (c.failures || []).map(f => el("li", "", el("b", "", f.name), el("span", "soft", f.note)))));
     if (c.recent?.length) out.push(fold("recent", "Latest results", el("ul", "recent", ...c.recent.map(r => el("li", "", el("span", "", r.text), el("time", "", at(r.at)))))));

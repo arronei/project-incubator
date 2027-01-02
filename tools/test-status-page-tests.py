@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(TOOLS, "..", "dashboard")
-DAYS, VIEW = "test-status-page-days.py", "test-status-page-view.js"
+DAYS, VIEW, MAIN = "test-status-page-days.py", "test-status-page-view.js", "test-status-page.py"
 FAULTS = [   # what, the test that has to find it, file, the text there, what it becomes
     ("the last run of the plan counts as the present one", DAYS, "report.py", 'current = going[-1]["run"] if going else last["run"] if found else 0', 'current = max([x["run"] for x in steps if x.get("start")], default=0)'),
     ("a step is called quiet while its program runs", DAYS, "report.py", 'if busy or r["alive"] and (tools.cores', 'if busy or False and (tools.cores'),
@@ -82,7 +82,7 @@ FAULTS = [   # what, the test that has to find it, file, the text there, what it
     ("what an interrupted run still has is lost", DAYS, "report.py", "for name, label in mine[ran[-1] + 1:]]", "for name, label in []]"),
     ("a longer step from before is lost", DAYS, "report.py", "and self.programs.older(f[3], top):", "and False:"),
     ("a step beside a full build is lost", DAYS, "report.py", 'r["also"] = [x["label"] for x in begun if x["state"] == "now"]', "pass"),
-    ("two times of day in one night", DAYS, "report.py", 'if x["from"] <= before or', "if"),
+    ("two times of day in one night", DAYS, "report.py", 'if x["from"] < before or', "if"),
     ("a time that had long passed", DAYS, "report.py", "> 12 * 3600:\n", "> 99 * 3600:\n"),
     ("work that was killed yesterday is forgotten", DAYS, "report.py", 'note="was cut off")\n                self', 'note="ended")\n                self'),
     ("a failed build hides what failed later", DAYS, "report.py", 'or final["start"] > (r.get("ended") or r.get("active") or last)', "or False"),
@@ -97,7 +97,28 @@ FAULTS = [   # what, the test that has to find it, file, the text there, what it
     ("a length from 20 min to 1 h", VIEW, "page.html", "round(high) < 3600", "high < 3570"),
     ("the server's speed from before a restart", DAYS, "server.py", ' or done < pace.get("last", pace["done"])', ""),
     ("the day isn't said", VIEW, "page.html", "day(s) === day(now) ? time(s)", "Math.abs(now - s) < 86400 ? time(s)"),
-    ("only the first batch counts", DAYS, "report.py", 'done |= {n for p in parts if p["done"]', 'done |= {n for p in parts[:1] if p["done"]'),
+    ("only the first batch counts", MAIN, "report.py", 'done |= {n for p in parts if p["done"]', 'done |= {n for p in parts[:1] if p["done"]'),
+    ("a step that the card doesn't have takes it away", DAYS, "report.py", "steps.index(last) if last in steps else len(steps)", "steps.index(last)"),
+    ("a stopped step is an error", DAYS, "report.py", 'state = "stopped" if "stopped" in rest else "done" if', 'state = "done" if'),
+    ("a break beside a longer step", DAYS, "report.py", "together = together or any(f[1]", "together = together or False and any(f[1]"),
+    ("a run that goes on after another", DAYS, "report.py", "together = together or any(section", "together = together or False and any(section"),
+    ("a step from before a full build is lost", DAYS, "report.py", "if proven:   # it still goes on beside that", "if False:"),
+    ("a run that went first comes again", DAYS, "report.py", 'x["state"] == "todo" and x["name"] in ran)', "False)"),
+    ("two steps wait for the same time", DAYS, "report.py", 'if x["from"] < before or', 'if x["from"] <= before or'),
+    ("a longer step beside the last one isn't in the end", DAYS, "report.py", 'for x in steps if x["state"] == "now" and x is not now and x.get("about")]', "for x in []]"),
+    ("a finished run takes the older plan away", DAYS, "report.py", '        planned = r.get("after")\n', "        planned = None\n"),
+    ("a run that waits loses its length", DAYS, "report.py", "if key not in out or len(x) > len(out[key]):", "if key not in out:"),
+    ("what doesn't fit in another run is to come", DAYS, "report.py", 'if run.get("until") and ends > run["until"]:\n                late', 'if run.get("until") and ends > run["until"] + 9999:\n                late'),
+    ("steps.py begins what doesn't fit", DAYS, "steps.py", 'begins + x["minutes"] * 60 > rec.r["until"]', 'begins > rec.r["until"]'),
+    ("a change during a step that fails is lost", DAYS, "steps.py", "        self.take_change()   # one", "        # one"),
+    ("a closed terminal leaves the command running", DAYS, "steps.py", '"SIGINT", "SIGHUP")', '"SIGINT")'),
+    ("a closed screen stops the work", DAYS, "steps.py", "        if stream:\n", "        if True:\n"),
+    ("a long run is forgotten", DAYS, "steps.py", 'key=lambda x: x["ended"])][:-count]', 'key=lambda x: x["id"])][:-count]'),
+    ("the check doesn't compare a record", DAYS, "check.py", "out += same_steps(r, x, now)", "pass"),
+    ("the check misses the headline", DAYS, "check.py", 'if now_on and r.get("headline") not in now_on:', "if False:"),
+    ("a full build that goes on is a false alarm", DAYS, "check.py", 'resumed = "=== going on with the run" in log', "resumed = False"),
+    ("a computer's last minutes are called live", VIEW, "page.html", "now - c.received > 75)", "now - c.received > 750)"),
+    ("an off computer's work was done", VIEW, "page.html", 'begun.some(s => s.state !== "done")', "false"),
     ("old cards look new", VIEW, "page.html", "now - c.received > 75", "false"),
     ("the warning isn't shown", VIEW, "page.html", "if (c.doubt?.length) box.append(", "if (false) box.append("),
     ("a doubtful card says Working", VIEW, "page.html", 'if (c.doubt?.length) return ["warn", "Unclear", "warn"];', ""),

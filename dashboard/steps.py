@@ -21,7 +21,7 @@ The records are in the folder "steps" of the work folder: --work FOLDER, or $INC
 
   {"name": "Speed checks", "only_here": "needs a quiet PC", "until": "2027-01-04T07:00", "then": ["Nightly run at 6:00 PM"],
    "steps": [{"name": "toasts", "label": "toasts: speed check", "minutes": 120, "run": ["pwsh", "check.ps1", "toasts"]},
-             {"name": "lines", "label": "lines: speed check", "minutes": 90, "from": "2027-01-03T22:00", "if_failed": "go on"}]}
+             {"name": "lines", "label": "lines: speed check", "minutes": 90, "from": "2027-01-03T22:00", "if_failed": "go on", "run": ["pwsh", "check.ps1", "lines"]}]}
 
 "then" says what comes after the run, and has to be there: [] when nothing is planned. "minutes" is a rough length. Times are this computer's own.
 A step that fails ends the run, unless "if_failed" is "go on". A step that wouldn't be done by "until" is left out.
@@ -151,7 +151,7 @@ def look_over(plan, can_run=True, begun=()):
         begins = moment(x.get("from"), f'{here}: "from"', wrong)
         if until and not begins and isinstance(minutes, (int, float)) and time.time() + minutes * 60 > until:
             wrong.append(f'{here} takes longer than there is before "until"')
-        if until and begins and isinstance(minutes, (int, float)) and begins + minutes * 60 > until:
+        if until and begins and isinstance(minutes, (int, float)) and max(begins, time.time()) + minutes * 60 > until:
             wrong.append(f'{here} waits for a time that leaves too little of it before "until"')
         if x.get("if_failed", "stop") not in ("stop", "go on"):
             wrong.append(f'{here}: "if_failed" is "stop" or "go on"')
@@ -257,7 +257,7 @@ def records(work, count=40):
             broken.append(n)
     for path in [p for p in KNOWN if os.path.dirname(p) == here and os.path.basename(p) not in names]:
         del KNOWN[path]
-    over = [x["id"] for x in found if x["ended"]][:-count]
+    over = [x["id"] for x in sorted((x for x in found if x["ended"]), key=lambda x: x["ended"])][:-count]
     found, broken = [x for x in found if x["id"] not in over], broken[-count:]
     return sorted(found, key=lambda r: r["made"] or 0), broken   # two can begin in one second
 
@@ -311,6 +311,7 @@ class Record:
         self.save()
 
     def finish(self, result):
+        self.take_change()   # one that came during the last step says what didn't begin, and what comes next
         result = result if any(x["state"] in OPEN for x in self.r["steps"]) or result == "it was stopped" else ""
         for x in self.r["steps"]:
             if x["state"] == "now":
@@ -351,6 +352,9 @@ def me(pid=None):
 
 # ---------------------------------------------------------------- doing the work
 
+SIGNALS = [getattr(signal, s) for s in ("SIGTERM", "SIGINT", "SIGHUP") if hasattr(signal, s)]   # the last: its terminal was closed
+
+
 class Stopped(Exception):
     """rc: what the command that ran ended with when it was told to stop."""
     rc = None
@@ -362,9 +366,15 @@ def own_code(rc):
 
 
 def halt(*_):
-    for s in (signal.SIGTERM, signal.SIGINT):   # once is enough: a second one would interrupt the stopping
+    for s in SIGNALS:   # once is enough: a second one would interrupt the stopping
         signal.signal(s, signal.SIG_IGN)
     raise Stopped
+
+
+def listen():
+    for s in SIGNALS:
+        if signal.getsignal(s) != signal.SIG_IGN:   # as with nohup
+            signal.signal(s, halt)
 
 
 def family(pid):
@@ -437,8 +447,7 @@ def execute(command, output=None, alive=lambda: None):
 
 def work_through(rec):
     """Does the steps in order. Returns the exit code: 0 when every one that began ended well."""
-    for s in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(s, halt)
+    listen()
     rec.r.update(begun=time.time(), owner=me())
     rec.save()
     good, x = True, None
@@ -454,7 +463,8 @@ def work_through(rec):
                 rec.save()
                 continue
             if begins > time.time():
-                time.sleep(min(20, begins - time.time()))   # and look for a change of the plan
+                time.sleep(min(20, max(0, begins - time.time())))   # and look for a change of the plan
+                rec.alive()
                 continue
             say(f"{datetime.now():%F %T} {x['label']}")
             try:
@@ -557,8 +567,12 @@ def noted(action, args, work):
 
 
 def main(argv):
+    while (spare := os.open(os.devnull, os.O_RDWR)) < 3:   # started with a closed screen: its number mustn't become a file's
+        pass
+    os.close(spare)
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(errors="replace")   # a sign that this screen or log doesn't know mustn't stop the work
+        if stream:
+            stream.reconfigure(errors="replace")   # a sign that this screen or log doesn't know mustn't stop the work
     work = os.environ.get("INCUBATOR_STEPS", "")
     if "--work" in argv[:argv.index("--")] if "--" in argv else "--work" in argv:
         i = argv.index("--work")
@@ -580,8 +594,7 @@ def main(argv):
         if wrong or not work:
             refuse(wrong or ["no work folder: use --work or $INCUBATOR_STEPS"])
             return execute(command)
-        for s in (signal.SIGTERM, signal.SIGINT):
-            signal.signal(s, halt)
+        listen()
         rec = fresh(work, fields, by_hand=True, owner=me())
         rec.r["begun"], x = time.time(), rec.r["steps"][0]
         rec.start(x)
