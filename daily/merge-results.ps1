@@ -23,7 +23,8 @@ function Get-Published($meta, $saved, [string]$check) {
 # gate is a copy in results.json's form. A failure counts until the check passes later on the same system: Linux can't
 # settle a failure on Windows, or the other way around. So a gate also says what happened on the other systems:
 #   failed_on   where it failed too, and didn't pass since;
-#   passed_on   where it passed (when the gate itself failed, also its own system: then only the others still count).
+#   passed_on   where it passed (when the gate itself failed, also its own system: then only the others still count);
+#               "unknown" is a pass from before 2026-12-31, as long as nothing is known from Windows. It settles nothing.
 # Both are system -> ran, chromium_revision. -Latest: the new run comes after everything that's there, without comparing.
 function Join-Check($There, $New, [switch]$Latest) {
   function Copy-Gate($g) { ConvertTo-Json $g -Depth 20 | ConvertFrom-Json -AsHashtable }
@@ -54,6 +55,10 @@ function Join-Check($There, $New, [switch]$Latest) {
     foreach ($s in @($g[0].failed_on.Keys)) { if ($s) { & $note $fails $s $g[0].failed_on[$s] $g[2] } }
     foreach ($s in @($g[0].passed_on.Keys)) { if ($s) { & $note $passes $s $g[0].passed_on[$s] $g[2] } }
   }
+  # A pass that doesn't say where it ran nearly always ran on Windows. Until a run there says more, it's kept as "unknown", so
+  # that Test-Checked (chromium-date.ps1) still finds it when another system's result takes its place.
+  foreach ($g in @($There, $false), @($New, $true)) { if ($g[0].ok -and -not $g[0].platform) { & $note $passes 'unknown' $g[0] $g[1] } }
+  if ($passes.windows -or $fails.windows) { $passes.Remove('unknown') }
   $open = @($fails.Keys | Where-Object { -not $passes[$_] -or -not (& $later $passes[$_] $fails[$_]) })
   # The one that's shown: the latest failure that counts, or the latest pass.
   $both = @(@{ gate = $There; on = $onThere; from = 'There'; ran = $There.ran; chromium_revision = $There.chromium_revision; new = $false }
