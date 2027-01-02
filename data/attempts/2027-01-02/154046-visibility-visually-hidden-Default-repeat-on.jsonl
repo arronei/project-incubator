@@ -1,0 +1,4 @@
+{"time":"2027-01-02T15:40:46Z","platform":"windows","at_once":23,"first_try_passes":0,"build":"Default","feature":"on","label":"visibility-visually-hidden-Default-repeat-on","patch_version":"61b60f8baf178bc3","proposal":"visibility-visually-hidden","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-position/parsing/top-valid.html","runs":25,"failed":0,"seconds":3.17,"failures":[],"times":{}}
+{"test":"external/wpt/css/css-position/position-relative-table-thead-left.html","runs":25,"failed":0,"seconds":3.53,"failures":[],"times":{}}
+{"test":"external/wpt/css/css-tables/animations/border-spacing-interpolation.html","runs":25,"failed":0,"seconds":3.68,"failures":[],"times":{}}

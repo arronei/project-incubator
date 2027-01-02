@@ -1,0 +1,2 @@
+{"time":"2027-01-02T15:42:56Z","platform":"windows","at_once":5,"first_try_passes":0,"build":"plain","feature":"plain","label":"visibility-visually-hidden-Plain-near-plain","patch_version":"61b60f8baf178bc3","proposal":"visibility-visually-hidden","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/css/css-position/position-relative-table-thead-left.html","runs":25,"failed":0,"seconds":0.15,"failures":[],"times":{}}
