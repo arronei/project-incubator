@@ -413,6 +413,13 @@ lines = line("clang-cl.exe a.cc", "siso.exe ninja -C out/Asan", "cmd.exe /c auto
 own = R.own_part(lines)
 check("no log: a build's own start, and the script around it", (own, R.started_by(lines[own:]), R.started_by(lines[own + 1:])), (3, "run-full3.ps1", "nightly.ps1"))
 
+def beside_full(at, plan_at):
+    mem = "STEP memory START 2026-03-10T16:00:00Z\nSTEP memory END rc=0 2026-03-10T16:30:00Z\n"
+    r = full_card(D + at, files(ASAN + f"=== fast pass: 2 patches {D}20:00:00\n", "20:00:00", **{"steps.log": (mem, D + "09:30:00"), "steps-plan.txt": ("memory = Memory checks\n# new run\nleak = Leak trial ~2 h\n# after: Speed checks\n", plan_at)}), {"run_web_tests.py": "20:00:00"})
+    return r["state"], len(r["steps"]) > 1, [(x["label"], x.get("about", [0])[0]) for x in r.get("after") or []]
+check("after: also while a full build goes on, which keeps its own steps", beside_full("20:00:30", D + "17:00:00"), ("working", True, [("Leak trial", 7200), ("Speed checks", 0)]))
+check("after: a full build and an old plan", beside_full("20:00:30", D + "07:00:00"), ("working", True, []))
+
 done = {"steps.log": (f"STEP one START 2026-03-10T17:00:00Z\nSTEP one END rc=0 2026-03-10T17:59:30Z\n", D + "10:59:30"), "steps-plan.txt": ("one = First thing\n", D + "09:00:00")}
 r = full_card(D + "11:00:00", done, {"run_web_tests.py": "10:20:00", "siso": "10:59:00"}, cores=3)
 check("no log: a job's own programs that still end aren't other work", (r["state"], r["busy"]), ("idle", False))

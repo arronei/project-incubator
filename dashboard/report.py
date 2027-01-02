@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2026-12-31.10"
+VERSION = "2027-01-01.1"
 
 WINDOWS = os.name == "nt"
 
@@ -2021,6 +2021,9 @@ def card(source, chain, live, tools):
         if chain:
             chain.programs = tools
             r = chain.add(r)
+            # A full build has steps of its own, and the plan says what comes after it. An old plan says nothing about today.
+            if r["state"] == "working" and r.get("whole_run") and time.time() - mtime(chain.plan) < 12 * 3600:
+                r.setdefault("after", chain.after)
     except Exception as e:   # a log in an unexpected shape mustn't stop the reports
         r = {"state": "unknown", "headline": "Couldn't read the logs", "note": f"{type(e).__name__}: {e}"}
     # A script's step can be anything, so any of the programs counts.
