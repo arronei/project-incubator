@@ -106,7 +106,8 @@ try {
       if ($null -eq $g.ok) { throw $g.detail }
       if (-not (Test-Build)) { throw 'the checkout moved during the check' }
       $none = @($g.items | Where-Object { $_.status -eq 'skipped' }); if ($none) { throw "not measured: $($none.test -join ', ')" }
-      foreach ($s in $w.suites) { $times[$s] = [math]::Round($(if ($w.suites.Count -eq 1) { $clock.Elapsed.TotalMinutes } else { $clock.Elapsed.TotalMinutes * ($times[$s] ?? 150) / $w.minutes }), 1) }
+      $sum = ($w.suites | ForEach-Object { $times[$_] ?? 150 } | Measure-Object -Sum).Sum   # not $w.minutes: a check since the start can have changed the times
+      foreach ($s in $w.suites) { $times[$s] = [math]::Max(0.1, [math]::Round($clock.Elapsed.TotalMinutes * ($times[$s] ?? 150) / $sum, 1)) }
       $times | ConvertTo-Json | Set-Content $timesFile
       $quiet = python3 "$tools/watch-load.py" --judge $load; if ($LASTEXITCODE) { throw "disturbed: $quiet" }
       "$($w.name): $($g.ok ? 'passed' : 'FAILED'), $($g.detail)"

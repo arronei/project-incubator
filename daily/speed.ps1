@@ -15,6 +15,7 @@ function Get-GeoMean($ratios) { [math]::Exp((Get-Mean @($ratios | ForEach-Object
 
 # One run's measurements. Each story writes artifacts/<run>/<story>/measurements.json: { measurements: { name: { unit, samples } } }.
 function Read-Speed([string]$Dir) {
+  if (-not (Test-Path -LiteralPath $Dir)) { return }   # without this, -Recurse would look for that name in the whole folder above it
   foreach ($file in Get-ChildItem $Dir -Recurse -Filter measurements.json -ErrorAction Ignore) {
     foreach ($m in (Get-Content $file.FullName -Raw | ConvertFrom-Json).measurements.PSObject.Properties) {
       if (@($m.Value.samples).Count) { [pscustomobject]@{ name = $m.Name; story = $file.Directory.Name; unit = $m.Value.unit; samples = @($m.Value.samples | ForEach-Object { [double]$_ }) } }
