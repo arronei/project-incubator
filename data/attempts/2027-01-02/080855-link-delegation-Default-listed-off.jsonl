@@ -1,0 +1,13 @@
+{"time":"2027-01-02T08:08:55Z","platform":"windows","at_once":3,"first_try_passes":0,"build":"Default","feature":"listed-off","label":"link-delegation-Default-listed-off","patch_version":"4f939311df16b629","proposal":"link-delegation","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"fast/events/context-no-deselect.html","attempt":1,"result":"FAIL","seconds":2.19,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":2,"result":"FAIL","seconds":2.62,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":3,"result":"FAIL","seconds":3.22,"failure":"FAIL: image diff"}
+{"test":"fast/events/context-no-deselect.html","attempt":4,"result":"FAIL","seconds":3.45,"failure":"FAIL: image diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":1,"result":"FAIL","seconds":3.09,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":2,"result":"FAIL","seconds":3.8,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":3,"result":"FAIL","seconds":4.25,"failure":"FAIL: text diff"}
+{"test":"fast/events/pointerevents/mouse-pointer-event-properties.html","attempt":4,"result":"FAIL","seconds":3.84,"failure":"FAIL: text diff"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":1,"result":"FAIL","seconds":2.53,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":2,"result":"FAIL","seconds":3.57,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":3,"result":"FAIL","seconds":3.41,"failure":"FAIL: asserts failed"}
+{"test":"fast/events/touch/multi-touch-user-gesture.html","attempt":4,"result":"FAIL","seconds":3.11,"failure":"FAIL: asserts failed"}
