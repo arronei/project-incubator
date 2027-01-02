@@ -101,6 +101,7 @@ def written_steps(r, log, plan_file, booted, programs, full):
     next_up = [x.get("label") for x in r.get("after") or []]
     working = r.get("state") == "working"
     chain = bool(steps) and all(x.get("name") for x in steps)   # the card is of steps.log
+    beside = working and not chain and full   # a whole full build, and the plan says what comes after it
     if working and chain or age(plan_file) < 86400:
         for x in after:
             if x not in next_up:
@@ -119,11 +120,16 @@ def written_steps(r, log, plan_file, booted, programs, full):
             out.append(("twice", f"It has a step twice: {x['label']}"))
         if x["state"] == "todo" and sum(y[0] == x["name"] for y in plan) < 2 and line and line[1] == "END" and re.search(r"rc=0$", line[2]) and line[3] > ((r.get("ran") or [now])[0] or now):
             out.append(("done", f"It shows a step as waiting that has run: {x['label']}"))
+    if chain and working:
+        out += states(r, lines, {x[0]: x[3] for x in plan})
+    if r.get("state") == "idle" and abs((r.get("ended") or 0) - lines[-1][3]) < 5 and lines[-1][1] == "END":
+        if "ran to its end" in (r.get("note") or "") and not re.search(r"rc=0$", lines[-1][2]):
+            out.append(("result", "It says that the last job ran to its end, and the log has an error"))
     name, kind, _, begun = next(x for x in reversed(lines) if x[1] == "START")
     places = [i for i, x in enumerate(plan) if x[0] == name]
-    if not working and places and age(plan_file) < 86400:   # nothing that the plan still has may be lost
+    if (not working or beside) and places and age(plan_file) < 86400:   # nothing that the plan still has may be lost
         for n, label, title, section in plan[places[-1] + 1:]:
-            if n not in last and (title if section > plan[places[-1]][3] and title else label) not in next_up:
+            if n not in last and (title if section > plan[places[-1]][3] and title else label) not in next_up and label not in next_up + list(r.get("also") or []):
                 out.append(("after", f"“Up next” doesn't have what the plan says: {title or label}"))
     if last[name][1] == "END" or begun < booted or now - begun > 86400 or full and full > begun:
         return out
@@ -133,8 +139,11 @@ def written_steps(r, log, plan_file, booted, programs, full):
         if busy or now - begun < 3000 and not re.match(r"(nothing|none|idle)\b", (r.get("hand") or {}).get("now") or "", re.I):
             out.append(("idle", f"It says that nothing runs, and the log has a step that goes on: {name}"))
         return out
-    if not chain:
-        return out   # a whole full build, and the step is beside it
+    if not chain:   # a whole full build, and the step is beside it
+        label = next((x[1] for x in reversed(plan) if x[0] == name), name)
+        if full and any(not p[0].startswith("other: ") and abs(p[1] - begun) < 60 for p in (programs or {}).values()) and label not in (r.get("also") or []):
+            out.append(("step", f"It doesn't show a step that runs beside it: {label}"))
+        return out
     if name not in shown:
         out.append(("step", f"It doesn't show the step that runs: {name}"))
     elif (r.get("since") or 0) and abs(next(x for x in steps if x["name"] == name and x["state"] == "now")["start"] - begun) > 90:
@@ -145,6 +154,10 @@ def written_steps(r, log, plan_file, booted, programs, full):
     here = plan[places[-1]]
     later, listed = [x.get("label") for x in r.get("later") or []], {x.get("name") for x in steps}
     for i, (n, label, title, section) in enumerate(plan):
+        if section < here[3] and n not in last:
+            mine = [x[0] for x in plan if x[3] == section]
+            if any(x in last for x in mine) and not any(x in last for x in mine[mine.index(n):]) and not {title, label} & set(next_up):
+                out.append(("after", f"“Up next” doesn't have what the plan says: {title or label}"))   # another run interrupted that one
         if section < here[3] and title and not any(x[0] in last for x in plan if x[3] == section):
             if title not in next_up:   # a run above the present one, and nothing of it has run
                 out.append(("after", f"“Up next” doesn't have what the plan says: {title}"))
@@ -156,8 +169,36 @@ def written_steps(r, log, plan_file, booted, programs, full):
         elif section == here[3]:
             if n not in listed and label not in later:
                 out.append(("missing", f"It doesn't show a step of the plan: {label}"))
-        elif (title or label) not in next_up:
+        elif (title or label) not in next_up and not (label in next_up and any(x[3] == section and x[0] in shown for x in plan)):
             out.append(("after", f"“Up next” doesn't have what the plan says: {title or label}"))
+    return out
+
+
+def states(r, lines, sections):
+    """How each step on the card ended, against the log."""
+    out, tries = [], {}   # name: [start, end, how] of each time that it ran
+    for name, kind, rest, at in lines:
+        if kind == "START":
+            tries.setdefault(name, []).append([at, None, None])
+        elif tries.get(name) and not tries[name][-1][1]:
+            tries[name][-1][1:] = at, "stopped" if "stopped" in rest else "done" if re.search(r"rc=0$", rest) else "failed"
+    since = (r.get("ran") or [0])[0] or 0
+    steps = r.get("steps") or []
+    for x in steps:
+        if x.get("state") not in ("done", "failed", "stopped"):
+            continue
+        ran = next((y for y in tries.get(x["name"], []) if abs(y[0] - (x.get("start") or 0)) < 5), None)
+        if not ran:
+            out.append(("state", f"The log doesn't have a step that it shows as over: {x['label']}"))
+        elif ran[1] and (x["state"] != ran[2] or abs((x.get("end") or 0) - ran[1]) > 5) and not (x["state"] == "stopped" and x.get("end", 0) < ran[1]):
+            out.append(("state", f"It shows a wrong end for {x['label']}"))
+    here = {sections.get(x["name"]) for x in steps if x.get("state") == "now"}   # the others are of a run that takes turns with this one
+    for name, all_ in tries.items():
+        if sections.get(name) not in here:
+            continue
+        good = [y for y in all_ if y[2] == "done" and y[0] >= since - 1]
+        if since and good and not any(x["name"] == name for x in steps):
+            out.append(("lost", f"It doesn't show a step that ran: {name}"))
     return out
 
 
@@ -189,6 +230,10 @@ def recorded(r, folder, alive):
     return out
 
 
+def last_done(log):
+    return re.findall(r"^=== (\w+)", log, re.M)[-1:] == ["done"]
+
+
 def full_build(r, path, programs):
     """A full build's own log against the card. Returns (problems, when it began if it still goes on)."""
     log = text(path)
@@ -197,16 +242,26 @@ def full_build(r, path, programs):
         return [], None
     log = log[at:log.rfind("\n") + 1]
     begun = moment(log[15:34])
+    now = time.time()
+    if last_done(log) and r.get("state") == "failed" and r.get("log") == os.path.basename(path):
+        return [("state", "It says that the full build failed, and its log says that it's done")], None
     marks = re.findall(r"^=== (build \w+|fast pass|published|done|paused|nothing)\b", log, re.M)
     last, out = marks[-1] if marks else "", []
     runs = any(re.match(r"run-full", p[0]) for p in (programs or {}).values())
-    grows = age(path) < 240 and last not in ("done", "paused", "nothing")
+    grows = age(path) < 240 and last not in ("done", "paused", "nothing") and "nothing was started" not in log
     if (runs or grows) and r.get("state") not in ("working", "failed"):
         out.append(("idle", "It says that nothing runs, and a full build goes on"))
     if r.get("state") == "working" and r.get("log") == os.path.basename(path):
         bar, tested = r.get("progress") or {}, len(set(re.findall(r"^=== published \[\S+\] (\S+)", log, re.M)))
         if bar.get("unit") == "patches tested" and bar["done"] < tested:
             out.append(("count", f"It counts {bar['done']} tested patches, and the log has {tested}"))
+        if bar.get("unit") == "patches tested" and bar["done"] > tested + 25:   # the batch that runs can have some that aren't published yet
+            out.append(("count", f"It counts {bar['done']} tested patches, and the log has {tested}"))
+        wide = re.findall(r"^=== build (\w+)", log, re.M)
+        if wide and (m := re.match(r"Building (Default|Asan)\b", r["headline"])) and m[1].lower() != wide[-1].lower():
+            out.append(("step", f"It says “{r['headline']}”, and the log builds {wide[-1]}"))
+        if programs is not None and not runs and age(path) > 900 and now - (r.get("active") or 0) < 300:
+            out.append(("over", "It shows a full build that goes on, and its script doesn't run"))
         last = next((x for x in reversed(marks) if x.startswith(("build", "fast"))), "")
         if last == "fast pass" and not r["headline"].startswith(("Testing", "Between")) or last.startswith("build") and not r["headline"].startswith(("Building", "Between", "Preparing")):
             out.append(("step", f"It says “{r['headline']}”, and the log's last line is about something else"))
@@ -219,11 +274,18 @@ def programs_say(r, programs, cores, watched):
     ours = [(name, start) for name, start, _ in (programs or {}).values() if not name.startswith("other: ")]
     if r.get("state") == "working" and now - (r.get("active") or now) > 1200 and ours and cores >= 0.05:
         out.append(("quiet", f"It looks as if nothing goes on, and {ours[0][0].split('/')[-1]} is at work"))
+    step = next((x for x in r.get("steps") or [] if x.get("state") == "now" and x.get("start") and x.get("name")), None)
+    if r.get("state") == "working" and r.get("log") == "steps.log" and step and programs == {} and now - (r.get("active") or 0) < 300 and cores < 0.05:
+        planned, waits = (step.get("about") or [0, 0])[1], re.search(r"\b(waits?|waiting|paused?|break)\b", step["label"], re.I)
+        if now - step["start"] > max(1800, 2 * planned) and not (waits and not planned) and not any(age(f) < 600 for f in watched):
+            out.append(("over", f"It shows a step that goes on, and no program does it: {step['label']}"))
     if r.get("state") in ("idle", "unknown") and not r.get("busy") and not r.get("unlogged") and cores >= 0.5 and any(now - start > 600 for _, start in ours):
         out.append(("idle", "It says that nothing runs, and build or test programs are at work"))
     todo = [x for x in r.get("steps") or [] if x.get("state") == "todo" and x.get("name")]
     for path in watched:
         stem = os.path.basename(path).split(".")[0]
+        if any(x.get("state") == "now" and str(x.get("name")).endswith(stem) for x in r.get("steps") or []):
+            continue   # it's that one's
         if len(stem) > 3 and age(path) < 180:
             out += [("done", f"It shows a step as waiting, and its file grows: {x['label']}") for x in todo if x["name"].endswith(stem)]
     return out

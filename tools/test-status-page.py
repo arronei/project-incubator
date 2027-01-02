@@ -573,7 +573,7 @@ check("programs: PowerShell and Windows command lines", [line(x) for x in (
     """pwsh -c "while (Get-Process | ? CommandLine -match 'run-full3.ps1 ') { sleep 9 }\"""", "pwsh tools/test-quick-compile.ps1", 'pwsh -c "Get-Content daily/gates.ps1"', "cmd /c type gates.ps1",
     '"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "D:\\a b\\daily\\repeat-flaky.ps1" -Until x', """pwsh -Command "cd D:\\x; & 'D:\\x\\daily\\gates.ps1' -Proposal y\"""",
     'C:\\WINDOWS\\system32\\cmd.exe /c ""D:\\depot_tools\\vpython3.bat" third_party/blink/tools/run_web_tests.py -t Default"', "vpython3 -u third_party\\x\\run_benchmark --y", "D:\\p\\content_shell.exe --run-web-tests", "pwsh -NoProfile daily/run-full3.ps1 -Nightly")],
-      [None, None, None, None, "repeat-flaky.ps1", "gates.ps1", "run_web_tests.py", "run_benchmark", "content_shell", "run-full3.ps1"])
+      [None, "test-quick-compile.ps1", None, None, "repeat-flaky.ps1", "gates.ps1", "run_web_tests.py", "run_benchmark", "content_shell", "run-full3.ps1"])
 
 # ---- what an independent check found on 2026-12-30: other work beside, before or after
 full, steps_of = KINDS["full build, building"][0], lambda *lines, at, plan="one = First thing\ntwo = Second thing\n": {
@@ -734,9 +734,9 @@ check("a step that began again is one step", ([(x["name"], x["state"], x.get("no
 
 r = hours("get = Get the code\nbuild = Full build ~3 h\nspeed = Speed trial from 10 PM ~7 h\nafter = Report, from 6:30 am ~10 min\n")
 check("plan: a step that waits for a time", [(x["label"], x.get("from"), x["about"]) for x in r["steps"][2:]],
-      [("Speed trial", R.when(D + "22:00:00"), [25200] * 2), ("Report", R.when(D + "06:30:00"), [600] * 2)])
+      [("Speed trial", R.when(D + "22:00:00"), [25200] * 2), ("Report", R.when("2026-03-11T06:30:00"), [600] * 2)])
 server["overall"](r, NOW[0])
-check("plan: the wait counts in the end", r["eta"], R.when("2026-03-11T05:10:00"))
+check("plan: the wait counts in the end", r["eta"], R.when("2026-03-11T06:40:00"))
 
 kept, log = log, "STEP b START 2026-03-10T16:00:00Z\nSTEP b END rc=0 2026-03-10T16:20:00Z\nSTEP a START 2026-03-10T16:21:00Z\n"
 check("plan: a step out of order keeps its time", [(x["name"], x["state"], x.get("about")) for x in hours("first = First ~5 min\na = Build A ~14 min\nb = B ~20 min\nc = C ~10 min\n")["steps"]],

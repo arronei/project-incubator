@@ -372,6 +372,113 @@ r, found = small(log="STEP one START 2027-01-01T22:00:00Z\nSTEP one END rc=0 202
 check("a break inside a run", ([x["state"] for x in r["steps"]], r["ran"][0], found), (["done", "now", "todo"], utc("2027-01-01T22:00:00Z"), []))
 
 
+# ---- what the third round of reviewers found
+def line(name, start, end=None, rc="0"):   # times of January 1, or "2 08:00" for January 2
+    z = lambda t: datetime.fromtimestamp(pacific(f"2027-01-0{t[0]}T{t[2:]}:00" if t[1] == " " else f"2027-01-01T{t}:00"), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return [(z(start), f"STEP {name} START {z(start)}\n")] + ([(z(end), f"STEP {name} END rc={rc} {z(end)}\n")] if end else [])
+
+
+logged = lambda *steps: "".join(x for _, x in sorted((x for y in steps for x in y), key=lambda x: x[0]))
+bench = lambda t: [("run_benchmark", at(t + ":03"))]
+TURNS = "# new run: Speed checks\ns1 = Check A ~60 min\ns2 = Check B ~60 min\ns3 = Check C ~60 min\ns4 = Check D ~60 min\n# new run: Quick fix build\nq = Build the fix ~60 min\n"
+turns = logged(line("s1", "10:00", "11:00"), line("s2", "11:00", "12:00"), line("q", "12:10"))
+r, found = small(log=turns, plan=TURNS, programs=[("siso", at("12:10:02"))], cores=3, at=at("12:30:00"))
+check("a run that another one interrupted", ([x["label"] for x in r["steps"]], labels(r), r["after"][0]["about"], found), (["Build the fix"], ["Speed checks"], [7200, 7200], []))
+check("and it's lost: found", "after" in kinds(small(log=turns, plan=TURNS, programs=[("siso", at("12:10:02"))], cores=3, at=at("12:30:00"), break_=lambda r: r.update(after=[]))[1]))
+r, found = small(log=logged(line("q", "12:10", "12:40"), line("q2", "12:40")), plan="a = First ~10 min\nb = Second ~10 min\n# new run: Quick fix build\nq = Build the fix ~30 min\nq2 = Try it ~30 min\n", programs=bench("12:40"), at=at("12:50:00"))
+check("an unnamed first run that hasn't begun", ([x["label"] for x in r["steps"]], labels(r), found), (["Build the fix", "Try it"], ["First", "Second"], []))
+r, found = small(log=logged(line("s1", "10:00", "11:00"), line("s3", "11:00", "12:00"), line("s4", "12:00", "12:09"), line("q", "12:10")), plan=TURNS, programs=[("siso", at("12:10:02"))], cores=3, at=at("12:30:00"))
+check("a step that an earlier run left out doesn't come back", (labels(r), found), ([], []))
+BIG = "# new run: Checks\nx = Check X ~60 min\ny = Check Y ~60 min\n# new run: Big build\ne = Build it all ~20 h\nf = Try it ~60 min\n"
+r, found = small(log=logged(line("e", "07:40"), line("x", "08:00")), plan=BIG, programs=[("siso", at("07:40:02")), ("run_benchmark", at("08:00:02"))], cores=8, at=at("08:10:00"))
+check("a longer step from before the plan's first", ([(x["label"], x["state"]) for x in r["steps"]], labels(r), found), ([("Check X", "now"), ("Check Y", "todo"), ("Build it all", "now")], ["Try it"], []))
+r, found = small(log=logged(line("e", "07:40"), line("x", "08:00")), plan=BIG, programs=bench("08:00"), at=at("08:10:00"))
+check("one that was killed isn't", ([x["label"] for x in r["steps"]], labels(r)), (["Check X", "Check Y"], ["Big build"]))
+night = dict(programs=[("run-full3.ps1", T0 - 7200), ("run_benchmark", at("19:30:02"))], cores=5, more={"full-20270101-180003.log": FULL})
+r, found = small(log=logged(line("one", "19:30")), **night)
+check("a step beside a full build", (r["also"], labels(r), found), (["First check"], ["Second check", "Third check", "Trial of a test", "Nightly run at 6:00 PM"], []))
+check("and it's lost: found", "step" in kinds(small(log=logged(line("one", "19:30")), **night, break_=lambda r: r.pop("also"))[1]))
+check("what the plan has is lost beside a full build: found", "after" in kinds(small(log=logged(line("one", "19:30")), **night, break_=lambda r: r["after"].pop(0))[1]))
+r, found = small(log=logged(line("one", "19:30"), line("two", "19:31")), **night)
+check("and a record's step there too", sorted(small(log=logged(line("one", "19:30")), **{**night, "more": {**night["more"], "steps/20270101-193500-own.json": {**WAITING, "id": "20270101-193500-own", "name": "Own", "then": [], "begun": T0 - 60, "owner": S.me(),
+      "steps": [{"name": "x", "label": "By a record", "minutes": 30, "from": None, "state": "now", "start": T0 - 60, "end": None}]}}})[0]["also"]), ["By a record", "First check"])
+r, found = gone(logged(line("one", "10:00")), "10:07:00", "one = Tests of our own scripts ~22 min\n")
+r2 = small(log=logged(line("one", "10:00")), plan="one = Tests of our own scripts ~22 min\n", programs=[("test-nightly.ps1", at("10:00:02"))], cores=0, at=at("10:07:00"))[0]
+check("our own test scripts are work", ([R.known(["pwsh", "-File", f"tools/{x}"]) for x in ("test-nightly.ps1", "test-status-page.py", "testing.ps1")], clock.now - r2["active"]), (["test-nightly.ps1", "test-status-page.py", None], 0))
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = T0
+    put(folder, "steps.log", logged(line("one", "09:00", "10:00")), at("10:00:00"))
+    put(folder, "steps-plan.txt", PLAN, pacific("2026-12-31T19:00:00"))
+    put(folder, "full-20270101-180003.log", FULL, T0 - 20)
+    r, found = card(folder, [("run-full3.ps1", T0 - 7200)], 5)
+check("a plan that was a day old only after the full build began", labels(r)[-1], "Nightly run at 6:00 PM")
+TWICE = "a = Build ~600 min\nb = Speed from 12:30 AM ~60 min\nc = Speed again from 6 AM ~30 min\n"
+for t in ("12:00", "23:00"):
+    r, found = small(log=logged(line("a", "09:00")), plan=TWICE, programs=[("siso", at("09:00:02"))], cores=3, at=at(t + ":00"))
+    check(f"two times of day in one night, {t}", [x.get("from") for x in r["steps"]], [None, pacific("2027-01-02T00:30:00"), pacific("2027-01-02T06:00:00")])
+r, found = small(log=logged(line("a", "10:00")), plan="a = Build ~600 min\nb = Speed check from 7 AM ~60 min\n", programs=[("siso", at("10:00:02"))], cores=3, at=at("10:30:00"))
+check("7 AM after a build until 8 PM is the next day's", r["steps"][1]["from"], pacific("2027-01-02T07:00:00"))
+r, found = gone(logged(line("one", "08:00")), "23:59:00", "one = Speed ~273 min\n")
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = pacific("2027-01-02T09:30:00")
+    put(folder, "steps.log", logged(line("one", "08:00")), at("08:00:00")), put(folder, "steps-plan.txt", "one = Speed ~273 min\n", at("07:50:00"))
+    r, found = card(folder)
+check("killed more than a day ago", (r["state"], r["note"], found), ("idle", "Last job: Speed. It was cut off.", []))
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = pacific("2027-01-02T09:00:00")
+    put(folder, "steps.log", logged(line("one", "08:00")), at("08:00:00")), put(folder, "steps-plan.txt", "one = Big copy ~30 h\n", at("07:50:00"))
+    r, found = card(folder)
+check("a step that is planned for 30 hours", (r["state"], r["headline"]), ("working", "Big copy"))
+CRASH = FULL[:FULL.index("=== build Asan")] + "Exception: D:\\x\\run.ps1:212\n|      | There is not enough space on the disk.\n"
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = at("21:40:00")
+    put(folder, "full-20270101-180003.log", CRASH, at("18:30:00"))
+    put(folder, "steps.log", logged(line("one", "21:00", "21:20", "1")), at("21:20:00")), put(folder, "steps-plan.txt", "one = First check ~20 min\n", at("20:50:00"))
+    r, found = card(folder)
+check("a step that failed after a full build that had failed", (r["state"], r["note"]), ("idle", "Last job: First check. It stopped with an error."))
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = at("18:04:10")
+    put(folder, "full-20270101-180003.log", "=== full build 2027-01-01T18:00:03\n=== GitHub couldn't be reached; nothing was started\n", at("18:00:40"))
+    r, found = card(folder)
+check("a full build that had nothing to do is no false alarm", found, [])
+for text, minutes in (("60 mins", 60), ("1.5 hrs", 90), ("2 hr", 120), ("1 h 5 min", 65), ("3 hours", 180)):
+    r = small(log=logged(line("one", "19:30")), plan=f"one = Long build ~{text}\n")[0]
+    check(f"a planned time: {text}", (r["headline"], r["steps"][0]["about"]), ("Long build", [minutes * 60] * 2))
+for label, waits in (("Line break tests", False), ("Speed: Waits for the 3 PM backup", True), ("A break until 3 PM", True), ("Backup pause", True), ("Awaited values", False)):
+    check(f"does it wait: {label}", R.expected({"progress": {"unit": "steps"}, "steps": [{"state": "now", "start": T0, "label": label, "about": None}]})[1], waits)
+wrong = lambda change, **more: kinds(small(**{**more, "break_": change})[1])
+three = dict(log=logged(line("one", "17:00", "18:00"), line("two", "18:00", "19:00", "1"), line("three", "19:00")), programs=bench("19:00"))
+check("a right card with a step that failed", small(**three)[1], [])
+for what, change in (("done, and it failed", with_step("two", state="done")), ("failed, and it was done", with_step("one", state="failed")), ("stopped, and it was done", with_step("one", state="stopped")),
+                     ("its end is another day's", with_step("one", start=at("17:00:00") - 86400, end=at("18:00:00") - 86400)), ("a step as done that never ran", lambda r: r["steps"].insert(0, {"name": "zero", "label": "Never ran", "state": "done", "start": at("16:00:00"), "end": at("16:30:00")}) or r["progress"].update(done=3, total=4))):
+    check(f"found: {what}", "state" in wrong(change, **three))
+check("found: a step that ran isn't there", "lost" in wrong(lambda r: (r["steps"].pop(0), r["progress"].update(done=1, total=2)), **three))
+ended = dict(log=logged(line("one", "17:00", "18:00", "1")), plan="one = First check ~60 min\n", programs=(), cores=0)
+check("found: it ran to its end, and it failed", ("result" in wrong(lambda r: r.update(note="Last job: First check. It ran to its end."), **ended), small(**ended)[1]), (True, []))
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = T0
+    put(folder, "steps.log", logged(line("one", "15:00")), at("15:00:00")), put(folder, "steps-plan.txt", "one = First check ~60 min\n", at("14:00:00"))
+    for label, want in (("First check", True), ("Waits for a build", False)):
+        r = {"state": "working", "headline": label, "log": "steps.log", "active": T0, "steps": [{"name": "one", "label": label, "state": "now", "start": at("15:00:00"), "about": [3600, 3600] if want else None}]}
+        check(f"found: a step that was killed still works: {label}", "over" in kinds(C.differences(r, folder, {})), want)
+build = dict(log="", plan="", programs=[("run-full3.ps1", T0 - 7200)], cores=5, more={"full-20270101-180003.log": FULL})
+check("found: a full build counts too many", "count" in wrong(lambda r: r["progress"].update(done=60), **build))
+check("found: it builds the other one", "step" in wrong(lambda r: r.update(headline="Building Default with 20 patches"), **{**build, "more": {"full-20270101-180003.log": FULL[:FULL.index("=== fast")]}}))
+check("found: a finished full build that failed", "state" in wrong(lambda r: r.update(state="failed", log="full-20270101-180003.log"), **{**build, "programs": (), "cores": 0, "more": {"full-20270101-180003.log": FULL + "=== done 2027-01-01T19:59:30\n"}}))
+with tempfile.TemporaryDirectory() as folder:
+    clock.now = T0
+    put(folder, "full-20270101-180003.log", FULL, T0 - 3000)
+    check("found: a full build that was killed", "over" in kinds(C.differences({"state": "working", "headline": "Testing 10 patches", "log": "full-20270101-180003.log", "active": T0, "progress": {"unit": "patches tested", "done": 2, "total": 20}}, folder, {})))
+PAIR = "speed-toasts = toasts: speed check ~60 min\nregr-toasts = toasts: Chromium's tests ~30 min\n"
+check("the file of the step that runs isn't another's", small(log=logged(line("speed-toasts", "19:30")), plan=PAIR, programs=bench("19:30"), more={"speed/toasts.load.jsonl": "{}"}, break_=lambda r: None)[1], [])
+CUT = {**WAITING, "id": "20270101-080000-memory", "name": "Memory check", "then": [], "begun": at("08:00:00"), "owner": {"pid": 1, "mark": "x"},
+       "steps": [{"name": "x", "label": "Memory", "minutes": 300, "from": None, "state": "now", "start": at("08:00:00"), "end": None}, {"name": "y", "label": "Send", "minutes": 3, "from": None, "state": "todo"}]}
+COPY = {**CUT, "id": "20270101-190000-copy", "name": "Copy the results", "by_hand": True, "begun": T0 - 10, "ended": T0 - 5, "steps": [{"name": "x", "label": "Copy", "minutes": 2, "from": None, "state": "done", "start": T0 - 10, "end": T0 - 5}]}
+r = small(log="", plan="", programs=(), cores=0, more={"steps/20270101-080000-memory.json": CUT, "steps/20270101-190000-copy.json": COPY})[0]
+check("a run that was cut off isn't forgotten", r["note"], "Last job: Copy the results. It ran to its end. Memory check was cut off at 7:59 PM.")
+r = small(log="", plan="", programs=(), cores=0, more={"steps/20270101-080000-memory.json": CUT})[0]
+check("when it was cut off", (r["ended"], r["ran"]), (T0 - 20, [at("08:00:00"), T0 - 20]))
+
 # ---- the check in the reporter: only a difference that lasts is shown, and it goes when the card is right again
 w = C.Watcher({"work": tempfile.mkdtemp()})
 tools = NoTools().p
@@ -515,6 +622,7 @@ check("nor for a run", (x.returncode, os.path.exists(f"{work}/written")), (0, Tr
 x = steps(work, "do", "A command that is killed", "1", "--", "sh", "-c", "kill -9 $$")
 check("a killed command has the code that a shell gives it", x.returncode, 137)
 x = subprocess.run([PY, STEPS, "--work", work, "run", "-"], input=json.dumps({**good, "steps": [{**step("one"), "label": "Copy the logs → share"}]}), capture_output=True, text=True, env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+check("a sign that the screen doesn't know doesn't lose the message", "Copy the logs ? share" in x.stdout)
 check("a sign that the screen doesn't know", (x.returncode, S.records(work)[0][-1]["steps"][0]["state"]), (0, "done"))
 me = str(os.getpid())
 run = steps(work, "begin", "-", "--pid", me, plan=own).stdout.strip()
@@ -592,7 +700,16 @@ DONE, HAND = {**rec("Speed", "done", then=["Nightly run"]), "ended": T0 - 900}, 
 check("a step by hand after a run", (labels(many(DONE, HAND)[0]), labels(many(DONE, {**HAND, "ended": T0 - 10, "steps": [{**HAND["steps"][0], "state": "done", "end": T0 - 10}]})[0])), (["Nightly run"],) * 2)
 server_of = types.ModuleType("server_of")
 text = open(os.path.join(HERE, "server.py"), encoding="utf-8").read()
+exec("import time\ndef estimate" + text.split("def estimate")[1].split("def overall")[0], server_of.__dict__)
 exec("import time\ndef overall" + text.split("def overall")[1].split("class Handler")[0], server_of.__dict__)
+old, left = {}, []
+for minute in range(0, 61):   # 2 a second, and after 30 minutes the run begins again
+    r = {"state": "working", "headline": "Testing toasts", "progress": {"done": 120 * (minute % 30), "total": 6000, "unit": "tests"}}
+    server_of.estimate(r, old, T0 + 60 * minute)
+    old = r
+    if minute in (20, 50):
+        left.append(round((r["eta"] - T0) / 60 - minute))
+check("a run that begins again has its own speed", left, [30, 30])
 UNTIL = rec("Speed", "now", "todo", "todo", until=T0 + 6000)
 r, found = many(UNTIL)
 server_of.overall(r, T0)

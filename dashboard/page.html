@@ -143,7 +143,7 @@
 
   const about = ([low, high]) => {   // how long a step should take
     const round = s => s < 1500 ? Math.max(60, s) : Math.round(s / 300) * 300, a = span(round(low)), b = span(round(high));
-    return high < 60 ? "under 1 min" : a === b ? `~${b}` : `${high < 3570 ? a.replace(" min", "") : a} to ${b}`;
+    return high < 60 ? "under 1 min" : a === b ? `~${b}` : `${round(high) < 3600 ? a.replace(" min", "") : a} to ${b}`;
   };
 
   // Everything in a report is set as text, never as markup.

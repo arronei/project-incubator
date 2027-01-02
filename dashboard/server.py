@@ -71,12 +71,12 @@ def estimate(r, old, now):
     show = part or r
     done, key = p["done"], [r.get("headline"), p["unit"], p["total"]]
     pace = old.get("pace")
-    if not pace or pace["key"] != key or done < pace["done"]:
+    if not pace or pace["key"] != key or done < pace.get("last", pace["done"]):   # the last: it began again
         # Halfway through an item, nobody knows when it began: then count from the end of that one.
         pace = {"key": key, "at": now, "done": done, "counting": done == 0}
     elif not pace["counting"] and done > pace["done"]:
         pace = {"key": key, "at": now, "done": done, "counting": True}
-    r["pace"] = pace
+    r["pace"] = pace = {**pace, "last": done}
     span, more = now - pace["at"], done - pace["done"]
     guess = show.get("guess") and show.get("eta")   # from earlier runs: the speed of this one says more
     if p.get("early") or show.get("eta") and not guess or r.get("trouble") or not pace["counting"] or done >= p["total"]:
