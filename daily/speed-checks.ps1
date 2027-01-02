@@ -19,12 +19,14 @@
 # Blink's slowest stories need over 600 s in a build with debug checks on a slow computer, and the benchmark gives up then. While this
 # runs, that limit is an hour, in the checkout's own copy, which is put back.
 #
-# Settings: as in build-test-send.ps1 ($INCUBATOR_CHROMIUM, $INCUBATOR_REPOS_DIR, $INCUBATOR_RUNS), with steps.log and steps-plan.txt too.
-param([Parameter(Mandatory)][string]$Label, [string]$Until = '07:00', [string]$Suites = 'css,dom', [string]$Proposals, [string]$Hold, [switch]$DryRun, [switch]$SendKept,
+# Settings: as in build-test-send.ps1 ($INCUBATOR_CHROMIUM, $INCUBATOR_REPOS_DIR, $INCUBATOR_RUNS). It notes its steps
+# for the private status page (step-record.ps1). -Then: what comes after the run, for that page, one or more texts with ; between them.
+param([Parameter(Mandatory)][string]$Label, [string]$Until = '07:00', [string]$Suites = 'css,dom', [string]$Proposals, [string]$Hold, [string]$Then, [switch]$DryRun, [switch]$SendKept,
       [string]$Chromium = $env:INCUBATOR_CHROMIUM, [string]$Repos = $env:INCUBATOR_REPOS_DIR, [string]$Runs = ($env:INCUBATOR_RUNS ?? "$HOME/incubator-runs"))
 $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/archived.ps1"
+. "$PSScriptRoot/step-record.ps1"
 $tools = "$PSScriptRoot/../tools"
 if (-not $Chromium -or -not $Repos) { throw 'Set INCUBATOR_CHROMIUM and INCUBATOR_REPOS_DIR' }
 $may = @($Suites -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { "blink_perf.$_" }); $only = @($Proposals -split '[,\s]+' | Where-Object { $_ })
@@ -82,17 +84,16 @@ $work = @(foreach ($p in $record.patches) {
 if (-not $work) { 'No speed check to run here.'; exit 0 }
 $work = @($work | Sort-Object minutes, name)   # the short ones first: more patches done by morning
 
-function Write-Step($text) { Add-Content "$Runs/steps.log" "STEP $text $([datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))" }
-$left = $end - (Get-Date); $plan = @(foreach ($w in $work) { if ($w.minutes -le $left.TotalMinutes) { $left -= [timespan]::FromMinutes($w.minutes); "speed-$($w.p.proposal) = Speed check of $($w.p.proposal) ~$([int]$w.minutes) min" } })
-Set-Content "$Runs/steps-plan.txt" $plan
+$left = $end - (Get-Date); $plan = @(foreach ($w in $work) { if ($w.minutes -le $left.TotalMinutes) { $left -= [timespan]::FromMinutes($w.minutes); [ordered]@{ name = "speed-$($w.p.proposal)"; label = "$($w.p.proposal): speed check"; minutes = [math]::Max(1, [int]$w.minutes) } } })
 $folder = "$Runs/speed/$(Get-Date -Format yyyyMMdd-HHmmss)"; New-Item -ItemType Directory $folder | Out-Null
 $bad = @()
 Push-Location $Chromium
 try {
+  Start-StepRecord 'Speed checks' $Runs $plan ($Then -split '\s*;\s*')
   [IO.File]::WriteAllText($limit, $before.Replace($usual, $longer))
   foreach ($w in $work) {
     if ((Get-Date).AddMinutes($w.minutes) -gt $end) { "$($w.name): not tonight, it needs ~$([int]$w.minutes) min"; continue }
-    $n = $w.p.proposal; $rc = 1; Write-Step "speed-$n START"
+    $n = $w.p.proposal; $rc = 1; Write-StepStart "speed-$n" "${n}: speed check" $w.minutes
     try {
       $load = "$folder/$n.load.jsonl"
       $watch = Start-Process python3 -PassThru -NoNewWindow -ArgumentList "`"$tools/watch-load.py`"", '--mine', $PID, '--tree', "`"$Chromium`"", '--out', "`"$load`""
@@ -106,7 +107,7 @@ try {
       if ($null -eq $g.ok) { throw $g.detail }
       if (-not (Test-Build)) { throw 'the checkout moved during the check' }
       $none = @($g.items | Where-Object { $_.status -eq 'skipped' }); if ($none) { throw "not measured: $($none.test -join ', ')" }
-      foreach ($s in $w.suites) { $times[$s] = [math]::Round($(if ($w.suites.Count -eq 1) { $clock.Elapsed.TotalMinutes } else { $clock.Elapsed.TotalMinutes * ($times[$s] ?? 150) / $w.minutes }), 1) }
+      foreach ($s in $w.suites) { $times[$s] = [math]::Max(0.1, [math]::Round($(if ($w.suites.Count -eq 1) { $clock.Elapsed.TotalMinutes } else { $clock.Elapsed.TotalMinutes * ($times[$s] ?? 150) / $w.minutes }), 1)) }
       $times | ConvertTo-Json | Set-Content $timesFile
       $quiet = python3 "$tools/watch-load.py" --judge $load; if ($LASTEXITCODE) { throw "disturbed: $quiet" }
       "$($w.name): $($g.ok ? 'passed' : 'FAILED'), $($g.detail)"
@@ -115,8 +116,8 @@ try {
       $k | Select-Object * -ExcludeProperty path | ConvertTo-Json | Set-Content $k.path
       if (-not $DryRun) { Send-Result $k }
       $rc = 0
-    } catch { $bad += $w.name; "=== $($w.name): nothing sent, $_ ($folder/$n.json)" } finally { Write-Step "speed-$n END rc=$rc" }
+    } catch { $bad += $w.name; "=== $($w.name): nothing sent, $_ ($folder/$n.json)" } finally { Write-StepEnd "speed-$n" $rc }
   }
-} finally { [IO.File]::WriteAllText($limit, $before); Pop-Location }
+} finally { [IO.File]::WriteAllText($limit, $before); Pop-Location; Stop-StepRecord }
 if ($bad) { "Finished, but not for: $($bad -join ', ')"; exit 1 }
 'Finished.'

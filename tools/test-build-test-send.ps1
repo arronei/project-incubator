@@ -115,7 +115,10 @@ try {
   Check 'a patch it needs isn''t in the list: stops before the build' "$rc $((Sent).Count - $sent) $((Get-Content "$d/builds.txt" -Raw) -eq $builds) $($out -replace '\s+', ' ' -match "two can't be tested: it needs pseudo, which isn't in this build")" '1 0 True True'
   Set-Content "$w/two/patch/patch.json" $was; git -C $w commit -qam back; git -C $w push -q origin HEAD:main 2>$null; $main = git -C $w rev-parse HEAD
   Check 'version is the published patch''s' $one.patch_version (& { . "$inc/daily/flaky.ps1"; Get-PatchVersion "$w/one/patch/one.patch" })
-  Check 'status page can follow it' ((Get-Content "$d/runs/steps.log") -replace ' \S+Z$' -join ',') 'STEP build START,STEP build END rc=0,STEP HTML/one START,STEP HTML/one END rc=0,STEP HTML/two START,STEP HTML/two END rc=0'
+  function Steps { Get-ChildItem "$d/runs/steps/*.json" | Sort-Object Name | Select-Object -Last 1 | Get-Content -Raw | ConvertFrom-Json }
+  function Say($r) { "$($r.name): $(@($r.steps | ForEach-Object { "$($_.name) $($_.state) $($_.rc)" }) -join ', ') | $([bool]$r.ended)" }
+  Check 'status page can follow it' (Say (Steps)) 'Build, test and send: build done 0, HTML/one done 0, HTML/two done 0 | True'
+  Check 'nothing in the old log' (Test-Path "$d/runs/steps.log") False
   if ($script:bad) { $out }
 
   @{ flag = 'Featuretwo'; regression_tests = @('wpt_internal/one') } | ConvertTo-Json | Set-Content "$w/two/patch/patch.json"
@@ -159,6 +162,15 @@ try {
   Check 'speed: no time left' "$(Speed '-Until', (Get-Date).AddMinutes(2).ToString('HH:mm')) $($out -match 'not tonight')" '0 0 True'
   Set-Content "$d/runs/speed-times.json" $was
   Check 'speed: dry run' (Speed '-DryRun') '0 0'
+  Check 'speed: status page can follow it' (Say (Steps)) 'Speed checks: speed-one done 0 | True'
+  Speed '-DryRun', '-Then', 'Nightly run at 6:00 PM; Turns off' | Out-Null
+  Check 'speed: what comes after it' ((Steps).then -join ',') 'Nightly run at 6:00 PM,Turns off'
+  Rename-Item "$d/runs/steps" steps-away; Set-Content "$d/runs/steps" 'not a folder'
+  Check 'speed: steps that can''t be noted change nothing' (Speed '-DryRun') '0 0'; Remove-Item "$d/runs/steps"; Rename-Item "$d/runs/steps-away" steps
+  . "$inc/daily/step-record.ps1"
+  Start-StepRecord 'Two checks' "$d/runs" @([ordered]@{ name = 'a'; label = 'First check'; minutes = 5 }); sh -c 'exit 3'; Write-StepStart a; Write-StepEnd a 1
+  Write-StepStart b 'Second check' 0.2; Check 'a step that came later, and the exit code stays' "$(Say (Steps)) $((Steps).steps[1].label) $LASTEXITCODE" 'Two checks: a failed 1, b now  | False Second check 3'
+  Write-StepEnd b 0; Stop-StepRecord; Check 'and it ends' (Say (Steps)) 'Two checks: a failed 1, b done 0 | True'
   Check 'speed: what was kept isn''t measured again' "$(Speed -After) $($out -match 'No speed check to run')" '0 0 True'
   Check 'speed: what was kept and is held isn''t sent' (Speed -After '-SendKept', '-Hold', 'HTML/one') '0 0'
   Check 'speed: what was kept is sent' "$(Speed -After '-SendKept') $((Last one).gates.performance.ok)" '0 1 True'

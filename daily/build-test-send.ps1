@@ -24,12 +24,14 @@
 # that. Each once: not again for the same version and Chromium, unless another computer found a failure later. It ends at
 # once when there are none, so it can start after every other run. With -Memory it also takes those whose memory check failed.
 # $INCUBATOR_RUNS (default ~/incubator-runs) gets a folder for each run with record.json (what was built and tested),
-# the patches as built and each patch's results, and steps.log and steps-plan.txt for the private status page.
+# the patches as built and each patch's results, and the steps for the private status page (step-record.ps1).
+# -Then: what comes after the run, for that page, one or more texts with ; between them.
 param(
   [Parameter(Mandatory)][string]$Proposals,
   [Parameter(Mandatory)][string]$Base,
   [Parameter(Mandatory)][string]$Label,
   [switch]$NextBuild, [switch]$Memory, [switch]$MemoryOnly, [switch]$OwnOnly, [switch]$DryRun,
+  [string]$Then,
   [string]$Chromium = $env:INCUBATOR_CHROMIUM,
   [string]$Repos = $env:INCUBATOR_REPOS_DIR,
   [string]$Runs = ($env:INCUBATOR_RUNS ?? "$HOME/incubator-runs")
@@ -37,6 +39,7 @@ param(
 $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $false
 . "$PSScriptRoot/flaky.ps1"
 . "$PSScriptRoot/archived.ps1"
+. "$PSScriptRoot/step-record.ps1"
 . "$PSScriptRoot/received.ps1"        # Get-Time
 . "$PSScriptRoot/chromium-date.ps1"   # Get-OpenFailures
 $tools = "$PSScriptRoot/../tools"
@@ -68,10 +71,12 @@ $started = [datetime]::UtcNow
 $run = "$Runs/$($started.ToString('yyyyMMdd-HHmmss'))"; New-Item -ItemType Directory $run | Out-Null
 $env:INCUBATOR_ATTEMPTS = "$Runs/attempts"   # this computer can't push them to web-platform-incubator
 function Utc { [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') }
-function Write-Step($text) { Add-Content "$Runs/steps.log" "STEP $text $(Utc)" }
 function Step($name, [scriptblock]$do) {
-  Write-Step "$name START"; $rc = 1
-  try { & $do; $rc = 0 } finally { Write-Step "$name END rc=$rc" }
+  Write-StepStart $name; $rc = 1; $clock = [Diagnostics.Stopwatch]::StartNew()
+  try { & $do; $rc = 0 } finally {
+    Write-StepEnd $name $rc
+    if (-not $rc -and -not ($MemoryOnly -and $name -eq 'build')) { $times[$name] = [math]::Max(1, [math]::Round($clock.Elapsed.TotalMinutes)); try { $times | ConvertTo-Json | Set-Content $timesFile } catch { } }
+  }
 }
 # Runs repeat-flaky.ps1 on these results, in a folder of the run's own. If it fails, they're sent as they were, and still count.
 function Repeat-Unsteady($p, $repo, $ran) {
@@ -93,7 +98,11 @@ function Repeat-Unsteady($p, $repo, $ran) {
 }
 function Assert-Clean($dir) { if (git -C $dir status --porcelain --untracked-files=no --ignore-submodules=all) { throw "$dir has uncommitted changes" } }
 
-Set-Content "$Runs/steps-plan.txt" (@($(if (-not $MemoryOnly) { 'build = Build' }), $(if ($Memory) { 'asan = Build for the memory check' })) + @($list | ForEach-Object { "$_ = Test $(($_ -split '/')[1])" }) | Where-Object { $_ })
+# For the private status page. How long a step took the last time here; before that, a rough guess.
+$timesFile = "$Runs/step-times.json"; $times = try { Get-Content $timesFile -Raw -ErrorAction Stop | ConvertFrom-Json -AsHashtable } catch { @{} }
+$plan = @([ordered]@{ name = 'build'; label = $MemoryOnly ? 'Put the patches together' : 'Build'; minutes = $MemoryOnly ? 5 : ($times.build ?? 120) }
+  if ($Memory) { [ordered]@{ name = 'asan'; label = 'Build for the memory check'; minutes = $times.asan ?? 120 } }
+  foreach ($p in $list) { [ordered]@{ name = $p; label = "$(($p -split '/')[1]): tests$(if (@($list | Where-Object { ($_ -split '/')[1] -eq ($p -split '/')[1] }).Count -gt 1) { " ($(($p -split '/')[0]))" })"; minutes = $times[$p] ?? 15 } })
 
 # What this run builds and tests, copied and written down first: the clones may move on while it runs.
 $families = @($list | ForEach-Object { ($_ -split '/')[0] } | Select-Object -Unique)
@@ -141,6 +150,7 @@ foreach ($t in $plain, $plainAsan | Where-Object { $_ }) {
 $bad = @()
 Push-Location $Chromium
 try {
+  Start-StepRecord 'Build, test and send' $Runs $plan ($Then -split '\s*;\s*')
   Step build {
     python3 "$tools/stack-tree.py" make --base $revision @($patches | ForEach-Object { "$run/$($_.file)" }) | Out-Host
     if ($LASTEXITCODE) { throw "The patches don't apply together on $revision" }
@@ -181,6 +191,6 @@ try {
       }
     } catch { $bad += $name; Write-Host "=== ${name}: $_" }   # the other patches still get their tests
   }
-} finally { Pop-Location }
+} finally { Pop-Location; Stop-StepRecord }
 if ($bad) { Write-Host "Finished, but not for: $($bad -join ', '). See $run"; exit 1 }
 Write-Host "Finished. See $run"
