@@ -180,6 +180,13 @@ None needs Chromium. `.github/workflows/status-page.yml` runs them all for every
 `tested.json`, and the installers refuse any other version. For a card that was wrong: first make a test that fails, then correct it, then add the fault to
 `test-status-page-tests.py`.
 
+### What it can't know
+
+- With an older script's log and plan, a step that was killed counts as running until one and a half times its planned time. `steps.py` notices at once.
+- Two jobs of the same kind that somebody starts by hand at the same time show as one.
+- What started a program decides whose work it is. When that can't be told, because what started it has ended, the card goes by the times.
+- Start a full build as a file, `pwsh daily/run-full3.ps1`. Typed in an open window, no program names the script, and the card's check raises a false alarm.
+
 ### Older scripts: a log and a plan
 
 `steps` shows a bar and a list for a whole chain of work, such as builds, tests and speed checks. The script adds a line to
