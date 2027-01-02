@@ -4,6 +4,7 @@ records that are written while others read them, a run that is killed, and the r
 
   python tools/test-status-page-system.py
 """
+import http.server
 import json
 import os
 import subprocess
@@ -71,6 +72,28 @@ check("its card", (r["state"], r["headline"], r["alive"], [y["label"] for y in r
 p.kill(), p.wait()
 r = card()
 check("its card when it was killed", (r["state"], r["note"]), ("idle", "Last job: A long run. It was cut off."))
+
+# A build outside the usual folders, which only its own program can tell the place of.
+if os.name != "nt":
+    class Siso(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200), self.end_headers()
+            self.wfile.write(b'{"done": 930, "total": 1601}')
+
+        def log_message(self, *_):
+            pass
+    web, other = http.server.HTTPServer(("127.0.0.1", 0), Siso), tempfile.mkdtemp()
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+    os.makedirs(os.path.join(other, "view", "out", "Default"))
+    with open(os.path.join(other, "view", "out", "Default", ".siso_port"), "w") as f:
+        f.write(f"127.0.0.1:{web.server_port}")
+    with open(settings, "w", encoding="utf-8") as f:
+        json.dump({"name": "One", "server": "http://127.0.0.1:9", "work": work, "source": {"kind": "jobs", "out": os.path.join(work, "out")}}, f)
+    for where in ("out/Default", os.path.join(other, "view", "out", "Default")):
+        p = subprocess.Popen(["siso", "-c", "import time; time.sleep(60)", "ninja", "-C", where], executable=sys.executable, cwd=os.path.join(other, "view"))
+        r = card()
+        check(f"the bar of a build in another folder ({where[:3]})", (r["headline"], r.get("progress", {}).get("done"), r.get("progress", {}).get("total")), ("Building Chromium in out/Default", 930, 1601))
+        p.kill(), p.wait()
 
 # One program writes while another reads, as the reporter does: no write fails, and no reader gets half a file.
 rec, stop, half = S.fresh(work, {"name": "Busy", "only_here": None, "until": None, "then": [], "steps": [{"name": f"s{i}", "label": f"Step {i}", "minutes": 1, "state": "todo"} for i in range(50)]}), [], []

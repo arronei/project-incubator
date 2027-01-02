@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2027-01-02.12"
+VERSION = "2027-01-02.13"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:   # the page says so when one is missing
@@ -508,6 +508,20 @@ class Programs:
     def line_up(self, pid):
         return family(pid)
 
+    def build_folders(self):
+        """Where the builds that run now write. One may run outside the usual folders, also in a view of the disk that only it has."""
+        found = []
+        for pid, (name, _, _) in (self.now or {}).items():
+            if name != "siso" or WINDOWS:
+                continue
+            try:
+                argv = family(pid)[0][1]
+                out = next((argv[i + 1] if x == "-C" else x[2:] for i, x in enumerate(argv) if x == "-C" and i + 1 < len(argv) or x.startswith("-C") and len(x) > 2), ".")
+                found.append(f"/proc/{pid}/root{out}" if out.startswith("/") else f"/proc/{pid}/cwd/{out}")
+            except (OSError, IndexError, ValueError):
+                continue
+        return found
+
     def older(self, begun, later):
         """Does work go on that began at the first time, now that something else began later? Either one of its programs is from
         before that, or the script that started it. The nightly run isn't a script's step."""
@@ -633,7 +647,7 @@ class Steps:
     address it leaves in the build folder; "siso ps" asks the same way. This works even when the build prints nothing."""
 
     def __init__(self):
-        self.folder, self.samples, self.moved = None, deque(), 0
+        self.folder, self.samples, self.moved, self.elsewhere = None, deque(), 0, []
 
     def read(self, folder):
         """Returns (done, total), or None when no build answers."""
@@ -678,14 +692,15 @@ class Steps:
     def add(self, r, out):
         """Make sure that a running build shows, whichever log it writes. A log that stopped before the build began is
         about something else, so its steps and failures are left out then."""
-        for port in sorted(glob(os.path.join(os.path.expanduser(out), "*", ".siso_port")), key=mtime, reverse=True):
+        usual = sorted(glob(os.path.join(os.path.expanduser(out), "*", ".siso_port")), key=mtime, reverse=True)
+        for port in usual + [os.path.join(x, ".siso_port") for x in self.elsewhere]:
             if count := self.read(os.path.dirname(port)):
                 break
         else:
             return r
         start = mtime(port)
         if r["state"] != "working" or (r.get("active") or 0) < start - 60:
-            r = {"state": "working", "headline": f"Building Chromium in out/{os.path.basename(os.path.dirname(port))}", "since": start, "log": "",
+            r = {"state": "working", "headline": f"Building Chromium in out/{os.path.basename(os.path.dirname(port))}".replace(" in out/.", ""), "since": start, "log": "",
                  "active": self.moved, "recent": r.get("recent", []), "next": r.get("next", [])}
         elif r.get("progress", {}).get("unit", "build steps") != "build steps" or r.get("proof") == TESTS:
             return r   # tests beside a build: the build's count isn't theirs
@@ -2489,6 +2504,7 @@ def card(source, chain, live, tools, records=None):
         tools.owners = records.owners() if records and worker else set()
         r = source.report()
         if not r.pop("live", False) and source.out:
+            live.elsewhere = tools.build_folders()
             r = live.add(r, source.out)
         if chain:
             chain.programs = tools
