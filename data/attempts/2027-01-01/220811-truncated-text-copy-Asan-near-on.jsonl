@@ -1,0 +1,2 @@
+{"time":"2027-01-01T22:08:11Z","platform":"windows","at_once":4,"first_try_passes":0,"build":"Asan","feature":"on","label":"truncated-text-copy-Asan-near-on","patch_version":"caae0ba8ad5b2aaf","proposal":"truncated-text-copy","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/clipboard-apis/async-write-blobs-read-blobs.https.html","runs":25,"failed":10,"seconds":0.74,"failures":["FAIL: asserts failed"],"times":{"FAIL: asserts failed":10}}

@@ -1,0 +1,5 @@
+{"time":"2027-01-01T15:52:51Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"on","label":"truncated-text-copy-Default-On","options":"--iterations=4 --num-retries=0","patch_version":"caae0ba8ad5b2aaf","proposal":"truncated-text-copy","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/clipboard-apis/async-promise-write-blobs-read-blobs.https.html","attempt":1,"result":"PASS","seconds":0.86,"failure":null}
+{"test":"external/wpt/clipboard-apis/async-promise-write-blobs-read-blobs.https.html","attempt":2,"result":"PASS","seconds":0.83,"failure":null}
+{"test":"external/wpt/clipboard-apis/async-promise-write-blobs-read-blobs.https.html","attempt":3,"result":"PASS","seconds":0.87,"failure":null}
+{"test":"external/wpt/clipboard-apis/async-promise-write-blobs-read-blobs.https.html","attempt":4,"result":"PASS","seconds":0.82,"failure":null}

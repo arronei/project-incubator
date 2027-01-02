@@ -1,0 +1,33 @@
+{"time":"2027-01-01T15:51:59Z","platform":"windows","at_once":8,"first_try_passes":301,"build":"Default","feature":"on","label":"truncated-text-copy-Default-On","options":"","patch_version":"caae0ba8ad5b2aaf","proposal":"truncated-text-copy","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"editing/pasteboard/5071074-2.html","attempt":1,"result":"FAIL","seconds":0.13,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/5071074-2.html","attempt":2,"result":"FAIL","seconds":0.9,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/5071074-2.html","attempt":3,"result":"FAIL","seconds":0.79,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/5071074-2.html","attempt":4,"result":"FAIL","seconds":0.76,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/copy-standalone-image.html","attempt":1,"result":"FAIL","seconds":0.27,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/copy-standalone-image.html","attempt":2,"result":"FAIL","seconds":0.84,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/copy-standalone-image.html","attempt":3,"result":"FAIL","seconds":0.87,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/copy-standalone-image.html","attempt":4,"result":"FAIL","seconds":0.83,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/copy-standalone-oriented-image.html","attempt":1,"result":"FAIL","seconds":0.14,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/copy-standalone-oriented-image.html","attempt":2,"result":"FAIL","seconds":0.87,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/copy-standalone-oriented-image.html","attempt":3,"result":"FAIL","seconds":0.9,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/copy-standalone-oriented-image.html","attempt":4,"result":"FAIL","seconds":0.86,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/drag-files-to-editable-element.html","attempt":1,"result":"FAIL","seconds":0.09,"failure":"FAIL: Unexpected Diff (+got, -want): +FAIL result should be <div>web_testsdiv>. Was . -"}
+{"test":"editing/pasteboard/paste-blockquote-after-blockquote.html","attempt":1,"result":"FAIL","seconds":0.16,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/paste-blockquote-after-blockquote.html","attempt":2,"result":"FAIL","seconds":0.83,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/paste-blockquote-after-blockquote.html","attempt":3,"result":"FAIL","seconds":0.79,"failure":"FAIL: image diff"}
+{"test":"editing/pasteboard/paste-blockquote-after-blockquote.html","attempt":4,"result":"FAIL","seconds":0.84,"failure":"FAIL: image diff"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html","attempt":1,"result":"FAIL","seconds":1.04,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveContextLifecycleStateObservers=1 numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=14 numberOfLiveResourceFetchers=1"}]}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-change-event.tentative.https.html","attempt":1,"result":"FAIL","seconds":0.54,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-change-event.tentative.https.html","attempt":2,"result":"FAIL","seconds":1.23,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-change-event.tentative.https.html","attempt":3,"result":"FAIL","seconds":1.28,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-change-event.tentative.https.html","attempt":4,"result":"FAIL","seconds":1.21,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html","attempt":1,"result":"FAIL","seconds":0.53,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveContextLifecycleStateObservers=1 numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=14 numberOfLiveResourceFetchers=1"}]}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html","attempt":2,"result":"FAIL","seconds":1.28,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=14 numberOfLiveResourceFetchers=1"}]}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html","attempt":3,"result":"FAIL","seconds":1.27,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=14 numberOfLiveResourceFetchers=1"}]}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html","attempt":4,"result":"FAIL","seconds":1.27,"failure":"LEAK: leak detected","left":[{"times":1,"amounts":"numberOfLiveDocuments=1 numberOfLiveFrames=1 numberOfLiveNodes=14 numberOfLiveResourceFetchers=1"}]}
+{"test":"external/wpt/clipboard-apis/async-navigator-clipboard-write-multiple.tentative.https.sub.html","attempt":1,"result":"TIMEOUT","seconds":13.12,"failure":"TIMEOUT: test timed out"}
+{"test":"external/wpt/clipboard-apis/async-promise-write-blobs-read-blobs.https.html","attempt":1,"result":"FAIL","seconds":0.27,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/clipboard-apis/async-write-html-read-html.https.html","attempt":1,"result":"FAIL","seconds":0.31,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/clipboard-apis/async-write-html-read-html.https.html","attempt":2,"result":"PASS","seconds":1.17,"failure":null}
+{"test":"external/wpt/clipboard-apis/async-write-image-read-image.https.html","attempt":1,"result":"FAIL","seconds":0.3,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/clipboard-apis/async-write-image-read-image.https.html","attempt":2,"result":"PASS","seconds":0.94,"failure":null}

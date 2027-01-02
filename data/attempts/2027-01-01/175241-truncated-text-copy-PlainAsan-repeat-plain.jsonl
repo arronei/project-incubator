@@ -1,0 +1,5 @@
+{"time":"2027-01-01T17:52:41Z","platform":"windows","at_once":4,"first_try_passes":0,"build":"plain-asan","feature":"plain","label":"truncated-text-copy-PlainAsan-repeat-plain","patch_version":"caae0ba8ad5b2aaf","proposal":"truncated-text-copy","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/clipboard-apis/async-html-script-removal.https.html","runs":25,"failed":0,"seconds":2.73,"failures":[],"times":{}}
+{"test":"external/wpt/clipboard-apis/async-svg-read-write.tentative.https.html","runs":25,"failed":0,"seconds":3.25,"failures":[],"times":{}}
+{"test":"external/wpt/clipboard-apis/async-write-blobs-read-blobs.https.html","runs":25,"failed":0,"seconds":2.88,"failures":[],"times":{}}
+{"test":"external/wpt/clipboard-apis/async-write-html-read-html.https.html","runs":25,"failed":0,"seconds":3.1,"failures":[],"times":{}}

@@ -1,136 +1,30 @@
 {
   "entries": [
     {
-      "test": "external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html",
+      "test": "external/wpt/clipboard-apis/async-html-script-removal.https.html",
       "build": "Asan",
       "platform": "windows",
       "proposal": "truncated-text-copy",
       "patch_version": "caae0ba8ad5b2aaf",
       "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "crash": true,
       "signatures": [
-        "LEAK: leak detected"
+        "FAIL: asserts failed"
       ],
       "on": {
-        "failed": 100,
+        "failed": 58,
         "runs": 100
       },
       "off": {
-        "failed": 100,
+        "failed": 69,
         "runs": 100
       },
       "plain": {
-        "failed": 100,
+        "failed": 64,
         "runs": 100
       },
-      "leaked": {
-        "numberOfLiveDocuments": 1.0,
-        "numberOfLiveFrames": 1.0,
-        "numberOfLiveNodes": 14.0,
-        "numberOfLiveResourceFetchers": 1.0
-      },
-      "confirmed": "2026-12-30T20:32:49Z",
-      "expires": "2027-01-13T20:32:49Z",
-      "reason": "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026. The checks found more left in memory than these runs did, or didn't record how much, so it counts."
-    },
-    {
-      "test": "external/wpt/clipboard-apis/async-navigator-clipboard-basics.https.html",
-      "build": "Default",
-      "platform": "windows",
-      "proposal": "truncated-text-copy",
-      "patch_version": "caae0ba8ad5b2aaf",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "crash": true,
-      "signatures": [
-        "LEAK: leak detected"
-      ],
-      "on": {
-        "failed": 100,
-        "runs": 100
-      },
-      "off": {
-        "failed": 100,
-        "runs": 100
-      },
-      "plain": {
-        "failed": 100,
-        "runs": 100
-      },
-      "leaked": {
-        "numberOfLiveDocuments": 1.0,
-        "numberOfLiveFrames": 1.0,
-        "numberOfLiveNodes": 14.0,
-        "numberOfLiveResourceFetchers": 1.0
-      },
-      "confirmed": "2026-12-30T20:32:49Z",
-      "expires": "2027-01-13T20:32:49Z",
-      "reason": "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026. The checks found more left in memory than these runs did, or didn't record how much, so it counts."
-    },
-    {
-      "test": "external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html",
-      "build": "Asan",
-      "platform": "windows",
-      "proposal": "truncated-text-copy",
-      "patch_version": "caae0ba8ad5b2aaf",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "crash": true,
-      "signatures": [
-        "LEAK: leak detected"
-      ],
-      "on": {
-        "failed": 100,
-        "runs": 100
-      },
-      "off": {
-        "failed": 100,
-        "runs": 100
-      },
-      "plain": {
-        "failed": 100,
-        "runs": 100
-      },
-      "leaked": {
-        "numberOfLiveDocuments": 1.0,
-        "numberOfLiveFrames": 1.0,
-        "numberOfLiveNodes": 14.0,
-        "numberOfLiveResourceFetchers": 1.0
-      },
-      "confirmed": "2026-12-30T20:32:49Z",
-      "expires": "2027-01-13T20:32:49Z",
-      "reason": "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026. The checks found more left in memory than these runs did, or didn't record how much, so it counts."
-    },
-    {
-      "test": "external/wpt/clipboard-apis/async-navigator-clipboard-write-domstring.https.html",
-      "build": "Default",
-      "platform": "windows",
-      "proposal": "truncated-text-copy",
-      "patch_version": "caae0ba8ad5b2aaf",
-      "revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "crash": true,
-      "signatures": [
-        "LEAK: leak detected"
-      ],
-      "on": {
-        "failed": 100,
-        "runs": 100
-      },
-      "off": {
-        "failed": 100,
-        "runs": 100
-      },
-      "plain": {
-        "failed": 100,
-        "runs": 100
-      },
-      "leaked": {
-        "numberOfLiveDocuments": 1.0,
-        "numberOfLiveFrames": 1.0,
-        "numberOfLiveNodes": 14.0,
-        "numberOfLiveResourceFetchers": 1.0
-      },
-      "confirmed": "2026-12-30T20:32:49Z",
-      "expires": "2027-01-13T20:32:49Z",
-      "reason": "Leaks memory with or without this patch, and in plain Chromium, where the same things stay in memory: 100 of 100 runs with the feature on, 100 of 100 with it off, 100 of 100 in plain Chromium. Checked December 30, 2026. The checks found more left in memory than these runs did, or didn't record how much, so it counts."
+      "confirmed": "2027-01-02T00:07:14Z",
+      "expires": "2027-01-16T00:07:14Z",
+      "reason": "Fails now and then with or without this patch: 58 of 100 runs with the feature on, 69 of 100 with it off, 64 of 100 in plain Chromium. Checked January 1, 2027. These runs had other tests before it in the same browser, as in the checks. On its own it never failed, in 300 runs with the feature on and 300 with it off."
     },
     {
       "test": "external/wpt/css/css-pseudo/marker-text-combine-upright-dynamic.html",

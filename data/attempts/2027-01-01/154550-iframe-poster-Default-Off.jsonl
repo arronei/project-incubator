@@ -1,0 +1,5 @@
+{"time":"2027-01-01T15:45:50Z","platform":"windows","at_once":1,"first_try_passes":0,"build":"Default","feature":"off","label":"iframe-poster-Default-Off","options":"--iterations=4 --num-retries=0","patch_version":"1a00da978850e1dc","proposal":"iframe-poster","revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":1,"result":"FAIL","seconds":0.85,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":2,"result":"FAIL","seconds":0.84,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":3,"result":"FAIL","seconds":0.9,"failure":"FAIL: asserts failed"}
+{"test":"external/wpt/html/semantics/embedded-content/the-iframe-element/sandbox-top-close.sub.window.html","attempt":4,"result":"FAIL","seconds":0.87,"failure":"FAIL: asserts failed"}

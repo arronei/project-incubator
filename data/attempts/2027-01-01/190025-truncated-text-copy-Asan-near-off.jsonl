@@ -1,0 +1,5 @@
+{"time":"2027-01-01T19:00:25Z","platform":"windows","at_once":4,"first_try_passes":0,"build":"Asan","feature":"off","label":"truncated-text-copy-Asan-near-off","patch_version":"caae0ba8ad5b2aaf","proposal":"truncated-text-copy","repeats":25,"revision":"37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"}
+{"test":"external/wpt/clipboard-apis/async-html-script-removal.https.html","runs":25,"failed":19,"seconds":0.55,"failures":["FAIL: asserts failed"],"times":{"FAIL: asserts failed":19}}
+{"test":"external/wpt/clipboard-apis/async-svg-read-write.tentative.https.html","runs":25,"failed":10,"seconds":1.3,"failures":["FAIL: asserts failed"],"times":{"FAIL: asserts failed":10}}
+{"test":"external/wpt/clipboard-apis/async-write-blobs-read-blobs.https.html","runs":25,"failed":8,"seconds":1.77,"failures":["FAIL: asserts failed"],"times":{"FAIL: asserts failed":8}}
+{"test":"external/wpt/clipboard-apis/async-write-html-read-html.https.html","runs":25,"failed":19,"seconds":0.73,"failures":["FAIL: asserts failed"],"times":{"FAIL: asserts failed":19}}
