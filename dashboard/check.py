@@ -252,7 +252,7 @@ def all_records(r, runs, alive, now):
         if x.get("result") == "it was taken away" and x["name"] in up and not any(listed_as(x["name"], [y["name"]] + y["then"]) for y in waits + live + over if y is not x):
             out.append(("after", f"“Up next” has a run that was taken away: {x['name']}"))
     for x in live:
-        if r.get("log") != x["id"]:
+        if r.get("log") != x["id"] and not x.get("changing"):
             out += [("after", f"“Up next” doesn't have what the plan says: {s}") for s in x["then"] if not x.get("by_hand") and not listed_as(s, up)]
     last = max((x for x in over if x["ended"] and not x.get("by_hand") and x.get("result") != "it was taken away"), key=lambda x: x["ended"], default=None)
     if not live and last and now - last["ended"] < 85000:
@@ -261,10 +261,10 @@ def all_records(r, runs, alive, now):
     return out
 
 
-def same_steps(r, x, now):
+def same_steps(r, x, now, changed):
     """The card's list against the record that it's of. What changed in the last minute doesn't count."""
     out, listed = [], r.get("steps") or []
-    waiting = [s for s in x["steps"] if s["state"] == "todo"]
+    waiting = [s for s in x["steps"] if s["state"] == "todo"] if not changed else []   # its plan is about to be another one
     for s in waiting:
         if any(y.get("label") == s["label"] and y.get("state") != "todo" for y in listed) and sum(y["label"] == s["label"] for y in x["steps"]) == 1:
             out.append(("state", f"It shows a step as begun that waits: {s['label']}"))
@@ -315,7 +315,7 @@ def recorded(r, folder, alive):
             if x["ended"] or not x["begun"] or not alive(x["owner"]):
                 continue
             if r.get("log") == x["id"] and r.get("state") == "working":
-                out += same_steps(r, x, now)
+                out += same_steps(r, x, now, os.path.exists(path[:-5] + ".change"))
             running = [s["label"] for s in x["steps"] if s["state"] == "now" and now - s["start"] > 60]
             waiting = [s["label"] for s in x["steps"] if s["state"] == "todo"]
         except (ValueError, KeyError, TypeError):
@@ -324,7 +324,9 @@ def recorded(r, folder, alive):
         if r.get("state") != "working":
             out.append(("idle", f"It says that nothing runs, and a program does its work: {x['name']}"))
         out += [("step", f"It doesn't show the step that runs: {s}") for s in running if r.get("state") == "working" and s not in seen]
-        if r.get("log") != x["id"] and r.get("state") == "working":
+        if os.path.exists(path[:-5] + ".change"):
+            x["changing"] = True   # its plan is about to be another one
+        elif r.get("log") != x["id"] and r.get("state") == "working":
             out += [("missing", f"It doesn't show a step of a run that goes on: {s}") for s in waiting if not x.get("until") and s.lower() not in [y.lower() for y in up] and not any(y.lower().endswith(": " + s.lower()) for y in up)]
         if r.get("log") == x["id"] and not os.path.exists(path[:-5] + ".change"):
             listed = [s.get("label") for s in (r.get("steps") or []) + (r.get("later") or [])]

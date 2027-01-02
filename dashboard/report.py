@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from glob import glob
 
 # Change this with every change to this file. The page says so when a computer still runs an older one.
-VERSION = "2027-01-02.5"
+VERSION = "2027-01-02.6"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:   # the page says so when one is missing
@@ -847,9 +847,9 @@ class Chain:
                 x["from"] = coming(*begins[x["name"]], max(self.began or 0, time.time() - 12 * 3600) if works else None)
                 # It's after the time that an earlier step waits for. One that had passed before this work began, and is long over
                 # when its turn comes, is the next day's.
-                if x["from"] < before or works and x["from"] < (self.began or 0) and (
+                if x["from"] < before or not works and x["from"] < mtime(self.plan) - 3600 or works and x["from"] < (self.began or 0) and (
                         ends - x["from"] > 12 * 3600 or x["from"] < min(self.began - 3600, mtime(self.plan))):
-                    x["from"] = coming(*begins[x["name"]], max(before, x["from"]) + 6.5 * 3600)
+                    x["from"] = coming(*begins[x["name"]], before + 6 * 3600 - 60 if x["from"] < before else x["from"] + 6.5 * 3600)
                 before = x["from"]
             if x["state"] == "todo":
                 ends = max(ends, before) + (planned or 0)

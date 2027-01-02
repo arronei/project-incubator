@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tools/test-status-page.py
       - run: python3 tools/test-status-page-days.py
+      - run: python3 tools/test-status-page-weeks.py 0 100 40
       - run: |
           npm install --no-save --silent playwright@1.63.0
           npx playwright install --with-deps chromium

@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(TOOLS, "..", "dashboard")
-DAYS, VIEW, MAIN = "test-status-page-days.py", "test-status-page-view.js", "test-status-page.py"
+WEEKS, DAYS, VIEW, MAIN = "test-status-page-weeks.py", "test-status-page-days.py", "test-status-page-view.js", "test-status-page.py"
 FAULTS = [   # what, the test that has to find it, file, the text there, what it becomes
     ("the last run of the plan counts as the present one", DAYS, "report.py", 'current = going[-1]["run"] if going else last["run"] if found else 0', 'current = max([x["run"] for x in steps if x.get("start")], default=0)'),
     ("a step is called quiet while its program runs", DAYS, "report.py", 'if busy or r["alive"] and (tools.cores', 'if busy or False and (tools.cores'),
@@ -114,7 +114,7 @@ FAULTS = [   # what, the test that has to find it, file, the text there, what it
     ("a closed terminal leaves the command running", DAYS, "steps.py", '"SIGINT", "SIGHUP")', '"SIGINT")'),
     ("a closed screen stops the work", DAYS, "steps.py", "        if stream:\n", "        if True:\n"),
     ("a long run is forgotten", DAYS, "steps.py", 'if x["ended"]), key=lambda x: x["ended"])', 'if x["ended"]), key=lambda x: x["id"])'),
-    ("the check doesn't compare a record", DAYS, "check.py", "out += same_steps(r, x, now)", "pass"),
+    ("the check doesn't compare a record", DAYS, "check.py", "out += same_steps(r, x, now, os.path.exists(path[:-5] + \".change\"))", "pass"),
     ("the check misses the headline", DAYS, "check.py", 'if now_on and r.get("headline") not in now_on:', "if False:"),
     ("a full build that goes on is a false alarm", DAYS, "check.py", 'resumed = "=== going on with the run" in log', "resumed = False"),
     ("a computer's last minutes are called live", VIEW, "page.html", "now - c.received > 75)", "now - c.received > 750)"),
@@ -138,6 +138,11 @@ FAULTS = [   # what, the test that has to find it, file, the text there, what it
     ("the next job has the last one's speed", DAYS, "server.py", 'pace["key"] != key or', 'pace["key"][1:] != key[1:] or'),
     ("hours without a report count", DAYS, "server.py", 'now - (old.get("received") or now) > 600 or', ""),
     ("it lost touch on another day", VIEW, "page.html", "at(last / 1000)}", "time(last / 1000)}"),
+    ("made-up weeks: a running step begins again", WEEKS, "report.py", '[x["start"] + (x.get("minutes") or 0) * 60 for x in run["steps"]', '[time.time() + (x.get("minutes") or 0) * 60 for x in run["steps"]'),
+    ("made-up weeks: what failed is hidden", WEEKS, "report.py", 'r["failures"] = (r.get("failures") or []) + bad', "pass"),
+    ("made-up weeks: the wrong run is on the card", WEEKS, "report.py", '(bool(works(x)), not x.get("by_hand"), x["begun"])', '(not x.get("by_hand"), x["begun"])'),
+    ("made-up weeks: a wait isn't in the end", WEEKS, "server.py", "max(high, begins) + long", "high + long"),
+    ("made-up weeks: a change that waits is a false alarm", WEEKS, "check.py", 'x["changing"] = True', "pass"),
     ("old cards look new", VIEW, "page.html", "now - c.received > 75", "false"),
     ("the warning isn't shown", VIEW, "page.html", "if (c.doubt?.length) box.append(", "if (false) box.append("),
     ("a doubtful card says Working", VIEW, "page.html", 'if (c.doubt?.length) return ["warn", "Unclear", "warn"];', ""),

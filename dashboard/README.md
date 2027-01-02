@@ -171,6 +171,7 @@ one mistake can't be in both. A difference that lasts 150 seconds goes on the pa
 | --- | --- |
 | `python3 tools/test-status-page.py` | Cards from many kinds of logs |
 | `python3 tools/test-status-page-days.py` | Plays real days again (`tools/status-page-days/`), cases that reviewers found, `steps.py`, damaged files and restarts. Linux only |
+| `python3 tools/test-status-page-weeks.py` | Makes up weeks of work with the records of `steps.py`, and compares the card with what is true at a thousand moments. Linux only |
 | `node tools/test-status-page-view.js` | The page in a browser, as wide as a phone and a desktop screen |
 | `python3 tools/test-status-page-system.py` | Processes and files as Linux and Windows have them |
 | `python3 tools/test-status-page-tests.py 1/6` | Puts faults into a copy, and shows that the tests find each one. This is the first sixth of them |
